@@ -1,0 +1,561 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert, Anchor, Badge, Box, Button, Center, Grid, Group, List, Loader, NumberInput, Paper, ScrollArea, Select,
+  SegmentedControl, Stack, Text, Title,
+  RangeSlider, Slider,
+} from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
+import { modals } from "@mantine/modals";
+import {
+  IconArrowsMaximize, IconBuildingSkyscraper, IconCopy, IconCube, IconDeviceFloppy, IconEraser, IconEye, IconLayoutGrid,
+  IconAlertTriangle, IconTrash,
+} from "@tabler/icons-react";
+import { api } from "@/lib/client/api";
+import { useResourceOptions } from "@/lib/client/use-resource";
+import { useTranslation } from "@/hooks/useTranslation";
+import { FileUploadField } from "@/components/crud/field-inputs";
+import { overlaps, resolveFloorLayout } from "@/components/three/layout";
+import { DEFAULT_OVERLAY, STATUS_COLORS, statusColor, type Layout, type Overlay, type SceneData } from "@/components/three/types";
+import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
+
+const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
+  ssr: false,
+  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
+});
+
+const PREVIEW: SceneOptions = {
+  mode: "blocks",
+  floorFilter: null,
+  explode: 0.4,
+  visibleStatuses: Object.keys(STATUS_COLORS),
+  showMarkers: false,
+  showLabels: true,
+  autoRotate: true,
+  ghostModel: true,
+};
+
+const T = {
+  en: {
+    title: "3D Layout Editor",
+    subtitle: "Design each floor: drag units on the grid to position them, drag the corner handle to resize. The 3D view is built from this layout.",
+    grid: "Floor plan grid", cols: "Columns", rows: "Rows", height: "Storey height (m)", floor: "Floor",
+    auto: "Auto-arrange floor", clear: "Clear floor", copy: "Copy layout to all floors", save: "Save layout", preview: "Open 3D View",
+    autoBadge: "auto", overlap: "Some units overlap. Move or resize them before saving.",
+    noFloor: "Units without a floor (assign a floor on the Units page to show them in 3D):",
+    model: "Import 3D model (.glb)", modelHelp: "Optional. Export your building from Blender, SketchUp, 3ds Max, etc. as .glb.",
+    modelRules: ["Optional: name each unit's object exactly as its unit number (e.g. A-101) to colour that object itself.", "Without such names, units are drawn as coloured zones on the model — align them below.", "Any size unit works (mm, cm, m): the model is scaled so each floor is one storey high."],
+    current: "Current model", scale: "Model scale", saveModel: "Save model settings", removeModel: "Remove model",
+    unsaved: "Unsaved changes", saved: "Layout saved", copyConfirm: "Copy this floor's positions to every other floor? Units are matched in unit-number order.",
+    cell: "1 cell = 4 m", noBuildings: "No buildings yet.",
+    previewBlocks: "Blocks", previewModel: "3D Model",
+    kind: "What does this model show?",
+    kindUnit: "One apartment (repeat in every unit)", kindBuilding: "The whole building",
+    kindUnitHelp: "The model is placed in every unit position from the grid on the left, sized to fit the unit. The floor under each unit shows its status colour, and clicking it opens the unit.",
+    kindBuildingHelp: "The model is shown as one building. Objects named with a unit number (e.g. A-101) are coloured and clickable; otherwise each unit is drawn as a coloured zone on its floor.",
+    align: "Align unit zones", alignHelp: "Move the sliders until the coloured boxes sit on the building's apartments in the preview.",
+    band: "Residential floors (% of model height)", bandHelp: (n: number) => `${n} floor(s) from the Floors page are spread evenly across this band. Add floors there if the building has more.`,
+    insetLeft: "Left margin", insetRight: "Right margin", insetFront: "Front margin", insetBack: "Back margin", rotate: "Turn grid",
+    saveAlign: "Save alignment", resetAlign: "Reset to auto", autoBadge2: "auto-detected",
+  },
+  mm: {
+    title: "3D Layout ပြင်ဆင်ရန်",
+    subtitle: "အထပ်တစ်ထပ်စီကို ဒီဇိုင်းဆွဲပါ — အခန်းများကို grid ပေါ်တွင် ဆွဲရွှေ့ပါ၊ ထောင့်မှ ဆွဲ၍ အရွယ်ပြောင်းပါ။ 3D မြင်ကွင်းကို ဤ layout မှ တည်ဆောက်ပါသည်။",
+    grid: "Floor plan grid", cols: "ကော်လံ", rows: "အတန်း", height: "အထပ်အမြင့် (m)", floor: "အထပ်",
+    auto: "အလိုအလျောက် စီရန်", clear: "အထပ်ကို ရှင်းရန်", copy: "အထပ်အားလုံးသို့ ကူးရန်", save: "Layout သိမ်းရန်", preview: "3D မြင်ကွင်း ဖွင့်ရန်",
+    autoBadge: "auto", overlap: "အခန်းအချို့ ထပ်နေပါသည်။ မသိမ်းမီ ရွှေ့ပါ သို့မဟုတ် အရွယ်ပြောင်းပါ။",
+    noFloor: "အထပ် မသတ်မှတ်ရသေးသော အခန်းများ (3D တွင် ပြရန် Units စာမျက်နှာတွင် အထပ် သတ်မှတ်ပါ):",
+    model: "3D model ထည့်ရန် (.glb)", modelHelp: "မဖြစ်မနေ မလိုပါ။ Blender, SketchUp, 3ds Max စသည်မှ .glb အဖြစ် export လုပ်ပါ။",
+    modelRules: ["မဖြစ်မနေ မလို: အခန်း object ကို အခန်းနံပါတ် (ဥပမာ A-101) နာမည်ပေးထားရင် အဲ့ object ကိုယ်တိုင် အရောင်ပြောင်းပါမယ်။", "နာမည်မပေးထားရင် အခန်းတွေကို model ပေါ်မှာ အရောင်ဇုန်အဖြစ် ဆွဲပေးပါမယ် — အောက်မှာ ချိန်ညှိပါ။", "ယူနစ် ဘာဖြစ်ဖြစ် (mm, cm, m) ရပါတယ်: အထပ်တစ်ထပ် = storey height ဖြစ်အောင် အလိုအလျောက် ချိန်ပေးပါမယ်။"],
+    current: "လက်ရှိ model", scale: "Model အရွယ်", saveModel: "Model ဆက်တင် သိမ်းရန်", removeModel: "Model ဖယ်ရန်",
+    unsaved: "မသိမ်းရသေးသော ပြောင်းလဲမှုများ", saved: "Layout သိမ်းပြီးပါပြီ", copyConfirm: "ဤအထပ်၏ နေရာများကို အခြားအထပ်အားလုံးသို့ ကူးမလား? အခန်းနံပါတ် အစဉ်အတိုင်း ကိုက်ညီစေပါမည်။",
+    cell: "1 ကွက် = 4 m", noBuildings: "အဆောက်အအုံ မရှိသေးပါ။",
+    previewBlocks: "အတုံးပုံစံ", previewModel: "3D Model",
+    kind: "ဒီ model က ဘာကို ပြတာလဲ?",
+    kindUnit: "အခန်းတစ်ခန်း (အခန်းတိုင်းမှာ ထပ်ပြ)", kindBuilding: "အဆောက်အအုံ တစ်ခုလုံး",
+    kindUnitHelp: "ဘယ်ဘက်က grid ပေါ်ရှိ အခန်းနေရာတိုင်းမှာ model ကို အခန်းအရွယ်နဲ့ကိုက်အောင် ချထားပါမယ်။ အခန်းအောက်ခြေမှာ status အရောင်ပြပြီး နှိပ်ရင် အခန်းအချက်အလက် ပေါ်ပါမယ်။",
+    kindBuildingHelp: "Model ကို အဆောက်အအုံတစ်ခုလုံးအဖြစ် ပြပါမယ်။ အခန်းနံပါတ် (ဥပမာ A-101) နာမည်ပေးထားတဲ့ object တွေကို အရောင်ခွဲပြပါမယ်။ မပေးထားရင် အခန်းတစ်ခန်းစီကို သူ့အထပ်မှာ အရောင်ဇုန်အဖြစ် ဆွဲပေးပါမယ်။",
+    align: "Unit zone များ ချိန်ညှိရန်", alignHelp: "Preview ထဲမှာ အရောင်အကွက်တွေ အဆောက်အအုံရဲ့ အခန်းတွေပေါ် ကိုက်တဲ့အထိ slider တွေကို ရွှေ့ပါ။",
+    band: "လူနေအထပ်များ (model အမြင့်၏ %)", bandHelp: (n: number) => `Floors စာမျက်နှာက အထပ် ${n} ထပ်ကို ဒီအပိုင်းထဲမှာ ညီညီ ခွဲပြပါမယ်။ အဆောက်အအုံမှာ အထပ်ပိုရှိရင် Floors မှာ ထပ်ထည့်ပါ။`,
+    insetLeft: "ဘယ်ဘက် အနား", insetRight: "ညာဘက် အနား", insetFront: "ရှေ့ဘက် အနား", insetBack: "နောက်ဘက် အနား", rotate: "Grid လှည့်ရန်",
+    saveAlign: "ချိန်ညှိမှု သိမ်းရန်", resetAlign: "အလိုအလျောက် ပြန်ထားရန်", autoBadge2: "အလိုအလျောက် ရှာထား",
+  },
+};
+
+const byNumber = (a: { unitNumber: string }, b: { unitNumber: string }) => a.unitNumber.localeCompare(b.unitNumber, undefined, { numeric: true });
+
+export default function LayoutEditorPage() {
+  return (
+    <Suspense fallback={<Center py={120}><Loader color="#014F86" /></Center>}>
+      <LayoutEditor />
+    </Suspense>
+  );
+}
+
+function LayoutEditor() {
+  const { lang } = useTranslation();
+  const t = T[lang === "mm" ? "mm" : "en"];
+  const router = useRouter();
+  const qc = useQueryClient();
+  const params = useSearchParams();
+  const buildings = useResourceOptions("buildings");
+  const buildingId = params.get("building") ?? buildings[0]?.value ?? null;
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["scene", buildingId],
+    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene`),
+    enabled: !!buildingId,
+  });
+
+  const [cols, setCols] = useState(6);
+  const [rows, setRows] = useState(4);
+  const [floorHeight, setFloorHeight] = useState(3);
+  const [positions, setPositions] = useState<Record<string, Layout | null>>({});
+  const [floorId, setFloorId] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [modelScale, setModelScale] = useState<number | string>(1);
+  const [previewMode, setPreviewMode] = useState<"blocks" | "model">("blocks");
+  const hasModel = !!data?.building.modelUrl;
+  useEffect(() => setPreviewMode(hasModel ? "model" : "blocks"), [hasModel]);
+  const previewOptions = useMemo<SceneOptions>(() => ({ ...PREVIEW, mode: previewMode }), [previewMode]);
+
+  // Unit-zone alignment on a whole-building model (null = use the auto-detected band)
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const [overlayDirty, setOverlayDirty] = useState(false);
+  const [autoOverlay, setAutoOverlay] = useState<Overlay | null>(null);
+  const [zonesActive, setZonesActive] = useState(false);
+  const onModelMatch = useCallback((m: ModelMatch) => (setAutoOverlay(m.autoOverlay), setZonesActive(m.zones)), []);
+  useEffect(() => {
+    if (!data) return;
+    setOverlay(data.building.modelOverlay ?? null);
+    setOverlayDirty(false);
+  }, [data]);
+  const effectiveOverlay = overlay ?? autoOverlay ?? DEFAULT_OVERLAY;
+  const changeOverlay = (patch: Partial<Overlay>) => {
+    setOverlay({ ...effectiveOverlay, ...patch });
+    setOverlayDirty(true);
+  };
+
+  // Load server state into the editor
+  useEffect(() => {
+    if (!data) return;
+    setCols(data.building.layoutCols);
+    setRows(data.building.layoutRows);
+    setFloorHeight(data.building.floorHeight);
+    setModelScale(data.building.modelScale);
+    setPositions(Object.fromEntries(data.units.map((u) => [u.id, u.layout])));
+    setFloorId((f) => (f && data.floors.some((x) => x.id === f) ? f : data.floors[0]?.id ?? null));
+    setDirty(false);
+  }, [data]);
+
+  const floorUnits = useMemo(() => (data?.units.filter((u) => u.floorId === floorId) ?? []).sort(byNumber), [data, floorId]);
+  const resolved = useMemo(
+    () => resolveFloorLayout(floorUnits.map((u) => ({ ...u, layout: positions[u.id] ?? null })), cols, rows),
+    [floorUnits, positions, cols, rows]
+  );
+  const overlapping = useMemo(() => {
+    const ids = new Set<string>();
+    for (let i = 0; i < floorUnits.length; i++)
+      for (let j = i + 1; j < floorUnits.length; j++) {
+        const a = resolved.get(floorUnits[i].id)!;
+        const b = resolved.get(floorUnits[j].id)!;
+        if (overlaps(a, b)) (ids.add(floorUnits[i].id), ids.add(floorUnits[j].id));
+      }
+    return ids;
+  }, [floorUnits, resolved]);
+
+  const update = (next: Record<string, Layout | null>) => {
+    setPositions((p) => ({ ...p, ...next }));
+    setDirty(true);
+  };
+
+  const autoArrange = () =>
+    update(Object.fromEntries(Array.from(resolveFloorLayout(floorUnits.map((u) => ({ ...u, layout: null })), cols, rows)).map(([id, l]) => [id, l])));
+  const clearFloor = () => update(Object.fromEntries(floorUnits.map((u) => [u.id, null])));
+  const copyToAll = () =>
+    modals.openConfirmModal({
+      title: t.copy,
+      centered: true,
+      children: <Text size="sm">{t.copyConfirm}</Text>,
+      labels: { confirm: t.copy, cancel: "Cancel" },
+      onConfirm: () => {
+        const source = floorUnits.map((u) => resolved.get(u.id)!);
+        const next: Record<string, Layout | null> = {};
+        for (const f of data?.floors ?? []) {
+          if (f.id === floorId) continue;
+          data!.units.filter((u) => u.floorId === f.id).sort(byNumber).forEach((u, i) => (next[u.id] = source[i] ? { ...source[i] } : null));
+        }
+        update(next);
+      },
+    });
+
+  const save = async () => {
+    if (!data || !buildingId) return;
+    setSaving(true);
+    try {
+      await api(`/api/buildings/${buildingId}/layout`, {
+        method: "PUT",
+        json: {
+          layoutCols: Number(cols),
+          layoutRows: Number(rows),
+          floorHeight: Number(floorHeight),
+          units: data.units.map((u) => {
+            const l = positions[u.id];
+            return { id: u.id, x: l?.x ?? null, y: l?.y ?? null, w: l?.w ?? 1, d: l?.d ?? 1 };
+          }),
+        },
+      });
+      setDirty(false);
+      notifications.show({ color: "green", title: t.saved, message: data.building.name });
+      qc.invalidateQueries({ queryKey: ["scene"] });
+    } catch (e) {
+      notifications.show({ color: "red", title: "Error", message: (e as Error).message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveModel = async (values: { modelFileId?: string | null; modelScale?: number; modelKind?: "unit" | "building"; modelOverlay?: Overlay | null }) => {
+    try {
+      await api(`/api/resources/buildings/${buildingId}`, { method: "PATCH", json: values });
+      notifications.show({ color: "green", title: "Saved", message: t.saveModel });
+      qc.invalidateQueries();
+    } catch (e) {
+      notifications.show({ color: "red", title: "Error", message: (e as Error).message });
+    }
+  };
+
+  // Live preview uses the unsaved editor state
+  const previewData = useMemo<SceneData | null>(
+    () =>
+      data ? {
+        ...data,
+        building: { ...data.building, layoutCols: Number(cols) || 1, layoutRows: Number(rows) || 1, floorHeight: Number(floorHeight) || 3, modelOverlay: overlay },
+        units: data.units.map((u) => ({ ...u, layout: positions[u.id] ?? null })),
+      } : null,
+    [data, positions, cols, rows, floorHeight, overlay]
+  );
+
+  const noFloorUnits = data?.units.filter((u) => !u.floorId) ?? [];
+
+  return (
+    <Stack gap="lg" p="md">
+      <Group justify="space-between" align="flex-end">
+        <Stack gap={4} maw={720}>
+          <Title order={2} c="#014F86">{t.title}</Title>
+          <Text c="dimmed" size="sm">{t.subtitle}</Text>
+        </Stack>
+        <Group>
+          <Select
+            w={220}
+            leftSection={<IconBuildingSkyscraper size={16} />}
+            data={buildings}
+            value={buildingId}
+            onChange={(v) => v && router.replace(`/dashboard/3d-view/editor?building=${v}`)}
+            allowDeselect={false}
+          />
+          <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconEye size={16} />}>{t.preview}</Button>
+          <Button color="#014F86" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
+            {t.save}
+          </Button>
+        </Group>
+      </Group>
+
+      {buildings.length === 0 && !isLoading && <Alert color="blue">{t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link></Alert>}
+      {isLoading && <Center py="xl"><Loader color="#014F86" /></Center>}
+
+      {data && (
+        <Grid gutter="lg">
+          <Grid.Col span={{ base: 12, lg: 7 }}>
+            <Paper withBorder radius="md" p="md">
+              <Group justify="space-between" mb="sm" align="flex-end">
+                <Group gap="sm" align="flex-end">
+                  <NumberInput w={90} label={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
+                  <NumberInput w={90} label={t.rows} min={1} max={60} value={rows} onChange={(v) => (setRows(Number(v) || 1), setDirty(true))} />
+                  <NumberInput w={130} label={t.height} min={1} max={20} step={0.5} decimalScale={1} value={floorHeight} onChange={(v) => (setFloorHeight(Number(v) || 3), setDirty(true))} />
+                </Group>
+                <Text size="xs" c="dimmed">{t.cell}</Text>
+              </Group>
+
+              {data.floors.length > 0 && (
+                <ScrollArea type="auto" mb="sm">
+                  <SegmentedControl
+                    value={floorId ?? ""}
+                    onChange={setFloorId}
+                    data={data.floors.map((f) => ({ value: f.id, label: f.name }))}
+                    color="#014F86"
+                  />
+                </ScrollArea>
+              )}
+
+              <Group gap="xs" mb="sm">
+                <Button size="xs" variant="light" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
+                <Button size="xs" variant="light" color="gray" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
+                <Button size="xs" variant="light" color="grape" leftSection={<IconCopy size={14} />} onClick={copyToAll} disabled={data.floors.length < 2}>{t.copy}</Button>
+                {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
+              </Group>
+
+              {overlapping.size > 0 && <Alert color="red" icon={<IconAlertTriangle size={16} />} mb="sm">{t.overlap}</Alert>}
+
+              <FloorGrid
+                units={floorUnits}
+                resolved={resolved}
+                explicit={positions}
+                cols={cols}
+                rows={rows}
+                overlapping={overlapping}
+                autoLabel={t.autoBadge}
+                onChange={(id, l) => update({ [id]: l })}
+              />
+
+              {noFloorUnits.length > 0 && (
+                <Alert color="yellow" mt="md" icon={<IconAlertTriangle size={16} />}>
+                  <Text size="xs">{t.noFloor} {noFloorUnits.map((u) => u.unitNumber).join(", ")}</Text>
+                </Alert>
+              )}
+            </Paper>
+          </Grid.Col>
+
+          <Grid.Col span={{ base: 12, lg: 5 }}>
+            <Stack gap="lg">
+              <Paper withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
+                {previewData && previewData.floors.length > 0 ? (
+                  <BuildingScene data={previewData} options={previewOptions} selectedId={null} highlightIds={null} onSelect={() => {}} onModelMatch={onModelMatch} resetKey={0} />
+                ) : (
+                  <Center h="100%"><Text c="dimmed" size="sm">No floors</Text></Center>
+                )}
+                {hasModel && (
+                  <SegmentedControl
+                    pos="absolute"
+                    top={10}
+                    left={10}
+                    size="xs"
+                    value={previewMode}
+                    onChange={(v) => setPreviewMode(v as "blocks" | "model")}
+                    data={[{ value: "blocks", label: t.previewBlocks }, { value: "model", label: t.previewModel }]}
+                    color="#014F86"
+                  />
+                )}
+              </Paper>
+
+              <Paper withBorder radius="md" p="md">
+                <Group gap="xs" mb="xs">
+                  <IconCube size={18} color="#014F86" />
+                  <Text fw={700}>{t.model}</Text>
+                </Group>
+                <Text size="xs" c="dimmed" mb="sm">{t.modelHelp}</Text>
+                <Text size="sm" fw={600} mb={6}>{t.kind}</Text>
+                <SegmentedControl
+                  fullWidth
+                  mb={6}
+                  value={data.building.modelKind ?? "building"}
+                  onChange={(v) => saveModel({ modelKind: v as "unit" | "building" })}
+                  data={[{ value: "unit", label: t.kindUnit }, { value: "building", label: t.kindBuilding }]}
+                  color="#014F86"
+                />
+                <Text size="xs" c="dimmed" mb="sm">{data.building.modelKind === "unit" ? t.kindUnitHelp : t.kindBuildingHelp}</Text>
+                {data.building.modelKind !== "unit" && (
+                  <List size="xs" mb="md" spacing={2}>
+                    {t.modelRules.map((r) => <List.Item key={r}>{r}</List.Item>)}
+                  </List>
+                )}
+                {data.building.modelUrl && (
+                  <Group justify="space-between" mb="sm">
+                    <Text size="sm">
+                      {t.current}: <Anchor href={data.building.modelUrl} size="sm">{data.building.modelFileName}</Anchor>
+                    </Text>
+                    <Button size="xs" color="red" variant="subtle" leftSection={<IconTrash size={14} />} onClick={() => saveModel({ modelFileId: null })}>
+                      {t.removeModel}
+                    </Button>
+                  </Group>
+                )}
+                <FileUploadField label=".glb" value={null} onChange={(id) => id && saveModel({ modelFileId: id })} />
+              </Paper>
+
+              {data.building.modelKind !== "unit" && data.building.modelUrl && zonesActive && (
+                <Paper withBorder radius="md" p="md">
+                  <Group justify="space-between" mb={4}>
+                    <Group gap="xs">
+                      <IconArrowsMaximize size={18} color="#014F86" />
+                      <Text fw={700}>{t.align}</Text>
+                    </Group>
+                    {!overlay && <Badge variant="light" color="teal">{t.autoBadge2}</Badge>}
+                    {overlayDirty && <Badge variant="light" color="orange">{t.unsaved}</Badge>}
+                  </Group>
+                  <Text size="xs" c="dimmed" mb="md">{t.alignHelp}</Text>
+
+                  <Text size="sm" fw={500} mb={6}>{t.band}</Text>
+                  <RangeSlider
+                    min={0}
+                    max={100}
+                    minRange={5}
+                    step={0.5}
+                    value={[effectiveOverlay.bottom * 100, effectiveOverlay.top * 100]}
+                    onChange={([b, tp]) => changeOverlay({ bottom: b / 100, top: tp / 100 })}
+                    label={(v) => `${v}%`}
+                    color="#014F86"
+                    mb={4}
+                  />
+                  <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="md">{t.bandHelp(data.floors.length)}</Text>
+
+                  <Grid gutter="sm" mb="sm">
+                    {([["left", t.insetLeft], ["right", t.insetRight], ["front", t.insetFront], ["back", t.insetBack]] as const).map(([k, label]) => (
+                      <Grid.Col key={k} span={6}>
+                        <Text size="xs" fw={500} mb={4}>{label}: {Math.round(effectiveOverlay[k] * 100)}%</Text>
+                        <Slider min={0} max={45} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#014F86" />
+                      </Grid.Col>
+                    ))}
+                  </Grid>
+
+                  <Text size="xs" fw={500} mb={4}>{t.rotate}</Text>
+                  <SegmentedControl
+                    size="xs"
+                    mb="md"
+                    value={String(effectiveOverlay.rotation)}
+                    onChange={(v) => changeOverlay({ rotation: Number(v) as Overlay["rotation"] })}
+                    data={["0", "90", "180", "270"].map((v) => ({ value: v, label: `${v}°` }))}
+                    color="#014F86"
+                  />
+
+                  <Group gap="xs">
+                    <Button size="sm" color="#014F86" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay }).then(() => setOverlayDirty(false))}>
+                      {t.saveAlign}
+                    </Button>
+                    <Button size="sm" variant="subtle" color="gray" onClick={() => (setOverlay(null), setOverlayDirty(false), saveModel({ modelOverlay: null }))}>
+                      {t.resetAlign}
+                    </Button>
+                  </Group>
+                </Paper>
+              )}
+            </Stack>
+          </Grid.Col>
+        </Grid>
+      )}
+    </Stack>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Draggable floor-plan grid
+// ---------------------------------------------------------------------------
+
+function FloorGrid({
+  units,
+  resolved,
+  explicit,
+  cols,
+  rows,
+  overlapping,
+  autoLabel,
+  onChange,
+}: {
+  units: SceneData["units"];
+  resolved: Map<string, Layout>;
+  explicit: Record<string, Layout | null>;
+  cols: number;
+  rows: number;
+  overlapping: Set<string>;
+  autoLabel: string;
+  onChange: (id: string, l: Layout) => void;
+}) {
+  const { ref, width } = useElementSize();
+  const extraRows = Math.max(rows, ...Array.from(resolved.values()).map((l) => l.y + l.d));
+  const cell = Math.max(28, Math.min(72, Math.floor((width || 600) / cols)));
+  const drag = useRef<{ id: string; mode: "move" | "resize"; startX: number; startY: number; start: Layout } | null>(null);
+
+  const onPointerDown = (e: React.PointerEvent, id: string, mode: "move" | "resize") => {
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { id, mode, startX: e.clientX, startY: e.clientY, start: resolved.get(id)! };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = Math.round((e.clientX - d.startX) / cell);
+    const dy = Math.round((e.clientY - d.startY) / cell);
+    const s = d.start;
+    const next =
+      d.mode === "move"
+        ? { ...s, x: clamp(s.x + dx, 0, cols - s.w), y: clamp(s.y + dy, 0, rows - s.d) }
+        : { ...s, w: clamp(s.w + dx, 1, cols - s.x), d: clamp(s.d + dy, 1, rows - s.y) };
+    const cur = resolved.get(d.id)!;
+    if (next.x !== cur.x || next.y !== cur.y || next.w !== cur.w || next.d !== cur.d || !explicit[d.id]) onChange(d.id, next);
+  };
+  const onPointerUp = () => (drag.current = null);
+
+  return (
+    <Box ref={ref} style={{ overflowX: "auto" }}>
+      <Box
+        pos="relative"
+        w={cols * cell}
+        h={extraRows * cell}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        style={{
+          backgroundColor: "#f8f9fa",
+          backgroundImage: "linear-gradient(#dee2e6 1px, transparent 1px), linear-gradient(90deg, #dee2e6 1px, transparent 1px)",
+          backgroundSize: `${cell}px ${cell}px`,
+          border: "2px solid #adb5bd",
+          borderRadius: 4,
+          touchAction: "none",
+          userSelect: "none",
+        }}
+      >
+        {/* Rows beyond the grid (auto-placed overflow) are shaded */}
+        {extraRows > rows && <Box pos="absolute" left={0} top={rows * cell} w={cols * cell} h={(extraRows - rows) * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
+        {units.map((u) => {
+          const l = resolved.get(u.id)!;
+          const isAuto = !explicit[u.id];
+          const bad = overlapping.has(u.id);
+          return (
+            <Box
+              key={u.id}
+              pos="absolute"
+              left={l.x * cell + 2}
+              top={l.y * cell + 2}
+              w={l.w * cell - 4}
+              h={l.d * cell - 4}
+              onPointerDown={(e) => onPointerDown(e, u.id, "move")}
+              style={{
+                background: statusColor(u.status),
+                opacity: isAuto ? 0.7 : 0.95,
+                border: bad ? "2px solid #e03131" : isAuto ? "2px dashed rgba(255,255,255,.9)" : "2px solid rgba(255,255,255,.6)",
+                borderRadius: 6,
+                color: "white",
+                cursor: "grab",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+                boxShadow: "0 1px 3px rgba(0,0,0,.25)",
+              }}
+            >
+              <Text size="xs" fw={800} c="white" lh={1.1}>{u.unitNumber}</Text>
+              {isAuto && cell >= 40 && <Text size="9px" c="white" opacity={0.85}>{autoLabel}</Text>}
+              <Box
+                pos="absolute"
+                right={0}
+                bottom={0}
+                w={12}
+                h={12}
+                onPointerDown={(e) => onPointerDown(e, u.id, "resize")}
+                style={{ cursor: "nwse-resize", background: "rgba(255,255,255,.85)", borderTopLeftRadius: 4 }}
+              />
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));

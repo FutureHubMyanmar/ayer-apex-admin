@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import dayjs from "dayjs";
+import { prisma } from "@/lib/prisma";
+import { ADMIN_ROLES, clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { writeAccessLog } from "@/lib/server/access-log";
+
+/** Prisma delegates in dependency order (parents before children). */
+const MODELS = [
+  "counter", "setting", "storedFile", "role", "user", "accessLog",
+  "unitType", "residentType", "staffType", "documentType", "paymentMethod", "paymentType", "utilityBillType", "requestType",
+  "building", "floor", "unit", "facility",
+  "resident", "familyMember", "moveRequest",
+  "invoice", "invoiceItem", "maintenanceFee", "utilityBill", "lateFee", "payment", "refund", "expense", "financialReport",
+  "technician", "maintenanceRequest", "workOrder", "preventiveTask", "complaint",
+  "parkingSlot", "vehicle", "guestParking", "parkingFee",
+  "visitor", "visitorPass", "delivery", "visitorApproval",
+  "amenity", "amenityBooking",
+  "announcement", "notice", "broadcast", "feedback",
+  "staff", "attendance", "shift", "document", "panorama",
+] as const;
+
+const db = prisma as any;
+
+export const dynamic = "force-dynamic";
+
+/** Download a full JSON backup of every table. */
+export const GET = handle(async (req: Request) => {
+  const session = await requireSession(ADMIN_ROLES);
+  const data: Record<string, unknown[]> = {};
+  for (const model of MODELS) {
+    const rows = await db[model].findMany();
+    data[model] =
+      model === "storedFile" ? rows.map((r: any) => ({ ...r, data: Buffer.from(r.data).toString("base64") })) : rows;
+  }
+  await writeAccessLog(session.user.name ?? "Unknown", "Downloaded backup", clientIp(req));
+  const body = JSON.stringify({ app: "sky-haven", version: 1, exportedAt: new Date().toISOString(), data });
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Disposition": `attachment; filename="sky-haven-backup-${dayjs().format("YYYYMMDD-HHmm")}.json"`,
+    },
+  });
+});
+
+/** Restore from a backup file. Replaces ALL current data. */
+export const POST = handle(async (req: Request) => {
+  const session = await requireSession(ADMIN_ROLES);
+  const backup = await req.json().catch(() => null);
+  if (backup?.app !== "sky-haven" || !backup?.data) throw new HttpError(400, "This is not a Sky Haven backup file");
+
+  await prisma.$transaction(
+    async (tx: any) => {
+      for (const model of [...MODELS].reverse()) await tx[model].deleteMany();
+      for (const model of MODELS) {
+        let rows = backup.data[model] ?? [];
+        if (model === "storedFile") rows = rows.map((r: any) => ({ ...r, data: Buffer.from(r.data, "base64") }));
+        if (rows.length) await tx[model].createMany({ data: rows });
+      }
+    },
+    { timeout: 120_000, maxWait: 10_000 }
+  );
+
+  await writeAccessLog(session.user.name ?? "Unknown", "Restored backup", clientIp(req));
+  return NextResponse.json({ ok: true });
+});

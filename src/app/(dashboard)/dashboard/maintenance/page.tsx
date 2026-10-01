@@ -1,0 +1,300 @@
+"use client";
+
+import { useCrud } from "@/components/crud/use-crud";
+import { useState } from "react";
+import { Title, Paper, Table, Group, Button, Badge, Stack, Text, Select, ActionIcon, ThemeIcon, TextInput, Pagination, UnstyledButton, Center, Tabs, Collapse, Box, SimpleGrid } from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
+import {  IconPlus, IconFilter, IconEye, IconEdit, IconTrash, IconTool, IconSearch , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
+import { useTranslation } from "@/hooks/useTranslation";
+import Link from "next/link";
+
+
+const translations = {
+  en: {
+    title: "Maintenance Requests",
+    subtitle: "Track and manage property maintenance and repair tickets.",
+    addBtn: "New Request",
+    searchPlaceholder: "Search requests...",
+    filterStatus: "Filter by Status",
+    table: {
+      requestId: "Request ID",
+      unit: "Unit",
+      category: "Category",
+      priority: "Priority",
+      status: "Status",
+      date: "Date",
+      actions: "Actions",
+    },
+    categories: {
+      Plumbing: "Plumbing",
+      Electrical: "Electrical",
+      Cleaning: "Cleaning",
+    },
+    priorities: {
+      High: "High",
+      Medium: "Medium",
+      Low: "Low",
+    },
+    statuses: {
+      Pending: "Pending",
+      "In Progress": "In Progress",
+      Completed: "Completed",
+    },
+    unitLabel: "Unit",
+  },
+  mm: {
+    title: "ပြုပြင်ထိန်းသိမ်းမှု တောင်းဆိုချက်များ",
+    subtitle: "အိမ်ခြံမြေ ပြုပြင်ထိန်းသိမ်းမှုနှင့် ပြင်ဆင်ရေးလက်မှတ်များကို ခြေရာခံပြီး စီမံခန့်ခွဲပါ။",
+    addBtn: "တောင်းဆိုချက်အသစ်",
+    searchPlaceholder: "တောင်းဆိုချက်များကို ရှာဖွေရန်...",
+    filterStatus: "အခြေအနေဖြင့် စစ်ထုတ်ရန်",
+    table: {
+      requestId: "တောင်းဆိုမှုနံပါတ်",
+      unit: "အခန်း",
+      category: "အမျိုးအစား",
+      priority: "ဦးစားပေး",
+      status: "အခြေအနေ",
+      date: "ရက်စွဲ",
+      actions: "လုပ်ဆောင်ချက်များ",
+    },
+    categories: {
+      Plumbing: "ပိုက်ပြင်ခြင်း",
+      Electrical: "လျှပ်စစ်",
+      Cleaning: "သန့်ရှင်းရေး",
+    },
+    priorities: {
+      High: "အရေးကြီး",
+      Medium: "အလယ်အလတ်",
+      Low: "သာမန်",
+    },
+    statuses: {
+      Pending: "စောင့်ဆိုင်းဆဲ",
+      "In Progress": "ဆောင်ရွက်ဆဲ",
+      Completed: "ပြီးစီး",
+    },
+    unitLabel: "အခန်း",
+  },
+};
+
+export default function MaintenancePage() {
+  const crud = useCrud("maintenance-requests");
+  const elements = crud.rows;
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeTab, setActiveTab] = useState<string | null>("All");
+
+  const handleSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const filteredData = elements.filter(item => {
+    const matchesTab = activeTab === "All" || item.status === activeTab;
+    const matchesPriority = !priorityFilter || item.priority === priorityFilter;
+    const matchesStatus = !statusFilter || item.status === statusFilter;
+    const matchesSearch = !searchQuery || 
+      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.unit.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesTab && matchesPriority && matchesStatus && matchesSearch;
+  });
+
+  const sortedData = [...filteredData].sort((a, b) => {
+    if (!sortConfig) return 0;
+    const { key, direction } = sortConfig;
+    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
+    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const [activePage, setPage] = useState(1);
+  const itemsPerPage = 5;
+
+  const { lang, mounted } = useTranslation();
+  const t = translations[lang];
+
+  const getCount = (status: string) => {
+    if (status === "All") return elements.length;
+    return elements.filter(item => item.status === status).length;
+  };
+
+  
+
+  const rows = sortedData.map((element) => (
+    <Table.Tr key={element.id}>
+      <Table.Td>
+        <Group gap="sm">
+          <ThemeIcon size="sm" variant="light" color={element.priority === "High" ? "red" : "blue"}>
+            <IconTool size={16} />
+          </ThemeIcon>
+          <Text size="sm" fw={500}>{element.code}</Text>
+        </Group>
+      </Table.Td>
+      <Table.Td>{t.unitLabel} {element.unit}</Table.Td>
+      <Table.Td>{t.categories[element.category as keyof typeof t.categories] || element.category}</Table.Td>
+      <Table.Td>
+        <Badge variant="light" color={element.priority === "High" ? "red" : element.priority === "Medium" ? "orange" : "blue"}>
+          {t.priorities[element.priority as keyof typeof t.priorities] || element.priority}
+        </Badge>
+      </Table.Td>
+      <Table.Td>
+        <Badge variant="dot" color={element.status === "Completed" ? "green" : element.status === "In Progress" ? "blue" : "yellow"}>
+          {t.statuses[element.status as keyof typeof t.statuses] || element.status}
+        </Badge>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm" c="dimmed">{element.date}</Text>
+      </Table.Td>
+      <Table.Td>
+        <Group gap={4} justify="flex-end">
+          <ActionIcon 
+            variant="subtle" 
+            color="gray" 
+            component={Link} 
+            href={`/dashboard/maintenance/${element.id}`}
+          >
+            <IconEye size={16} />
+          </ActionIcon>
+          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}>
+            <IconEdit size={16} />
+          </ActionIcon>
+          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}>
+            <IconTrash size={16} />
+          </ActionIcon>
+        </Group>
+      </Table.Td>
+    </Table.Tr>
+  ));
+
+  return (
+    <Stack gap="xl">
+      {crud.modal}
+      <Group justify="space-between">
+        <Stack gap={0}>
+          <Title order={2} c="#014F86">{t.title}</Title>
+          <Text c="dimmed" size="sm">{t.subtitle}</Text>
+        </Stack>
+        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+      </Group>
+
+      <Paper p="md" radius="md" withBorder shadow="sm">
+        <Box mb="xl" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <TextInput
+              label={<Text fw={700} size="xs" mb={5}>Search Request</Text>}
+              placeholder={t.searchPlaceholder}
+              leftSection={<IconSearch size={16} />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+            <Select
+              label={<Text fw={700} size="xs" mb={5}>Priority</Text>}
+              placeholder="Select Priority"
+              data={["High", "Medium", "Low"]}
+              clearable
+              value={priorityFilter}
+              onChange={setPriorityFilter}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+            <Select
+              label={<Text fw={700} size="xs" mb={5}>Status</Text>}
+              placeholder="Select Status"
+              data={["Pending", "In Progress", "Completed"]}
+              clearable
+              value={statusFilter}
+              onChange={setStatusFilter}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+            <DatePickerInput
+              label={<Text fw={700} size="xs" mb={5}>Date</Text>}
+              placeholder="Select date"
+              leftSection={<IconCalendar size={16} />}
+              clearable
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+          </SimpleGrid>
+        </Box>
+
+        <Table verticalSpacing="sm" highlightOnHover mt="sm">
+          <Table.Thead bg="#014F86">
+            <Table.Tr>
+              <Table.Th c="white">
+                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
+                  <Group justify="space-between" wrap="nowrap">
+                    <span>{t.table.requestId}</span>
+                    <Center>
+                      {sortConfig?.key === 'code' ? (
+                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                      ) : (
+                        <IconSelector size={14} color="gray" />
+                      )}
+                    </Center>
+                  </Group>
+                </UnstyledButton>
+              </Table.Th>
+              <Table.Th c="white">
+                <UnstyledButton onClick={() => handleSort('unit')} style={{ width: '100%', color: 'inherit' }}>
+                  <Group justify="space-between" wrap="nowrap">
+                    <span>{t.table.unit}</span>
+                    <Center>
+                      {sortConfig?.key === 'unit' ? (
+                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                      ) : (
+                        <IconSelector size={14} color="gray" />
+                      )}
+                    </Center>
+                  </Group>
+                </UnstyledButton>
+              </Table.Th>
+              <Table.Th c="white">
+                <UnstyledButton onClick={() => handleSort('category')} style={{ width: '100%', color: 'inherit' }}>
+                  <Group justify="space-between" wrap="nowrap">
+                    <span>{t.table.category}</span>
+                    <Center>
+                      {sortConfig?.key === 'category' ? (
+                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                      ) : (
+                        <IconSelector size={14} color="gray" />
+                      )}
+                    </Center>
+                  </Group>
+                </UnstyledButton>
+              </Table.Th>
+              <Table.Th c="white">
+                <UnstyledButton onClick={() => handleSort('priority')} style={{ width: '100%', color: 'inherit' }}>
+                  <Group justify="space-between" wrap="nowrap">
+                    <span>{t.table.priority}</span>
+                    <Center>
+                      {sortConfig?.key === 'priority' ? (
+                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
+                      ) : (
+                        <IconSelector size={14} color="gray" />
+                      )}
+                    </Center>
+                  </Group>
+                </UnstyledButton>
+              </Table.Th>
+              <Table.Th c="white">{t.table.status}</Table.Th>
+              <Table.Th c="white">{t.table.date}</Table.Th>
+              <Table.Th c="white" ta="right">{t.table.actions}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
+        </Table>
+        <Group justify="space-between" mt="md">
+          <Text size="sm" c="dimmed">
+            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+          </Text>
+          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+        </Group>
+      
+      </Paper>
+    </Stack>
+  );
+}

@@ -1,0 +1,74 @@
+import { z } from "zod";
+import { str, optStr, money } from "@/lib/server/zod";
+import { money as fmtMoney } from "@/lib/server/format";
+import type { ResourceDef } from "./types";
+
+const simpleLookup = (model: string, prefix: string, countRelation?: string): ResourceDef => ({
+  model,
+  prefix,
+  schema: z.object({ name: str, description: optStr, status: str.default("Active") }),
+  include: countRelation ? { _count: { select: { [countRelation]: true } } } : undefined,
+  orderBy: { name: "asc" },
+  label: (r) => r.name,
+  serialize: (r) => ({
+    code: r.code,
+    name: r.name,
+    description: r.description ?? "",
+    status: r.status,
+    count: countRelation ? r._count?.[countRelation] ?? 0 : undefined,
+  }),
+});
+
+export const masterResources: Record<string, ResourceDef> = {
+  "resident-types": simpleLookup("residentType", "RT", "residents"),
+  "staff-types": simpleLookup("staffType", "ST", "staff"),
+  "document-types": simpleLookup("documentType", "DTYP", "documents"),
+  "payment-types": simpleLookup("paymentType", "PT"),
+
+  "payment-methods": {
+    model: "paymentMethod",
+    prefix: "PM",
+    schema: z.object({ name: str, type: str, account: optStr, logo: optStr, status: str.default("Active") }),
+    orderBy: { name: "asc" },
+    label: (r) => r.name,
+    serialize: (r) => ({
+      code: r.code,
+      name: r.name,
+      type: r.type,
+      account: r.account ?? "-",
+      status: r.status,
+      logo: r.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(r.name)}&background=014F86&color=fff`,
+    }),
+  },
+
+  "utility-bill-types": {
+    model: "utilityBillType",
+    prefix: "UBT",
+    schema: z.object({ name: str, description: optStr, unit: optStr, rate: money.default(0), status: str.default("Active") }),
+    orderBy: { name: "asc" },
+    label: (r) => r.name,
+    serialize: (r, ctx) => ({
+      code: r.code,
+      name: r.name,
+      description: r.description ?? "",
+      unit: r.unit ?? "-",
+      rate: fmtMoney(r.rate, ctx),
+      status: r.status,
+    }),
+  },
+
+  "request-types": {
+    model: "requestType",
+    prefix: "RQT",
+    schema: z.object({ name: str, description: optStr, category: str.default("Maintenance"), status: str.default("Active") }),
+    orderBy: { name: "asc" },
+    label: (r) => r.name,
+    serialize: (r) => ({
+      code: r.code,
+      name: r.name,
+      description: r.description ?? "",
+      category: r.category,
+      status: r.status,
+    }),
+  },
+};

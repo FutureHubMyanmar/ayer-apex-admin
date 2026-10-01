@@ -1,0 +1,295 @@
+import { z } from "zod";
+import dayjs from "dayjs";
+import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
+import { money as fmtMoney, d, num } from "@/lib/server/format";
+import type { ResourceDef, Tx } from "./types";
+
+const invoiceItem = z.object({
+  description: str,
+  quantity: int.min(1).default(1),
+  unitPrice: money,
+});
+
+/** Shows Unpaid invoices whose due date has passed as Overdue. */
+const effectiveStatus = (status: string, dueDate?: Date | null) =>
+  status === "Unpaid" && dueDate && dayjs(dueDate).isBefore(dayjs(), "day") ? "Overdue" : status;
+
+/** Recomputes an invoice's status from its completed payments. */
+export async function syncInvoiceStatus(tx: Tx, invoiceId?: string | null) {
+  if (!invoiceId) return;
+  const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
+  if (!invoice || invoice.status === "Cancelled") return;
+  const paid = await tx.payment.aggregate({ where: { invoiceId, status: "Completed" }, _sum: { amount: true } });
+  const status = num(paid._sum.amount) >= num(invoice.amount) && num(invoice.amount) > 0 ? "Paid" : "Unpaid";
+  if (status !== invoice.status) await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
+}
+
+export const billingResources: Record<string, ResourceDef> = {
+  invoices: {
+    model: "invoice",
+    prefix: "INV-{YEAR}",
+    schema: z.object({
+      unitId: ref,
+      residentId: ref,
+      issueDate: date.default(() => new Date()),
+      dueDate: date,
+      status: str.default("Unpaid"),
+      note: optStr,
+      items: z.array(invoiceItem).min(1, "Add at least one line item"),
+    }),
+    include: {
+      unit: { include: { residents: { where: { status: "Active" }, take: 1 } } },
+      resident: true,
+      items: true,
+      payments: { where: { status: "Completed" } },
+    },
+    orderBy: { issueDate: "desc" },
+    label: (r) => `${r.code}${r.unit ? ` (${r.unit.unitNumber})` : ""}`,
+    toData: async (input, tx, existing) => {
+      const { items, ...rest } = input;
+      if (!items) return rest;
+      // Default the resident to the unit's active resident
+      if (rest.unitId && !rest.residentId) {
+        const resident = await tx.resident.findFirst({ where: { unitId: rest.unitId, status: "Active" } });
+        if (resident) rest.residentId = resident.id;
+      }
+      const amount = items.reduce((s: number, i: any) => s + i.quantity * i.unitPrice, 0);
+      return { ...rest, amount, items: existing ? { deleteMany: {}, create: items } : { create: items } };
+    },
+    serialize: (r, ctx) => {
+      const paid = (r.payments ?? []).reduce((s: number, p: any) => s + num(p.amount), 0);
+      return {
+        code: r.code,
+        unit: r.unit?.unitNumber ?? "-",
+        resident: r.resident?.name ?? r.unit?.residents?.[0]?.name ?? "-",
+        amount: fmtMoney(r.amount, ctx),
+        paid: fmtMoney(paid, ctx),
+        balance: fmtMoney(Math.max(num(r.amount) - paid, 0), ctx),
+        date: d(r.issueDate),
+        dueDate: d(r.dueDate),
+        note: r.note ?? "",
+        status: effectiveStatus(r.status, r.dueDate),
+        items: (r.items ?? []).map((i: any) => ({
+          desc: i.description,
+          qty: i.quantity,
+          price: fmtMoney(i.unitPrice, ctx),
+          total: fmtMoney(num(i.unitPrice) * i.quantity, ctx),
+        })),
+      };
+    },
+  },
+
+  "maintenance-fees": {
+    model: "maintenanceFee",
+    prefix: "MF-{YEAR}",
+    schema: z.object({ unitId: ref, amount: money, month: str, dueDate: date, status: str.default("Unpaid") }),
+    include: { unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    orderBy: { dueDate: "desc" },
+    label: (r) => r.code,
+    serialize: (r, ctx) => ({
+      code: r.code,
+      unit: r.unit?.unitNumber ?? "-",
+      resident: r.unit?.residents?.[0]?.name ?? "-",
+      amount: fmtMoney(r.amount, ctx),
+      month: r.month,
+      date: d(r.createdAt),
+      dueDate: d(r.dueDate),
+      status: effectiveStatus(r.status, r.dueDate),
+      items: [{ desc: `Maintenance fee - ${r.month}`, qty: 1, price: fmtMoney(r.amount, ctx), total: fmtMoney(r.amount, ctx) }],
+    }),
+  },
+
+  "utility-bills": {
+    model: "utilityBill",
+    prefix: "UTL",
+    schema: z.object({
+      typeId: ref,
+      unitId: ref,
+      reading: optNum,
+      amount: money,
+      month: str,
+      dueDate: date,
+      status: str.default("Unpaid"),
+    }),
+    include: { type: true, unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    orderBy: { dueDate: "desc" },
+    label: (r) => r.code,
+    toData: async (input, tx) => {
+      // Price the bill from the meter reading when no amount was entered
+      if (input.typeId && input.reading != null && !input.amount) {
+        const type = await tx.utilityBillType.findUnique({ where: { id: input.typeId } });
+        if (type) input.amount = num(type.rate) * input.reading;
+      }
+      return input;
+    },
+    serialize: (r, ctx) => ({
+      code: r.code,
+      type: r.type?.name ?? "-",
+      unit: r.unit?.unitNumber ?? "-",
+      resident: r.unit?.residents?.[0]?.name ?? "-",
+      reading: r.reading != null ? `${r.reading} ${r.type?.unit ?? ""}`.trim() : "-",
+      amount: fmtMoney(r.amount, ctx),
+      month: r.month,
+      dueDate: d(r.dueDate),
+      status: effectiveStatus(r.status, r.dueDate),
+    }),
+  },
+
+  "late-fees": {
+    model: "lateFee",
+    prefix: "LF",
+    schema: z.object({ invoiceId: ref, amount: money, daysLate: int.min(0).optional(), status: str.default("Unpaid") }),
+    include: { invoice: { include: { unit: true, resident: true } } },
+    orderBy: { createdAt: "desc" },
+    label: (r) => r.code,
+    toData: async (input, tx) => {
+      if (input.invoiceId && input.daysLate == null) {
+        const invoice = await tx.invoice.findUnique({ where: { id: input.invoiceId } });
+        if (invoice) input.daysLate = Math.max(dayjs().diff(invoice.dueDate, "day"), 0);
+      }
+      return input;
+    },
+    serialize: (r, ctx) => ({
+      code: r.code,
+      unit: r.invoice?.unit?.unitNumber ?? "-",
+      resident: r.invoice?.resident?.name ?? "-",
+      amount: fmtMoney(r.amount, ctx),
+      originalInvoice: r.invoice?.code ?? "-",
+      daysLate: r.daysLate,
+      date: d(r.createdAt),
+      status: r.status,
+    }),
+  },
+
+  payments: {
+    model: "payment",
+    prefix: "PAY",
+    schema: z.object({
+      invoiceId: ref,
+      residentId: ref,
+      paymentMethodId: ref,
+      amount: money,
+      date: date.default(() => new Date()),
+      reference: optStr,
+      status: str.default("Completed"),
+    }),
+    include: { invoice: { include: { unit: true, resident: true } }, resident: true, paymentMethod: true },
+    orderBy: { date: "desc" },
+    label: (r) => r.code,
+    toData: async (input, tx) => {
+      if (input.invoiceId && !input.residentId) {
+        const invoice = await tx.invoice.findUnique({ where: { id: input.invoiceId } });
+        if (invoice?.residentId) input.residentId = invoice.residentId;
+      }
+      return input;
+    },
+    serialize: (r, ctx) => ({
+      code: r.code,
+      invoiceId: r.invoice?.code ?? "-",
+      resident: r.resident?.name ?? r.invoice?.resident?.name ?? "-",
+      unit: r.invoice?.unit?.unitNumber ?? "-",
+      amount: fmtMoney(r.amount, ctx),
+      method: r.paymentMethod?.name ?? "-",
+      reference: r.reference ?? "-",
+      date: d(r.date),
+      status: r.status,
+    }),
+    afterWrite: async (tx, record, before) => {
+      await syncInvoiceStatus(tx, record?.invoiceId);
+      if (before?.invoiceId && before.invoiceId !== record?.invoiceId) await syncInvoiceStatus(tx, before.invoiceId);
+    },
+  },
+
+  refunds: {
+    model: "refund",
+    prefix: "REF",
+    schema: z.object({ unitId: ref, residentId: ref, amount: money, reason: str, date: date.default(() => new Date()), status: str.default("Pending") }),
+    include: { unit: true, resident: true },
+    orderBy: { date: "desc" },
+    label: (r) => r.code,
+    serialize: (r, ctx) => ({
+      code: r.code,
+      unit: r.unit?.unitNumber ?? "-",
+      resident: r.resident?.name ?? "-",
+      amount: fmtMoney(r.amount, ctx),
+      reason: r.reason,
+      date: d(r.date),
+      status: r.status,
+    }),
+  },
+
+  expenses: {
+    model: "expense",
+    prefix: "EXP",
+    schema: z.object({
+      category: str,
+      description: str,
+      vendor: optStr,
+      amount: money,
+      date: date.default(() => new Date()),
+      status: str.default("Pending"),
+    }),
+    orderBy: { date: "desc" },
+    label: (r) => r.code,
+    serialize: (r, ctx) => ({
+      code: r.code,
+      category: r.category,
+      description: r.description,
+      vendor: r.vendor ?? "-",
+      amount: fmtMoney(r.amount, ctx),
+      date: d(r.date),
+      status: r.status,
+    }),
+  },
+
+  "financial-reports": {
+    model: "financialReport",
+    prefix: "REP",
+    schema: z.object({
+      name: str,
+      type: str,
+      periodStart: optDate,
+      periodEnd: optDate,
+      status: str.default("Draft"),
+    }),
+    stampUser: "generatedBy",
+    orderBy: { date: "desc" },
+    label: (r) => r.name,
+    toData: async (input, tx) => {
+      // Snapshot the figures for the period so the report stays stable over time
+      if (input.periodStart || input.periodEnd) {
+        const range = {
+          gte: input.periodStart ?? new Date(0),
+          lte: input.periodEnd ?? new Date(),
+        };
+        const [invoiced, collected, expenses, refunds] = await Promise.all([
+          tx.invoice.aggregate({ where: { issueDate: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
+          tx.payment.aggregate({ where: { date: range, status: "Completed" }, _sum: { amount: true } }),
+          tx.expense.aggregate({ where: { date: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
+          tx.refund.aggregate({ where: { date: range, status: "Completed" }, _sum: { amount: true } }),
+        ]);
+        input.summary = {
+          invoiced: num(invoiced._sum.amount),
+          collected: num(collected._sum.amount),
+          expenses: num(expenses._sum.amount),
+          refunds: num(refunds._sum.amount),
+          net: num(collected._sum.amount) - num(expenses._sum.amount) - num(refunds._sum.amount),
+        };
+      }
+      return input;
+    },
+    serialize: (r, ctx) => ({
+      code: r.code,
+      name: r.name,
+      type: r.type,
+      generatedBy: r.generatedBy,
+      period: r.periodStart || r.periodEnd ? `${d(r.periodStart)} → ${d(r.periodEnd)}` : "-",
+      date: d(r.date),
+      status: r.status,
+      summary: r.summary
+        ? Object.fromEntries(Object.entries(r.summary as Record<string, number>).map(([k, v]) => [k, fmtMoney(v, ctx)]))
+        : null,
+    }),
+  },
+};
+

@@ -1,0 +1,253 @@
+import { z } from "zod";
+import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server/zod";
+import { d, dt, tm } from "@/lib/server/format";
+import { HttpError } from "@/lib/server/session";
+import type { ResourceDef, Row } from "./types";
+
+export const visitorResources: Record<string, ResourceDef> = {
+  visitors: {
+    model: "visitor",
+    prefix: "V",
+    schema: z.object({
+      name: str,
+      phone: optStr,
+      unitId: ref,
+      type: str.default("Guest"),
+      purpose: optStr,
+      idType: optStr,
+      idNumber: optStr,
+      checkIn: date.default(() => new Date()),
+      expectedOut: optDate,
+      checkOut: optDate,
+      status: str.default("Checked In"),
+    }),
+    include: { unit: true },
+    orderBy: { checkIn: "desc" },
+    label: (r) => r.name,
+    toData: (input) => {
+      if (input.status === "Checked Out" && !input.checkOut) input.checkOut = new Date();
+      return input;
+    },
+    serialize: (r) => ({
+      code: r.code,
+      passNo: r.code,
+      name: r.name,
+      visitor: r.name,
+      phone: r.phone ?? "-",
+      unit: r.unit?.unitNumber ?? "-",
+      host: r.unit?.unitNumber ?? "-",
+      hostUnit: r.unit?.unitNumber ?? "-",
+      type: r.type,
+      purpose: r.purpose ?? "-",
+      date: d(r.checkIn),
+      time: tm(r.checkIn),
+      checkIn: tm(r.checkIn),
+      entryTime: dt(r.checkIn),
+      expectedOut: tm(r.expectedOut),
+      exitTime: dt(r.checkOut),
+      idType: r.idType ?? "-",
+      idNumber: r.idNumber ?? "-",
+      duration: (() => {
+        if (!r.checkOut) return "Ongoing";
+        const mins = Math.round((+r.checkOut - +r.checkIn) / 60000);
+        return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+      })(),
+      status: r.status,
+      // Wording used by the history page and dashboard
+      historyStatus: r.status === "Checked Out" ? "Checked Out" : "Inside",
+      inOut: r.status === "Checked Out" ? "Out" : "In",
+      color: r.type === "Delivery" ? "pink" : r.type === "Maintenance" ? "orange" : "cyan",
+    }),
+  },
+
+  "visitor-passes": {
+    model: "visitorPass",
+    prefix: "VP",
+    schema: z.object({
+      visitorName: str,
+      phone: optStr,
+      hostUnitId: ref,
+      vehicleNo: optStr,
+      purpose: optStr,
+      validFrom: date,
+      validTo: date,
+      type: str.default("Single Entry"),
+      status: str.default("Active"),
+    }),
+    include: { hostUnit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    orderBy: { validFrom: "desc" },
+    label: (r) => `${r.code} ${r.visitorName}`,
+    serialize: (r) => ({
+      code: r.code,
+      visitor: r.visitorName,
+      phone: r.phone ?? "-",
+      hostUnit: r.hostUnit?.unitNumber ?? "-",
+      hostName: r.hostUnit?.residents?.[0]?.name ?? "-",
+      vehicleNo: r.vehicleNo ?? "-",
+      purpose: r.purpose ?? "-",
+      registeredAt: dt(r.createdAt),
+      validFrom: d(r.validFrom),
+      validTo: d(r.validTo),
+      type: r.type,
+      status: r.status === "Active" && r.validTo < new Date(new Date().toDateString()) ? "Expired" : r.status,
+    }),
+  },
+
+  deliveries: {
+    model: "delivery",
+    prefix: "DL",
+    schema: z.object({
+      company: str,
+      driverName: optStr,
+      phone: optStr,
+      unitId: ref,
+      recipientName: optStr,
+      item: str,
+      gate: str.default("Main Gate"),
+      arrival: date.default(() => new Date()),
+      departure: optDate,
+      status: str.default("Arrived"),
+    }),
+    include: { unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    orderBy: { arrival: "desc" },
+    label: (r) => r.code,
+    serialize: (r) => ({
+      code: r.code,
+      company: r.company,
+      unit: r.unit?.unitNumber ?? "-",
+      item: r.item,
+      driverName: r.driverName ?? "-",
+      phone: r.phone ?? "-",
+      recipientName: r.recipientName ?? r.unit?.residents?.[0]?.name ?? "-",
+      gate: r.gate,
+      arrival: dt(r.arrival),
+      departure: dt(r.departure),
+      status: r.status,
+    }),
+  },
+
+  "visitor-approvals": {
+    model: "visitorApproval",
+    prefix: "SA",
+    schema: z.object({
+      visitorName: str,
+      hostUnitId: ref,
+      gate: str.default("Main Gate"),
+      purpose: optStr,
+      notes: optStr,
+      securityOfficer: optStr,
+      requestedAt: date.default(() => new Date()),
+      status: str.default("Pending"),
+    }),
+    include: { hostUnit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    orderBy: { requestedAt: "desc" },
+    label: (r) => r.code,
+    serialize: (r) => ({
+      code: r.code,
+      visitor: r.visitorName,
+      hostUnit: r.hostUnit?.unitNumber ?? "-",
+      hostName: r.hostUnit?.residents?.[0]?.name ?? "-",
+      gate: r.gate,
+      purpose: r.purpose ?? "-",
+      notes: r.notes ?? "",
+      securityOfficer: r.securityOfficer ?? "-",
+      requestedAt: dt(r.requestedAt),
+      status: r.status,
+    }),
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Amenities
+// ---------------------------------------------------------------------------
+
+const bookingSchema = z.object({
+  residentId: ref,
+  unitId: ref,
+  startAt: date,
+  endAt: optDate,
+  guests: int.min(0).default(0),
+  trainer: bool.default(false),
+  room: optStr,
+  note: optStr,
+  status: str.default("Pending"),
+});
+
+const booking = (kind: string, prefix: string): ResourceDef => ({
+  model: "amenityBooking",
+  prefix,
+  where: { kind },
+  defaults: { kind },
+  schema: bookingSchema,
+  include: { resident: { include: { unit: true } }, unit: true },
+  orderBy: { startAt: "desc" },
+  label: (r) => r.code,
+  toData: async (input, tx) => {
+    if (input.residentId && !input.unitId) {
+      const resident = await tx.resident.findUnique({ where: { id: input.residentId } });
+      if (resident?.unitId) input.unitId = resident.unitId;
+    }
+    if (input.startAt && input.endAt && input.endAt <= input.startAt) {
+      throw new HttpError(400, "End time must be after start time");
+    }
+    return input;
+  },
+  serialize: (r: Row) => {
+    const session = r.endAt ? `${tm(r.startAt)} - ${tm(r.endAt)}` : tm(r.startAt);
+    return {
+      code: r.code,
+      resident: r.resident?.name ?? "-",
+      organizer: r.resident?.name ?? "-",
+      unit: r.unit?.unitNumber ?? r.resident?.unit?.unitNumber ?? "-",
+      date: d(r.startAt),
+      session,
+      datetime: `${d(r.startAt)} ${session}`,
+      eventDate: dt(r.startAt),
+      guests: kind === "POOL" ? `${r.guests} Guests` : r.guests,
+      trainer: r.trainer ? "Yes" : "No",
+      room: r.room ?? "-",
+      note: r.note ?? "",
+      status: r.status,
+    };
+  },
+});
+
+export const amenityResources: Record<string, ResourceDef> = {
+  amenities: {
+    model: "amenity",
+    prefix: "AM",
+    schema: z.object({
+      title: str,
+      description: optStr,
+      image: optStr,
+      location: optStr,
+      type: str.default("Indoor"),
+      rules: z.array(z.string()).default([]),
+      status: str.default("Open"),
+      capacity: optInt,
+      schedule: optStr,
+      icon: str.default("building"),
+      color: str.default("blue"),
+    }),
+    orderBy: { title: "asc" },
+    label: (r) => r.title,
+    serialize: (r) => ({
+      code: r.code,
+      title: r.title,
+      description: r.description ?? "",
+      image: r.image || null,
+      location: r.location ?? "-",
+      type: r.type,
+      rules: r.rules ?? [],
+      status: r.status,
+      capacity: r.capacity != null ? `${r.capacity} people` : "-",
+      schedule: r.schedule ?? "-",
+      icon: r.icon,
+      color: r.color,
+    }),
+  },
+  "gym-bookings": booking("GYM", "GB"),
+  "pool-bookings": booking("POOL", "PB"),
+  "meeting-bookings": booking("MEETING", "MR"),
+  "event-bookings": booking("EVENT", "EH"),
+};

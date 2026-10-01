@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { ActionIcon, Button, FileInput, Group, NumberInput, Stack, Text, TextInput, Anchor } from "@mantine/core";
+import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
+import { Select } from "@mantine/core";
+import { useResourceOptions } from "@/lib/client/use-resource";
+import { api } from "@/lib/client/api";
+
+export type LineItem = { description: string; quantity: number | string; unitPrice: number | string };
+
+export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
+  const options = useResourceOptions(resource);
+  return <Select data={options} searchable clearable nothingFoundMessage="No records" {...props} />;
+}
+
+export function LineItemsEditor({
+  value,
+  onChange,
+  error,
+}: {
+  value: LineItem[];
+  onChange: (v: LineItem[]) => void;
+  error?: React.ReactNode;
+}) {
+  const items = value ?? [];
+  const set = (i: number, patch: Partial<LineItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
+  const total = items.reduce((s, it) => s + Number(it.quantity || 0) * Number(it.unitPrice || 0), 0);
+
+  return (
+    <Stack gap="xs">
+      <Text size="sm" fw={500}>Line Items</Text>
+      {items.map((it, i) => (
+        <Group key={i} gap="xs" wrap="nowrap" align="flex-start">
+          <TextInput placeholder="Description" style={{ flex: 1 }} value={it.description} onChange={(e) => set(i, { description: e.currentTarget.value })} />
+          <NumberInput placeholder="Qty" w={80} min={1} value={it.quantity} onChange={(v) => set(i, { quantity: v })} />
+          <NumberInput placeholder="Price" w={130} min={0} decimalScale={2} thousandSeparator="," value={it.unitPrice} onChange={(v) => set(i, { unitPrice: v })} />
+          <ActionIcon variant="subtle" color="red" mt={6} onClick={() => onChange(items.filter((_, idx) => idx !== i))} aria-label="Remove item">
+            <IconTrash size={16} />
+          </ActionIcon>
+        </Group>
+      ))}
+      <Group justify="space-between">
+        <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => onChange([...items, { description: "", quantity: 1, unitPrice: 0 }])}>
+          Add item
+        </Button>
+        <Text size="sm" fw={700}>Total: {total.toLocaleString("en-US", { minimumFractionDigits: 2 })}</Text>
+      </Group>
+      {error && <Text size="xs" c="red">{error}</Text>}
+    </Stack>
+  );
+}
+
+/** Uploads the chosen file immediately and stores the returned file id in the form. */
+export function FileUploadField({
+  label,
+  value,
+  onChange,
+  currentName,
+  error,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (id: string | null) => void;
+  currentName?: string | null;
+  error?: React.ReactNode;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [name, setName] = useState<string | null>(currentName ?? null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const upload = async (file: File | null) => {
+    setUploadError(null);
+    if (!file) {
+      onChange(null);
+      setName(null);
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await api<{ id: string; name: string }>("/api/files", { method: "POST", body });
+      onChange(res.id);
+      setName(res.name);
+    } catch (e: any) {
+      setUploadError(e.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Stack gap={4}>
+      <FileInput label={label} placeholder={uploading ? "Uploading..." : "Choose file (max 200 MB)"} leftSection={<IconUpload size={16} />} onChange={upload} disabled={uploading} clearable error={uploadError ?? error} />
+      {value && name && (
+        <Text size="xs" c="dimmed">
+          Attached: <Anchor href={`/api/files/${value}`} target="_blank" size="xs">{name}</Anchor>
+        </Text>
+      )}
+    </Stack>
+  );
+}

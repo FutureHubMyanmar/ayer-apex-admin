@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect } from "react";
+import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
+import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
+import { useForm } from "@mantine/form";
+import { notifications } from "@mantine/notifications";
+import { forms, type Field } from "@/lib/client/fields";
+import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+import { ApiError } from "@/lib/client/api";
+import { FileUploadField, LineItemsEditor, RelationSelect } from "./field-inputs";
+
+type Values = Record<string, any>;
+
+const isDateField = (f: Field) => f.type === "date" || f.type === "datetime";
+
+function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Values): Values {
+  const raw = row?._raw ?? {};
+  const values: Values = {};
+  for (const f of fields) {
+    const v = row ? raw[f.name] : f.default;
+    if (isDateField(f)) values[f.name] = v ? new Date(v) : row ? null : f.required ? new Date() : null;
+    else if (f.type === "items")
+      values[f.name] = (raw.items ?? []).map((i: any) => ({ description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
+    else if (f.type === "password") values[f.name] = "";
+    else if (f.type === "switch") values[f.name] = !!v;
+    else if (f.type === "tags" || f.type === "taglist") values[f.name] = Array.isArray(v) ? v : [];
+    else if (f.type === "number" || f.type === "money") values[f.name] = v ?? "";
+    else values[f.name] = v ?? (f.type === "select" || f.type === "relation" || f.type === "file" ? null : "");
+  }
+  if (!row && fields.some((f) => f.type === "items")) values.items = [{ description: "", quantity: 1, unitPrice: 0 }];
+  return { ...values, ...overrides };
+}
+
+function toPayload(fields: Field[], values: Values, isEdit: boolean) {
+  const out: Values = {};
+  for (const f of fields) {
+    let v = values[f.name];
+    if (v instanceof Date) v = v.toISOString();
+    if (f.type === "password" && !v) {
+      if (isEdit) continue;
+    }
+    if (f.type === "items") v = (v ?? []).filter((i: any) => i.description);
+    out[f.name] = v === "" && f.type !== "text" && f.type !== "textarea" ? null : v;
+  }
+  return out;
+}
+
+export function ResourceFormModal({
+  resource,
+  opened,
+  onClose,
+  row,
+  overrides,
+  onSaved,
+}: {
+  resource: string;
+  opened: boolean;
+  onClose: () => void;
+  row?: ResourceRow | null;
+  /** Values forced on create (e.g. pre-selected unit) */
+  overrides?: Values;
+  onSaved?: (row: ResourceRow) => void;
+}) {
+  const config = forms[resource] ?? { title: resource, fields: [] };
+  const { create, update } = useResourceMutations(resource);
+  const isEdit = !!row;
+
+  const form = useForm<Values>({
+    initialValues: initialValues(config.fields, row, overrides),
+    validate: Object.fromEntries(
+      config.fields
+        .filter((f) => f.required && f.type !== "password")
+        .map((f) => [f.name, (v: unknown) => (v === null || v === undefined || v === "" ? `${f.label} is required` : null)])
+    ),
+  });
+
+  // Reset whenever the modal opens for a different record
+  useEffect(() => {
+    if (opened) {
+      form.setValues(initialValues(config.fields, row, overrides));
+      form.resetDirty();
+      form.clearErrors();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, row?.id]);
+
+  const submit = async (values: Values) => {
+    const payload = toPayload(config.fields, values, isEdit);
+    try {
+      const saved = isEdit ? await update.mutateAsync({ id: row!.id, values: payload }) : await create.mutateAsync(payload);
+      notifications.show({ color: "green", title: "Saved", message: `${config.title} ${saved.code ?? ""} saved.` });
+      onSaved?.(saved);
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError && err.fieldErrors) {
+        form.setErrors(Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v.join(", ")])));
+      }
+      notifications.show({ color: "red", title: "Could not save", message: (err as Error).message });
+    }
+  };
+
+  const renderField = (f: Field) => {
+    const props = { label: f.label, placeholder: f.placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
+    switch (f.type) {
+      case "textarea":
+        return <Textarea autosize minRows={3} {...props} />;
+      case "password":
+        return <PasswordInput {...props} label={isEdit ? f.label : f.label.replace(" (leave blank to keep)", "")} withAsterisk={!isEdit} />;
+      case "number":
+        return <NumberInput {...props} />;
+      case "money":
+        return <NumberInput min={0} decimalScale={2} thousandSeparator="," {...props} />;
+      case "date":
+        return <DateInput valueFormat="YYYY-MM-DD" clearable={!f.required} {...props} />;
+      case "datetime":
+        return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} />;
+      case "time":
+        return <TimeInput {...props} />;
+      case "select":
+        return <Select data={f.options ?? []} searchable clearable={!f.required} {...props} />;
+      case "relation":
+        return <RelationSelect resource={f.resource!} {...props} />;
+      case "tags":
+        return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;
+      case "taglist":
+        return <TagsInput clearable {...props} />;
+      case "switch":
+        return <Switch mt="xl" label={f.label} {...form.getInputProps(f.name, { type: "checkbox" })} />;
+      case "items":
+        return <LineItemsEditor value={form.values[f.name]} onChange={(v) => form.setFieldValue(f.name, v)} error={form.errors[f.name]} />;
+      case "file":
+        return (
+          <FileUploadField
+            label={f.label}
+            value={form.values[f.name]}
+            onChange={(id) => form.setFieldValue(f.name, id)}
+            currentName={row?.fileName}
+            error={form.errors[f.name]}
+          />
+        );
+      default:
+        return <TextInput type={f.type === "email" ? "email" : "text"} {...props} />;
+    }
+  };
+
+  if (!config.fields.length) return null;
+
+  return (
+    <Modal opened={opened} onClose={onClose} title={`${isEdit ? "Edit" : "Add"} ${config.title}${row?.code ? ` · ${row.code}` : ""}`} size="lg" radius="md">
+      <form onSubmit={form.onSubmit(submit)}>
+        <Grid>
+          {config.fields
+            .filter((f) => !(f.createOnly && isEdit))
+            .map((f) => (
+              <Grid.Col key={f.name} span={{ base: 12, sm: f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6) }}>
+                {renderField(f)}
+              </Grid.Col>
+            ))}
+        </Grid>
+        <Group justify="flex-end" mt="xl">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" color="#014F86" loading={create.isPending || update.isPending}>
+            {isEdit ? "Save Changes" : "Create"}
+          </Button>
+        </Group>
+      </form>
+    </Modal>
+  );
+}

@@ -1,0 +1,72 @@
+.header {
+  background: white;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.navbar {
+  background: linear-gradient(180deg, #013A63 0%, #014F86 100%);
+  border-right: none;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1);
+}
+
+.navbarHeader {
+  padding: 24px 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logoWrapper {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.navbarLinks {
+  padding: 20px 12px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.navLink {
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 500;
+}
+
+.navLink:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+  color: white;
+  transform: translateX(4px);
+}
+
+.navLink[data-active] {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.navLink :global(.mantine-NavLink-label) {
+  font-size: 14px;
+}
+
+.navLink :global(.mantine-NavLink-leftSection) {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.navLink:hover :global(.mantine-NavLink-leftSection),
+.navLink[data-active] :global(.mantine-NavLink-leftSection) {
+  color: white;
+}
+
+.main {
+  background-color: #f1f5f9;
+  min-height: 100vh;
+}

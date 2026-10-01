@@ -1,0 +1,128 @@
+import { z } from "zod";
+import { str, optStr, ref, date, optDate, optInt } from "@/lib/server/zod";
+import { d } from "@/lib/server/format";
+import type { ResourceDef, Tx } from "./types";
+
+/** A unit is Occupied while it has at least one active resident. */
+export async function syncUnitOccupancy(tx: Tx, unitId?: string | null) {
+  if (!unitId) return;
+  const unit = await tx.unit.findUnique({ where: { id: unitId } });
+  if (!unit || unit.status === "Maintenance" || unit.status === "Reserved") return;
+  const active = await tx.resident.count({ where: { unitId, status: "Active" } });
+  const status = active > 0 ? "Occupied" : "Available";
+  if (unit.status !== status) await tx.unit.update({ where: { id: unitId }, data: { status } });
+}
+
+export const residentResources: Record<string, ResourceDef> = {
+  residents: {
+    model: "resident",
+    prefix: "RES",
+    schema: z.object({
+      name: str,
+      unitId: ref,
+      residentTypeId: ref,
+      phone: optStr,
+      email: optStr.pipe(z.string().email("Invalid email").nullable()),
+      nrc: optStr,
+      moveInDate: optDate,
+      moveOutDate: optDate,
+      status: str.default("Active"),
+    }),
+    include: { unit: { include: { building: true } }, residentType: true, _count: { select: { family: true } } },
+    orderBy: { name: "asc" },
+    label: (r) => (r.unit ? `${r.name} (${r.unit.unitNumber})` : r.name),
+    serialize: (r) => ({
+      code: r.code,
+      name: r.name,
+      unit: r.unit?.unitNumber ?? "-",
+      building: r.unit?.building?.name ?? "-",
+      phone: r.phone ?? "-",
+      email: r.email ?? "-",
+      nrc: r.nrc ?? "-",
+      type: r.residentType?.name ?? "-",
+      residentType: r.residentType?.name ?? "-",
+      moveInDate: d(r.moveInDate),
+      moveOutDate: d(r.moveOutDate),
+      familyCount: r._count?.family ?? 0,
+      status: r.status,
+      color: r.residentType?.name === "Owner" ? "blue" : "teal",
+    }),
+    afterWrite: async (tx, record, before) => {
+      await syncUnitOccupancy(tx, record?.unitId);
+      if (before?.unitId && before.unitId !== record?.unitId) await syncUnitOccupancy(tx, before.unitId);
+    },
+  },
+
+  "family-members": {
+    model: "familyMember",
+    prefix: "FAM",
+    schema: z.object({ name: str, relation: str, residentId: str, age: optInt, phone: optStr, status: str.default("Active") }),
+    include: { resident: { include: { unit: true } } },
+    orderBy: { name: "asc" },
+    label: (r) => r.name,
+    serialize: (r) => ({
+      code: r.code,
+      name: r.name,
+      relation: r.relation,
+      primaryResident: r.resident?.name ?? "-",
+      unit: r.resident?.unit?.unitNumber ?? "-",
+      age: r.age ?? "-",
+      phone: r.phone ?? "-",
+      status: r.status,
+    }),
+  },
+
+  "move-requests": {
+    model: "moveRequest",
+    prefix: "MV",
+    schema: z.object({
+      type: z.enum(["Move In", "Move Out"]),
+      residentName: str,
+      phone: optStr,
+      unitId: ref,
+      date,
+      remark: optStr,
+      status: str.default("Pending"),
+    }),
+    include: { unit: true },
+    orderBy: { date: "desc" },
+    label: (r) => `${r.code} ${r.residentName}`,
+    serialize: (r) => ({
+      code: r.code,
+      type: r.type,
+      residentName: r.residentName,
+      phone: r.phone ?? "-",
+      unit: r.unit?.unitNumber ?? "-",
+      date: d(r.date),
+      remark: r.remark ?? "",
+      status: r.status,
+    }),
+    afterWrite: async (tx, record, before) => {
+      // When a move request is completed, reflect it on the resident directory
+      if (!record || record.status !== "Completed" || before?.status === "Completed" || !record.unitId) return;
+      if (record.type === "Move In") {
+        const exists = await tx.resident.findFirst({ where: { name: record.residentName, unitId: record.unitId } });
+        if (!exists) {
+          const { nextCode } = await import("@/lib/server/codes");
+          await tx.resident.create({
+            data: {
+              code: await nextCode(tx, "RES"),
+              name: record.residentName,
+              phone: record.phone,
+              unitId: record.unitId,
+              moveInDate: record.date,
+            },
+          });
+        } else {
+          await tx.resident.update({ where: { id: exists.id }, data: { status: "Active", moveInDate: record.date, moveOutDate: null } });
+        }
+      } else {
+        await tx.resident.updateMany({
+          where: { name: record.residentName, unitId: record.unitId, status: "Active" },
+          data: { status: "Moved Out", moveOutDate: record.date },
+        });
+      }
+      await syncUnitOccupancy(tx, record.unitId);
+    },
+  },
+};
