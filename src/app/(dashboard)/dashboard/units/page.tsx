@@ -1,7 +1,7 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Tabs, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
 import {  IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconBuildingCommunity , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import Link from "next/link";
@@ -65,6 +65,11 @@ export default function UnitsPage() {
   const [unitNumberFilter, setUnitNumberFilter] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [floorFilter, setFloorFilter] = useState<string | null>(null);
+  // "View Unit List" on a floor page links here with ?floor=<level>
+  useEffect(() => {
+    const floor = new URLSearchParams(window.location.search).get("floor");
+    if (floor) setFloorFilter(floor);
+  }, []);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';

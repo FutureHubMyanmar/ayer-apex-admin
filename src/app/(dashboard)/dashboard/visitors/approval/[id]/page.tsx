@@ -1,6 +1,8 @@
 "use client";
 
 import { useResourceItem } from "@/lib/client/use-resource";
+import { useRecordActions } from "@/components/crud/record-actions";
+import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
 import { 
@@ -19,6 +21,7 @@ export default function VisitorApprovalDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("visitor-approvals", id);
+  const { update, busy } = useRecordActions("visitor-approvals", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const item: any = { ...found };
@@ -93,12 +96,12 @@ export default function VisitorApprovalDetailPage() {
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 {item.status === 'Pending' && (
                   <>
-                    <Button variant="light" color="green" fullWidth>Approve Request</Button>
-                    <Button variant="light" color="red" fullWidth>Reject Request</Button>
+                    <Button variant="light" color="green" fullWidth loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve Request</Button>
+                    <Button variant="light" color="red" fullWidth loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this visitor request?" })}>Reject Request</Button>
                   </>
                 )}
                 {item.status !== 'Pending' && (
-                  <Button variant="light" color="teal" fullWidth>Update Status</Button>
+                  <EditRecordButton resource="visitor-approvals" row={found} variant="light" color="teal" fullWidth>Update Status</EditRecordButton>
                 )}
               </Stack>
             </Paper>

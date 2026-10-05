@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ActionIcon, Anchor, Badge, Button, Divider, Group, Paper, ScrollArea, Stack, Table, Text, ThemeIcon } from "@mantine/core";
+import { ActionIcon, Anchor, Badge, Button, Divider, Group, Paper, ScrollArea, SimpleGrid, Stack, Table, Text, ThemeIcon } from "@mantine/core";
 import { IconEdit, IconExternalLink, IconFileInvoice, IconTools, IconUser, IconUserPlus, IconView360, IconX, IconMessageExclamation, IconPlus } from "@tabler/icons-react";
 import type { Panorama, SceneUnit } from "./types";
-import { statusColor } from "./types";
+import { useStatusColors } from "./status-colors";
 
 const BILL_LINK: Record<string, string> = {
   invoice: "/dashboard/billing/invoice",
@@ -16,14 +16,14 @@ const L = {
   en: {
     residents: "Residents", noResidents: "No residents", unpaid: "Unpaid bills", noUnpaid: "No unpaid bills", total: "Total due",
     maintenance: "Open maintenance", noMaintenance: "No open requests", complaints: "Open complaints", tours: "360° photos",
-    details: "Unit details", newRequest: "Maintenance request", newInvoice: "Invoice", floor: "Floor",
-    addResident: "Add resident", editUnit: "Edit unit / status",
+    details: "Unit details", newRequest: "Maintenance", newInvoice: "Invoice", floor: "Floor",
+    addResident: "Add resident", editUnit: "Edit status",
   },
   mm: {
     residents: "နေထိုင်သူများ", noResidents: "နေထိုင်သူ မရှိပါ", unpaid: "မပေးရသေးသော ငွေတောင်းခံလွှာများ", noUnpaid: "ပေးရန် ကျန်ငွေ မရှိပါ", total: "စုစုပေါင်း ကျန်ငွေ",
     maintenance: "ပြင်ဆင်ရန် တောင်းဆိုချက်များ", noMaintenance: "ဖွင့်ထားသော တောင်းဆိုချက် မရှိပါ", complaints: "တိုင်ကြားချက်များ", tours: "360° ဓာတ်ပုံများ",
-    details: "Unit အသေးစိတ်", newRequest: "ပြင်ဆင်ရန် တောင်းဆိုမည်", newInvoice: "ငွေတောင်းခံလွှာ", floor: "အထပ်",
-    addResident: "နေထိုင်သူ ထည့်မည်", editUnit: "အခန်း / Status ပြင်မည်",
+    details: "Unit အသေးစိတ်", newRequest: "ပြင်ဆင်ရန်", newInvoice: "ငွေတောင်းခံလွှာ", floor: "အထပ်",
+    addResident: "နေထိုင်သူ ထည့်", editUnit: "Status ပြင်",
   },
 };
 
@@ -45,22 +45,23 @@ export function UnitPanel({
   onEditUnit: (unitId: string) => void;
 }) {
   const t = L[lang];
+  const { color: statusColor } = useStatusColors();
   return (
-    <Paper shadow="lg" radius="md" withBorder p={0} style={{ width: 360, maxWidth: "calc(100vw - 32px)", maxHeight: "100%", display: "flex", flexDirection: "column" }}>
-      <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}>
-        <Group gap="sm">
+    <Paper radius={0} p={0} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
+      <Group justify="space-between" align="flex-start" p="md" wrap="nowrap" style={{ borderBottom: "1px solid var(--mantine-color-gray-3)" }}>
+        <Group gap="sm" wrap="nowrap" miw={0}>
           <ThemeIcon size="lg" radius="md" color={statusColor(unit.status)}>
             <Text fw={800} size="xs">{unit.unitNumber.slice(-3)}</Text>
           </ThemeIcon>
-          <Stack gap={0}>
-            <Text fw={800}>{unit.unitNumber}</Text>
+          <Stack gap={2} miw={0}>
+            <Group gap={6}>
+              <Text fw={800}>{unit.unitNumber}</Text>
+              <Badge size="sm" color={statusColor(unit.status)} variant="light">{unit.status}</Badge>
+            </Group>
             <Text size="xs" c="dimmed">{t.floor}: {floorName} · {unit.type}{unit.size ? ` · ${unit.size} sqft` : ""}</Text>
           </Stack>
         </Group>
-        <Group gap={4}>
-          <Badge color={statusColor(unit.status)} variant="light">{unit.status}</Badge>
-          <ActionIcon variant="subtle" color="gray" onClick={onClose} aria-label="Close"><IconX size={16} /></ActionIcon>
-        </Group>
+        <ActionIcon variant="subtle" color="gray" onClick={onClose} aria-label="Close"><IconX size={16} /></ActionIcon>
       </Group>
 
       <ScrollArea style={{ flex: 1 }} type="auto">
@@ -148,14 +149,12 @@ export function UnitPanel({
         <Button component={Link} href={`/dashboard/units/${unit.id}`} color="#014F86" leftSection={<IconExternalLink size={16} />} fullWidth>
           {t.details}
         </Button>
-        <Group grow gap="xs">
+        <SimpleGrid cols={2} spacing="xs">
           <Button size="xs" variant="light" color="teal" leftSection={<IconUserPlus size={14} />} onClick={() => onCreate("residents", unit.id)}>{t.addResident}</Button>
           <Button size="xs" variant="light" color="gray" leftSection={<IconEdit size={14} />} onClick={() => onEditUnit(unit.id)}>{t.editUnit}</Button>
-        </Group>
-        <Group grow gap="xs">
           <Button size="xs" variant="light" color="orange" leftSection={<IconPlus size={14} />} onClick={() => onCreate("maintenance-requests", unit.id)}>{t.newRequest}</Button>
           <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => onCreate("invoices", unit.id)}>{t.newInvoice}</Button>
-        </Group>
+        </SimpleGrid>
       </Stack>
     </Paper>
   );

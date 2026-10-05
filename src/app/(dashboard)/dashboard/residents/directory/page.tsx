@@ -201,7 +201,12 @@ export default function ResidentDirectoryPage() {
                   </Badge>
                 </Table.Td>
                 <Table.Td><Text size="sm" fw={500}>{item.unit}</Text></Table.Td>
-                <Table.Td><Text size="sm">{item.phone}</Text></Table.Td>
+                <Table.Td>
+                  <Text size="sm">{item.phone}</Text>
+                  {item.appAccess === "Enabled" && (
+                    <Badge size="xs" variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
+                  )}
+                </Table.Td>
                 <Table.Td><Text size="sm" c="dimmed">{item.moveInDate}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">

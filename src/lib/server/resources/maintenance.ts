@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
-import { money as fmtMoney, d } from "@/lib/server/format";
+import { money as fmtMoney, d, dt } from "@/lib/server/format";
 import type { ResourceDef } from "./types";
 import { statusTimeline } from "./timeline";
 
@@ -157,11 +157,13 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       description: optStr,
       date: date.default(() => new Date()),
       status: str.default("Pending"),
+      response: optStr,
     }),
     include: { resident: { include: { unit: true } }, unit: true },
     orderBy: { date: "desc" },
     label: (r) => `${r.code} ${r.subject}`,
-    toData: async (input, tx) => {
+    toData: async (input, tx, existing) => {
+      if (input.response !== undefined && input.response !== existing?.response) input.respondedAt = input.response ? new Date() : null;
       if (input.residentId && !input.unitId) {
         const resident = await tx.resident.findUnique({ where: { id: input.residentId } });
         if (resident?.unitId) input.unitId = resident.unitId;
@@ -186,6 +188,8 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       unit: r.unit?.unitNumber ?? r.resident?.unit?.unitNumber ?? "-",
       subject: r.subject,
       description: r.description ?? "",
+      response: r.response ?? "",
+      respondedAt: r.respondedAt ? dt(r.respondedAt) : "",
       date: d(r.date),
       status: r.status,
     }),

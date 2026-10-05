@@ -1,6 +1,8 @@
 "use client";
 
 import { useResourceItem } from "@/lib/client/use-resource";
+import { useRecordActions } from "@/components/crud/record-actions";
+import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
 import { 
@@ -19,6 +21,7 @@ export default function VisitorHistoryDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("visitors", id);
+  const { update, busy } = useRecordActions("visitors", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const item: any = { ...found, status: found.historyStatus };
@@ -91,9 +94,9 @@ export default function VisitorHistoryDetailPage() {
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 {item.status === 'Inside' && (
-                  <Button variant="light" color="blue" fullWidth>Force Checkout</Button>
+                  <Button variant="light" color="blue" fullWidth loading={busy === "Checked Out"} onClick={() => update({ status: "Checked Out" }, { confirm: "Check this visitor out now?", success: "Visitor checked out" })}>Force Checkout</Button>
                 )}
-                <Button variant="light" color="gray" fullWidth>View ID Document</Button>
+                <EditRecordButton resource="visitors" row={found} variant="light" color="gray" fullWidth>Edit Visitor / ID Details</EditRecordButton>
               </Stack>
             </Paper>
           </Stack>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Alert, Box, Button, Center, Chip, Group, Loader, Modal, Paper, Select, SegmentedControl, SimpleGrid,
+  Alert, Anchor, Box, Button, Center, Chip, Group, Loader, Modal, Paper, Select, SegmentedControl, SimpleGrid,
   Slider, Stack, Switch, Text, TextInput, Title, Tooltip, ActionIcon,
 } from "@mantine/core";
 import { IconBuildingSkyscraper, IconFocus2, IconLayoutGrid, IconMaximize, IconSearch, IconView360, IconInfoCircle, IconCube } from "@tabler/icons-react";
@@ -15,6 +15,7 @@ import { useResourceItem, useResourceOptions } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
 import { UnitPanel } from "@/components/three/unit-panel";
+import { useStatusColors } from "@/components/three/status-colors";
 import { STATUS_COLORS, type Panorama, type SceneData } from "@/components/three/types";
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
 
@@ -33,7 +34,7 @@ const T = {
     subtitle: "Rotate 360° around the building to see which floors and units are occupied. Click a unit for residents, unpaid bills and maintenance.",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
-    markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view",
+    markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
     total: "Units", occupancy: "Occupancy", residents: "Residents", unpaidUnits: "Units with unpaid bills", maintenanceUnits: "Units with open maintenance",
     noBuildings: "No buildings yet. Create a building, its floors and units first.", noFloors: "This building has no floors yet.",
     legendOverdue: "Overdue bill", legendUnpaid: "Unpaid bill", legendMaint: "Open maintenance", legendComplaint: "Open complaint",
@@ -49,7 +50,7 @@ const T = {
     subtitle: "အဆောက်အအုံကို 360° လှည့်ကြည့်ပြီး ဘယ်အထပ်၊ ဘယ်အခန်းမှာ လူနေလဲ ကြည့်ပါ။ အခန်းကို နှိပ်ရင် နေထိုင်သူ၊ မပေးရသေးသော ငွေနှင့် ပြင်ဆင်မှုများ ပြပါမည်။",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
-    markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း",
+    markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
     total: "အခန်းများ", occupancy: "နေထိုင်မှုနှုန်း", residents: "နေထိုင်သူများ", unpaidUnits: "ငွေမပေးရသေးသော အခန်း", maintenanceUnits: "ပြင်ဆင်ရန်ရှိသော အခန်း",
     noBuildings: "အဆောက်အအုံ မရှိသေးပါ။ အဆောက်အအုံ၊ အထပ်နှင့် အခန်းများကို အရင်ထည့်ပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
     legendOverdue: "ရက်လွန်ငွေ", legendUnpaid: "မပေးရသေးသောငွေ", legendMaint: "ပြင်ဆင်ရန်", legendComplaint: "တိုင်ကြားချက်",
@@ -74,6 +75,7 @@ function ThreeDView() {
   const { lang } = useTranslation();
   const l = lang === "mm" ? "mm" : "en";
   const t = T[l];
+  const { colors: STATUS_COLOR } = useStatusColors();
   const router = useRouter();
   const params = useSearchParams();
   const buildings = useResourceOptions("buildings");
@@ -112,6 +114,12 @@ function ThreeDView() {
     setMatch(null);
     setOptions((o) => ({ ...o, floorFilter: null }));
   }, [buildingId]);
+
+  // ?unit=<id> (e.g. from the dashboard card) opens that unit
+  const unitParam = params.get("unit");
+  useEffect(() => {
+    if (unitParam && data?.units.some((u) => u.id === unitParam)) setSelectedId(unitParam);
+  }, [unitParam, data]);
 
   // Open in model mode when the building has an uploaded model (re-checked when the building changes or a model is added/removed)
   const hasModel = !!data?.building.modelUrl;
@@ -168,9 +176,9 @@ function ThreeDView() {
           {s && (
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
               <Stat label={t.total} value={s.total} />
-              <Stat label={t.occupancy} value={`${s.total ? Math.round((s.Occupied / s.total) * 100) : 0}%`} color={STATUS_COLORS.Occupied} />
-              <Stat label="Occupied" value={s.Occupied} color={STATUS_COLORS.Occupied} />
-              <Stat label="Available" value={s.Available} color={STATUS_COLORS.Available} />
+              <Stat label={t.occupancy} value={`${s.total ? Math.round((s.Occupied / s.total) * 100) : 0}%`} color={STATUS_COLOR.Occupied} />
+              <Stat label="Occupied" value={s.Occupied} color={STATUS_COLOR.Occupied} />
+              <Stat label="Available" value={s.Available} color={STATUS_COLOR.Available} />
               <Stat label={t.unpaidUnits} value={s.unpaidUnits} color="#e03131" />
               <Stat label={t.maintenanceUnits} value={s.maintenanceUnits} color="#fd7e14" />
             </SimpleGrid>
@@ -204,7 +212,7 @@ function ThreeDView() {
               <Chip.Group multiple value={options.visibleStatuses} onChange={(v) => set("visibleStatuses", v)}>
                 <Group gap={6}>
                   {STATUSES.map((st) => (
-                    <Chip key={st} value={st} size="xs" color={STATUS_COLORS[st]} variant="light">{st}</Chip>
+                    <Chip key={st} value={st} size="xs" color={STATUS_COLOR[st]} variant="light">{st}</Chip>
                   ))}
                 </Group>
               </Chip.Group>
@@ -230,7 +238,9 @@ function ThreeDView() {
             </Alert>
           )}
 
-          <Box id="scene-box" pos="relative" h={{ base: 480, md: 640 }} style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--mantine-color-gray-3)" }}>
+          <Box id="scene-box" pos="relative" h={{ base: 480, md: 640 }} bg="white" style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--mantine-color-gray-3)", display: "flex" }}>
+            {/* Scene area shrinks when the unit panel is docked beside it, so the panel never covers the building */}
+            <Box pos="relative" h="100%" miw={0} style={{ flex: 1 }}>
             {isLoading || !data ? (
               <Center h="100%"><Loader color="#014F86" /></Center>
             ) : data.floors.length === 0 ? (
@@ -254,7 +264,8 @@ function ThreeDView() {
 
             <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
               <Group gap="sm">
-                {STATUSES.map((st) => <Legend key={st} color={STATUS_COLORS[st]} label={st} square />)}
+                {STATUSES.map((st) => <Legend key={st} color={STATUS_COLOR[st]} label={st} square />)}
+                <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs">{t.editColors}</Anchor>
               </Group>
               {options.showMarkers && (
                 <Group gap="sm" mt={4}>
@@ -265,9 +276,18 @@ function ThreeDView() {
                 </Group>
               )}
             </Paper>
+            </Box>
 
             {selected && (
-              <Box pos="absolute" top={12} right={12} bottom={12} style={{ display: "flex" }}>
+              // Docked beside the scene on desktop; overlays it on small screens. z-index keeps it above 3D labels.
+              <Box
+                pos={{ base: "absolute", md: "relative" }}
+                top={0}
+                right={0}
+                h="100%"
+                w={{ base: "100%", xs: 360 }}
+                style={{ zIndex: 60, flexShrink: 0, borderLeft: "1px solid var(--mantine-color-gray-3)", display: "flex" }}
+              >
                 <UnitPanel
                   unit={selected}
                   floorName={floorName(selected.floorId)}

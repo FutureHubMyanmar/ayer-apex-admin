@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { clientIp, handle, HttpError, MANAGER_ROLES, requireSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 
-const KEYS = ["company-profile", "condo-info", "currency-tax", "notification-settings"] as const;
+const KEYS = ["company-profile", "condo-info", "currency-tax", "notification-settings", "unit-status-colors"] as const;
 
 type Ctx = { params: { key: string } };
 

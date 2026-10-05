@@ -24,6 +24,16 @@ export async function syncInvoiceStatus(tx: Tx, invoiceId?: string | null) {
   if (status !== invoice.status) await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
 }
 
+/** Maintenance fees and utility bills are paid in one go: Paid once a completed payment covers them. */
+async function syncBillStatus(tx: Tx, model: "maintenanceFee" | "utilityBill", id?: string | null) {
+  if (!id) return;
+  const bill = await (tx as any)[model].findUnique({ where: { id } });
+  if (!bill || bill.status === "Cancelled") return;
+  const paid = await tx.payment.aggregate({ where: { [`${model}Id`]: id, status: "Completed" }, _sum: { amount: true } });
+  const status = num(paid._sum.amount) >= num(bill.amount) && num(bill.amount) > 0 ? "Paid" : "Unpaid";
+  if (status !== bill.status) await (tx as any)[model].update({ where: { id }, data: { status } });
+}
+
 export const billingResources: Record<string, ResourceDef> = {
   invoices: {
     model: "invoice",
@@ -166,14 +176,24 @@ export const billingResources: Record<string, ResourceDef> = {
     prefix: "PAY",
     schema: z.object({
       invoiceId: ref,
+      maintenanceFeeId: ref,
+      utilityBillId: ref,
       residentId: ref,
       paymentMethodId: ref,
       amount: money,
       date: date.default(() => new Date()),
       reference: optStr,
+      note: optStr,
       status: str.default("Completed"),
     }),
-    include: { invoice: { include: { unit: true, resident: true } }, resident: true, paymentMethod: true },
+    include: {
+      invoice: { include: { unit: true, resident: true } },
+      maintenanceFee: { include: { unit: true } },
+      utilityBill: { include: { unit: true, type: true } },
+      resident: { include: { unit: true } },
+      paymentMethod: true,
+      receipt: { select: { id: true, name: true } },
+    },
     orderBy: { date: "desc" },
     label: (r) => r.code,
     toData: async (input, tx) => {
@@ -185,9 +205,13 @@ export const billingResources: Record<string, ResourceDef> = {
     },
     serialize: (r, ctx) => ({
       code: r.code,
-      invoiceId: r.invoice?.code ?? "-",
+      invoiceId: r.invoice?.code ?? r.maintenanceFee?.code ?? r.utilityBill?.code ?? "-",
+      billType: r.invoice ? "Invoice" : r.maintenanceFee ? `Maintenance fee ${r.maintenanceFee.month}` : r.utilityBill ? `${r.utilityBill.type?.name ?? "Utility"} ${r.utilityBill.month}` : "-",
       resident: r.resident?.name ?? r.invoice?.resident?.name ?? "-",
-      unit: r.invoice?.unit?.unitNumber ?? "-",
+      unit: r.invoice?.unit?.unitNumber ?? r.maintenanceFee?.unit?.unitNumber ?? r.utilityBill?.unit?.unitNumber ?? r.resident?.unit?.unitNumber ?? "-",
+      note: r.note ?? "",
+      receiptUrl: r.receipt ? `/api/files/${r.receipt.id}` : null,
+      fromApp: (r.note ?? "").includes("mobile app"),
       amount: fmtMoney(r.amount, ctx),
       method: r.paymentMethod?.name ?? "-",
       reference: r.reference ?? "-",
@@ -197,6 +221,10 @@ export const billingResources: Record<string, ResourceDef> = {
     afterWrite: async (tx, record, before) => {
       await syncInvoiceStatus(tx, record?.invoiceId);
       if (before?.invoiceId && before.invoiceId !== record?.invoiceId) await syncInvoiceStatus(tx, before.invoiceId);
+      await syncBillStatus(tx, "maintenanceFee", record?.maintenanceFeeId);
+      if (before?.maintenanceFeeId && before.maintenanceFeeId !== record?.maintenanceFeeId) await syncBillStatus(tx, "maintenanceFee", before.maintenanceFeeId);
+      await syncBillStatus(tx, "utilityBill", record?.utilityBillId);
+      if (before?.utilityBillId && before.utilityBillId !== record?.utilityBillId) await syncBillStatus(tx, "utilityBill", before.utilityBillId);
     },
   },
 

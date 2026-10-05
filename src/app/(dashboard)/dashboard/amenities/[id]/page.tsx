@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { BookFacilityButton } from "@/components/crud/book-facility-button";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
 import { 
   Title, 
@@ -182,7 +183,8 @@ export default function AmenityDetailPage() {
                   {t.amenityTitles[data.title as keyof typeof t.amenityTitles] || data.title}
                 </Title>
               </Stack>
-              <Button 
+              <BookFacilityButton
+                name={data.title}
                 size="xl" 
                 color="white" 
                 c="#014F86" 
@@ -193,7 +195,7 @@ export default function AmenityDetailPage() {
                 }}
               >
                 {t.bookBtn}
-              </Button>
+              </BookFacilityButton>
             </Group>
           </Box>
         </Paper>

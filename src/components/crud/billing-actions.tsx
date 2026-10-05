@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { Button, Stack } from "@mantine/core";
+import { IconCheck, IconCreditCard, IconReceipt, IconX } from "@tabler/icons-react";
+import { useCrud } from "./use-crud";
+import { useRecordActions } from "./record-actions";
+import type { ResourceRow } from "@/lib/client/use-resource";
+
+type Step = { label: string; status: string; color?: string; confirm?: string; variant?: "filled" | "light" | "outline" };
+
+/** What the main button does for each billing record, by its current status. */
+const STEPS: Record<string, Record<string, Step[]>> = {
+  expenses: { Pending: [{ label: "Mark as Paid", status: "Paid" }, { label: "Cancel Expense", status: "Cancelled", color: "red", variant: "outline", confirm: "Cancel this expense?" }] },
+  "late-fees": {
+    Unpaid: [{ label: "Mark as Paid", status: "Paid" }, { label: "Waive Fee", status: "Waived", color: "orange", variant: "outline", confirm: "Waive this late fee? The resident won't have to pay it." }],
+  },
+  payments: {
+    Pending: [{ label: "Confirm Payment", status: "Completed", color: "green" }, { label: "Reject Payment", status: "Failed", color: "red", variant: "outline", confirm: "Reject this payment? The bill stays unpaid." }],
+    Completed: [{ label: "Mark as Refunded", status: "Refunded", color: "orange", variant: "outline", confirm: "Mark this payment as refunded? The bill becomes unpaid again." }],
+  },
+  refunds: {
+    Pending: [{ label: "Approve Refund", status: "Approved", color: "green" }, { label: "Reject Refund", status: "Rejected", color: "red", variant: "outline", confirm: "Reject this refund request?" }],
+    Approved: [{ label: "Mark as Completed", status: "Completed", color: "green" }],
+  },
+  "financial-reports": { Draft: [{ label: "Publish Report", status: "Published", confirm: "Publish this report?" }] },
+};
+
+/** Bills that are settled by recording a payment against them */
+const PAYABLE: Record<string, string> = { invoices: "invoiceId", "maintenance-fees": "maintenanceFeeId", "utility-bills": "utilityBillId" };
+
+const amountOf = (v: unknown) => Number(String(v ?? "").replace(/[^\d.]/g, "")) || 0;
+
+/**
+ * Main action buttons on a billing detail page: "Record Payment" for bills,
+ * status steps (approve / confirm / publish …) for everything else.
+ */
+export function BillingActions({ resource, id, item }: { resource: string; id: string; item: ResourceRow }) {
+  const { update, busy } = useRecordActions(resource, id);
+  const payments = useCrud("payments");
+  const status = String(item.status ?? "");
+
+  const payField = PAYABLE[resource];
+  if (payField) {
+    const settled = ["Paid", "Cancelled", "Waived"].includes(status);
+    return (
+      <>
+        {payments.modal}
+        {settled ? (
+          <Button component={Link} href="/dashboard/billing/payments" fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconReceipt size={20} />}>
+            View Payments
+          </Button>
+        ) : (
+          <Button
+            fullWidth
+            size="lg"
+            radius="md"
+            color="#014F86"
+            leftSection={<IconCreditCard size={20} />}
+            // Opens the payment form pre-filled for this bill; saving it as Completed marks the bill Paid
+            onClick={() => payments.openCreate({ [payField]: id, amount: amountOf(item.balance ?? item.amount), status: "Completed" })}
+          >
+            Record Payment
+          </Button>
+        )}
+      </>
+    );
+  }
+
+  const steps = STEPS[resource]?.[status] ?? [];
+  return (
+    <Stack gap="xs">
+      {resource === "payments" && item.receiptUrl && (
+        <Button component="a" href={String(item.receiptUrl)} target="_blank" fullWidth size="md" radius="md" variant="light" color="teal" leftSection={<IconReceipt size={18} />}>
+          View Transfer Screenshot
+        </Button>
+      )}
+      {steps.length === 0 ? (
+        <Button fullWidth size="lg" radius="md" color="gray" variant="light" disabled leftSection={<IconCheck size={20} />}>
+          {status || "No action"}
+        </Button>
+      ) : (
+        steps.map((step, i) => (
+          <Button
+            key={step.status}
+            fullWidth
+            size={i === 0 ? "lg" : "md"}
+            radius="md"
+            color={step.color ?? "#014F86"}
+            variant={step.variant ?? "filled"}
+            leftSection={step.variant === "outline" ? <IconX size={18} /> : <IconCheck size={20} />}
+            loading={busy === step.status}
+            onClick={() => update({ status: step.status }, { confirm: step.confirm })}
+          >
+            {step.label}
+          </Button>
+        ))
+      )}
+    </Stack>
+  );
+}

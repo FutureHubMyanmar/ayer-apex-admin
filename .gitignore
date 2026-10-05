@@ -18,7 +18,10 @@
 /out/
 
 # production
-/build
+# (build/ only holds generated output, except the desktop app icons electron-builder needs)
+/build/*
+!/build/icon.png
+!/build/icon.ico
 
 # misc
 .DS_Store
@@ -40,3 +43,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# desktop app (electron-builder output: installers, win-unpacked)
+/dist-electron/
+
+# JVM / Gradle crash logs
+hs_err_pid*.log

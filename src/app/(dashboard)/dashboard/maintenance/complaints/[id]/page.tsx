@@ -34,6 +34,8 @@ import {
   IconSend
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useEffect, useState } from "react";
+import { ContactButton, useRecordActions } from "@/components/crud/record-actions";
 
 export default function ComplaintDetailPage() {
   const params = useParams();
@@ -81,6 +83,9 @@ export default function ComplaintDetailPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: found, isLoading } = useResourceItem("complaints", id);
+  const { update, busy } = useRecordActions("complaints", id);
+  const [response, setResponse] = useState("");
+  useEffect(() => setResponse(String(found?.response ?? "")), [found?.response]);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const complaint: any = { ...found };
@@ -153,10 +158,23 @@ export default function ComplaintDetailPage() {
               <Textarea 
                 placeholder="Type your response to the resident here..."
                 label="Management Response"
+                description={complaint.respondedAt ? `Last saved ${complaint.respondedAt}` : undefined}
                 minRows={4}
+                autosize
                 mb="md"
+                value={response}
+                onChange={(e) => setResponse(e.currentTarget.value)}
               />
-              <Button leftSection={<IconSend size={16} />} color="#014F86">
+              <Button
+                leftSection={<IconSend size={16} />}
+                color="#014F86"
+                disabled={!response.trim() || response === (complaint.response ?? "")}
+                loading={busy !== null && busy !== "Resolved" && busy !== "Closed"}
+                onClick={() =>
+                  // Replying moves a new complaint into "In Progress"
+                  update({ response: response.trim(), ...(complaint.status === "Pending" ? { status: "In Progress" } : {}) }, { success: "Response saved" })
+                }
+              >
                 {t.sendResponse}
               </Button>
             </Paper>
@@ -176,9 +194,9 @@ export default function ComplaintDetailPage() {
                   <Text size="sm" c="dimmed">{complaint.residentPhone}</Text>
                 </Box>
               </Group>
-              <Button variant="light" fullWidth mt="xl" leftSection={<IconMessage size={16} />} color="red">
+              <ContactButton variant="light" fullWidth mt="xl" leftSection={<IconMessage size={16} />} color="red" phone={complaint.residentPhone}>
                 Contact Resident
-              </Button>
+              </ContactButton>
             </Paper>
 
             <Paper p="xl" radius="md" withBorder shadow="sm">
@@ -200,13 +218,13 @@ export default function ComplaintDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.actions}</Title>
               <Stack gap="sm">
-                <Button fullWidth color="blue" radius="md">
+                <Button fullWidth color="blue" radius="md" disabled={complaint.status !== "Pending"} loading={busy === "In Progress"} onClick={() => update({ status: "In Progress" })}>
                   {t.investigate}
                 </Button>
-                <Button fullWidth color="green" radius="md">
+                <Button fullWidth color="green" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Resolved"} onClick={() => update({ status: "Resolved" })}>
                   {t.resolve}
                 </Button>
-                <Button fullWidth variant="outline" color="red" radius="md">
+                <Button fullWidth variant="outline" color="red" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Closed"} onClick={() => update({ status: "Closed" }, { confirm: "Close this complaint without resolving it?" })}>
                   {t.reject}
                 </Button>
               </Stack>

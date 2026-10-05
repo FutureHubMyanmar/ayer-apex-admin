@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import dayjs from "dayjs";
 import { prisma } from "@/lib/prisma";
 import { handle, requireSession } from "@/lib/server/session";
-import { num } from "@/lib/server/format";
+import { money, num } from "@/lib/server/format";
+import { getFormatCtx } from "@/lib/server/crud";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export const GET = handle(async () => {
     totalUnits, occupiedUnits, activeResidents, newResidentsThisMonth, newResidentsLastMonth,
     unpaidInvoices, openMaintenance, urgentMaintenance, maintThisMonth, maintLastMonth,
     invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
+    unitStatuses, maintRecent, ctx,
   ] = await Promise.all([
     prisma.unit.count(),
     prisma.unit.count({ where: { status: "Occupied" } }),
@@ -52,6 +54,9 @@ export const GET = handle(async () => {
     prisma.payment.findMany({ where: { date: { gte: since12 }, status: "Completed" }, select: { amount: true, date: true } }),
     prisma.expense.findMany({ where: { date: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, date: true, category: true } }),
     prisma.invoice.findMany({ select: { status: true, dueDate: true } }),
+    prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.maintenanceRequest.findMany({ where: { createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
+    getFormatCtx(),
   ]);
 
   const overdue = unpaidInvoices.filter((i) => dayjs(i.dueDate).isBefore(now, "day")).length;
@@ -84,7 +89,30 @@ export const GET = handle(async () => {
     else statusCounts.Pending++;
   }
 
+  // Revenue = completed payments received in the month
+  const thisMonth = now.format("YYYY-MM");
+  const lastMonth = now.subtract(1, "month").format("YYYY-MM");
+  const revenueNow = income[thisMonth] ?? 0;
+  const revenueBefore = byMonth(payments, [lastMonth])[lastMonth];
+
+  // Maintenance efficiency = share of the month's (non-cancelled) requests that are completed
+  const completionRate = (from: Date, to?: Date) => {
+    const rows = maintRecent.filter((m) => m.createdAt >= from && (!to || m.createdAt < to) && m.status !== "Cancelled");
+    return rows.length ? Math.round((rows.filter((m) => m.status === "Completed").length / rows.length) * 1000) / 10 : null;
+  };
+  const efficiencyNow = completionRate(startOfMonth);
+  const efficiencyBefore = completionRate(startOfLastMonth, startOfMonth);
+
   return NextResponse.json({
+    unitStatus: Object.fromEntries(unitStatuses.map((u) => [u.status, u._count._all])),
+    reports: {
+      occupancy: { rate: totalUnits ? Math.round((occupiedUnits / totalUnits) * 1000) / 10 : 0, occupied: occupiedUnits, total: totalUnits },
+      revenue: { value: money(revenueNow, ctx), diff: pctDiff(revenueNow, revenueBefore) },
+      efficiency: {
+        rate: efficiencyNow,
+        diff: efficiencyNow != null && efficiencyBefore != null ? Math.round((efficiencyNow - efficiencyBefore) * 10) / 10 : null,
+      },
+    },
     stats: {
       occupancy_rate: { value: `${occupancy}%`, diff: 0, description: `${occupiedUnits} of ${totalUnits} units occupied` },
       pending_payments: { value: String(unpaidInvoices.length), diff: 0, description: `${overdue} overdue` },

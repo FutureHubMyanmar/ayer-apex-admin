@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildTemplate, detectFloorBand, findStrayMeshes, visibleBounds } from "./template";
-import { DEFAULT_OVERLAY, statusColor, type Layout, type Overlay, type SceneData, type SceneUnit } from "./types";
+import { useStatusColors } from "./status-colors";
+import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneUnit } from "./types";
 
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
@@ -61,7 +62,8 @@ export default function BuildingScene(props: Props) {
       <directionalLight position={[-50, 30, -40]} intensity={0.35} />
       <OrbitControls makeDefault enableDamping autoRotate={options.autoRotate} autoRotateSpeed={0.8} maxPolarAngle={Math.PI / 2 - 0.02} />
       <Suspense fallback={<LoadingProgress />}>
-        <Bounds fit clip observe margin={1.15}>
+        {options.showLabels && <LabelGutter />}
+        <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
           <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
           {options.mode === "model" && data.building.modelUrl ? (
             data.building.modelKind === "unit" ? (
@@ -114,6 +116,61 @@ function LoadingProgress() {
   );
 }
 
+/** Distance (px) of floor labels from the left edge of the canvas */
+const LABEL_GUTTER = 10;
+const _corner = new THREE.Vector3();
+
+/**
+ * Floor name pinned to the left edge of the canvas, level with its floor, with a dashed
+ * leader line to the floor's nearest on-screen edge — keeps the text off the building.
+ * `box` is the floor's extent in the parent group's local space.
+ */
+function FloorLabel({ name, box }: { name: string; box: [[number, number, number], [number, number, number]] }) {
+  const labelRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const calculatePosition = useCallback(
+    (el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) => {
+      const [min, max] = box;
+      let minX = Infinity, sumY = 0;
+      for (let i = 0; i < 8; i++) {
+        _corner.set(i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]).applyMatrix4(el.matrixWorld).project(camera);
+        minX = Math.min(minX, (_corner.x + 1) * size.width / 2);
+        sumY += (1 - _corner.y) * size.height / 2;
+      }
+      const labelRight = LABEL_GUTTER + (labelRef.current?.offsetWidth ?? 0);
+      if (lineRef.current) lineRef.current.style.width = `${Math.max(0, minX - labelRight - 4)}px`;
+      return [LABEL_GUTTER, sumY / 8];
+    },
+    [box]
+  );
+  return (
+    <Html calculatePosition={calculatePosition} zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+      <div style={{ display: "flex", alignItems: "center", transform: "translateY(-50%)" }}>
+        <div
+          ref={labelRef}
+          title={name}
+          style={{ fontSize: 11, fontWeight: 700, color: "#014F86", whiteSpace: "nowrap", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", background: "rgba(255,255,255,.9)", padding: "1px 6px", borderRadius: 4, boxShadow: "0 1px 2px rgba(0,0,0,.12)" }}
+        >
+          {name}
+        </div>
+        <div ref={lineRef} style={{ borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: 4 }} />
+      </div>
+    </Html>
+  );
+}
+
+/** Shifts the rendered scene right so the floor-label column on the left has free space. */
+function LabelGutter() {
+  const camera = useThree((s) => s.camera);
+  const { width, height } = useThree((s) => s.size);
+  useEffect(() => {
+    const shift = Math.min(80, width * 0.12);
+    camera.setViewOffset(width, height, -shift, 0, width, height);
+    return () => camera.clearViewOffset();
+  }, [camera, width, height]);
+  return null;
+}
+
 /** Re-frames the camera when the building or view mode changes, or when "reset view" is pressed. */
 function FitOnChange({ resetKey, trigger }: { resetKey: number; trigger: string }) {
   const bounds = useBounds();
@@ -163,11 +220,7 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
               <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
             </mesh>
             {!dim && options.showLabels && (
-              <Html position={[x0 - 1.5, unitH / 2, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#014F86", whiteSpace: "nowrap", background: "rgba(255,255,255,.85)", padding: "1px 6px", borderRadius: 4 }}>
-                  {floor.name}
-                </div>
-              </Html>
+              <FloorLabel name={floor.name} box={[[x0, 0, z0], [-x0, unitH, -z0]]} />
             )}
             {units.map((u) => {
               const l = layout.get(u.id)!;
@@ -224,6 +277,7 @@ function UnitBlock({
   /** See-through outlined box drawn over a whole-building model */
   zone?: boolean;
 }) {
+  const { color: statusColor } = useStatusColors();
   const emissive = selected ? "#ffd43b" : highlighted ? "#ffffff" : hovered ? "#ffffff" : "#000000";
   const emissiveIntensity = selected ? 0.65 : highlighted ? 0.45 : hovered ? 0.25 : 0;
   const fitted = template ? fitTemplate(template, [size[0] - 0.3, size[2] - 0.3], size[1]) : null;
@@ -360,6 +414,7 @@ function TemplateInstance({
 function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url }: Props & { url: string }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
+  const { color: statusColor } = useStatusColors();
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [matchedCount, setMatchedCount] = useState(0);
 
@@ -448,7 +503,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       mesh.material = m;
       mesh.userData.hidden = hidden;
     });
-  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId]);
+  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor]);
 
   const unitAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     const id = e.object.userData.unitId as string | null;
@@ -538,11 +593,7 @@ function UnitZones({
         return (
           <group key={floor.id}>
             {!dim && options.showLabels && (
-              <Html position={[xMin - 1.2, y + fh / 2, zMax]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#014F86", whiteSpace: "nowrap", background: "rgba(255,255,255,.85)", padding: "1px 6px", borderRadius: 4 }}>
-                  {floor.name}
-                </div>
-              </Html>
+              <FloorLabel name={floor.name} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
             )}
             {units.map((u) => {
               const r = gridToFootprint(layout.get(u.id)!, cols, usedRows, overlay.rotation);

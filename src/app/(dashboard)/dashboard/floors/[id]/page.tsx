@@ -92,7 +92,7 @@ export default function FloorDetailPage() {
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 <EditRecordButton resource="floors" row={item} variant="light" color="indigo" fullWidth>Edit Floor Info</EditRecordButton>
-                <Button variant="light" color="gray" fullWidth>View Unit List</Button>
+                <Button component={Link} href={`/dashboard/units?floor=${encodeURIComponent(String(item.level ?? ""))}`} variant="light" color="gray" fullWidth>View Unit List</Button>
               </Stack>
             </Paper>
           </Stack>

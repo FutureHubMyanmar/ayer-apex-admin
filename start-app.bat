@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Sky Haven Admin - Launcher
+title Sky Heaven Admin - Launcher
 color 0A
 
 echo ============================================================
-echo            Sky Haven Admin - Starting...
+echo            Sky Heaven Admin - Starting...
 echo ============================================================
 echo.
 

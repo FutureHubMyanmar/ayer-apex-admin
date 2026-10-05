@@ -33,6 +33,7 @@ import {
   IconAlertCircle
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ContactButton, useRecordActions } from "@/components/crud/record-actions";
 
 export default function MaintenanceDetailPage() {
   const params = useParams();
@@ -82,6 +83,7 @@ export default function MaintenanceDetailPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: found, isLoading } = useResourceItem("maintenance-requests", id);
+  const { update, busy } = useRecordActions("maintenance-requests", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const request: any = { ...found };
@@ -202,21 +204,21 @@ export default function MaintenanceDetailPage() {
                   <Text size="sm" c="dimmed">{request.residentPhone}</Text>
                 </Box>
               </Group>
-              <Button variant="light" fullWidth mt="xl" leftSection={<IconMessage size={16} />}>
+              <ContactButton variant="light" fullWidth mt="xl" leftSection={<IconMessage size={16} />} phone={request.residentPhone}>
                 Contact Resident
-              </Button>
+              </ContactButton>
             </Paper>
 
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.actions}</Title>
               <Stack gap="sm">
-                <Button fullWidth color="blue" radius="md">
+                <Button fullWidth color="blue" radius="md" disabled={request.status !== "Pending"} loading={busy === "Open"} onClick={() => update({ status: "Open" })}>
                   {t.approve}
                 </Button>
-                <Button fullWidth color="green" radius="md">
+                <Button fullWidth color="green" radius="md" disabled={["Completed", "Cancelled"].includes(request.status)} loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>
                   {t.complete}
                 </Button>
-                <Button fullWidth variant="outline" color="red" radius="md">
+                <Button fullWidth variant="outline" color="red" radius="md" disabled={["Completed", "Cancelled"].includes(request.status)} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>
                   {t.reject}
                 </Button>
               </Stack>

@@ -170,7 +170,7 @@ export default function DocumentListPage() {
                 <Table.Td><Text size="sm" c="dimmed">{item.remark}</Text></Table.Td>
                 <Table.Td>
                   <Group gap={8}>
-                    <ActionIcon variant="light" color="blue" size="sm"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon variant="light" color="blue" size="sm" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
                     <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
                     <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>

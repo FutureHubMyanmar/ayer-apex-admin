@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Alert, Anchor, Badge, Box, Button, Center, Grid, Group, List, Loader, NumberInput, Paper, ScrollArea, Select,
-  SegmentedControl, Stack, Text, Title,
+  Alert, Anchor, Badge, Box, Button, Center, Grid, Group, List, Loader, NumberInput, Paper, Select,
+  SegmentedControl, Stack, Switch, Text, Title,
   RangeSlider, Slider,
 } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
@@ -22,7 +22,8 @@ import { useResourceOptions } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { FileUploadField } from "@/components/crud/field-inputs";
 import { overlaps, resolveFloorLayout } from "@/components/three/layout";
-import { DEFAULT_OVERLAY, STATUS_COLORS, statusColor, type Layout, type Overlay, type SceneData } from "@/components/three/types";
+import { useStatusColors } from "@/components/three/status-colors";
+import { DEFAULT_OVERLAY, STATUS_COLORS, type Layout, type Overlay, type SceneData } from "@/components/three/types";
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
 
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
@@ -54,7 +55,7 @@ const T = {
     current: "Current model", scale: "Model scale", saveModel: "Save model settings", removeModel: "Remove model",
     unsaved: "Unsaved changes", saved: "Layout saved", copyConfirm: "Copy this floor's positions to every other floor? Units are matched in unit-number order.",
     cell: "1 cell = 4 m", noBuildings: "No buildings yet.",
-    previewBlocks: "Blocks", previewModel: "3D Model",
+    previewBlocks: "Blocks", previewModel: "3D Model", labels: "Floor labels",
     kind: "What does this model show?",
     kindUnit: "One apartment (repeat in every unit)", kindBuilding: "The whole building",
     kindUnitHelp: "The model is placed in every unit position from the grid on the left, sized to fit the unit. The floor under each unit shows its status colour, and clicking it opens the unit.",
@@ -76,7 +77,7 @@ const T = {
     current: "လက်ရှိ model", scale: "Model အရွယ်", saveModel: "Model ဆက်တင် သိမ်းရန်", removeModel: "Model ဖယ်ရန်",
     unsaved: "မသိမ်းရသေးသော ပြောင်းလဲမှုများ", saved: "Layout သိမ်းပြီးပါပြီ", copyConfirm: "ဤအထပ်၏ နေရာများကို အခြားအထပ်အားလုံးသို့ ကူးမလား? အခန်းနံပါတ် အစဉ်အတိုင်း ကိုက်ညီစေပါမည်။",
     cell: "1 ကွက် = 4 m", noBuildings: "အဆောက်အအုံ မရှိသေးပါ။",
-    previewBlocks: "အတုံးပုံစံ", previewModel: "3D Model",
+    previewBlocks: "အတုံးပုံစံ", previewModel: "3D Model", labels: "အထပ်အမည်",
     kind: "ဒီ model က ဘာကို ပြတာလဲ?",
     kindUnit: "အခန်းတစ်ခန်း (အခန်းတိုင်းမှာ ထပ်ပြ)", kindBuilding: "အဆောက်အအုံ တစ်ခုလုံး",
     kindUnitHelp: "ဘယ်ဘက်က grid ပေါ်ရှိ အခန်းနေရာတိုင်းမှာ model ကို အခန်းအရွယ်နဲ့ကိုက်အောင် ချထားပါမယ်။ အခန်းအောက်ခြေမှာ status အရောင်ပြပြီး နှိပ်ရင် အခန်းအချက်အလက် ပေါ်ပါမယ်။",
@@ -124,7 +125,8 @@ function LayoutEditor() {
   const [previewMode, setPreviewMode] = useState<"blocks" | "model">("blocks");
   const hasModel = !!data?.building.modelUrl;
   useEffect(() => setPreviewMode(hasModel ? "model" : "blocks"), [hasModel]);
-  const previewOptions = useMemo<SceneOptions>(() => ({ ...PREVIEW, mode: previewMode }), [previewMode]);
+  const [showLabels, setShowLabels] = useState(true);
+  const previewOptions = useMemo<SceneOptions>(() => ({ ...PREVIEW, mode: previewMode, showLabels }), [previewMode, showLabels]);
 
   // Unit-zone alignment on a whole-building model (null = use the auto-detected band)
   const [overlay, setOverlay] = useState<Overlay | null>(null);
@@ -273,7 +275,7 @@ function LayoutEditor() {
 
       {data && (
         <Grid gutter="lg">
-          <Grid.Col span={{ base: 12, lg: 7 }}>
+          <Grid.Col span={{ base: 12, lg: 7 }} miw={0}>
             <Paper withBorder radius="md" p="md">
               <Group justify="space-between" mb="sm" align="flex-end">
                 <Group gap="sm" align="flex-end">
@@ -285,14 +287,20 @@ function LayoutEditor() {
               </Group>
 
               {data.floors.length > 0 && (
-                <ScrollArea type="auto" mb="sm">
-                  <SegmentedControl
-                    value={floorId ?? ""}
-                    onChange={setFloorId}
-                    data={data.floors.map((f) => ({ value: f.id, label: f.name }))}
-                    color="#014F86"
-                  />
-                </ScrollArea>
+                <Group gap={6} mb="sm">
+                  {data.floors.map((f) => (
+                    <Button
+                      key={f.id}
+                      size="xs"
+                      radius="xl"
+                      color="#014F86"
+                      variant={f.id === floorId ? "filled" : "default"}
+                      onClick={() => setFloorId(f.id)}
+                    >
+                      {f.name}
+                    </Button>
+                  ))}
+                </Group>
               )}
 
               <Group gap="xs" mb="sm">
@@ -323,7 +331,7 @@ function LayoutEditor() {
             </Paper>
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, lg: 5 }}>
+          <Grid.Col span={{ base: 12, lg: 5 }} miw={0}>
             <Stack gap="lg">
               <Paper withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
                 {previewData && previewData.floors.length > 0 ? (
@@ -343,6 +351,9 @@ function LayoutEditor() {
                     color="#014F86"
                   />
                 )}
+                <Paper pos="absolute" top={10} right={10} px={8} py={4} radius="sm" shadow="xs" style={{ background: "rgba(255,255,255,.9)" }}>
+                  <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#014F86" />
+                </Paper>
               </Paper>
 
               <Paper withBorder radius="md" p="md">
@@ -354,6 +365,7 @@ function LayoutEditor() {
                 <Text size="sm" fw={600} mb={6}>{t.kind}</Text>
                 <SegmentedControl
                   fullWidth
+                  orientation="vertical"
                   mb={6}
                   value={data.building.modelKind ?? "building"}
                   onChange={(v) => saveModel({ modelKind: v as "unit" | "building" })}
@@ -367,8 +379,8 @@ function LayoutEditor() {
                   </List>
                 )}
                 {data.building.modelUrl && (
-                  <Group justify="space-between" mb="sm">
-                    <Text size="sm">
+                  <Group justify="space-between" mb="sm" wrap="nowrap">
+                    <Text size="sm" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       {t.current}: <Anchor href={data.building.modelUrl} size="sm">{data.building.modelFileName}</Anchor>
                     </Text>
                     <Button size="xs" color="red" variant="subtle" leftSection={<IconTrash size={14} />} onClick={() => saveModel({ modelFileId: null })}>
@@ -466,6 +478,7 @@ function FloorGrid({
   onChange: (id: string, l: Layout) => void;
 }) {
   const { ref, width } = useElementSize();
+  const { color: statusColor } = useStatusColors();
   const extraRows = Math.max(rows, ...Array.from(resolved.values()).map((l) => l.y + l.d));
   const cell = Math.max(28, Math.min(72, Math.floor((width || 600) / cols)));
   const drag = useRef<{ id: string; mode: "move" | "resize"; startX: number; startY: number; start: Layout } | null>(null);

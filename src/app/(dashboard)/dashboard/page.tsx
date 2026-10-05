@@ -44,6 +44,8 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DashboardCharts } from "./DashboardCharts";
+import { Building3DCard } from "@/components/three/building-3d-card";
+import { useStatusColors } from "@/components/three/status-colors";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import Link from "next/link";
 import dayjs from "dayjs";
@@ -57,6 +59,7 @@ type DashboardData = {
   financeData: Record<string, string | number>[];
   expenseData: Record<string, string | number>[];
   invoiceStatus: { name: string; value: number }[];
+  unitStatus: Record<string, number>;
 };
 
 const stats = [
@@ -157,7 +160,10 @@ const translations = {
       subtitle: "Property unit status overview",
       occupied: "Occupied",
       available: "Available Units",
-      maintenance: "Under Maintenance"
+      maintenance: "Under Maintenance",
+      reserved: "Reserved",
+      noUnits: "No units yet",
+      viewDetail: "View Detail",
     },
     revenue: {
       title: "Revenue Target",
@@ -235,7 +241,10 @@ const translations = {
       subtitle: "ယူနစ်များ၏ လက်ရှိအခြေအနေ",
       occupied: "နေထိုင်သူရှိသည်",
       available: "အားလပ်သောယူနစ်များ",
-      maintenance: "ပြုပြင်နေဆဲ"
+      maintenance: "ပြုပြင်နေဆဲ",
+      reserved: "ကြိုတင်မှာထား",
+      noUnits: "အခန်း မရှိသေးပါ",
+      viewDetail: "အသေးစိတ်",
     },
       revenue: {
       title: "ဝင်ငွေရည်မှန်းချက်",
@@ -293,6 +302,19 @@ export default function DashboardPage() {
     status: v.inOut,
   }));
   const monthlyExpenseData = dash?.expenseData ?? [];
+
+  // Unit status breakdown for the occupancy card (live counts, colours from Settings)
+  const { colors: statusColors } = useStatusColors();
+  const unitStatus = dash?.unitStatus ?? {};
+  const totalUnits = Object.values(unitStatus).reduce((a, b) => a + b, 0);
+  const occupancyRows = [
+    { key: "Occupied", name: t.occupancy.occupied },
+    { key: "Available", name: t.occupancy.available },
+    { key: "Maintenance", name: t.occupancy.maintenance },
+    { key: "Reserved", name: t.occupancy.reserved },
+    ...Object.keys(unitStatus).filter((k) => !["Occupied", "Available", "Maintenance", "Reserved"].includes(k)).map((k) => ({ key: k, name: k })),
+  ].map((r) => ({ ...r, value: unitStatus[r.key] ?? 0, color: statusColors[r.key] ?? "#adb5bd" }));
+  const occupancyPct = totalUnits ? Math.round(((unitStatus.Occupied ?? 0) / totalUnits) * 100) : 0;
 
   const activeVisitors = recentVisitors.filter(v => v.status === "In");
   
@@ -424,6 +446,8 @@ export default function DashboardPage() {
 
       <DashboardCharts billingData={dash?.billingData} financeData={dash?.financeData} bookingData={dash?.invoiceStatus} />
 
+      <Building3DCard />
+
       <Grid gutter="xl">
         <Grid.Col span={{ base: 12, lg: 8 }}>
           <Stack gap="md">
@@ -435,7 +459,7 @@ export default function DashboardPage() {
                     <Title order={3} c="#014F86">{t.expenses.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.expenses.subtitle}</Text>
                   </Stack>
-                  <Button variant="light" size="xs" color="blue" radius="md">{t.expenses.viewReport}</Button>
+                  <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" color="blue" radius="md">{t.expenses.viewReport}</Button>
                 </Group>
               </Box>
               <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
@@ -465,79 +489,56 @@ export default function DashboardPage() {
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack gap="md">
             {/* Occupancy Rate */}
-            <Paper radius="md" style={{           border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', height: '470px' }}>
+            <Paper radius="md" style={{           border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', minHeight: '470px' }}>
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
                     <Title order={3} c="#014F86">{t.occupancy.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.occupancy.subtitle}</Text>
                   </Stack>
-                  <Button variant="light" size="xs" color="blue" radius="md">View Detail</Button>
+                  <Button component={Link} href="/dashboard/reports/occupancy" variant="light" size="xs" color="blue" radius="md">{t.occupancy.viewDetail}</Button>
                 </Group>
               </Box>
               <Box p="xl">
                 <Box style={{ position: 'relative', height: 'calc(14.5rem * var(--mantine-scale))' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={[
-                          { name: t.occupancy.occupied, value: 75, color: '#014F86' },
-                          { name: t.occupancy.available, value: 15, color: '#FFA94D' },
-                          { name: t.occupancy.maintenance, value: 10, color: '#FF6B6B' },
-                        ]}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={70}
-                        outerRadius={90}
-                        paddingAngle={5}
-                        dataKey="value"
-                        stroke="none"
-                      >
-                        {[
-                          { name: t.occupancy.occupied, value: 75, color: '#014F86' },
-                          { name: t.occupancy.available, value: 15, color: '#FFA94D' },
-                          { name: t.occupancy.maintenance, value: 10, color: '#FF6B6B' },
-                        ].map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                        itemStyle={{ fontWeight: 600, color: '#495057' }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
-                    <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>75%</Text>
-                    <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>{t.occupancy.occupied}</Text>
-                  </Stack>
+                  {totalUnits === 0 ? (
+                    <Center h="100%"><Text size="sm" c="dimmed">{dash ? t.occupancy.noUnits : "…"}</Text></Center>
+                  ) : (
+                    <>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={occupancyRows.filter((r) => r.value > 0)} cx="50%" cy="50%" innerRadius={70} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
+                            {occupancyRows.filter((r) => r.value > 0).map((entry) => (
+                              <Cell key={entry.key} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                            itemStyle={{ fontWeight: 600, color: '#495057' }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+                        <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>{occupancyPct}%</Text>
+                        <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>{t.occupancy.occupied}</Text>
+                      </Stack>
+                    </>
+                  )}
                 </Box>
                 <Stack gap="sm">
-                  <Group justify="space-between" mb={-5}>
-                    <Group gap="xs">
-                      <Box w={10} h={10} style={{ borderRadius: '50%', backgroundColor: '#014F86' }} />
-                      <Text size="xs" fw={600}>{t.occupancy.occupied}</Text>
+                  {occupancyRows.filter((r) => r.value > 0 || ["Occupied", "Available", "Maintenance"].includes(r.key)).map((r) => (
+                    <Group key={r.key} justify="space-between" mb={-5}>
+                      <Group gap="xs">
+                        <Box w={10} h={10} style={{ borderRadius: '50%', backgroundColor: r.color }} />
+                        <Text size="xs" fw={600}>{r.name}</Text>
+                      </Group>
+                      <Text size="xs" fw={800}>{r.value}</Text>
                     </Group>
-                    <Text size="xs" fw={800}>90</Text>
-                  </Group>
-                  <Group justify="space-between" mb={-5}>
-                    <Group gap="xs">
-                      <Box w={10} h={10} style={{ borderRadius: '50%', backgroundColor: '#FFA94D' }} />
-                      <Text size="xs" fw={600}>{t.occupancy.available}</Text>
-                    </Group>
-                    <Text size="xs" fw={800}>18</Text>
-                  </Group>
-                  <Group justify="space-between" mb="xs">
-                    <Group gap="xs">
-                      <Box w={10} h={10} style={{ borderRadius: '50%', backgroundColor: '#FF6B6B' }} />
-                      <Text size="xs" fw={600}>{t.occupancy.maintenance}</Text>
-                    </Group>
-                    <Text size="xs" fw={800}>12</Text>
-                  </Group>
-                  <Progress.Root size="md" radius="xl">
-                    <Progress.Section value={75} color="#014F86" />
-                    <Progress.Section value={15} color="#FFA94D" />
-                    <Progress.Section value={10} color="#FF6B6B" />
+                  ))}
+                  <Progress.Root size="md" radius="xl" mt="xs">
+                    {occupancyRows.filter((r) => r.value > 0).map((r) => (
+                      <Progress.Section key={r.key} value={(r.value / totalUnits) * 100} color={r.color} />
+                    ))}
                   </Progress.Root>
                 </Stack>
               </Box>
@@ -553,7 +554,7 @@ export default function DashboardPage() {
             <Title order={3} c="#014F86">Active Visitors</Title>
             <Text size="xs" c="dimmed" fw={500}>Currently on premises</Text>
           </Stack>
-          <Button variant="light" size="xs" color="blue" radius="md">View Detail</Button>
+          <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
         </Group>
         
         <Box mt="md" mb="xl" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>

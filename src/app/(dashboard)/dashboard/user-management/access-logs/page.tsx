@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { downloadCsv } from "@/lib/client/csv";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
 import {  IconLock, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
@@ -82,7 +83,13 @@ export default function AccessLogsPage() {
             radius="md"
             w={250}
           />
-          <Button variant="outline" color="#014F86" radius="md">
+          <Button
+            variant="outline"
+            color="#014F86"
+            radius="md"
+            disabled={mockData.length === 0}
+            onClick={() => downloadCsv(`access-logs-${new Date().toISOString().slice(0, 10)}.csv`, mockData)}
+          >
             Export Logs
           </Button>
         </Group>
@@ -187,7 +194,7 @@ export default function AccessLogsPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon variant="subtle" color="gray" title="View" onClick={() => crud.openView(item, { editable: false })}><IconEye size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>

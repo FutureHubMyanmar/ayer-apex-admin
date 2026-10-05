@@ -2,6 +2,7 @@
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
+import { useRecordActions } from "@/components/crud/record-actions";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
 import { 
@@ -20,6 +21,7 @@ export default function DeliveryLogsDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("deliveries", id);
+  const { update, busy } = useRecordActions("deliveries", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const item: any = { ...found };
@@ -92,11 +94,14 @@ export default function DeliveryLogsDetailPage() {
             <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                {item.status === 'Pending' && (
-                  <Button variant="light" color="blue" fullWidth>Mark Arrived</Button>
-                )}
                 {item.status === 'Arrived' && (
-                  <Button variant="light" color="green" fullWidth>Mark Delivered</Button>
+                  <>
+                    <Button variant="light" color="green" fullWidth loading={busy === "Delivered"} onClick={() => update({ status: "Delivered" })}>Mark Delivered</Button>
+                    <Button variant="light" color="gray" fullWidth loading={busy === "Returned"} onClick={() => update({ status: "Returned" }, { confirm: "Mark this parcel as returned to the courier?" })}>Mark Returned</Button>
+                  </>
+                )}
+                {item.status !== 'Arrived' && (
+                  <Button variant="light" color="blue" fullWidth loading={busy === "Arrived"} onClick={() => update({ status: "Arrived" })}>Mark Arrived Again</Button>
                 )}
                 <EditRecordButton resource="deliveries" row={item} variant="light" color="orange" fullWidth>Edit Details</EditRecordButton>
               </Stack>

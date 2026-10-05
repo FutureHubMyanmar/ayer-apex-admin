@@ -1,10 +1,12 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { useResourceMutations } from "@/lib/client/use-resource";
+import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
-import {  IconHistory, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
+import {  IconHistory, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar, IconCheck, IconX, IconReceipt, IconDeviceMobile } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
@@ -30,6 +32,16 @@ export default function PaymentRecordsPage() {
 
   const crud = useCrud("payments");
   const mockData = crud.rows;
+  const { update } = useResourceMutations("payments");
+  // Payments reported from the mobile app wait as Pending until the office checks the transfer
+  const review = (id: string, status: "Completed" | "Failed") =>
+    update.mutate(
+      { id, values: { status } },
+      {
+        onSuccess: () => notifications.show({ color: status === "Completed" ? "green" : "orange", title: status === "Completed" ? "Payment confirmed" : "Payment rejected", message: "The resident will see this in the app." }),
+        onError: (e) => notifications.show({ color: "red", title: "Error", message: (e as Error).message }),
+      }
+    );
 
   const invoiceIds = Array.from(new Set(mockData.map(e => e.invoiceId)));
   const residentNames = Array.from(new Set(mockData.map(e => e.resident)));
@@ -66,7 +78,7 @@ export default function PaymentRecordsPage() {
       comingSoon: "Payment records management is coming soon.",
       status: {
         Completed: "Completed",
-        Processing: "Processing",
+        Pending: "Pending review",
         Failed: "Failed"
       }
     },
@@ -76,7 +88,7 @@ export default function PaymentRecordsPage() {
       comingSoon: "ငွေပေးချေမှုမှတ်တမ်းစီမံခန့်ခွဲမှုအား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
       status: {
         Completed: "ပေးချေပြီး",
-        Processing: "လုပ်ဆောင်ဆဲ",
+        Pending: "စစ်ဆေးရန်",
         Failed: "မအောင်မြင်ပါ"
       }
     },
@@ -110,10 +122,10 @@ export default function PaymentRecordsPage() {
                 <Badge size="xs" variant="filled" color={activeTab === "Completed" ? "#014F86" : "gray"}>{getCount("Completed")}</Badge>
               </Group>
             </Tabs.Tab>
-            <Tabs.Tab value="Processing">
+            <Tabs.Tab value="Pending">
               <Group gap="xs">
-                <span>{t.status.Processing}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Processing" ? "#014F86" : "gray"}>{getCount("Processing")}</Badge>
+                <span>{t.status.Pending}</span>
+                <Badge size="xs" variant="filled" color={getCount("Pending") > 0 ? "orange" : activeTab === "Pending" ? "#014F86" : "gray"}>{getCount("Pending")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Failed">
@@ -250,7 +262,13 @@ export default function PaymentRecordsPage() {
                     </ThemeIcon>
                     <Stack gap={0}>
                       <Text size="sm" fw={500}>{item.invoiceId}</Text>
-                      <Text size="xs" c="dimmed">{item.resident}</Text>
+                      <Text size="xs" c="dimmed">{item.billType !== "-" ? `${item.billType} · ` : ""}{item.resident}{item.unit !== "-" ? ` (${item.unit})` : ""}</Text>
+                      {item.fromApp && (
+                        <Group gap={4}>
+                          <IconDeviceMobile size={12} color="var(--mantine-color-blue-6)" />
+                          <Text size="xs" c="blue.6">From mobile app{item.reference !== "-" ? ` · Ref ${item.reference}` : ""}</Text>
+                        </Group>
+                      )}
                     </Stack>
                   </Group>
                 </Table.Td>
@@ -264,12 +282,21 @@ export default function PaymentRecordsPage() {
                   </Stack>
                 </Table.Td>
                 <Table.Td>
-                  <Badge variant="light" color={item.status === 'Completed' ? 'green' : item.status === 'Processing' ? 'blue' : 'red'} fw={700}>
+                  <Badge variant="light" color={item.status === 'Completed' ? 'green' : item.status === 'Pending' ? 'orange' : 'red'} fw={700}>
                     {item.status}
                   </Badge>
                 </Table.Td>
                 <Table.Td>
-                  <Group gap={4} justify="flex-end">
+                  <Group gap={4} justify="flex-end" wrap="nowrap">
+                    {item.receiptUrl && (
+                      <ActionIcon component="a" href={item.receiptUrl} target="_blank" variant="subtle" color="teal" title="View transfer screenshot"><IconReceipt size={16} /></ActionIcon>
+                    )}
+                    {item.status === "Pending" && (
+                      <>
+                        <Button size="compact-xs" color="green" leftSection={<IconCheck size={12} />} loading={update.isPending && update.variables?.id === item.id} onClick={() => review(item.id, "Completed")}>Confirm</Button>
+                        <ActionIcon variant="subtle" color="orange" title="Reject" onClick={() => review(item.id, "Failed")}><IconX size={16} /></ActionIcon>
+                      </>
+                    )}
                     <ActionIcon component={Link} href={`/dashboard/billing/payments/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>

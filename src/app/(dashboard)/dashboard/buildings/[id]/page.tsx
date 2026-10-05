@@ -3,6 +3,7 @@
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { useRecordActions } from "@/components/crud/record-actions";
 import { useParams } from "next/navigation";
 import { 
   Title, Text, Stack, Paper, Group, Badge, Button, 
@@ -22,6 +23,7 @@ export default function BuildingDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("buildings", id);
+  const { update, remove, busy } = useRecordActions("buildings", id);
   const item: any = found ?? {};
   if (isLoading) return <DetailLoader />;
 
@@ -95,11 +97,11 @@ export default function BuildingDetailPage() {
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 <EditRecordButton resource="buildings" row={item} variant="light" color="blue" fullWidth>Edit Building Info</EditRecordButton>
                 {item.status === 'Active' ? (
-                  <Button variant="light" color="orange" fullWidth>Set Under Maintenance</Button>
+                  <Button variant="light" color="orange" fullWidth loading={busy === "Under Maintenance"} onClick={() => update({ status: "Under Maintenance" }, { confirm: "Mark this building as under maintenance?" })}>Set Under Maintenance</Button>
                 ) : (
-                  <Button variant="light" color="green" fullWidth>Mark as Active</Button>
+                  <Button variant="light" color="green" fullWidth loading={busy === "Active"} onClick={() => update({ status: "Active" })}>Mark as Active</Button>
                 )}
-                <Button variant="light" color="gray" fullWidth>View Floor Plan</Button>
+                <Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} variant="light" color="gray" fullWidth>View Floor Plan</Button>
               </Stack>
             </Paper>
           </Stack>

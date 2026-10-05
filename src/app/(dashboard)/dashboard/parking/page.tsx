@@ -111,7 +111,7 @@ export default function ParkingPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
-          <ActionIcon variant="subtle" color="gray">
+          <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(element)} title="View">
             <IconEye size={16} />
           </ActionIcon>
           <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}>

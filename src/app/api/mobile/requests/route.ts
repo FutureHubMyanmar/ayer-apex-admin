@@ -1,0 +1,78 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { nextCode } from "@/lib/server/codes";
+import { dt } from "@/lib/server/format";
+import { handle } from "@/lib/server/session";
+import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Service requests from the app. Maintenance, laundry and cleaning are all stored as
+ * maintenance requests so the office handles them in one place (Maintenance page);
+ * laundry and cleaning use the "Laundry" / "Cleaning" category and keep the chosen
+ * service in front of the description, e.g. "[Dry Cleaning] silk items".
+ */
+const GROUP_CATEGORY = { laundry: "Laundry", cleaning: "Cleaning" } as const;
+const MAINTENANCE_TYPES = ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Other"];
+const groups = z.enum(["maintenance", "laundry", "cleaning"]);
+
+const SERVICE_PREFIX = /^\[([^\]]+)\]\s*/;
+
+const categoryFilter = (group: z.infer<typeof groups>) =>
+  group === "maintenance" ? { category: { notIn: Object.values(GROUP_CATEGORY) } } : { category: GROUP_CATEGORY[group] };
+
+export const GET = handle(async (req: Request) => {
+  const resident = await requireResident(req);
+  const unitId = requireUnit(resident);
+  const group = groups.parse(new URL(req.url).searchParams.get("group") ?? "maintenance");
+  const rows = await prisma.maintenanceRequest.findMany({
+    where: { unitId, ...categoryFilter(group) },
+    include: { technician: true },
+    orderBy: { date: "desc" },
+    take: 100,
+  });
+  return NextResponse.json(
+    rows.map((r) => {
+      const service = group === "maintenance" ? null : r.description.match(SERVICE_PREFIX)?.[1] ?? null;
+      return {
+        id: r.id,
+        code: r.code,
+        type: service ?? r.category,
+        description: r.description.replace(SERVICE_PREFIX, "").replace(/\n?Requested by .+ via mobile app$/, ""),
+        status: r.status,
+        priority: r.priority,
+        technician: r.technician?.name ?? null,
+        requestedAt: dt(r.date),
+        doneAt: r.status === "Completed" ? dt(r.updatedAt) : null,
+      };
+    })
+  );
+});
+
+const body = z.object({
+  group: groups,
+  type: z.string().trim().min(1, "Choose a type").max(60),
+  description: z.string().trim().min(3, "Describe what you need").max(1000),
+  preferredTime: z.string().trim().max(100).optional(),
+});
+
+export const POST = handle(async (req: Request) => {
+  const resident = await requireResident(req);
+  const unitId = requireUnit(resident);
+  const input = body.parse(await req.json());
+  const category = input.group === "maintenance" ? (MAINTENANCE_TYPES.includes(input.type) ? input.type : "Other") : GROUP_CATEGORY[input.group];
+  const description = [
+    input.group === "maintenance" ? input.description : `[${input.type}] ${input.description}`,
+    input.preferredTime ? `Preferred time: ${input.preferredTime}` : null,
+    `Requested by ${resident.name} via mobile app`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const created = await prisma.$transaction(async (tx) =>
+    tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, description, status: "Pending" } })
+  );
+  return NextResponse.json({ id: created.id, code: created.code, status: created.status }, { status: 201 });
+});

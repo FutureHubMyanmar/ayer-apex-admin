@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hash } from "bcryptjs";
 import { str, optStr, ref, date, optDate, optInt } from "@/lib/server/zod";
 import { d } from "@/lib/server/format";
 import type { ResourceDef, Tx } from "./types";
@@ -27,10 +28,21 @@ export const residentResources: Record<string, ResourceDef> = {
       moveInDate: optDate,
       moveOutDate: optDate,
       status: str.default("Active"),
+      /** Mobile-app password; blank keeps the current one */
+      appPassword: z.string().min(6, "At least 6 characters").optional().or(z.literal("")),
+      /** Turns off mobile-app access */
+      revokeApp: z.coerce.boolean().optional(),
     }),
+    hidden: ["appPassword"],
     include: { unit: { include: { building: true } }, residentType: true, _count: { select: { family: true } } },
     orderBy: { name: "asc" },
     label: (r) => (r.unit ? `${r.name} (${r.unit.unitNumber})` : r.name),
+    toData: async (input) => {
+      const { appPassword, revokeApp, ...rest } = input;
+      if (revokeApp) return { ...rest, appPassword: null };
+      if (appPassword) return { ...rest, appPassword: await hash(appPassword, 10) };
+      return rest;
+    },
     serialize: (r) => ({
       code: r.code,
       name: r.name,
@@ -44,6 +56,8 @@ export const residentResources: Record<string, ResourceDef> = {
       moveInDate: d(r.moveInDate),
       moveOutDate: d(r.moveOutDate),
       familyCount: r._count?.family ?? 0,
+      appAccess: r.appPassword ? "Enabled" : "Not set",
+      lastAppLogin: r.lastAppLogin ? d(r.lastAppLogin) : "-",
       status: r.status,
       color: r.residentType?.name === "Owner" ? "blue" : "teal",
     }),

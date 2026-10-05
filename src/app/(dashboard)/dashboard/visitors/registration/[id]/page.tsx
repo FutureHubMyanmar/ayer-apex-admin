@@ -2,6 +2,7 @@
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
+import { useRecordActions } from "@/components/crud/record-actions";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
 import { 
@@ -21,6 +22,7 @@ export default function VisitorRegistrationDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("visitor-passes", id);
+  const { update, busy } = useRecordActions("visitor-passes", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const item: any = { ...found };
@@ -94,10 +96,10 @@ export default function VisitorRegistrationDetailPage() {
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 {item.status === 'Active' && (
-                  <Button variant="light" color="red" fullWidth>Revoke Pass</Button>
+                  <Button variant="light" color="red" fullWidth loading={busy === "Revoked"} onClick={() => update({ status: "Revoked" }, { confirm: "Revoke this pass? The visitor will no longer be able to enter with it." })}>Revoke Pass</Button>
                 )}
-                {item.status === 'Pending' && (
-                  <Button variant="light" color="green" fullWidth>Approve Pass</Button>
+                {item.status !== 'Active' && (
+                  <Button variant="light" color="green" fullWidth loading={busy === "Active"} onClick={() => update({ status: "Active" })}>Reactivate Pass</Button>
                 )}
                 <EditRecordButton resource="visitor-passes" row={item} variant="light" color="indigo" fullWidth>Edit Details</EditRecordButton>
               </Stack>

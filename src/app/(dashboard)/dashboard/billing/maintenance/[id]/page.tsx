@@ -2,6 +2,7 @@
 
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { BillingActions } from "@/components/crud/billing-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, Badge, Box, Grid, SimpleGrid, Card, Table } from "@mantine/core";
 import { IconChevronLeft, IconInfoCircle, IconDownload, IconPrinter, IconReceipt, IconBuildingSkyscraper, IconUser, IconCalendarEvent, IconCreditCard } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -178,9 +179,7 @@ export default function DetailPage() {
                   </Stack>
 
                   <Stack gap="md">
-                    <Button fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconCreditCard size={20} />}>
-                      {item.status === 'Paid' ? 'View Receipt' : 'Pay Now'}
-                    </Button>
+                    <BillingActions resource="maintenance-fees" id={id} item={item} />
                     <Button fullWidth variant="light" size="md" radius="md" color="gray" leftSection={<IconDownload size={18} />} onClick={() => window.print()}>
                       Download PDF
                     </Button>

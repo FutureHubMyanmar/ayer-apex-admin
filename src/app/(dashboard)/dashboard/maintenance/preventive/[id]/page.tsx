@@ -33,6 +33,18 @@ import {
   IconSettings
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import dayjs from "dayjs";
+import { DatePickButton, useRecordActions } from "@/components/crud/record-actions";
+import { EditRecordButton } from "@/components/crud/edit-record-button";
+
+/** Next service date after completing one, from the task's frequency */
+const NEXT_DUE: Record<string, [number, "week" | "month" | "year"]> = {
+  Weekly: [1, "week"],
+  Monthly: [1, "month"],
+  Quarterly: [3, "month"],
+  "Semi-Annually": [6, "month"],
+  Annually: [1, "year"],
+};
 
 export default function PreventiveDetailPage() {
   const params = useParams();
@@ -80,9 +92,19 @@ export default function PreventiveDetailPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: found, isLoading } = useResourceItem("preventive-tasks", id);
+  const { update, busy } = useRecordActions("preventive-tasks", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
   const task: any = { ...found };
+  const finished = task.status === "Cancelled";
+  const completeService = () => {
+    const [n, unit] = NEXT_DUE[task.frequency] ?? [1, "month"];
+    const nextDue = dayjs().add(n, unit).format("YYYY-MM-DD");
+    update(
+      { lastService: dayjs().format("YYYY-MM-DD"), nextDue, status: "Scheduled" },
+      { confirm: `Record today's service? The next ${task.frequency.toLowerCase()} service will be scheduled for ${nextDue}.`, success: `Service recorded. Next due ${nextDue}` }
+    );
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -207,21 +229,31 @@ export default function PreventiveDetailPage() {
                   <Text size="sm" c="dimmed">Third-party Service Provider</Text>
                 </Box>
               </Group>
-              <Button variant="light" fullWidth mt="xl" color="cyan">
-                View Contract Details
-              </Button>
+              <EditRecordButton resource="preventive-tasks" row={found} variant="light" fullWidth mt="xl" color="cyan">
+                Edit Task / Assignment
+              </EditRecordButton>
             </Paper>
 
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.actions}</Title>
               <Stack gap="sm">
-                <Button fullWidth color="green" radius="md" leftSection={<IconCheck size={16} />}>
+                <Button fullWidth color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={finished} loading={busy === "Scheduled"} onClick={completeService}>
                   {t.complete}
                 </Button>
-                <Button fullWidth color="blue" variant="light" radius="md" leftSection={<IconCalendar size={16} />}>
+                <DatePickButton
+                  fullWidth
+                  color="blue"
+                  variant="light"
+                  radius="md"
+                  leftSection={<IconCalendar size={16} />}
+                  disabled={finished}
+                  loading={busy === "update"}
+                  minDate={new Date()}
+                  onPick={(date) => update({ nextDue: dayjs(date).format("YYYY-MM-DD") }, { success: `Rescheduled to ${dayjs(date).format("YYYY-MM-DD")}` })}
+                >
                   {t.reschedule}
-                </Button>
-                <Button fullWidth variant="outline" color="red" radius="md">
+                </DatePickButton>
+                <Button fullWidth variant="outline" color="red" radius="md" disabled={finished} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Cancel this maintenance schedule?" })}>
                   {t.cancel}
                 </Button>
               </Stack>

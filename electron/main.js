@@ -3,10 +3,10 @@
 // then opens a desktop window pointing at it.
 //
 // The app needs a PostgreSQL database. Configure it in a `.env` file placed in
-// either the app's user-data folder (%APPDATA%/Sky Haven Admin/.env) or next to
+// either the app's user-data folder (%APPDATA%/Sky Heaven Admin/.env) or next to
 // the installed .exe:
 //
-//   DATABASE_URL="postgresql://user:password@host:5432/skyhaven"
+//   DATABASE_URL="postgresql://user:password@host:5432/skyheaven"
 
 const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
 const crypto = require("crypto");
@@ -18,7 +18,7 @@ const http = require("http");
 const { spawn } = require("child_process");
 
 // Simple file logger for diagnosing startup issues in the packaged app.
-const logFile = path.join(os.tmpdir(), "sky-haven-electron.log");
+const logFile = path.join(os.tmpdir(), "sky-heaven-electron.log");
 function log(...args) {
   const line = `[${new Date().toISOString()}] ${args.join(" ")}\n`;
   try {
@@ -51,7 +51,12 @@ function readEnvFile(file) {
 /** Loads DB config and a per-install NextAuth secret. */
 function loadConfig() {
   const userData = app.getPath("userData");
-  const candidates = [path.join(path.dirname(process.execPath), ".env"), path.join(userData, ".env")];
+  const candidates = [
+    // Installs made before the rename to "Sky Heaven" kept their config here
+    path.join(app.getPath("appData"), "Sky Haven Admin", ".env"),
+    path.join(path.dirname(process.execPath), ".env"),
+    path.join(userData, ".env"),
+  ];
   if (isDev) candidates.unshift(path.join(__dirname, "..", ".env"));
   const env = Object.assign({}, ...candidates.map(readEnvFile));
   log("config files checked:", candidates.join(" | "));
@@ -156,7 +161,7 @@ function createWindow(port) {
     width: 1400,
     height: 900,
     show: false,
-    title: "Sky Haven Admin",
+    title: "Sky Heaven Admin",
     icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
@@ -188,7 +193,7 @@ app.whenReady().then(async () => {
       const envPath = path.join(config.userData, ".env");
       dialog.showErrorBox(
         "Database not configured",
-        `Sky Haven Admin needs a PostgreSQL database.\n\nCreate this file:\n${envPath}\n\nwith the line:\nDATABASE_URL="postgresql://user:password@localhost:5432/skyhaven"\n\nthen start the app again.`
+        `Sky Heaven Admin needs a PostgreSQL database.\n\nCreate this file:\n${envPath}\n\nwith the line:\nDATABASE_URL="postgresql://user:password@localhost:5432/skyheaven"\n\nthen start the app again.`
       );
       app.quit();
       return;

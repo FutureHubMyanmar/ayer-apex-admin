@@ -17,7 +17,7 @@ export const maintenanceForms: Record<string, ResourceForm> = {
     title: "Maintenance Request",
     fields: [
       { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
-      { name: "category", label: "Category", type: "select", options: ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Other"], required: true },
+      { name: "category", label: "Category", type: "select", options: ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"], required: true },
       { name: "priority", label: "Priority", type: "select", options: PRIORITY, default: "Medium" },
       { name: "status", label: "Status", type: "select", options: ["Open", ...WORK_STATUS], default: "Pending" },
       { name: "technicianId", label: "Assigned Technician", type: "relation", resource: "technicians" },
@@ -47,7 +47,7 @@ export const maintenanceForms: Record<string, ResourceForm> = {
       { name: "nextDue", label: "Next Due", type: "date", required: true },
       { name: "lastService", label: "Last Service", type: "date" },
       { name: "assignedTo", label: "Assigned To (technician / vendor)", type: "text" },
-      { name: "status", label: "Status", type: "select", options: ["Scheduled", "Upcoming", "Overdue", "Completed"], default: "Scheduled" },
+      { name: "status", label: "Status", type: "select", options: ["Scheduled", "Upcoming", "Overdue", "Completed", "Cancelled"], default: "Scheduled" },
       { name: "checklist", label: "Checklist (press Enter after each item)", type: "taglist", span: 12, default: [] },
       { name: "notes", label: "Description / Notes", type: "textarea", span: 12 },
     ],

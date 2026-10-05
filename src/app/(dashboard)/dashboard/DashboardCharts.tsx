@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Paper, Title, Text, Box, Group, Grid, useMantineTheme, Stack, Progress, Button } from '@mantine/core';
 import { ReactNode } from 'react';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -99,7 +101,7 @@ export function DashboardCharts({
                 <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.financeSub}</Text>
               </Stack>
-              <Button variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
@@ -130,7 +132,7 @@ export function DashboardCharts({
                 <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.bookingSub}</Text>
               </Stack>
-              <Button variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="xl">
@@ -205,7 +207,7 @@ export function DashboardCharts({
                 <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.billingSub}</Text>
               </Stack>
-              <Button variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>

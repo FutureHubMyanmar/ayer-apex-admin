@@ -3,6 +3,7 @@
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { useRecordActions } from "@/components/crud/record-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
 import { IconChevronLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconAddressBook } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -16,6 +17,7 @@ export default function ResidentDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("residents", id);
+  const { update, remove, busy } = useRecordActions("residents", id);
   const item: any = found;
   if (isLoading) return <DetailLoader />;
 
@@ -114,7 +116,7 @@ export default function ResidentDetailPage() {
 
           <Group justify="flex-end">
             <EditRecordButton resource="residents" row={item} variant="light" color="blue">Edit Resident</EditRecordButton>
-            <Button variant="light" color="red">Remove Resident</Button>
+            <Button variant="light" color="red" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
           </Group>
         </Paper>
       ) : (

@@ -3,6 +3,7 @@
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { useCrud } from "@/components/crud/use-crud";
 import { useParams } from "next/navigation";
 import { 
   Title, Text, Stack, Paper, Group, Badge, Button, 
@@ -21,6 +22,8 @@ export default function UnitDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("units", id);
+  const residentForm = useCrud("residents");
+  const requestForm = useCrud("maintenance-requests");
   const item: any = found ?? {};
   if (isLoading) return <DetailLoader />;
 
@@ -94,11 +97,13 @@ export default function UnitDetailPage() {
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
                 <EditRecordButton resource="units" row={item} variant="light" color="teal" fullWidth>Edit Unit Info</EditRecordButton>
                 {item.status === 'Available' ? (
-                  <Button variant="light" color="blue" fullWidth>Assign Resident</Button>
+                  <Button variant="light" color="blue" fullWidth onClick={() => residentForm.openCreate({ unitId: id })}>Assign Resident</Button>
                 ) : (
-                  <Button variant="light" color="orange" fullWidth>Request Maintenance</Button>
+                  <Button variant="light" color="orange" fullWidth onClick={() => requestForm.openCreate({ unitId: id })}>Request Maintenance</Button>
                 )}
-                <Button variant="light" color="gray" fullWidth>View Billing History</Button>
+                <Button component={Link} href={`/dashboard/billing/invoice?unit=${encodeURIComponent(item.unitNumber ?? "")}`} variant="light" color="gray" fullWidth>View Billing History</Button>
+                {residentForm.modal}
+                {requestForm.modal}
               </Stack>
             </Paper>
           </Stack>

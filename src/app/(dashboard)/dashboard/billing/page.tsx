@@ -1,6 +1,11 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { useQueryClient } from "@tanstack/react-query";
+import { modals } from "@mantine/modals";
+import { notifications } from "@mantine/notifications";
+import dayjs from "dayjs";
+import { api } from "@/lib/client/api";
 import Link from "next/link";
 import { useState } from "react";
 import {   Title, Paper, Table, Group, Button, Badge, Stack, Text, ActionIcon, ThemeIcon, TextInput , Pagination , UnstyledButton, Center } from "@mantine/core";
@@ -60,6 +65,36 @@ const translations = {
 export default function BillingPage() {
   const crud = useCrud("invoices");
   const elements = crud.rows;
+  const qc = useQueryClient();
+  const [generating, setGenerating] = useState(false);
+  const generateInvoices = () =>
+    modals.openConfirmModal({
+      title: "Generate monthly invoices",
+      centered: true,
+      children: (
+        <Text size="sm">
+          Create the {dayjs().format("MMMM YYYY")} maintenance-fee invoice for every occupied unit (amount = the unit&apos;s monthly fee, due on the 15th)?
+          Units that already have this month&apos;s invoice are skipped.
+        </Text>
+      ),
+      labels: { confirm: "Generate", cancel: "Cancel" },
+      onConfirm: async () => {
+        setGenerating(true);
+        try {
+          const res = await api<{ month: string; created: number; skipped: number }>("/api/billing/generate-invoices", { method: "POST", json: {} });
+          await qc.invalidateQueries();
+          notifications.show({
+            color: res.created ? "green" : "blue",
+            title: res.created ? `${res.created} invoices created` : "Nothing to create",
+            message: `${res.month}: ${res.skipped} unit(s) already had an invoice or no monthly fee.`,
+          });
+        } catch (e) {
+          notifications.show({ color: "red", title: "Error", message: (e as Error).message });
+        } finally {
+          setGenerating(false);
+        }
+      },
+    });
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
   const handleSort = (key: string) => {
@@ -127,7 +162,7 @@ export default function BillingPage() {
           <Title order={2} c="#014F86">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button color="#014F86">{t.generateBtn}</Button>
+        <Button color="#014F86" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">

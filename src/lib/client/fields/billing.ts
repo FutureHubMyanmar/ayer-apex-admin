@@ -15,6 +15,8 @@ export const billingForms: Record<string, ResourceForm> = {
       { name: "moveInDate", label: "Move-in Date", type: "date" },
       { name: "moveOutDate", label: "Move-out Date", type: "date" },
       { name: "status", label: "Status", type: "select", options: ["Active", "Inactive", "Moved Out"], default: "Active" },
+      { name: "appPassword", label: "Mobile App Password (blank = keep current)", type: "password", placeholder: "Login with phone number + this password" },
+      { name: "revokeApp", label: "Turn off mobile app access", type: "switch" },
     ],
   },
   "family-members": {
@@ -87,11 +89,14 @@ export const billingForms: Record<string, ResourceForm> = {
     title: "Payment",
     fields: [
       { name: "invoiceId", label: "Invoice", type: "relation", resource: "invoices" },
+      { name: "maintenanceFeeId", label: "Maintenance Fee", type: "relation", resource: "maintenance-fees" },
+      { name: "utilityBillId", label: "Utility Bill", type: "relation", resource: "utility-bills" },
       { name: "residentId", label: "Resident (defaults to invoice's)", type: "relation", resource: "residents" },
       { name: "amount", label: "Amount", type: "money", required: true },
       { name: "paymentMethodId", label: "Payment Method", type: "relation", resource: "payment-methods" },
       { name: "date", label: "Payment Date", type: "date", required: true },
       { name: "reference", label: "Reference / Transaction No.", type: "text" },
+      { name: "note", label: "Note", type: "text" },
       { name: "status", label: "Status", type: "select", options: ["Completed", "Pending", "Failed", "Refunded"], default: "Completed" },
     ],
   },

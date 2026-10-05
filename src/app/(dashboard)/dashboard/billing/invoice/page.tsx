@@ -1,7 +1,7 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
@@ -12,6 +12,11 @@ export default function InvoiceGenerationPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activeTab, setActiveTab] = useState<string | null>("All");
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
+  // "View Billing History" on a unit page links here with ?unit=<unit number>
+  useEffect(() => {
+    const unit = new URLSearchParams(window.location.search).get("unit");
+    if (unit) setUnitFilter(unit);
+  }, []);
   const [residentFilter, setResidentFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);

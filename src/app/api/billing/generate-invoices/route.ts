@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import dayjs from "dayjs";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { nextCode } from "@/lib/server/codes";
+import { num } from "@/lib/server/format";
+import { clientIp, handle, MANAGER_ROLES, requireSession } from "@/lib/server/session";
+import { writeAccessLog } from "@/lib/server/access-log";
+
+export const dynamic = "force-dynamic";
+
+const body = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() });
+
+/**
+ * Creates this month's maintenance-fee invoice for every occupied unit with a monthly
+ * fee. Units that already have that month's invoice are skipped, so it is safe to press
+ * the button more than once.
+ */
+export const POST = handle(async (req: Request) => {
+  const session = await requireSession(MANAGER_ROLES);
+  const { month } = body.parse(await req.json().catch(() => ({})));
+  const start = month ? dayjs(`${month}-01`) : dayjs().startOf("month");
+  const label = start.format("MMMM YYYY");
+  const note = `Monthly fee ${label}`;
+
+  const units = await prisma.unit.findMany({
+    where: { status: "Occupied", monthlyFee: { gt: 0 } },
+    include: { residents: { where: { status: "Active" }, orderBy: { moveInDate: "asc" }, take: 1 } },
+    orderBy: { unitNumber: "asc" },
+  });
+  const existing = new Set(
+    (await prisma.invoice.findMany({ where: { note, status: { not: "Cancelled" } }, select: { unitId: true } })).map((i) => i.unitId)
+  );
+
+  const created: string[] = [];
+  for (const unit of units) {
+    if (existing.has(unit.id)) continue;
+    const invoice = await prisma.$transaction(async (tx) =>
+      tx.invoice.create({
+        data: {
+          code: await nextCode(tx, "INV-{YEAR}"),
+          unitId: unit.id,
+          residentId: unit.residents[0]?.id ?? null,
+          issueDate: new Date(),
+          dueDate: start.date(15).toDate(),
+          amount: num(unit.monthlyFee),
+          status: "Unpaid",
+          note,
+          items: { create: [{ description: `Monthly Maintenance Fee - ${unit.unitNumber} (${label})`, quantity: 1, unitPrice: num(unit.monthlyFee) }] },
+        },
+      })
+    );
+    created.push(invoice.code);
+  }
+
+  await writeAccessLog(session.user.name ?? "Unknown", `Generated ${created.length} invoices for ${label}`, clientIp(req));
+  return NextResponse.json({ month: label, created: created.length, skipped: units.length - created.length, codes: created });
+});

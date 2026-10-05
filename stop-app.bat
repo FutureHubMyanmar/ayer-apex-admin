@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Sky Haven Admin - Stop
+title Sky Heaven Admin - Stop
 color 0E
 
 echo ============================================================
-echo            Sky Haven Admin - Stopping...
+echo            Sky Heaven Admin - Stopping...
 echo ============================================================
 echo.
 

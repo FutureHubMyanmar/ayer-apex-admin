@@ -34,6 +34,7 @@ model StoredFile {
   documents Document[]
   buildings Building[]
   panoramas Panorama[]
+  payments  Payment[]
 }
 
 // ---------------------------------------------------------------------------
@@ -295,6 +296,9 @@ model Resident {
   moveInDate     DateTime?
   moveOutDate    DateTime?
   status         String        @default("Active")
+  /// bcrypt hash of the resident mobile-app password (null = app access not set up)
+  appPassword    String?
+  lastAppLogin   DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -379,6 +383,8 @@ model MaintenanceFee {
   status    String   @default("Unpaid")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  payments Payment[]
 }
 
 model UtilityBill {
@@ -395,6 +401,8 @@ model UtilityBill {
   status    String           @default("Unpaid")
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
+
+  payments Payment[]
 }
 
 model LateFee {
@@ -410,20 +418,28 @@ model LateFee {
 }
 
 model Payment {
-  id              String         @id @default(cuid())
-  code            String         @unique
-  invoiceId       String?
-  invoice         Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  residentId      String?
-  resident        Resident?      @relation(fields: [residentId], references: [id], onDelete: SetNull)
-  paymentMethodId String?
-  paymentMethod   PaymentMethod? @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
-  amount          Decimal        @db.Decimal(14, 2)
-  date            DateTime       @default(now())
-  reference       String?
-  status          String         @default("Completed")
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id               String          @id @default(cuid())
+  code             String          @unique
+  invoiceId        String?
+  invoice          Invoice?        @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  maintenanceFeeId String?
+  maintenanceFee   MaintenanceFee? @relation(fields: [maintenanceFeeId], references: [id], onDelete: SetNull)
+  utilityBillId    String?
+  utilityBill      UtilityBill?    @relation(fields: [utilityBillId], references: [id], onDelete: SetNull)
+  /// Transfer screenshot uploaded by the resident from the mobile app
+  receiptId        String?
+  receipt          StoredFile?     @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  note             String?
+  residentId       String?
+  resident         Resident?       @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  paymentMethodId  String?
+  paymentMethod    PaymentMethod?  @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  amount           Decimal         @db.Decimal(14, 2)
+  date             DateTime        @default(now())
+  reference        String?
+  status           String          @default("Completed")
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 model Refund {
@@ -545,6 +561,9 @@ model Complaint {
   description String?
   date        DateTime  @default(now())
   status      String    @default("Pending")
+  /// Management's reply to the resident
+  response    String?   @db.Text
+  respondedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }

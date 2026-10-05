@@ -2,6 +2,7 @@
 
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { useRecordActions } from "@/components/crud/record-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box } from "@mantine/core";
 import { IconChevronLeft, IconUserPlus, IconUser, IconHome, IconCalendarEvent, IconActivity } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -15,6 +16,7 @@ export default function MoveInOutDetailPage() {
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("move-requests", id);
+  const { update, remove, busy } = useRecordActions("move-requests", id);
   const item: any = found;
   if (isLoading) return <DetailLoader />;
 
@@ -110,12 +112,12 @@ export default function MoveInOutDetailPage() {
           <Group justify="flex-end">
             {item.status === 'Pending' && (
               <>
-                <Button variant="outline" color="red">Reject</Button>
-                <Button variant="filled" color="blue">Approve</Button>
+                <Button variant="outline" color="red" loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this move request?" })}>Reject</Button>
+                <Button variant="filled" color="blue" loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button>
               </>
             )}
             {item.status === 'Approved' && (
-              <Button variant="filled" color="green">Mark as Completed</Button>
+              <Button variant="filled" color="green" loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>
             )}
           </Group>
         </Paper>

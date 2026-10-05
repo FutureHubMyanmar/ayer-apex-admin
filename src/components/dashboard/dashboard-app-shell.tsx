@@ -74,6 +74,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
+import { NotificationBell } from "./notification-bell";
 
 function NavClock() {
   const [time, setTime] = useState<Date | null>(null);
@@ -216,6 +217,7 @@ export function DashboardAppShell({
       currencyTax: "Currency / Tax",
       notificationSettings: "Notification Settings",
       backup: "Backup",
+      appearance: "Appearance & Colours",
       profile: "Profile",
       signOut: "Sign out",
     },
@@ -302,6 +304,7 @@ export function DashboardAppShell({
       currencyTax: "ငွေကြေးနှင့် အခွန်",
       notificationSettings: "အကြောင်းကြားချက်ဆက်တင်များ",
       backup: "ဒေတာသိမ်းဆည်းမှု",
+      appearance: "အသွင်အပြင်နှင့် အရောင်",
       profile: "ပရိုဖိုင်",
       signOut: "ထွက်ရန်",
     },
@@ -374,9 +377,9 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
-            <Image src="/sh.png" alt="Sky Haven Logo" h={32} w="auto" fit="contain" />
+            <Image src="/sh.png" alt="Sky Heaven Logo" h={32} w="auto" fit="contain" />
             <Text fw={700} size="lg" c="#014F86">
-              Sky Haven CMS
+              Sky Heaven CMS
             </Text>
             <Burger opened={!opened} onClick={toggle} size="sm" color="#014F86" ml="xs" />
           </Group>
@@ -403,9 +406,7 @@ export function DashboardAppShell({
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
-            <Button variant="subtle" color="black" p={4} radius="md">
-              <IconBell size={22} />
-            </Button>
+            <NotificationBell />
             <Menu shadow="md" width={200}>
               <Menu.Target>
                 <Button variant="subtle" color="black" px="xs" radius="md">
@@ -419,7 +420,7 @@ export function DashboardAppShell({
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>{session?.user?.name || "Admin"}</Menu.Label>
-                <Menu.Item leftSection={<IconUser size={16} />}>{t.profile}</Menu.Item>
+                <Menu.Item leftSection={<IconUser size={16} />} component={Link} href="/dashboard/user-management/users">{t.profile}</Menu.Item>
                 <Menu.Item
                   leftSection={<IconLogout size={16} />}
                   onClick={() => signOut({ callbackUrl: "/login" })}
@@ -682,6 +683,7 @@ export function DashboardAppShell({
             opened={settingsOpened}
             onChange={setSettingsOpened}
           >
+            <NavLink component={Link} href="/dashboard/settings" label={t.appearance} leftSection={<IconPalette size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings"} />
             <NavLink component={Link} href="/dashboard/settings/company-profile" label={t.companyProfile} leftSection={<IconBuilding size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/company-profile"} />
             <NavLink component={Link} href="/dashboard/settings/condo-info" label={t.condoInfo} leftSection={<IconBuildingSkyscraper size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/condo-info"} />
             <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/currency-tax"} />

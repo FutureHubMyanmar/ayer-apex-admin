@@ -2,6 +2,7 @@
 
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
+import { BookFacilityButton } from "@/components/crud/book-facility-button";
 import {  Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider , SimpleGrid, Badge, Box, Image, Container, Grid, Card } from "@mantine/core";
 import { IconChevronLeft, IconInfoCircle, IconMapPin, IconClock, IconUsers, IconCalendarEvent, IconCheck } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -137,9 +138,9 @@ export default function DetailPage() {
                   <Text size="sm" c="dimmed" mb="xl">
                     Secure your time slot for {item.name}. Some facilities may require advance notice or carry a small maintenance fee.
                   </Text>
-                  <Button fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconCheck size={20} />}>
+                  <BookFacilityButton name={item.name} fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconCheck size={20} />}>
                     Book Now
-                  </Button>
+                  </BookFacilityButton>
                 </Card>
               </Grid.Col>
             </Grid>

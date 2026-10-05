@@ -1,9 +1,9 @@
 {
-  "name": "sky-haven",
+  "name": "sky-heaven",
   "version": "0.1.0",
   "private": true,
   "author": "Futurehub Myanmar",
-  "description": "Sky Haven Admin - Condo Management System",
+  "description": "Sky Heaven Admin - Condo Management System",
   "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
@@ -20,8 +20,8 @@
     "dist": "npm run electron:build && electron-builder --win nsis"
   },
   "build": {
-    "appId": "com.futurehub.skyhaven",
-    "productName": "Sky Haven Admin",
+    "appId": "com.futurehub.skyheaven",
+    "productName": "Sky Heaven Admin",
     "directories": {
       "output": "dist-electron"
     },
@@ -49,14 +49,14 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Sky Haven Admin"
+      "shortcutName": "Sky Heaven Admin"
     }
   },
   "prisma": {
