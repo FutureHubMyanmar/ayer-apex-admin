@@ -24,6 +24,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const theme = createTheme({
     primaryColor: mounted ? primaryColor : "blue",
+    components: {
+      // Status badges show their whole label ("COMPLETED", not "COMPLE…"); the column grows instead
+      Badge: { styles: { root: { maxWidth: "none", overflow: "visible", flexShrink: 0 }, label: { overflow: "visible", textOverflow: "clip" } } },
+      // Column headers stay on one line where possible and don't squeeze sort icons
+      Table: { styles: { th: { verticalAlign: "middle" } } },
+    },
   });
 
   return (

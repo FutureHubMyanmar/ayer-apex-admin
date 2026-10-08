@@ -109,13 +109,13 @@ export default function FacilitiesPage() {
       <Table.Td>
         <Text size="sm" fw={500}>{element.location}</Text>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm">{element.openingTime}</Text>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm">{element.closeTime}</Text>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm">{element.capacity}</Text>
       </Table.Td>
       <Table.Td>
@@ -192,7 +192,8 @@ export default function FacilitiesPage() {
           </SimpleGrid>
         </Box>
 
-        <Table verticalSpacing="md" highlightOnHover mt="sm">
+        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
@@ -246,6 +247,7 @@ export default function FacilitiesPage() {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries

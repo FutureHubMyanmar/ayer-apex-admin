@@ -124,7 +124,7 @@ export default function UnitsPage() {
           <Text size="sm" fw={500}>{element.code}</Text>
         </Group>
       </Table.Td>
-      <Table.Td>{element.floor}</Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>{element.floor}</Table.Td>
       <Table.Td>{t.types[element.type as keyof typeof t.types] || element.type}</Table.Td>
       <Table.Td>
         <Badge 
@@ -236,7 +236,8 @@ export default function UnitsPage() {
           </SimpleGrid>
         </Box>
 
-        <Table verticalSpacing="sm" highlightOnHover mt="sm">
+        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
               <Table.Th c="white">
@@ -301,6 +302,7 @@ export default function UnitsPage() {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries

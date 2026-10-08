@@ -148,6 +148,7 @@ export default function DocumentTypePage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -160,6 +161,7 @@ export default function DocumentTypePage() {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">

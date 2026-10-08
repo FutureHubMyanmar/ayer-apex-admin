@@ -172,6 +172,7 @@ export default function StaffListPage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -188,7 +189,7 @@ export default function StaffListPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td><Text fw={500} size="sm">{item.code}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
                 <Table.Td>
                   <Stack gap={0}>
                     <Text size="sm" fw={500}>{item.name}</Text>
@@ -202,7 +203,7 @@ export default function StaffListPage() {
                 </Table.Td>
                 <Table.Td><Text size="sm">{item.role}</Text></Table.Td>
                 <Table.Td><Text size="sm">{item.dept}</Text></Table.Td>
-                <Table.Td><Text size="sm" c="dimmed">{item.joinDate}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" c="dimmed">{item.joinDate}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
                     {item.status}
@@ -219,6 +220,7 @@ export default function StaffListPage() {
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">Showing {Math.min((activePage - 1) * itemsPerPage + 1, sortedData.length)} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>

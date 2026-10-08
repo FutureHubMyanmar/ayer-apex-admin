@@ -182,7 +182,8 @@ export default function StaffPage() {
           </Box>
         </Collapse>
 
-        <Table verticalSpacing="sm" highlightOnHover mt="sm">
+        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
               <Table.Th c="white">
@@ -232,6 +233,7 @@ export default function StaffPage() {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries

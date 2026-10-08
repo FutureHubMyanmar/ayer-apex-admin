@@ -139,6 +139,7 @@ export default function DocumentListPage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -154,14 +155,14 @@ export default function DocumentListPage() {
           <Table.Tbody>
             {sortedData.map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td><Text fw={500} size="sm">{item.code}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
                 <Table.Td><Text size="sm">{item.name}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.documentType === 'Contract' ? 'blue' : item.documentType === 'Resident Form' ? 'teal' : 'grape'} variant="light">
                     {item.documentType}
                   </Badge>
                 </Table.Td>
-                <Table.Td><Text size="sm" c="dimmed">{item.date}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" c="dimmed">{item.date}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
                     {item.status}
@@ -179,6 +180,7 @@ export default function DocumentListPage() {
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">

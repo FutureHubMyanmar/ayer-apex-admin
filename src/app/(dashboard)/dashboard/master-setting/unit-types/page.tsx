@@ -98,7 +98,7 @@ const handleSort = (key: string) => {
       <Table.Td>
         <Text size="sm" fw={500}>{element.rooms}</Text>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm" fw={700} c="blue">{element.price}</Text>
       </Table.Td>
       <Table.Td>
@@ -134,6 +134,7 @@ const handleSort = (key: string) => {
             />
           </SimpleGrid>
         </Box>
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -198,6 +199,7 @@ const handleSort = (key: string) => {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {filteredData.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries

@@ -16,6 +16,7 @@ import {
 } from "@mantine/core";
 import { useThemeStore } from "@/lib/theme-store";
 import { StatusColorsSettings } from "@/components/three/status-colors-settings";
+import { MobileConnection } from "@/components/settings/mobile-connection";
 
 const SWATCH_COLORS = [
   "blue",
@@ -104,6 +105,8 @@ export default function SettingsPage() {
           </SimpleGrid>
         </Stack>
       </Paper>
+
+      <MobileConnection />
 
       <StatusColorsSettings />
 

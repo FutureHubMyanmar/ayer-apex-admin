@@ -111,6 +111,7 @@ export default function FeedbackPage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -177,7 +178,7 @@ export default function FeedbackPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -194,7 +195,7 @@ export default function FeedbackPage() {
                 <Table.Td>
                   <Text size="sm">{item.subject}</Text>
                 </Table.Td>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm">{item.date}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -213,6 +214,7 @@ export default function FeedbackPage() {
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {filteredData.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries

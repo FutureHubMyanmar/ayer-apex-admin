@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
-import { Badge, Button, Group, Indicator, Menu, Text } from "@mantine/core";
+import { ActionIcon, Badge, Group, Indicator, Menu, Text } from "@mantine/core";
 import { IconBell } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
 
@@ -32,13 +32,13 @@ export function NotificationBell() {
   const total = items.reduce((s, w) => s + w.count, 0);
 
   return (
+    // The count sits outside the button so the button's rounded edge doesn't clip it
+    <Indicator disabled={total === 0} label={total > 99 ? "99+" : total} size={18} color="red" offset={6} fw={700} zIndex={2}>
     <Menu shadow="md" width={280} position="bottom-end">
       <Menu.Target>
-        <Button variant="subtle" color="black" p={4} radius="md" aria-label="Notifications">
-          <Indicator disabled={total === 0} label={total > 99 ? "99+" : total} size={16} color="red" offset={2}>
-            <IconBell size={22} />
-          </Indicator>
-        </Button>
+        <ActionIcon variant="subtle" color="dark" size="lg" radius="md" aria-label={`Notifications (${total})`}>
+          <IconBell size={22} />
+        </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>Waiting for action</Menu.Label>
@@ -56,5 +56,6 @@ export function NotificationBell() {
         )}
       </Menu.Dropdown>
     </Menu>
+    </Indicator>
   );
 }

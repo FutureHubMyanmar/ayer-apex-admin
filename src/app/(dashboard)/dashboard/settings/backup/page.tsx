@@ -109,6 +109,7 @@ export default function BackupPage() {
 
       <Paper p="md" radius="md" withBorder shadow="sm">
         <Text fw={700} mb="md">{t.history}</Text>
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -122,10 +123,10 @@ export default function BackupPage() {
           <Table.Tbody>
             {history.map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td><Text size="sm" fw={700}>{item.code}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={700}>{item.code}</Text></Table.Td>
                 <Table.Td>{item.action}</Table.Td>
                 <Table.Td>{item.user}</Table.Td>
-                <Table.Td>{item.timestamp}</Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>{item.timestamp}</Table.Td>
                 <Table.Td>
                   <Badge variant="light" color={item.status === "Success" ? "green" : "red"} fw={700}>{item.status}</Badge>
                 </Table.Td>
@@ -138,6 +139,7 @@ export default function BackupPage() {
             )}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
       </Paper>
     </Stack>
   );

@@ -607,6 +607,7 @@ export default function DashboardPage() {
         </Box>
 
         <ScrollArea mt="sm">
+          <Table.ScrollContainer minWidth={760}>
           <Table verticalSpacing="md" horizontalSpacing="md" highlightOnHover>
             <Table.Thead bg="#014F86">
               <Table.Tr>
@@ -658,7 +659,7 @@ export default function DashboardPage() {
                   <Table.Td>
                     <Text size="sm" fw={500}>{visitor.host}</Text>
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td style={{ whiteSpace: "nowrap" }}>
                     <Text size="sm" fw={500}>{visitor.phone}</Text>
                   </Table.Td>
                   <Table.Td>
@@ -689,6 +690,7 @@ export default function DashboardPage() {
               )}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         </ScrollArea>
         
         <Group justify="space-between" mt="md">

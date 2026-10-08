@@ -79,17 +79,52 @@ function loadConfig() {
 }
 let mainWindow = null;
 
-// Find a free TCP port on 127.0.0.1
-function getFreePort() {
+/** Port the mobile app connects to; fixed so the address residents type in stays the same. */
+const DEFAULT_PORT = 3080;
+
+// Resolves with the port if it can be opened on all network interfaces (port 0 = any free port)
+function tryPort(port) {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
     srv.unref();
     srv.on("error", reject);
-    srv.listen(0, "127.0.0.1", () => {
-      const { port } = srv.address();
-      srv.close(() => resolve(port));
+    srv.listen(port, "0.0.0.0", () => {
+      const { port: actual } = srv.address();
+      srv.close(() => resolve(actual));
     });
   });
+}
+
+/** The configured / default port, or any free one if it is already taken. */
+async function getPort(preferred) {
+  try {
+    return await tryPort(preferred);
+  } catch (err) {
+    log(`port ${preferred} unavailable (${err.code}), using a free port`);
+    return tryPort(0);
+  }
+}
+
+/** Adapters phones can't reach: VPNs, virtual switches, container/VM networks */
+const VIRTUAL = /vEthernet|virtual|vmware|vbox|hyper-?v|wsl|docker|loopback|tap|tun|outline|tailscale|zerotier|hamachi|bluetooth/i;
+
+/** Rank: home/office Wi-Fi & LAN ranges first; carrier-grade NAT (100.64/10, used by VPNs) and link-local never. */
+function lanRank(ip) {
+  const [a, b] = ip.split(".").map(Number);
+  if (a === 192 && b === 168) return 0;
+  if (a === 10) return 1;
+  if (a === 172 && b >= 16 && b <= 31) return 2;
+  if ((a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)) return -1;
+  return 3;
+}
+
+/** LAN addresses (e.g. http://192.168.1.10:3080) that phones on the same Wi-Fi can use, best first. */
+function lanUrls(port) {
+  return Object.entries(os.networkInterfaces())
+    .flatMap(([name, list]) => (list || []).map((i) => ({ name, ...i })))
+    .filter((i) => i.family === "IPv4" && !i.internal && !VIRTUAL.test(i.name) && lanRank(i.address) >= 0)
+    .sort((x, y) => lanRank(x.address) - lanRank(y.address) || (/wi-?fi|wlan|wireless/i.test(y.name) ? 1 : 0) - (/wi-?fi|wlan|wireless/i.test(x.name) ? 1 : 0))
+    .map((i) => `http://${i.address}:${port}`);
 }
 
 // Poll the server until it responds (or times out)
@@ -130,9 +165,10 @@ function startServer(port, config) {
       // Run the Electron binary as plain Node for the child process
       ELECTRON_RUN_AS_NODE: "1",
       NODE_ENV: "production",
-      PORT: String(port),
-      HOSTNAME: "127.0.0.1",
       ...config.env,
+      PORT: String(port),
+      // Listen on the LAN too, so residents' phones can reach the mobile API
+      HOSTNAME: "0.0.0.0",
       NEXTAUTH_URL: `http://127.0.0.1:${port}`,
     },
     // Pipe child output into our log file so packaged-app failures are visible.
@@ -150,6 +186,7 @@ function startServer(port, config) {
 }
 
 function createWindow(port) {
+  const mobile = lanUrls(port);
   // Remove the default application menu bar (File / Edit / View / Window ...)
   Menu.setApplicationMenu(null);
 
@@ -161,7 +198,7 @@ function createWindow(port) {
     width: 1400,
     height: 900,
     show: false,
-    title: "Sky Heaven Admin",
+    title: mobile.length ? `Sky Heaven Admin  —  Mobile app server: ${mobile[0]}` : "Sky Heaven Admin",
     icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
@@ -171,6 +208,8 @@ function createWindow(port) {
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+  // Keep the server address in the title bar (pages would otherwise replace it)
+  mainWindow.on("page-title-updated", (e) => e.preventDefault());
 
   // Open external (http/https) links in the user's default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -198,8 +237,8 @@ app.whenReady().then(async () => {
       app.quit();
       return;
     }
-    const port = await getFreePort();
-    log("free port=", String(port));
+    const port = await getPort(Number(config.env.PORT || process.env.PORT) || DEFAULT_PORT);
+    log("port=", String(port), "mobile urls=", lanUrls(port).join(" "));
     startServer(port, config);
     await waitForServer(port);
     log("server is up, creating window");

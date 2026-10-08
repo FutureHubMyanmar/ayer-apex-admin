@@ -130,6 +130,7 @@ export default function DetailPage() {
                   <Box>
                     <Title order={3} mb="md" style={{ fontWeight: 600 }}>Itemized Breakdown</Title>
                     <Paper radius="md" withBorder>
+                      <Table.ScrollContainer minWidth={760}>
                       <Table verticalSpacing="md" striped highlightOnHover={false}>
                         <Table.Thead bg="#014F86">
                           <Table.Tr>
@@ -158,6 +159,7 @@ export default function DetailPage() {
                           ))}
                         </Table.Tbody>
                       </Table>
+                      </Table.ScrollContainer>
                     </Paper>
                   </Box>
                 </Stack>

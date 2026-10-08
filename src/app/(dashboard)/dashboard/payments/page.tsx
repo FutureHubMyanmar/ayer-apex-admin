@@ -108,7 +108,7 @@ export default function PaymentsPage() {
         </Group>
       </Table.Td>
       <Table.Td>{element.resident}</Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text fw={700} size="sm" color="green.7">{element.amount}</Text>
       </Table.Td>
       <Table.Td>
@@ -117,7 +117,7 @@ export default function PaymentsPage() {
           <Text size="sm">{t.methods[element.method as keyof typeof t.methods] || element.method}</Text>
         </Group>
       </Table.Td>
-      <Table.Td>
+      <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm" c="dimmed">{element.date}</Text>
       </Table.Td>
       <Table.Td>
@@ -156,6 +156,7 @@ export default function PaymentsPage() {
           mb="xl"
           size="md"
         />
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -222,6 +223,7 @@ export default function PaymentsPage() {
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries

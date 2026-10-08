@@ -232,7 +232,7 @@ export default function BroadcastPage() {
             )}
             {pageRows.map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>
                 <Table.Td>

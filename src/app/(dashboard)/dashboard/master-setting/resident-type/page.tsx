@@ -166,7 +166,8 @@ export default function ResidentTypePage() {
           </SimpleGrid>
         </Box>
 
-        <Table verticalSpacing="md" highlightOnHover mt="sm">
+        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
@@ -180,6 +181,7 @@ export default function ResidentTypePage() {
             {rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">

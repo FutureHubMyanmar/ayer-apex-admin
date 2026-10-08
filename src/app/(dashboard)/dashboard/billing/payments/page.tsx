@@ -186,6 +186,7 @@ export default function PaymentRecordsPage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -252,7 +253,7 @@ export default function PaymentRecordsPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -272,7 +273,7 @@ export default function PaymentRecordsPage() {
                     </Stack>
                   </Group>
                 </Table.Td>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="green.7">{item.amount}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -306,6 +307,7 @@ export default function PaymentRecordsPage() {
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries

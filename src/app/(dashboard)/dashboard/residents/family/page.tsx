@@ -118,6 +118,7 @@ export default function FamilyMembersPage() {
           </SimpleGrid>
         </Box>
 
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -185,7 +186,7 @@ export default function FamilyMembersPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -205,7 +206,7 @@ export default function FamilyMembersPage() {
                 <Table.Td>
                   <Text size="sm" fw={500}>{item.primaryResident}</Text>
                 </Table.Td>
-                <Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={500}>{item.unit}</Text>
                 </Table.Td>
                 <Table.Td>
@@ -224,6 +225,7 @@ export default function FamilyMembersPage() {
             ))}
           </Table.Tbody>
         </Table>
+        </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries

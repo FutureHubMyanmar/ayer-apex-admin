@@ -173,7 +173,7 @@ export default function AmenitiesPage() {
             {t.statuses[item.status as keyof typeof t.statuses] || item.status}
           </Badge>
         </Table.Td>
-        <Table.Td>
+        <Table.Td style={{ whiteSpace: "nowrap" }}>
           <Text size="sm" fw={600} c="gray.7">{item.capacity}</Text>
         </Table.Td>
         <Table.Td>
