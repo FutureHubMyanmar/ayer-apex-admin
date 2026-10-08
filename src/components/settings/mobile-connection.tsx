@@ -46,7 +46,7 @@ export function MobileConnection() {
           </Stack>
         )}
         <List size="xs" c="dimmed" spacing={2}>
-          <List.Item>If the phone can&apos;t connect, allow &quot;Sky Heaven Admin&quot; through Windows Firewall (Private networks).</List.Item>
+          <List.Item>If the phone can&apos;t connect, allow &quot;Sky Haven Admin&quot; through Windows Firewall (Private networks).</List.Item>
           <List.Item>Each resident also needs a Mobile App Password, set on the Residents page.</List.Item>
         </List>
       </Stack>

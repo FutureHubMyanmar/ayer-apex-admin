@@ -114,7 +114,7 @@ export default function SettingsPage() {
         <Stack gap="md">
           <Title order={4}>About</Title>
           <Text size="sm">
-            <Text component="span" c="#014F86" fw={700}>Sky Heaven CMS</Text> v0.1.0
+            <Text component="span" c="#014F86" fw={700}>Sky Haven CMS</Text> v0.1.0
           </Text>
         </Stack>
       </Paper>

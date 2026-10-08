@@ -1,4 +1,4 @@
-# Sky Heaven Admin
+# Sky Haven Admin
 
 Condominium management system (Next.js 14 + Mantine + Prisma + PostgreSQL).
 
@@ -17,13 +17,13 @@ and delete.
 ```bash
 npm install
 cp .env.example .env          # then edit DATABASE_URL and NEXTAUTH_SECRET
-createdb skyheaven             # or create the database in pgAdmin
+createdb skyhaven             # or create the database in pgAdmin
 npm run db:setup              # create tables + seed roles, lookups and the admin user
 npm run dev
 ```
 
 Open http://localhost:3000 and sign in with the seeded admin account
-(`admin@skyheaven.com` / `password123` unless you set `SEED_ADMIN_EMAIL` /
+(`admin@skyhaven.com` / `password123` unless you set `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD`). **Change the password after the first login** in
 User Management.
 
@@ -101,10 +101,10 @@ Uploads can be up to 50 MB. Model files and photos are stored in PostgreSQL.
 The desktop app also uses PostgreSQL. Before first launch:
 
 1. Run `npm run db:setup` once against the database.
-2. Create `%APPDATA%\Sky Heaven Admin\.env` (or a `.env` next to the installed `.exe`):
+2. Create `%APPDATA%\Sky Haven Admin\.env` (or a `.env` next to the installed `.exe`):
 
    ```
-   DATABASE_URL="postgresql://postgres:password@localhost:5432/skyheaven"
+   DATABASE_URL="postgresql://postgres:password@localhost:5432/skyhaven"
    ```
 
 A session secret is generated and stored automatically on first run.

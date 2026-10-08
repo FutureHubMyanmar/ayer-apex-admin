@@ -1,10 +1,10 @@
 /**
- * Seeds the reference data and comprehensive demo data for Sky Heaven Admin.
+ * Seeds the reference data and comprehensive demo data for Sky Haven Admin.
  *
  *   npx prisma db seed                 # seeds reference & demo data
  *   SEED_FORCE=1 npx prisma db seed    # wipes existing records and reseeds fresh demo data
  *
- * Admin credentials: admin@skyheaven.com / password123
+ * Admin credentials: admin@skyhaven.com / password123
  */
 import { PrismaClient, Prisma } from "@prisma/client";
 import { hash } from "bcryptjs";
@@ -44,7 +44,7 @@ async function seedReference() {
     { name: "Staff", description: "Front desk, security and maintenance staff", permissions: ["visitors", "maintenance", "parking", "amenities"] },
   ]);
 
-  const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@skyheaven.com").toLowerCase();
+  const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@skyhaven.com").toLowerCase();
   const superAdmin = await prisma.role.findUniqueOrThrow({ where: { name: "Super Admin" } });
   if (!(await prisma.user.findUnique({ where: { email } }))) {
     await prisma.user.create({
@@ -109,7 +109,7 @@ async function seedReference() {
 
   const defaults: Record<string, Prisma.InputJsonValue> = {
     "company-profile": { companyName: "Futurehub Myanmar", phone: "+95 9 123 456 789", email: "info@futurehub.com.mm", address: "Kabar Aye Pagoda Road, Yangon" },
-    "condo-info": { condoName: "Sky Heaven", officeHours: "08:30 - 18:00", hotline: "+95 9 777 000 111" },
+    "condo-info": { condoName: "Sky Haven", officeHours: "08:30 - 18:00", hotline: "+95 9 777 000 111" },
     "currency-tax": { currencyCode: "USD", currencySymbol: "$", symbolPosition: "before", taxName: "Commercial Tax", taxRate: 0 },
     "notification-settings": { invoiceIssued: true, paymentReceived: true, paymentReminder: true, reminderDays: 3, defaultChannel: "SMS" },
   };
@@ -306,7 +306,7 @@ async function seedDemo() {
     { name: "U Zaw Lin Naing", unitNumber: "A-301", type: owner, phone: "+95 9 261 445 566", email: "zawlin.naing@gmail.com", nrc: "12/MAYAKA(N)077654", monthsAgo: 12 },
     { name: "Daw May Thet Tun", unitNumber: "A-302", type: owner, phone: "+95 9 954 332 211", email: "maythettun@gmail.com", nrc: "12/SANCHA(N)044321", monthsAgo: 18 },
     { name: "U Thein Han", unitNumber: "A-303", type: tenant, phone: "+95 9 448 667 788", email: "theinhan.ygn@gmail.com", nrc: "12/AHLANA(N)022119", monthsAgo: 2 },
-    { name: "U Myo Min Thu", unitNumber: "A-401", type: owner, phone: "+95 9 777 999 001", email: "myominthu@skyheaven.com", nrc: "12/BAHANA(N)001122", monthsAgo: 10 },
+    { name: "U Myo Min Thu", unitNumber: "A-401", type: owner, phone: "+95 9 777 999 001", email: "myominthu@skyhaven.com", nrc: "12/BAHANA(N)001122", monthsAgo: 10 },
     { name: "Daw Nilar Win", unitNumber: "B-101", type: tenant, phone: "+95 9 250 998 877", email: "nilarwin.mm@gmail.com", nrc: "12/OUKAMA(N)034567", monthsAgo: 1 },
     { name: "U Min Kyaw Thu", unitNumber: "B-103", type: owner, phone: "+95 9 420 554 433", email: "minkyawthu@gmail.com", nrc: "12/KAMAYA(N)067890", monthsAgo: 20 },
     { name: "Daw Yu Yu Maw", unitNumber: "B-201", type: owner, phone: "+95 9 799 443 322", email: "yuyumaw@outlook.com", nrc: "12/YAKANA(N)012345", monthsAgo: 7 },
@@ -857,14 +857,14 @@ async function seedDemo() {
   const techType = await prisma.staffType.findFirst({ where: { name: "Technician" } });
 
   const staffMembers = [
-    { name: "Daw Thinzar Nwe", email: "thinzar.nwe@skyheaven.com", phone: "+95 9 791 234 567", typeId: managerType?.id, position: "General Property Manager", department: "Management" },
-    { name: "U Min Thu", email: "minthu@skyheaven.com", phone: "+95 9 421 889 900", typeId: managerType?.id, position: "Operations Manager", department: "Operations" },
-    { name: "Daw May Phyo", email: "mayphyo@skyheaven.com", phone: "+95 9 977 123 456", typeId: frontDeskType?.id, position: "Front Desk Supervisor", department: "Customer Service" },
-    { name: "Ko Hein Min", email: "heinmin@skyheaven.com", phone: "+95 9 250 654 321", typeId: frontDeskType?.id, position: "Receptionist", department: "Customer Service" },
-    { name: "U Kyaw Soe", email: "kyawsoe@skyheaven.com", phone: "+95 9 788 998 877", typeId: guardType?.id, position: "Chief Security Officer", department: "Security" },
-    { name: "Ko Zaw Myo", email: "zawmyo@skyheaven.com", phone: "+95 9 450 112 233", typeId: guardType?.id, position: "Security Guard (Day Shift)", department: "Security" },
-    { name: "Daw Hnin Wai", email: "hninwai@skyheaven.com", phone: "+95 9 261 778 899", typeId: cleanType?.id, position: "Housekeeping Lead", department: "Housekeeping" },
-    { name: "U Tun Tun", email: "tuntun@skyheaven.com", phone: "+95 9 421 112 233", typeId: techType?.id, position: "Senior Electrician", department: "Maintenance" },
+    { name: "Daw Thinzar Nwe", email: "thinzar.nwe@skyhaven.com", phone: "+95 9 791 234 567", typeId: managerType?.id, position: "General Property Manager", department: "Management" },
+    { name: "U Min Thu", email: "minthu@skyhaven.com", phone: "+95 9 421 889 900", typeId: managerType?.id, position: "Operations Manager", department: "Operations" },
+    { name: "Daw May Phyo", email: "mayphyo@skyhaven.com", phone: "+95 9 977 123 456", typeId: frontDeskType?.id, position: "Front Desk Supervisor", department: "Customer Service" },
+    { name: "Ko Hein Min", email: "heinmin@skyhaven.com", phone: "+95 9 250 654 321", typeId: frontDeskType?.id, position: "Receptionist", department: "Customer Service" },
+    { name: "U Kyaw Soe", email: "kyawsoe@skyhaven.com", phone: "+95 9 788 998 877", typeId: guardType?.id, position: "Chief Security Officer", department: "Security" },
+    { name: "Ko Zaw Myo", email: "zawmyo@skyhaven.com", phone: "+95 9 450 112 233", typeId: guardType?.id, position: "Security Guard (Day Shift)", department: "Security" },
+    { name: "Daw Hnin Wai", email: "hninwai@skyhaven.com", phone: "+95 9 261 778 899", typeId: cleanType?.id, position: "Housekeeping Lead", department: "Housekeeping" },
+    { name: "U Tun Tun", email: "tuntun@skyhaven.com", phone: "+95 9 421 112 233", typeId: techType?.id, position: "Senior Electrician", department: "Maintenance" },
   ];
 
   for (const s of staffMembers) {
@@ -962,7 +962,7 @@ async function seedDemo() {
     data: {
       code: await code("BC"),
       title: "October 2026 Maintenance Fees & Invoices Ready",
-      message: "Dear Sky Heaven Residents, monthly maintenance invoices for October have been generated. Please settle by the 15th to avoid late fees.",
+      message: "Dear Sky Haven Residents, monthly maintenance invoices for October have been generated. Please settle by the 15th to avoid late fees.",
       channel: "SMS",
       audience: "All Residents",
       sentAt: dayjs().startOf("month").toDate(),
@@ -1002,7 +1002,7 @@ async function seedDemo() {
   await prisma.document.create({
     data: {
       code: await code("DOC"),
-      name: "Sky Heaven Condo Bylaws & Resident Handbook 2026",
+      name: "Sky Haven Condo Bylaws & Resident Handbook 2026",
       documentTypeId: docTypeRules?.id,
       date: dayjs().subtract(3, "month").toDate(),
       status: "Active",
@@ -1047,7 +1047,7 @@ async function seedDemo() {
         code: await code("EXP"),
         category: "Salaries",
         description: `Staff payroll & guard salaries - ${monthStr}`,
-        vendor: "Sky Heaven HR / Operations",
+        vendor: "Sky Haven HR / Operations",
         amount: 6800,
         date: mDate,
         status: "Completed",

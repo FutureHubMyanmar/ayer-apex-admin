@@ -33,11 +33,11 @@ export const GET = handle(async (req: Request) => {
       model === "storedFile" ? rows.map((r: any) => ({ ...r, data: Buffer.from(r.data).toString("base64") })) : rows;
   }
   await writeAccessLog(session.user.name ?? "Unknown", "Downloaded backup", clientIp(req));
-  const body = JSON.stringify({ app: "sky-heaven", version: 1, exportedAt: new Date().toISOString(), data });
+  const body = JSON.stringify({ app: "sky-haven", version: 1, exportedAt: new Date().toISOString(), data });
   return new Response(body, {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="sky-heaven-backup-${dayjs().format("YYYYMMDD-HHmm")}.json"`,
+      "Content-Disposition": `attachment; filename="sky-haven-backup-${dayjs().format("YYYYMMDD-HHmm")}.json"`,
     },
   });
 });
@@ -46,8 +46,8 @@ export const GET = handle(async (req: Request) => {
 export const POST = handle(async (req: Request) => {
   const session = await requireSession(ADMIN_ROLES);
   const backup = await req.json().catch(() => null);
-  // "sky-haven" = backups made before the product was renamed
-  if (!["sky-heaven", "sky-haven"].includes(backup?.app) || !backup?.data) throw new HttpError(400, "This is not a Sky Heaven backup file");
+  // "sky-heaven" = backups made while the product was briefly named Sky Heaven
+  if (!["sky-haven", "sky-heaven"].includes(backup?.app) || !backup?.data) throw new HttpError(400, "This is not a Sky Haven backup file");
 
   await prisma.$transaction(
     async (tx: any) => {

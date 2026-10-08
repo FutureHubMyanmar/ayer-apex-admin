@@ -23,10 +23,10 @@ export default async function LoginPage() {
     >
       <Paper p={40} radius={16} shadow="sm" style={{ width: 450, background: "white" }}>
         <Center mb="md">
-          <Image src="/sh.png" alt="Sky Heaven Logo" h={60} w="auto" fit="contain" />
+          <Image src="/sh.png" alt="Sky Haven Logo" h={60} w="auto" fit="contain" />
         </Center>
         <Title ta="center" mb="lg" c="#014F86">
-          Sky Heaven
+          Sky Haven
         </Title>
         <Text ta="center" c="dimmed" size="sm" mb={30}>
           Condo Management System

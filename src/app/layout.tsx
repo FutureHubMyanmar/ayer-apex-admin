@@ -7,7 +7,7 @@ import NextTopLoader from "nextjs-toploader";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sky Heaven Condominium",
+  title: "Sky Haven Condominium",
   description: "Condo Building Management System",
   icons: {
     icon: "/sh.png",

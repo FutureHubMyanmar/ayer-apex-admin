@@ -377,9 +377,9 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
-            <Image src="/sh.png" alt="Sky Heaven Logo" h={32} w="auto" fit="contain" />
+            <Image src="/sh.png" alt="Sky Haven Logo" h={32} w="auto" fit="contain" />
             <Text fw={700} size="lg" c="#014F86">
-              Sky Heaven CMS
+              Sky Haven CMS
             </Text>
             <Burger opened={!opened} onClick={toggle} size="sm" color="#014F86" ml="xs" />
           </Group>

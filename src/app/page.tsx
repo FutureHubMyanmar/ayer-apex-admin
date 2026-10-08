@@ -103,10 +103,10 @@ const amenities = [
     mmDescription: "စီးပွားရေးအချက်အချာကျသောနေရာရှိ နိုင်ငံတကာအဆင့်မီ ခေတ်မီရုံးခန်းနေရာများ။",
   },
   {
-    title: "Sky Heaven Mall",
+    title: "Sky Haven Mall",
     image: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?q=80&w=1200&auto=format&fit=crop",
     description: "Discover the ultimate shopping experience with global brands and diverse dining options.",
-    mmTitle: "Sky Heaven ကုန်တိုက်",
+    mmTitle: "Sky Haven ကုန်တိုက်",
     mmDescription: "ကမ္ဘာ့အဆင့်မီ အမှတ်တံဆိပ်များနှင့် စားသောက်ဆိုင်များစွာပါဝင်သည့် ဈေးဝယ်စင်တာ။",
   },
   {
@@ -178,8 +178,8 @@ const testimonials = [
     name: "U Aung Kyaw",
     role: "Resident",
     mmRole: "နေထိုင်သူ",
-    comment: "Sky Heaven makes living so much easier. The maintenance reporting is incredibly fast!",
-    mmComment: "Sky Heaven ကြောင့် နေထိုင်ရတာ အရမ်းအဆင်ပြေပါတယ်။ ပြုပြင်ထိန်းသိမ်းမှု တောင်းဆိုတာတွေကလည်း အရမ်းမြန်ပါတယ်!",
+    comment: "Sky Haven makes living so much easier. The maintenance reporting is incredibly fast!",
+    mmComment: "Sky Haven ကြောင့် နေထိုင်ရတာ အရမ်းအဆင်ပြေပါတယ်။ ပြုပြင်ထိန်းသိမ်းမှု တောင်းဆိုတာတွေကလည်း အရမ်းမြန်ပါတယ်!",
     avatar: "https://i.pravatar.cc/150?u=aung",
   },
   {
@@ -196,12 +196,12 @@ const translations = {
   en: {
     hero: {
       title: "The Art of Exquisite Living",
-      subtitle: "Discover Sky Heaven — where timeless architecture meets the serenity of botanical gardens and elite amenities.",
+      subtitle: "Discover Sky Haven — where timeless architecture meets the serenity of botanical gardens and elite amenities.",
       cta: "Experience Now",
       amenitiesBtn: "The Residences",
     },
     features: {
-      badge: "THE SKY HEAVEN STANDARD",
+      badge: "THE SKY HAVEN STANDARD",
       title: "Exquisite Living Redefined",
       subtitle: "Experience unparalleled management and a lifestyle curated for the most discerning residents.",
     },
@@ -214,7 +214,7 @@ const translations = {
       title: "A Legacy of Excellence",
     },
     testimonials: {
-      badge: "VOICES OF SKY HEAVEN",
+      badge: "VOICES OF SKY HAVEN",
       title: "Our Community's Perspective",
     },
     contact: {
@@ -225,12 +225,12 @@ const translations = {
   mm: {
     hero: {
       title: "ပြီးပြည့်စုံသော အဆင့်မြင့်လူနေမှု အနုပညာ",
-      subtitle: "Sky Heaven — ထာဝရတည်တံ့မည့် ဗိသုကာလက်ရာများ၊ ငြိမ်းချမ်းသောဥယျာဉ်များနှင့် အထူးဝန်ဆောင်မှုများ ပေါင်းစပ်ထားရာနေရာ။",
+      subtitle: "Sky Haven — ထာဝရတည်တံ့မည့် ဗိသုကာလက်ရာများ၊ ငြိမ်းချမ်းသောဥယျာဉ်များနှင့် အထူးဝန်ဆောင်မှုများ ပေါင်းစပ်ထားရာနေရာ။",
       cta: "အခုပဲ စတင်လိုက်ပါ",
       amenitiesBtn: "နေထိုင်မှုပုံစံများ",
     },
     features: {
-      badge: "SKY HEAVEN ၏ စံနှုန်းများ",
+      badge: "SKY HAVEN ၏ စံနှုန်းများ",
       title: "ထူးကဲသော လူနေမှုဘဝသစ်",
       subtitle: "အဆင့်မြင့်စီမံခန့်ခွဲမှုနှင့် အကောင်းဆုံးကိုသာ လိုလားသူများအတွက် ဖန်တီးထားသော လူနေမှုပုံစံ။",
     },
@@ -243,7 +243,7 @@ const translations = {
       title: "ထူးချွန်မှု၏ အမွေအနှစ်",
     },
     testimonials: {
-      badge: "SKY HEAVEN မှ အသံများ",
+      badge: "SKY HAVEN မှ အသံများ",
       title: "ကျွန်ုပ်တို့၏ လူမှုအသိုင်းအဝိုင်းမှ ထင်မြင်ချက်များ",
     },
     contact: {
@@ -345,7 +345,7 @@ export default function HomePage() {
                 c={scrolled ? "#014F86" : "white"}
                 style={{ transition: 'color 0.3s ease' }}
               >
-                Sky Heaven
+                Sky Haven
               </Title>
             </Group>
             <Group gap="xl" visibleFrom="sm">
@@ -630,7 +630,7 @@ export default function HomePage() {
             <Stack gap="md">
               <Group gap="sm">
                 <Image src="/sh.png" alt="Logo" h={40} w="auto" style={{ filter: 'brightness(0) invert(1)' }} />
-                <Title order={3} c="white" fw={700}>Sky Heaven</Title>
+                <Title order={3} c="white" fw={700}>Sky Haven</Title>
               </Group>
               <Text c="gray.5" size="sm" maw={260}>
                 Setting the benchmark for luxury condo management and elite urban living.
@@ -659,14 +659,14 @@ export default function HomePage() {
               </Group>
               <Group gap="sm">
                 <IconMail size={18} />
-                <Text size="sm">concierge@skyheaven.com</Text>
+                <Text size="sm">concierge@skyhaven.com</Text>
               </Group>
             </Stack>
 
             <Stack gap="md">
               <Text fw={600} size="lg">Newsletter</Text>
               <Text c="gray.5" size="sm">Subscribe for the latest community updates.</Text>
-              <Button component="a" href="mailto:concierge@skyheaven.com?subject=Subscribe%20to%20Sky%20Heaven%20updates" color="#014F86" radius="md">Subscribe</Button>
+              <Button component="a" href="mailto:concierge@skyhaven.com?subject=Subscribe%20to%20Sky%20Haven%20updates" color="#014F86" radius="md">Subscribe</Button>
             </Stack>
           </SimpleGrid>
 
