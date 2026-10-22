@@ -65,6 +65,7 @@ import {
   IconBuildingSkyscraper,
   IconCoin,
   IconDeviceFloppy,
+  IconCpu,
   IconSpeakerphone,
 } from "@tabler/icons-react";
 import { signOut } from "next-auth/react";
@@ -217,6 +218,7 @@ export function DashboardAppShell({
       currencyTax: "Currency / Tax",
       notificationSettings: "Notification Settings",
       backup: "Backup",
+      smartControllers: "Smart Controllers",
       appearance: "Appearance & Colours",
       profile: "Profile",
       signOut: "Sign out",
@@ -304,6 +306,7 @@ export function DashboardAppShell({
       currencyTax: "ငွေကြေးနှင့် အခွန်",
       notificationSettings: "အကြောင်းကြားချက်ဆက်တင်များ",
       backup: "ဒေတာသိမ်းဆည်းမှု",
+      smartControllers: "စမတ်ကွန်ထရိုလာများ",
       appearance: "အသွင်အပြင်နှင့် အရောင်",
       profile: "ပရိုဖိုင်",
       signOut: "ထွက်ရန်",
@@ -689,6 +692,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/currency-tax"} />
             <NavLink component={Link} href="/dashboard/settings/notification-settings" label={t.notificationSettings} leftSection={<IconBell size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/notification-settings"} />
             <NavLink component={Link} href="/dashboard/settings/backup" label={t.backup} leftSection={<IconDeviceFloppy size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/backup"} />
+            <NavLink component={Link} href="/dashboard/controllers" label={t.smartControllers || "Smart Controllers"} leftSection={<IconCpu size={18} />} className={classes.navLink} active={pathname.startsWith("/dashboard/controllers")} />
           </NavLink>
 
           <NavLink

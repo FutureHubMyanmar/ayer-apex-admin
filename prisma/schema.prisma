@@ -261,6 +261,7 @@ model Unit {
   bookings        AmenityBooking[]
   feedback        Feedback[]
   panoramas       Panorama[]
+  modbusControllers ModbusController[]
 }
 
 model Facility {
@@ -893,4 +894,65 @@ model Panorama {
   building    Building?  @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+}
+
+
+// ---------------------------------------------------------------------------
+// Smart Home / Modbus Controllers
+// ---------------------------------------------------------------------------
+
+/// A physical Modbus TCP controller (PLC) installed in or serving one or more units.
+model ModbusController {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  name        String
+  ip          String
+  port        Int                @default(502)
+  unitId      Int                @default(1)  // Modbus Unit ID (slave address)
+  /// Which condo unit this controller belongs to (null = common area)
+  condoUnitId String?
+  condoUnit   Unit?              @relation(fields: [condoUnitId], references: [id], onDelete: SetNull)
+  status      String             @default("Active")
+  lastSeenAt  DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  devices     ModbusDevice[]
+  logs        ModbusCommandLog[]
+}
+
+/// One output channel (coil) on a controller — e.g. Light 1, AC, Fan.
+model ModbusDevice {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  controllerId  String
+  controller    ModbusController   @relation(fields: [controllerId], references: [id], onDelete: Cascade)
+  name          String
+  icon          String             @default("lightbulb")
+  coilAddress   Int                /// zero-based coil address sent to the Modbus library
+  state         Boolean            @default(false)
+  desiredState  Boolean            @default(false)
+  reportedState Boolean            @default(false)
+  status        String             @default("Active")
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  logs          ModbusCommandLog[]
+}
+
+/// Audit trail for every ON/OFF command sent from the mobile app.
+model ModbusCommandLog {
+  id           String           @id @default(cuid())
+  controllerId String
+  controller   ModbusController @relation(fields: [controllerId], references: [id], onDelete: Cascade)
+  deviceId     String
+  device       ModbusDevice     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  residentId   String?
+  requestId    String?
+  command      Boolean          /// true = ON, false = OFF
+  result       String           @default("pending") /// "succeeded" | "failed" | "verification_failed" | "unknown" | "timeout"
+  errorMessage String?
+  executedAt   DateTime         @default(now())
+
+  @@index([controllerId])
+  @@index([deviceId])
+  @@index([executedAt])
 }
