@@ -13,7 +13,22 @@ export const GET = handle(async (req: Request) => {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
-  return NextResponse.json(rows);
+  const notifications = rows.map((row) => ({
+    id: row.id,
+    code: row.code,
+    title: row.title,
+    message: row.message,
+    type: row.type,
+    readAt: row.readAt,
+    createdAt: row.createdAt,
+    requestCode: row.request?.code ?? null,
+    requestStatus: row.request?.status ?? null,
+  }));
+  return NextResponse.json({
+    notifications: notifications[0] ?? null,
+    unreadCount: notifications.filter((row) => !row.readAt).length,
+    message: notifications.length ? null : "No notifications yet",
+  });
 });
 
 export const PATCH = handle(async (req: Request) => {
