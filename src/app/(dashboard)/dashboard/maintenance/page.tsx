@@ -137,6 +137,7 @@ export default function MaintenancePage() {
       </Table.Td>
       <Table.Td>{t.unitLabel} {element.unit}</Table.Td>
       <Table.Td>{t.categories[element.category as keyof typeof t.categories] || element.category}</Table.Td>
+      <Table.Td>{element.assignedStaff || "Unassigned"}</Table.Td>
       <Table.Td>
         <Badge variant="light" color={element.priority === "High" ? "red" : element.priority === "Medium" ? "orange" : "blue"}>
           {t.priorities[element.priority as keyof typeof t.priorities] || element.priority}
@@ -267,6 +268,7 @@ export default function MaintenancePage() {
                   </Group>
                 </UnstyledButton>
               </Table.Th>
+              <Table.Th c="white">Assigned Staff</Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('priority')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">

@@ -21,6 +21,7 @@ export const maintenanceForms: Record<string, ResourceForm> = {
       { name: "priority", label: "Priority", type: "select", options: PRIORITY, default: "Medium" },
       { name: "status", label: "Status", type: "select", options: ["Open", ...WORK_STATUS], default: "Pending" },
       { name: "technicianId", label: "Assigned Technician", type: "relation", resource: "technicians" },
+      { name: "staffId", label: "Assigned Staff (login user)", type: "relation", resource: "staff" },
       { name: "date", label: "Date", type: "date", required: true },
       { name: "cost", label: "Cost", type: "money" },
       { name: "description", label: "Description", type: "textarea", required: true, span: 12 },

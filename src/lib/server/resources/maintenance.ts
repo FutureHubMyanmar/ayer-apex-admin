@@ -3,6 +3,8 @@ import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
 import { money as fmtMoney, d, dt } from "@/lib/server/format";
 import type { ResourceDef } from "./types";
 import { statusTimeline } from "./timeline";
+import { nextCode } from "@/lib/server/codes";
+import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
 
 const priorityColor = (p: string) => (p === "High" || p === "Urgent" ? "red" : p === "Medium" ? "orange" : "blue");
 
@@ -34,6 +36,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     schema: z.object({
       unitId: ref,
       technicianId: ref,
+      staffId: ref,
       category: str,
       description: str,
       priority: str.default("Medium"),
@@ -41,7 +44,22 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       date: date.default(() => new Date()),
       cost: optMoney,
     }),
-    include: { unit: { include: { residents: { where: { status: "Active" }, take: 1 } } }, technician: true },
+    include: {
+      unit: { include: { residents: { where: { status: "Active" }, take: 1 } } },
+      technician: true,
+      staff: true,
+    },
+    writeRoles: MANAGER_ROLES,
+    whereForSession: (session) => session.user.role === "Staff" ? { staff: { userId: session.user.id } } : {},
+    toData: async (input, tx) => {
+      if (input.staffId) {
+        const staff = await tx.staff.findUnique({ where: { id: input.staffId }, include: { user: { include: { role: true } } } });
+        if (!staff || staff.status !== "Active" || !staff.userId || staff.user?.role?.name !== "Staff") {
+          throw new HttpError(400, "Assigned staff must be Active and linked to an Active Staff user account");
+        }
+      }
+      return input;
+    },
     orderBy: { date: "desc" },
     label: (r) => r.code,
     serialize: (r, ctx) => ({
@@ -67,9 +85,28 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       status: r.status,
       date: d(r.date),
       technician: r.technician?.name ?? "Unassigned",
+      assignedStaff: r.staff?.name ?? "Unassigned",
+      staffId: r.staffId ?? null,
       cost: r.cost != null ? fmtMoney(r.cost, ctx) : "-",
       color: priorityColor(r.priority),
     }),
+    afterWrite: async (tx, record, before) => {
+      const staffId = record?.staffId;
+      if (!staffId || staffId === before?.staffId) return;
+      const staff = await tx.staff.findUnique({ where: { id: staffId } });
+      if (!staff?.userId) return;
+      const requestCode = record?.code ?? "Maintenance request";
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          userId: staff.userId,
+          requestId: record.id,
+          title: "New maintenance request assigned",
+          message: `${requestCode} has been assigned to you.`,
+          type: "REQUEST_ASSIGNED",
+        },
+      });
+    },
   },
 
   "work-orders": {

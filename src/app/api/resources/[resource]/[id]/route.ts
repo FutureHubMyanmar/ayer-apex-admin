@@ -8,8 +8,8 @@ type Ctx = { params: { resource: string; id: string } };
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
-  await requireSession();
-  return NextResponse.json(await getRecord(getResource(params.resource), params.id));
+  const session = await requireSession();
+  return NextResponse.json(await getRecord(getResource(params.resource), params.id, session));
 });
 
 export const PATCH = handle(async (req: Request, { params }: Ctx) => {

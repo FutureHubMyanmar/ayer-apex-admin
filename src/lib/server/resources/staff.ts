@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hash } from "bcryptjs";
 import { str, optStr, ref, date, optDate } from "@/lib/server/zod";
 import { d, dt } from "@/lib/server/format";
-import { ADMIN_ROLES } from "@/lib/server/session";
+import { ADMIN_ROLES, HttpError } from "@/lib/server/session";
 import type { ResourceDef } from "./types";
 import { cleanupReplacedFile } from "./files";
 
@@ -12,6 +12,7 @@ export const staffResources: Record<string, ResourceDef> = {
     prefix: "EMP",
     schema: z.object({
       name: str,
+      userId: ref,
       email: optStr,
       phone: optStr,
       staffTypeId: ref,
@@ -20,12 +21,23 @@ export const staffResources: Record<string, ResourceDef> = {
       joinDate: optDate,
       status: str.default("Active"),
     }),
-    include: { staffType: true },
+    include: { staffType: true, user: true },
+    toData: async (input, tx) => {
+      if (input.userId) {
+        const user = await tx.user.findUnique({ where: { id: input.userId }, include: { role: true } });
+        if (!user || user.role?.name !== "Staff" || user.status !== "Active") {
+          throw new HttpError(400, "Login User Account must be an Active user with the Staff role");
+        }
+      }
+      return input;
+    },
     orderBy: { name: "asc" },
     label: (r) => `${r.name}${r.position ? ` (${r.position})` : ""}`,
     serialize: (r) => ({
       code: r.code,
       name: r.name,
+      userId: r.userId ?? null,
+      loginEmail: r.user?.email ?? "-",
       email: r.email ?? "-",
       phone: r.phone ?? "-",
       staffType: r.staffType?.name ?? "-",

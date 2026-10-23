@@ -43,9 +43,9 @@ function filterFromParams(def: ResourceDef, params: URLSearchParams) {
   return where;
 }
 
-export async function listRecords(def: ResourceDef, params: URLSearchParams) {
+export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
   const records = await delegate(prisma, def).findMany({
-    where: { ...filterFromParams(def, params), ...def.where },
+    where: { ...filterFromParams(def, params), ...def.where, ...(session && def.whereForSession?.(session)) },
     include: def.include,
     orderBy: def.orderBy ?? { createdAt: "desc" },
     take: Math.min(Number(params.get("take")) || 5000, 5000),
@@ -57,8 +57,8 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams) {
   return records.map((r: Row) => serializeRow(def, r, ctx));
 }
 
-export async function getRecord(def: ResourceDef, id: string) {
-  const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where }, include: def.include });
+export async function getRecord(def: ResourceDef, id: string, session?: Session) {
+  const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where, ...(session && def.whereForSession?.(session)) }, include: def.include });
   if (!record) throw new HttpError(404, "Record not found");
   return serializeRow(def, record, await getFormatCtx());
 }
@@ -75,7 +75,7 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
     await def.afterWrite?.(tx, created, null);
     return created.id as string;
   });
-  return getRecord(def, id);
+  return getRecord(def, id, session);
 }
 
 export async function updateRecord(def: ResourceDef, id: string, body: unknown, session: Session) {
@@ -83,19 +83,19 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
   const input: Row = def.schema.partial().parse(body);
 
   await prisma.$transaction(async (tx) => {
-    const before = await delegate(tx, def).findFirst({ where: { id, ...def.where } });
+    const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
     const data = def.toData ? await def.toData(input, tx, before) : input;
     const updated = await delegate(tx, def).update({ where: { id }, data });
     await def.afterWrite?.(tx, updated, before);
   });
-  return getRecord(def, id);
+  return getRecord(def, id, session);
 }
 
 export async function deleteRecord(def: ResourceDef, id: string, session: Session) {
   assertCan(def, session, "delete");
   return prisma.$transaction(async (tx) => {
-    const before = await delegate(tx, def).findFirst({ where: { id, ...def.where } });
+    const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
     await delegate(tx, def).delete({ where: { id } });
     await def.afterWrite?.(tx, null, before);

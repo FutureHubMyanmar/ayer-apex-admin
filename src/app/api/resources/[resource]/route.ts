@@ -8,9 +8,9 @@ type Ctx = { params: { resource: string } };
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req: Request, { params }: Ctx) => {
-  await requireSession();
+  const session = await requireSession();
   const def = getResource(params.resource);
-  return NextResponse.json(await listRecords(def, new URL(req.url).searchParams));
+  return NextResponse.json(await listRecords(def, new URL(req.url).searchParams, session));
 });
 
 export const POST = handle(async (req: Request, { params }: Ctx) => {

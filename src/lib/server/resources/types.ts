@@ -16,6 +16,8 @@ export type ResourceDef = {
   include?: Record<string, unknown>;
   /** Fixed filter applied to every query (e.g. booking kind) */
   where?: Record<string, unknown>;
+  /** Optional per-session visibility filter, used for staff-owned records. */
+  whereForSession?: (session: import("next-auth").Session) => Record<string, unknown>;
   /** Fixed values merged into every create */
   defaults?: Record<string, unknown>;
   orderBy?: Record<string, unknown> | Record<string, unknown>[];

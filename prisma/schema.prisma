@@ -65,6 +65,8 @@ model User {
   lastLogin DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  staff     Staff?
+  notifications Notification[]
 }
 
 model AccessLog {
@@ -510,6 +512,8 @@ model MaintenanceRequest {
   unit         Unit?       @relation(fields: [unitId], references: [id], onDelete: SetNull)
   technicianId String?
   technician   Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  staffId      String?
+  staff        Staff?      @relation(fields: [staffId], references: [id], onDelete: SetNull)
   category     String
   description  String
   priority     String      @default("Medium")
@@ -518,6 +522,7 @@ model MaintenanceRequest {
   cost         Decimal?    @db.Decimal(14, 2)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+  notifications Notification[]
 }
 
 model WorkOrder {
@@ -817,6 +822,8 @@ model Feedback {
 model Staff {
   id          String       @id @default(cuid())
   code        String       @unique
+  userId      String?      @unique
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   name        String
   email       String?
   phone       String?
@@ -830,6 +837,24 @@ model Staff {
   updatedAt   DateTime     @updatedAt
   attendance  Attendance[]
   shifts      Shift[]
+  maintenanceRequests MaintenanceRequest[]
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requestId String?
+  request   MaintenanceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String    @default("REQUEST_ASSIGNED")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([requestId])
 }
 
 model Attendance {
