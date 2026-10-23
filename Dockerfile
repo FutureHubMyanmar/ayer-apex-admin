@@ -24,9 +24,6 @@ RUN npm install --frozen-lockfile
 # Copy the rest of the application code
 COPY . .
 
-# Include your .env file in the build
-COPY .env .env
-
 # Generate Prisma Client
 RUN npx prisma generate
 
@@ -36,8 +33,15 @@ ENV NODE_OPTIONS="--max-old-space-size=1536"
 # Build the Next.js app for production
 RUN npm run build
 
+# Standalone output omits these by default; copy them so the server can serve assets.
+RUN mkdir -p .next/standalone/.next \
+    && cp -r .next/static .next/standalone/.next/static \
+    && cp -r public .next/standalone/public
+
 # Expose the Next.js port (3000 by default)
 EXPOSE 3000
+ENV HOSTNAME="0.0.0.0"
+ENV PORT=3000
 
 # Run Prisma migrations and then start the Next.js server in production mode
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start"]
+CMD ["sh", "-c", "npx prisma migrate deploy && cd .next/standalone && node server.js"]

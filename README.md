@@ -16,16 +16,19 @@ and delete.
 
 ```bash
 npm install
-cp .env.example .env          # then edit DATABASE_URL and NEXTAUTH_SECRET
+cp .env.example .env          # local npm run dev settings; set NEXTAUTH_SECRET
 createdb skyhaven             # or create the database in pgAdmin
 npm run db:setup              # create tables + seed roles, lookups and the admin user
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with the seeded admin account
-(`admin@skyhaven.com` / `password123` unless you set `SEED_ADMIN_EMAIL` /
-`SEED_ADMIN_PASSWORD`). **Change the password after the first login** in
-User Management.
+On Windows PowerShell, use `Copy-Item .env.example .env`. The example assumes
+PostgreSQL is reachable at `localhost:5432`.
+
+Open http://localhost:3000 and sign in with the email and password configured
+by `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. If those variables
+are unset, the seed defaults are `admin@skyhaven.com` / `password123`.
+**Change the password after the first login** in User Management.
 
 To also load a small demo building (6 units, 3 residents, invoices):
 
@@ -91,9 +94,12 @@ Uploads can be up to 50 MB. Model files and photos are stored in PostgreSQL.
 
 ## Docker
 
-`Dockerfile` runs `prisma migrate deploy` on start. Set `DATABASE_URL`,
-`NEXTAUTH_SECRET`, and `NEXTAUTH_URL` in `.env`, then run
-`docker compose up -d --build`. Seed once with
+Copy `.env.docker.example` to `.env.docker` and set its database password and
+NextAuth secret. On Windows PowerShell, use
+`Copy-Item .env.docker.example .env.docker`. The `fh_db_host` container must
+be connected to `fh_sh_shared_network`. `Dockerfile` runs
+`prisma migrate deploy` on start. Then run `docker compose up -d --build`.
+Seed once with
 `docker compose exec nextjs-app npx prisma db seed`.
 
 ## Desktop app (Electron)

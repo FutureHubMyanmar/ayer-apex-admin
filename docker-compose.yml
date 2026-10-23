@@ -1,8 +1,7 @@
-version: "3.8"
 services:
   nextjs-app:
     env_file:
-      - .env
+      - .env.docker
     build: .
     container_name: fh_sky_haven_nextjs_app
     ports:
@@ -17,9 +16,9 @@ services:
       - shared_net
     volumes:
       # CentOS SELinux အတွက် ':z' ထည့်ပေးဖို့ မဖြစ်မနေ လိုအပ်ပါတယ်
-      - ./public:/app/public:z
+      - ./public:/app/public
       # သတိပြုရန်: Production အတွက်ဆိုရင် အောက်က volumes (၃) ကြောင်းကို ဖျက်ပစ်တာ အကောင်းဆုံးပါပဲ
-      - .:/app:z
+      - .:/app
       - /app/.next
       - /app/node_modules
     restart: unless-stopped
