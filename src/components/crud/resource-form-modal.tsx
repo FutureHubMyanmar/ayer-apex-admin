@@ -8,7 +8,7 @@ import { notifications } from "@mantine/notifications";
 import { forms, type Field } from "@/lib/client/fields";
 import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
 import { ApiError } from "@/lib/client/api";
-import { FileUploadField, LineItemsEditor, RelationSelect } from "./field-inputs";
+import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
 
 type Values = Record<string, any>;
 
@@ -120,6 +120,7 @@ export function ResourceFormModal({
       case "select":
         return <Select data={f.options ?? []} searchable clearable={!f.required} {...props} />;
       case "relation":
+        if (resource === "maintenance-requests" && f.name === "staffId") return <StaffAssignmentSelect {...props} />;
         return <RelationSelect resource={f.resource!} {...props} />;
       case "tags":
         return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;

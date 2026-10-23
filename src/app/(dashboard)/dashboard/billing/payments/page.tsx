@@ -77,7 +77,7 @@ export default function PaymentRecordsPage() {
       subtitle: "View and manage all resident payment history.",
       comingSoon: "Payment records management is coming soon.",
       status: {
-        Completed: "Completed",
+        Completed: "Paid",
         Pending: "Pending review",
         Failed: "Failed"
       }
@@ -247,6 +247,7 @@ export default function PaymentRecordsPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
+              <Table.Th fw={700} fz="sm" c="white">Transaction ID</Table.Th>
               <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -284,8 +285,12 @@ export default function PaymentRecordsPage() {
                 </Table.Td>
                 <Table.Td>
                   <Badge variant="light" color={item.status === 'Completed' ? 'green' : item.status === 'Pending' ? 'orange' : 'red'} fw={700}>
-                    {item.status}
+                    {item.status === 'Completed' ? t.status.Completed : item.status}
                   </Badge>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere', maxWidth: 220 }}>{item.reference}</Text>
+                  {String(item.reference).startsWith('DEMO-') && <Badge size="xs" color="orange" variant="light">Demo · no money moved</Badge>}
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end" wrap="nowrap">

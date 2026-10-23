@@ -4,6 +4,7 @@ import "@mantine/notifications/styles.css";
 import "./globals.css";
 import { ColorSchemeScript } from "@mantine/core";
 import { ThemeProvider } from "@/components/theme-provider";
+import { COLOR_SCHEME_STORAGE_KEY, DEFAULT_COLOR_SCHEME } from "@/lib/color-scheme";
 import NextTopLoader from "nextjs-toploader";
 import type { Metadata } from "next";
 
@@ -23,7 +24,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <ColorSchemeScript defaultColorScheme="light" />
+        <ColorSchemeScript
+          defaultColorScheme={DEFAULT_COLOR_SCHEME}
+          localStorageKey={COLOR_SCHEME_STORAGE_KEY}
+        />
       </head>
       <body>
         <NextTopLoader 

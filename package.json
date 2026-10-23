@@ -11,6 +11,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:demo-payments": "tsx --test scripts/test-demo-payments.ts",
+    "test:payment-notifications": "tsx --test scripts/test-payment-notifications.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",

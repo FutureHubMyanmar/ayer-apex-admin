@@ -9,6 +9,7 @@ export type ResourceRow = Record<string, any> & { id: string; code?: string; _ra
 export type Option = { value: string; label: string };
 
 const base = (resource: string) => `/api/resources/${resource}`;
+const LIVE_BILLING = new Set(["payments", "invoices", "maintenance-fees", "utility-bills"]);
 const qs = (params?: Record<string, string | undefined>) => {
   const entries = Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "") as [string, string][];
   return entries.length ? `?${new URLSearchParams(entries)}` : "";
@@ -19,6 +20,7 @@ export function useResourceList(resource: string, params?: Record<string, string
     queryKey: [resource, "list", params ?? {}],
     queryFn: () => api<ResourceRow[]>(`${base(resource)}${qs(params)}`),
     enabled,
+    refetchInterval: LIVE_BILLING.has(resource) ? 5000 : false,
   });
   return { ...query, rows: query.data ?? [] };
 }
@@ -28,6 +30,7 @@ export function useResourceItem(resource: string, id?: string) {
     queryKey: [resource, "item", id],
     queryFn: () => api<ResourceRow>(`${base(resource)}/${id}`),
     enabled: !!id,
+    refetchInterval: LIVE_BILLING.has(resource) ? 5000 : false,
   });
 }
 
