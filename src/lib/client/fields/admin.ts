@@ -53,9 +53,9 @@ export const adminForms: Record<string, ResourceForm> = {
     title: "Staff",
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "userId", label: "Login User Account", type: "relation", resource: "users" },
       { name: "email", label: "Email", type: "email" },
       { name: "phone", label: "Phone", type: "text" },
+      { name: "mobilePassword", label: "Mobile Password", type: "password", required: true, placeholder: "At least 6 characters" },
       { name: "staffTypeId", label: "Staff Type", type: "relation", resource: "staff-types" },
       { name: "position", label: "Position / Role", type: "text" },
       { name: "department", label: "Department", type: "select", options: ["Management", "Security", "Maintenance", "Cleaning", "Front Desk", "Finance"] },

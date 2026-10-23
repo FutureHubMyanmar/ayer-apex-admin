@@ -53,9 +53,9 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     whereForSession: (session) => session.user.role === "Staff" ? { staff: { userId: session.user.id } } : {},
     toData: async (input, tx) => {
       if (input.staffId) {
-        const staff = await tx.staff.findUnique({ where: { id: input.staffId }, include: { user: { include: { role: true } } } });
-        if (!staff || staff.status !== "Active" || !staff.userId || staff.user?.role?.name !== "Staff") {
-          throw new HttpError(400, "Assigned staff must be Active and linked to an Active Staff user account");
+        const staff = await tx.staff.findUnique({ where: { id: input.staffId } });
+        if (!staff || staff.status !== "Active" || !staff.mobilePassword) {
+          throw new HttpError(400, "Assigned staff must be Active and have mobile access configured");
         }
       }
       return input;
@@ -94,12 +94,12 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       const staffId = record?.staffId;
       if (!staffId || staffId === before?.staffId) return;
       const staff = await tx.staff.findUnique({ where: { id: staffId } });
-      if (!staff?.userId) return;
+      if (!staff?.mobilePassword) return;
       const requestCode = record?.code ?? "Maintenance request";
       await tx.notification.create({
         data: {
           code: await nextCode(tx, "NOT"),
-          userId: staff.userId,
+          staffId: staff.id,
           requestId: record.id,
           title: "New maintenance request assigned",
           message: `${requestCode} has been assigned to you.`,
