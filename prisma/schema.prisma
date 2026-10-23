@@ -827,6 +827,7 @@ model Staff {
   name        String
   mobilePassword String?
   lastMobileLogin DateTime?
+  mobileLogoutAt DateTime?
   email       String?
   phone       String?
   staffTypeId String?

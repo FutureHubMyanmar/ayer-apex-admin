@@ -13,7 +13,7 @@ import { HttpError } from "@/lib/server/session";
 
 const TTL_SECONDS = 60 * 60 * 24 * 30;
 
-type Payload = { sub: string; pv: string; exp: number; kind?: "resident" | "staff" };
+type Payload = { sub: string; pv: string; exp: number; iat?: number; kind?: "resident" | "staff" };
 
 const secret = () => {
   const s = process.env.NEXTAUTH_SECRET;
@@ -31,7 +31,7 @@ export function issueToken(residentId: string, passwordHash: string) {
 }
 
 export function issueStaffToken(staffId: string, passwordHash: string) {
-  const payload: Payload = { sub: staffId, pv: fingerprint(passwordHash), exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, kind: "staff" };
+  const payload: Payload = { sub: staffId, pv: fingerprint(passwordHash), iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, kind: "staff" };
   const body = b64(JSON.stringify(payload));
   return `${body}.${b64(sign(body))}`;
 }
@@ -79,7 +79,7 @@ export async function requireStaff(req: Request) {
   if (!payload || payload.kind !== "staff") throw new HttpError(401, "Please sign in again");
 
   const staff = await prisma.staff.findUnique({ where: { id: payload.sub } });
-  if (!staff || staff.status !== "Active" || !staff.mobilePassword || fingerprint(staff.mobilePassword) !== payload.pv) {
+  if (!staff || staff.status !== "Active" || !staff.mobilePassword || fingerprint(staff.mobilePassword) !== payload.pv || (staff.mobileLogoutAt && (!payload.iat || payload.iat <= Math.floor(staff.mobileLogoutAt.getTime() / 1000)))) {
     throw new HttpError(401, "Please sign in again");
   }
   return { staff };
