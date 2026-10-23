@@ -1,0 +1,1 @@
+ALTER TABLE "Staff" ADD COLUMN "mobileLogoutAt" TIMESTAMP(3);
