@@ -42,3 +42,6 @@ export const PATCH = handle(async (req: Request) => {
   const updated = await prisma.maintenanceRequest.update({ where: { id: request.id }, data: { status: input.status } });
   return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
 });
+
+// Mobile clients may use POST for status actions. Keep PATCH supported for compatibility.
+export const POST = PATCH;
