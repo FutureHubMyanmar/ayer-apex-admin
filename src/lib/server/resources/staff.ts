@@ -10,34 +10,31 @@ export const staffResources: Record<string, ResourceDef> = {
   staff: {
     model: "staff",
     prefix: "EMP",
+    hidden: ["mobilePassword"],
     schema: z.object({
       name: str,
-      userId: ref,
       email: optStr,
       phone: optStr,
+      mobilePassword: z.string().min(6, "At least 6 characters").optional().or(z.literal("")),
       staffTypeId: ref,
       position: optStr,
       department: optStr,
       joinDate: optDate,
       status: str.default("Active"),
     }),
-    include: { staffType: true, user: true },
-    toData: async (input, tx) => {
-      if (input.userId) {
-        const user = await tx.user.findUnique({ where: { id: input.userId }, include: { role: true } });
-        if (!user || user.role?.name !== "Staff" || user.status !== "Active") {
-          throw new HttpError(400, "Login User Account must be an Active user with the Staff role");
-        }
-      }
-      return input;
+    include: { staffType: true },
+    toData: async (input, _tx, existing) => {
+      const { mobilePassword, ...rest } = input;
+      if (mobilePassword) return { ...rest, mobilePassword: await hash(mobilePassword, 10) };
+      if (!existing) throw new HttpError(400, "Mobile password is required");
+      return rest;
     },
     orderBy: { name: "asc" },
     label: (r) => `${r.name}${r.position ? ` (${r.position})` : ""}`,
     serialize: (r) => ({
       code: r.code,
       name: r.name,
-      userId: r.userId ?? null,
-      loginEmail: r.user?.email ?? "-",
+      mobileAccess: r.mobilePassword ? "Enabled" : "Not set",
       email: r.email ?? "-",
       phone: r.phone ?? "-",
       staffType: r.staffType?.name ?? "-",

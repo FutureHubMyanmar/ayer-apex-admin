@@ -13,7 +13,7 @@ import { HttpError } from "@/lib/server/session";
 
 const TTL_SECONDS = 60 * 60 * 24 * 30;
 
-type Payload = { sub: string; pv: string; exp: number };
+type Payload = { sub: string; pv: string; exp: number; kind?: "resident" | "staff" };
 
 const secret = () => {
   const s = process.env.NEXTAUTH_SECRET;
@@ -25,7 +25,13 @@ const sign = (data: string) => createHmac("sha256", secret()).update(data).diges
 const fingerprint = (passwordHash: string) => createHash("sha256").update(passwordHash).digest("base64url").slice(0, 16);
 
 export function issueToken(residentId: string, passwordHash: string) {
-  const payload: Payload = { sub: residentId, pv: fingerprint(passwordHash), exp: Math.floor(Date.now() / 1000) + TTL_SECONDS };
+  const payload: Payload = { sub: residentId, pv: fingerprint(passwordHash), exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, kind: "resident" };
+  const body = b64(JSON.stringify(payload));
+  return `${body}.${b64(sign(body))}`;
+}
+
+export function issueStaffToken(staffId: string, passwordHash: string) {
+  const payload: Payload = { sub: staffId, pv: fingerprint(passwordHash), exp: Math.floor(Date.now() / 1000) + TTL_SECONDS, kind: "staff" };
   const body = b64(JSON.stringify(payload));
   return `${body}.${b64(sign(body))}`;
 }
@@ -57,13 +63,41 @@ export async function requireResident(req: Request) {
   const header = req.headers.get("authorization") ?? "";
   const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
   const payload = token ? readToken(token) : null;
-  if (!payload) throw new HttpError(401, "Please sign in again");
+  if (!payload || (payload.kind && payload.kind !== "resident")) throw new HttpError(401, "Please sign in again");
 
   const resident = await prisma.resident.findUnique({ where: { id: payload.sub }, include: residentInclude });
   if (!resident?.appPassword || resident.status !== "Active" || fingerprint(resident.appPassword) !== payload.pv) {
     throw new HttpError(401, "Please sign in again");
   }
   return resident;
+}
+
+export async function requireStaff(req: Request) {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  const payload = token ? readToken(token) : null;
+  if (!payload || payload.kind !== "staff") throw new HttpError(401, "Please sign in again");
+
+  const staff = await prisma.staff.findUnique({ where: { id: payload.sub } });
+  if (!staff || staff.status !== "Active" || !staff.mobilePassword || fingerprint(staff.mobilePassword) !== payload.pv) {
+    throw new HttpError(401, "Please sign in again");
+  }
+  return { staff };
+}
+
+export type MobileStaff = Awaited<ReturnType<typeof requireStaff>>;
+
+export function staffProfileOf(r: MobileStaff) {
+  return {
+    id: r.staff.id,
+    code: r.staff.code,
+    name: r.staff.name,
+    email: r.staff.email,
+    phone: r.staff.phone,
+    position: r.staff.position,
+    department: r.staff.department,
+    status: r.staff.status,
+  };
 }
 
 export type MobileResident = Awaited<ReturnType<typeof requireResident>>;
