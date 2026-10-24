@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
 import { money as fmtMoney, d, num } from "@/lib/server/format";
 import type { ResourceDef, Tx } from "./types";
+import { PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
 
 const invoiceItem = z.object({
   description: str,
@@ -173,7 +174,7 @@ export const billingResources: Record<string, ResourceDef> = {
 
   payments: {
     model: "payment",
-    prefix: "PAY",
+    prefix: PAYMENT_CODE_PREFIX,
     schema: z.object({
       invoiceId: ref,
       maintenanceFeeId: ref,

@@ -1,5 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
+export const PAYMENT_CODE_PREFIX = "PAY-{YEAR}";
+
 /**
  * Atomically increments the counter for `prefix` and returns a code such as
  * "INV-2024-001". `{YEAR}` inside the prefix is replaced with the current year.

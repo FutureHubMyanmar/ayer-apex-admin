@@ -96,7 +96,7 @@ export default function DetailPage() {
                   <Title order={3} mb="lg" style={{ fontWeight: 600 }}>Quick Facts</Title>
                   <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
                     {entries.map(([key, value]) => {
-                      const formattedKey = key.replace(/([A-Z])/g, ' $1').trim();
+                      const formattedKey = key === 'reference' ? 'Transaction ID' : key.replace(/([A-Z])/g, ' $1').trim();
                       return (
                         <Group wrap="nowrap" key={key}>
                           <ThemeIcon size={48} radius="md" variant="light" color="blue">
@@ -120,7 +120,7 @@ export default function DetailPage() {
                   <Paper radius="md" withBorder p="md">
                     <Stack gap="md">
                       {entries.map(([key, value]) => {
-                        const formattedKey = key.replace(/([A-Z])/g, ' $1').trim();
+                        const formattedKey = key === 'reference' ? 'Transaction ID' : key.replace(/([A-Z])/g, ' $1').trim();
                         return (
                           <Group key={key} justify="space-between" wrap="nowrap">
                             <Text c="dimmed" style={{ textTransform: 'capitalize' }}>{formattedKey}</Text>

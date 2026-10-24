@@ -1,11 +1,14 @@
 "use client";
 
-import { MantineProvider, createTheme } from "@mantine/core";
+import { MantineProvider, createTheme, localStorageColorSchemeManager } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useThemeStore } from "@/lib/theme-store";
+import { COLOR_SCHEME_STORAGE_KEY, DEFAULT_COLOR_SCHEME } from "@/lib/color-scheme";
 import { useEffect, useState } from "react";
+
+const colorSchemeManager = localStorageColorSchemeManager({ key: COLOR_SCHEME_STORAGE_KEY });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const primaryColor = useThemeStore((state) => state.primaryColor);
@@ -34,7 +37,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <MantineProvider theme={theme}>
+      <MantineProvider
+        theme={theme}
+        defaultColorScheme={DEFAULT_COLOR_SCHEME}
+        colorSchemeManager={colorSchemeManager}
+      >
         <ModalsProvider>
           <Notifications position="top-right" />
           {children}

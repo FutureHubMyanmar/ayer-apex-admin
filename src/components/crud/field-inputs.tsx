@@ -4,14 +4,32 @@ import { useState } from "react";
 import { ActionIcon, Button, FileInput, Group, NumberInput, Stack, Text, TextInput, Anchor } from "@mantine/core";
 import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { Select } from "@mantine/core";
-import { useResourceOptions } from "@/lib/client/use-resource";
+import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
 import { api } from "@/lib/client/api";
+import { staffAssignmentOptions } from "@/lib/client/staff-assignment";
 
 export type LineItem = { description: string; quantity: number | string; unitPrice: number | string };
 
 export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
   const options = useResourceOptions(resource);
   return <Select data={options} searchable clearable nothingFoundMessage="No records" {...props} />;
+}
+
+export function StaffAssignmentSelect(props: Omit<React.ComponentProps<typeof Select>, "data">) {
+  const { rows, isLoading, isError } = useResourceList("staff");
+  return (
+    <Select
+      searchable
+      clearable
+      nothingFoundMessage="No matching staff"
+      {...props}
+      data={staffAssignmentOptions(rows)}
+      disabled={props.disabled || isLoading || isError}
+      placeholder={isLoading ? "Loading staff..." : props.placeholder ?? "Select staff"}
+      error={props.error ?? (isError ? "Could not load staff. Reopen this form to try again." : undefined)}
+      description={<>Only Active staff with mobile access can be assigned. Set a Mobile Password in the <Anchor href="/dashboard/staff/list" target="_blank" rel="noopener noreferrer" size="xs">Staff List</Anchor>, or leave unassigned.</>}
+    />
+  );
 }
 
 export function LineItemsEditor({

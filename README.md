@@ -42,6 +42,64 @@ and an admin must activate them in User Management → Users.
 
 ## Scripts
 
+### FuturePay demo payment portal
+
+Apply migrations (`npm run db:migrate`), run `npx prisma generate`, then start
+`npm run dev:host`. Connect the mobile app to this server's LAN address. On an
+unpaid invoice, maintenance fee or utility bill select **FuturePay** in **Pay with**,
+then tap **Pay** to open the portal.
+The WebView asks for a test Myanmar phone number. The app shows the six digit OTP
+in a native **FuturePay verification code** notification, then the resident types
+it into the portal. The portal never displays the code. Allow notification
+permission when opening FuturePay. No SMS is sent, no Firebase account is needed,
+and no money moves. This is a local notification while the checkout is open;
+delivery to a closed app would require a separate push service.
+
+On confirmation the server atomically records a Completed payment with a
+`DEMO-…` transaction ID and marks the bill Paid. Admin's Billing → Payments table
+shows **Paid**, the transaction ID, and a Demo label; billing screens refresh
+every five seconds while open. These demo records affect the connected database
+and financial totals, so use a demo database/bills. The manual receipt payment API
+still uses the existing Pending Review flow; its mobile form is temporarily hidden.
+
+New payments from admin, mobile transfer reporting and FuturePay share the
+`PAY-{YEAR}-NNN` sequence. Previously issued payment codes remain unchanged.
+
+The portal is enabled by default in development. Production builds disable it
+unless `DEMO_PAYMENT_PORTAL_ENABLED=true` is explicitly set. Set it to `false` to
+hide/disable it everywhere. Checkout links expire after 15 minutes; OTPs after
+three minutes, with five incorrect attempts allowed. Closing/cancelling before
+confirmation creates no payment. Retrying a completed session returns its
+original transaction rather than charging twice.
+
+API contract (all JSON responses; errors use `{ error: string }`):
+
+| Endpoint | Authentication and behavior |
+| --- | --- |
+| `GET /api/mobile/payment-portal` | Resident bearer token; `{ enabled, demo }` |
+| `POST /api/mobile/payment-portal` | Resident bearer token, `{ kind, billId }`; returns `{ sessionId, checkoutPath, expiresAt }` for that resident's unit only |
+| `GET /api/mobile/payment-portal/:id` | Owning resident bearer token; persisted session/payment/bill status and transaction ID |
+| `POST /api/payment/demo` | Scoped short-lived token, `{ token, action, phone?, otp? }`; actions `view`, `otp`, `confirm`, `cancel`. Only `otp` returns a `demoOtp` and `otpExpiresAt`, forwarded by the WebView to the native notification service |
+
+The WebView receives a single-bill capability in a URL fragment, never the
+resident login token. Its close message triggers an authenticated server status
+check; a browser message alone cannot mark a bill Paid. For real payments replace
+the simulator with a gateway and verified server-to-server payment confirmation.
+
+The OTP bridge scopes messages to the current checkout and accepts only live six
+digit codes. The app acknowledges notification delivery before the portal shows
+the OTP input. Codes are cleared on expiry, cancellation, success or closing the
+portal. Rebuild/reinstall the mobile app after adding the notifications plugin;
+hot reload alone does not register the native plugin.
+
+Run `npm run test:demo-payments` against a migrated local database for the API and
+PostgreSQL regression checks. It creates uniquely named temporary units,
+residents, bills and payments and removes them afterwards. `TEST_DATABASE_URL`
+can select a separate migrated test database. Mobile checks live in
+`test/payment_portal_test.dart` (`flutter test test/payment_portal_test.dart`).
+Set `TEST_PAYMENT_ORIGIN` to a locally running demo-enabled server to also send
+the route checks and successful checkout confirmations over HTTP.
+
 | Script               | What it does                                        |
 | -------------------- | --------------------------------------------------- |
 | `npm run dev`        | Development server                                  |

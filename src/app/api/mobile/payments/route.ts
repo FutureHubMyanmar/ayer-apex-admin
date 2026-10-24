@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { nextCode } from "@/lib/server/codes";
+import { nextCode, PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
 import { handle, HttpError } from "@/lib/server/session";
 import { num } from "@/lib/server/format";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
@@ -38,7 +38,7 @@ export const POST = handle(async (req: Request) => {
   if (await prisma.payment.findFirst({ where: { ...link, status: "Pending" } })) {
     throw new HttpError(409, "A payment for this bill is already waiting for confirmation");
   }
-  const method = await prisma.paymentMethod.findFirst({ where: { id: input.paymentMethodId, status: "Active" } });
+  const method = await prisma.paymentMethod.findFirst({ where: { id: input.paymentMethodId, status: "Active", code: { not: "DEMO-PORTAL" } } });
   if (!method) throw new HttpError(400, "Choose a payment method");
 
   // Outstanding balance: invoices can be part-paid, other bills are all-or-nothing
@@ -58,7 +58,7 @@ export const POST = handle(async (req: Request) => {
         : null;
     return tx.payment.create({
       data: {
-        code: await nextCode(tx, "PAY"),
+        code: await nextCode(tx, PAYMENT_CODE_PREFIX),
         ...link,
         residentId: resident.id,
         paymentMethodId: method.id,
