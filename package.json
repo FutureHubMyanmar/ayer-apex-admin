@@ -13,6 +13,7 @@
     "lint": "next lint",
     "test:demo-payments": "tsx --test scripts/test-demo-payments.ts",
     "test:payment-notifications": "tsx --test scripts/test-payment-notifications.ts",
+    "test:modbus": "tsx --test scripts/test-modbus-service.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",

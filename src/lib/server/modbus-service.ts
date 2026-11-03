@@ -2,7 +2,7 @@
  * Modbus Device Service
  *
  * Implements safe command execution following industry standards:
- * 1. Per-controller queue & mutex (prevents concurrent writes to the same controller)
+ * 1. Per-controller queue & mutex with a 100ms cooldown between commands
  * 2. Function Code 05: Write Single Coil
  * 3. Function Code 01: Read Back Coils for live verification
  * 4. Categorized execution result:
@@ -17,6 +17,7 @@ import net from "net";
 // ── Per-controller queue & lock ──────────────────────────────────────────────
 
 const _locks = new Map<string, Promise<void>>();
+const COMMAND_COOLDOWN_MS = 100;
 
 async function withLock<T>(controllerId: string, fn: () => Promise<T>): Promise<T> {
   const prev = _locks.get(controllerId) ?? Promise.resolve();
@@ -27,8 +28,12 @@ async function withLock<T>(controllerId: string, fn: () => Promise<T>): Promise<
   try {
     return await fn();
   } finally {
-    resolve();
-    if (_locks.get(controllerId) === next) _locks.delete(controllerId);
+    // Keep the controller locked during cooldown, including after failed commands.
+    // Return the result immediately; only the next command has to wait.
+    setTimeout(() => {
+      resolve();
+      if (_locks.get(controllerId) === next) _locks.delete(controllerId);
+    }, COMMAND_COOLDOWN_MS);
   }
 }
 
