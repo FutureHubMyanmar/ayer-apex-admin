@@ -77,6 +77,8 @@ export const propertyForms: Record<string, ResourceForm> = {
       { name: "rooms", label: "Room Count", type: "number", default: 1 },
       { name: "price", label: "Base Price", type: "money", default: 0 },
       { name: "color", label: "Color", type: "select", options: COLORS, default: "blue" },
+      { name: "isServiceApartment", label: "Service Apartment", description: "Developer-managed short or long stays.", type: "switch", default: false, span: 12 },
+      { name: "isOffice", label: "Office", description: "Commercial tenancy with monthly or yearly contracts.", type: "switch", default: false, span: 12 },
     ],
   },
   "resident-types": lookup("Resident Type"),

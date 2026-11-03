@@ -19,6 +19,9 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
   return NextResponse.json(row);
 });
 
+// Both update methods use the same validation, authorization and access logging.
+export const PUT = PATCH;
+
 export const DELETE = handle(async (req: Request, { params }: Ctx) => {
   const session = await requireSession();
   const removed = await deleteRecord(getResource(params.resource), params.id, session);

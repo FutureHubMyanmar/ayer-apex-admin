@@ -14,6 +14,8 @@
     "test:demo-payments": "tsx --test scripts/test-demo-payments.ts",
     "test:payment-notifications": "tsx --test scripts/test-payment-notifications.ts",
     "test:modbus": "tsx --test scripts/test-modbus-service.ts",
+    "test:unit-types": "tsx --test scripts/test-unit-types.ts",
+    "test:unit-hover-card": "tsx --test scripts/test-unit-hover-card.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",

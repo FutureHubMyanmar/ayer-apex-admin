@@ -127,7 +127,7 @@ export function ResourceFormModal({
       case "taglist":
         return <TagsInput clearable {...props} />;
       case "switch":
-        return <Switch mt="xl" label={f.label} {...form.getInputProps(f.name, { type: "checkbox" })} />;
+        return <Switch mt="xl" label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />;
       case "items":
         return <LineItemsEditor value={form.values[f.name]} onChange={(v) => form.setFieldValue(f.name, v)} error={form.errors[f.name]} />;
       case "file":

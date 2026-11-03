@@ -8,6 +8,7 @@ import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildTemplate, detectFloorBand, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
+import { UnitHoverLabel } from "./unit-hover-card";
 import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneUnit } from "./types";
 
 /** Size of one floor-plan grid cell in metres */
@@ -343,12 +344,7 @@ function UnitBlock({
           <MarkerPin key={i} color={c} position={[-size[0] / 2 + 0.3 + i * 0.34, top, size[2] / 2 - 0.3]} />
         ))}
       {!hidden && (hovered || selected) && (
-        <Html position={[0, top + 0.9, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-          <div style={{ background: "#014F86", color: "white", padding: "3px 8px", borderRadius: 6, fontSize: 12, whiteSpace: "nowrap", boxShadow: "0 2px 6px rgba(0,0,0,.25)" }}>
-            <b>{unit.unitNumber}</b>
-            {unit.residents[0] ? ` · ${unit.residents[0].name}` : ` · ${unit.status}`}
-          </div>
-        </Html>
+        <UnitHoverLabel unit={unit} position={[0, top + 0.9, 0]} zIndexRange={LABEL_Z} />
       )}
     </group>
   );
@@ -416,6 +412,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const gltf = useGLTF(url, "/draco/");
   const { color: statusColor } = useStatusColors();
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const hoverAnchor = useRef<THREE.Group>(null);
   const [matchedCount, setMatchedCount] = useState(0);
 
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
@@ -520,25 +517,35 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     );
   }
 
+  const hoveredUnit = data.units.find((unit) => unit.id === hoverId
+    && (!options.floorFilter || options.floorFilter === unit.floorId)
+    && options.visibleStatuses.includes(unit.status));
+
   return (
-    <primitive
-      key="named"
-      object={root}
-      scale={scale}
-      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
-        const id = unitAt(e);
-        if (id) e.stopPropagation();
-        setHoverId(id);
-        document.body.style.cursor = id ? "pointer" : "auto";
-      }}
-      onPointerOut={() => (setHoverId(null), (document.body.style.cursor = "auto"))}
-      onClick={(e: ThreeEvent<MouseEvent>) => {
-        const id = unitAt(e);
-        if (!id) return;
-        e.stopPropagation();
-        if (e.delta <= CLICK_TOLERANCE) onSelect(id);
-      }}
-    />
+    <group>
+      <primitive
+        key="named"
+        object={root}
+        scale={scale}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          const id = unitAt(e);
+          if (id) e.stopPropagation();
+          if (id) hoverAnchor.current?.position.copy(e.point);
+          setHoverId(id);
+          document.body.style.cursor = id ? "pointer" : "auto";
+        }}
+        onPointerOut={() => (setHoverId(null), (document.body.style.cursor = "auto"))}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          const id = unitAt(e);
+          if (!id) return;
+          e.stopPropagation();
+          if (e.delta <= CLICK_TOLERANCE) onSelect(id);
+        }}
+      />
+      <group ref={hoverAnchor}>
+        {hoveredUnit && <UnitHoverLabel unit={hoveredUnit} position={[0, 0.9, 0]} zIndexRange={LABEL_Z} />}
+      </group>
+    </group>
   );
 }
 

@@ -65,6 +65,8 @@ async function seedReference() {
     { name: "2 Bedroom", size: 1100, rooms: 3, price: 2500, color: "orange" },
     { name: "3 Bedroom", size: 1500, rooms: 4, price: 3200, color: "teal" },
     { name: "Penthouse", size: 2500, rooms: 5, price: 5000, color: "violet" },
+    { name: "Service Apartment", isServiceApartment: true, color: "cyan" },
+    { name: "Office", isOffice: true, color: "indigo" },
   ]);
   await ensure("residentType", "RT", [
     { name: "Owner", description: "Property owner" },

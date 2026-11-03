@@ -18,6 +18,10 @@ const translations = {
     thSize: "Average Size",
     thRooms: "Room Count",
     thPrice: "Base Price",
+    thUsage: "Usage",
+    serviceApartment: "Service Apartment",
+    office: "Office",
+    residential: "Residential",
     thActions: "Actions",
     types: {
       "Studio": "Studio",
@@ -35,6 +39,10 @@ const translations = {
     thSize: "ပျမ်းမျှအကျယ်",
     thRooms: "အခန်းအရေအတွက်",
     thPrice: "အခြေခံဈေးနှုန်း",
+    thUsage: "အသုံးပြုမှု",
+    serviceApartment: "ဝန်ဆောင်မှုပါ တိုက်ခန်း",
+    office: "ရုံးခန်း",
+    residential: "လူနေတိုက်ခန်း",
     thActions: "လုပ်ဆောင်ချက်များ",
     types: {
       "Studio": "စတူဒီယို",
@@ -100,6 +108,13 @@ const handleSort = (key: string) => {
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm" fw={700} c="blue">{element.price}</Text>
+      </Table.Td>
+      <Table.Td>
+        <Group gap={4}>
+          {element.isServiceApartment && <Badge color="cyan" variant="light">{t.serviceApartment}</Badge>}
+          {element.isOffice && <Badge color="indigo" variant="light">{t.office}</Badge>}
+          {!element.isServiceApartment && !element.isOffice && <Badge color="gray" variant="light">{t.residential}</Badge>}
+        </Group>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
@@ -194,6 +209,7 @@ const handleSort = (key: string) => {
                   </Group>
                 </UnstyledButton>
               </Table.Th>
+              <Table.Th fw={700} fz="sm" c="white">{t.thUsage}</Table.Th>
               <Table.Th fw={700} fz="sm" c="white" ta="right">{t.thActions}</Table.Th>
             </Table.Tr>
           </Table.Thead>

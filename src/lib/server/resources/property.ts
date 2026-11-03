@@ -166,7 +166,15 @@ export const propertyResources: Record<string, ResourceDef> = {
   "unit-types": {
     model: "unitType",
     prefix: "TYP",
-    schema: z.object({ name: str, size: optNum, rooms: int.default(1), price: money.default(0), color: str.default("blue") }),
+    schema: z.object({
+      name: str,
+      size: optNum,
+      rooms: int.default(1),
+      price: money.default(0),
+      color: str.default("blue"),
+      isServiceApartment: z.boolean().default(false),
+      isOffice: z.boolean().default(false),
+    }),
     include: { _count: { select: { units: true } } },
     orderBy: { name: "asc" },
     label: (r) => r.name,
@@ -178,6 +186,8 @@ export const propertyResources: Record<string, ResourceDef> = {
       price: fmtMoney(r.price, ctx),
       units: r._count?.units ?? 0,
       color: r.color,
+      isServiceApartment: r.isServiceApartment,
+      isOffice: r.isOffice,
     }),
   },
 };

@@ -35,12 +35,17 @@ export type Panorama = { id: string; title: string; imageUrl: string };
 export type SceneUnit = {
   id: string;
   floorId: string | null;
+  buildingName: string;
+  floorName: string;
   unitNumber: string;
   status: string;
   type: string;
   size: number | null;
   bedrooms: number;
   bathrooms: number;
+  monthlyFee: string;
+  isServiceApartment: boolean;
+  isOffice: boolean;
   layout: Layout | null;
   residents: { id: string; name: string; phone: string; type: string }[];
   bills: Bill[];

@@ -50,7 +50,9 @@ export default function DetailPage() {
               {Object.entries(item).map(([key, value]) => {
                 if (key === 'id' || key === 'color' || key === 'icon' || typeof value === 'object') return null;
                 
-                const formattedKey = key.replace(/([A-Z])/g, ' $1').trim();
+                const formattedKey = key === "isServiceApartment" ? "Service Apartment"
+                  : key === "isOffice" ? "Office"
+                  : key.replace(/([A-Z])/g, ' $1').trim();
                 const isStatus = key.toLowerCase().includes('status');
                 
                 return (
@@ -64,7 +66,7 @@ export default function DetailPage() {
                       </Badge>
                     ) : (
                       <Text size="lg" fw={500} style={{ wordBreak: 'break-word' }}>
-                        {String(value)}
+                        {typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}
                       </Text>
                     )}
                   </Box>

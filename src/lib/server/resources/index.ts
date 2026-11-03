@@ -11,6 +11,8 @@ import type { ResourceDef } from "./types";
 
 export const resources: Record<string, ResourceDef> = {
   ...propertyResources,
+  // Compatibility with the unittypes API name used by external clients.
+  unittypes: propertyResources["unit-types"],
   ...masterResources,
   ...residentResources,
   ...billingResources,

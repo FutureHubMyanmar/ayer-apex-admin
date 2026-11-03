@@ -19,6 +19,7 @@ export type FieldType =
 export type Field = {
   name: string;
   label: string;
+  description?: string;
   type: FieldType;
   required?: boolean;
   /** Static choices for select / tags */
