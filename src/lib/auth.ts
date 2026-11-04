@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
+import { rolePermissions } from "@/lib/service-permissions";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -19,7 +20,7 @@ export const authOptions: AuthOptions = {
 
         const ip = (req?.headers?.["x-forwarded-for"] as string | undefined)?.split(",")[0] ?? null;
         const user = await prisma.user.findUnique({ where: { email }, include: { role: true } });
-        const valid = user && user.status === "Active" && (await compare(password, user.password));
+        const valid = user && user.status === "Active" && user.role?.status === "Active" && (await compare(password, user.password));
 
         if (!user || !valid) {
           await writeAccessLog(user?.name ?? email, "Failed Login", ip, "Failed");
@@ -49,8 +50,13 @@ export const authOptions: AuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
+        // Resolve current access on every session read so disabling an account or
+        // changing a role takes effect without waiting for its JWT to expire.
+        const current = await prisma.user.findUnique({ where: { id: token.id as string }, include: { role: true } });
         session.user.id = token.id as string;
-        session.user.role = token.role;
+        session.user.active = current?.status === "Active" && current.role?.status === "Active";
+        session.user.role = session.user.active ? current?.role?.name : undefined;
+        session.user.permissions = session.user.active ? rolePermissions(current?.role?.permissions) : [];
       }
       return session;
     },

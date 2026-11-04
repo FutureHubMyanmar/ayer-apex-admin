@@ -2,9 +2,8 @@
 
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import { Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid } from "@mantine/core";
-import { IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
-import Link from "next/link";
+import { Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge, Pagination, UnstyledButton, Box, SimpleGrid } from "@mantine/core";
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -61,7 +60,10 @@ export default function UnitTypesPage() {
   const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
-const handleSort = (key: string) => {
+  const { lang, mounted } = useTranslation();
+  const t = translations[lang as keyof typeof translations] || translations.en;
+
+  const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
       direction = 'desc';
@@ -69,7 +71,19 @@ const handleSort = (key: string) => {
     setSortConfig({ key, direction });
   };
 
-  const filteredData = elements.filter(item => 
+  const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
+    const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
+    return (
+      <Table.Th c="white">
+        <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '8px' }}>
+          <Text fw={600} size="sm">{children}</Text>
+          <Icon size={14} stroke={1.5} style={{ color: sorted ? '#014F86' : 'gray' }} />
+        </UnstyledButton>
+      </Table.Th>
+    );
+  };
+
+  const filteredData = elements.filter(item =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -81,11 +95,6 @@ const handleSort = (key: string) => {
     if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
     return 0;
   });
-
-  const { lang, mounted } = useTranslation();
-  const t = translations[lang as keyof typeof translations] || translations.en;
-
-  
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
@@ -117,9 +126,9 @@ const handleSort = (key: string) => {
         </Group>
       </Table.Td>
       <Table.Td>
-        <Group gap={4} justify="flex-end">
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
+        <Group gap={8}>
+          <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -149,68 +158,17 @@ const handleSort = (key: string) => {
             />
           </SimpleGrid>
         </Box>
-        <Table.ScrollContainer minWidth={760}>
+
+        <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thType}</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('name')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thSize}</span>
-                    <Center>
-                      {sortConfig?.key === 'name' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('size')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thRooms}</span>
-                    <Center>
-                      {sortConfig?.key === 'size' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('rooms')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thPrice}</span>
-                    <Center>
-                      {sortConfig?.key === 'rooms' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">{t.thUsage}</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">{t.thActions}</Table.Th>
+              <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thType}</Th>
+              <Th sorted={sortConfig?.key === 'size'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('size')}>{t.thSize}</Th>
+              <Th sorted={sortConfig?.key === 'rooms'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('rooms')}>{t.thRooms}</Th>
+              <Th sorted={sortConfig?.key === 'price'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('price')}>{t.thPrice}</Th>
+              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thUsage}</Text></Table.Th>
+              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
@@ -222,7 +180,6 @@ const handleSort = (key: string) => {
           </Text>
           <Pagination total={Math.ceil(filteredData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
-      
       </Paper>
     </Stack>
   );

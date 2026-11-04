@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { prisma } from "@/lib/prisma";
 import { handle, requireSession } from "@/lib/server/session";
 import { money, num } from "@/lib/server/format";
+import { serviceRequestScope } from "@/lib/service-permissions";
 import { getFormatCtx } from "@/lib/server/crud";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,8 @@ function byMonth(rows: Dated[], months: string[]) {
 const pctDiff = (now: number, before: number) => (before === 0 ? (now > 0 ? 100 : 0) : Math.round(((now - before) / before) * 100));
 
 export const GET = handle(async () => {
-  await requireSession();
+  const session = await requireSession();
+  const serviceScope = serviceRequestScope(session);
   const now = dayjs();
   const startOfMonth = now.startOf("month").toDate();
   const startOfLastMonth = now.subtract(1, "month").startOf("month").toDate();
@@ -42,10 +44,10 @@ export const GET = handle(async () => {
     prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }),
     prisma.resident.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
     prisma.invoice.findMany({ where: { status: "Unpaid" }, select: { dueDate: true } }),
-    prisma.maintenanceRequest.count({ where: { status: { in: ["Open", "Pending", "In Progress"] } } }),
-    prisma.maintenanceRequest.count({ where: { status: { in: ["Open", "Pending", "In Progress"] }, priority: { in: ["High", "Urgent"] } } }),
-    prisma.maintenanceRequest.count({ where: { createdAt: { gte: startOfMonth } } }),
-    prisma.maintenanceRequest.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
+    prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] } } }),
+    prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] }, priority: { in: ["High", "Urgent"] } } }),
+    prisma.maintenanceRequest.count({ where: { ...serviceScope, createdAt: { gte: startOfMonth } } }),
+    prisma.maintenanceRequest.count({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
     prisma.invoice.findMany({ where: { issueDate: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, issueDate: true } }),
     prisma.utilityBill.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
     prisma.maintenanceFee.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
@@ -55,7 +57,7 @@ export const GET = handle(async () => {
     prisma.expense.findMany({ where: { date: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, date: true, category: true } }),
     prisma.invoice.findMany({ select: { status: true, dueDate: true } }),
     prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.maintenanceRequest.findMany({ where: { createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
+    prisma.maintenanceRequest.findMany({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
     getFormatCtx(),
   ]);
 

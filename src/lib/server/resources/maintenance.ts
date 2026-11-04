@@ -4,12 +4,17 @@ import { money as fmtMoney, d, dt } from "@/lib/server/format";
 import type { ResourceDef } from "./types";
 import { statusTimeline } from "./timeline";
 import { nextCode } from "@/lib/server/codes";
-import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
+import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite, serializeTask } from "@/lib/server/service-workflow";
+import { MANAGER_ROLES } from "@/lib/server/session";
+import { canManageServices } from "@/lib/service-permissions";
 
 const priorityColor = (p: string) => (p === "High" || p === "Urgent" ? "red" : p === "Medium" ? "orange" : "blue");
 
 export const maintenanceResources: Record<string, ResourceDef> = {
   technicians: {
+    readRoles: MANAGER_ROLES,
+    permission: "maintenance",
+    writeRoles: MANAGER_ROLES,
     model: "technician",
     prefix: "TECH",
     schema: z.object({ name: str, specialty: str, phone: optStr, status: str.default("Available") }),
@@ -25,41 +30,40 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       specialty: r.specialty,
       phone: r.phone ?? "-",
       currentTask: r.workOrders?.[0]?.code ?? "None",
-      totalJobs: (r._count?.workOrders ?? 0) + (r._count?.requests ?? 0),
+      totalJobs: r._count?.workOrders ?? 0,
       status: r.status,
     }),
   },
 
   "maintenance-requests": {
+    permission: "maintenance",
+    deleteRoles: [],
     model: "maintenanceRequest",
     prefix: "REQ",
     schema: z.object({
       unitId: ref,
-      technicianId: ref,
-      staffId: ref,
       category: str,
+      categories: z.array(str).max(20).default([]),
+      approve: z.boolean().optional(),
       description: str,
       priority: str.default("Medium"),
-      status: str.default("Pending"),
+      status: z.enum(["Pending", "In Progress", "Completed", "Cancelled"]).default("Pending"),
       date: date.default(() => new Date()),
       cost: optMoney,
     }),
     include: {
-      unit: { include: { residents: { where: { status: "Active" }, take: 1 } } },
+      unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
       technician: true,
-      staff: true,
+      staff: { select: { id: true, name: true, department: true, position: true } },
+      workOrders: { include: { staff: { select: { id: true, name: true, department: true, position: true } }, technician: true }, orderBy: { createdAt: "asc" } },
     },
     writeRoles: MANAGER_ROLES,
-    whereForSession: (session) => session.user.role === "Staff" ? { staff: { userId: session.user.id } } : {},
-    toData: async (input, tx) => {
-      if (input.staffId) {
-        const staff = await tx.staff.findUnique({ where: { id: input.staffId } });
-        if (!staff || staff.status !== "Active" || !staff.mobilePassword) {
-          throw new HttpError(400, "Assigned staff must be Active and have mobile access configured");
-        }
-      }
-      return input;
-    },
+    whereForSession: (session) => canManageServices(session) ? {} : { workOrders: { some: { staff: { userId: session.user.id, status: "Active" } } } },
+    includeForSession: (session) => ({
+      unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
+      workOrders: { where: canManageServices(session) ? {} : { staff: { userId: session.user.id, status: "Active" } }, include: { staff: { select: { id: true, name: true, department: true, position: true } }, technician: true }, orderBy: { createdAt: "asc" } },
+    }),
+    toData: prepareRequest,
     orderBy: { date: "desc" },
     label: (r) => r.code,
     serialize: (r, ctx) => ({
@@ -69,86 +73,56 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       residentName: r.unit?.residents?.[0]?.name ?? "-",
       residentPhone: r.unit?.residents?.[0]?.phone ?? "-",
       assignedTechnician: r.technician ? `${r.technician.name} (${r.technician.specialty})` : "Unassigned",
-      history: statusTimeline(
-        r,
-        [
-          ["Pending", "Request Submitted", "Request created"],
-          ["Open", "Ticket Approved", "Ticket reviewed and approved"],
-          ["In Progress", "Work Started", r.technician ? `${r.technician.name} is working on this request` : "Work in progress"],
-          ["Completed", "Completed", "Work completed"],
-        ],
-        ["Completed", "Cancelled"]
-      ),
-      category: r.category,
+      history: [
+        { title: "Request submitted", date: dt(r.createdAt), description: r.description, status: "completed" },
+        ...(r.approvedAt ? [{ title: "Request approved", date: dt(r.approvedAt), description: "Service tasks created as Pending", status: "completed" }] : []),
+        ...(r.workOrders ?? []).map((task: any) => ({ title: task.code + " | " + task.status, date: dt(task.createdAt), description: task.task + " | " + serializeTask(task).assignedTo + (task.complaintReason ? " | " + task.complaintReason : ""), status: ["Completed", "Cancelled"].includes(task.status) ? "completed" : "active" })),
+      ],
+      approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
+      categories: r.categories?.length ? r.categories : [r.category],
+      tasks: (r.workOrders ?? []).map(serializeTask),
+      taskCount: r.workOrders?.length ?? 0,
+      category: r.categories?.length ? r.categories.join(", ") : r.category,
       description: r.description,
       priority: r.priority,
       status: r.status,
       date: d(r.date),
       technician: r.technician?.name ?? "Unassigned",
-      assignedStaff: r.staff?.name ?? "Unassigned",
+      assignedStaff: [...new Set((r.workOrders ?? []).map((t: any) => serializeTask(t).assignedTo).filter((name: string) => name !== "Unassigned"))].join(", ") || "Unassigned",
       staffId: r.staffId ?? null,
       cost: r.cost != null ? fmtMoney(r.cost, ctx) : "-",
       color: priorityColor(r.priority),
     }),
-    afterWrite: async (tx, record, before) => {
-      const staffId = record?.staffId;
-      if (!staffId || staffId === before?.staffId) return;
-      const staff = await tx.staff.findUnique({ where: { id: staffId } });
-      if (!staff?.mobilePassword) return;
-      const requestCode = record?.code ?? "Maintenance request";
-      await tx.notification.create({
-        data: {
-          code: await nextCode(tx, "NOT"),
-          staffId: staff.id,
-          requestId: record.id,
-          title: "New maintenance request assigned",
-          message: `${requestCode} has been assigned to you.`,
-          type: "REQUEST_ASSIGNED",
-        },
-      });
-    },
+    afterWrite: afterRequestWrite,
   },
 
   "work-orders": {
+    permission: "maintenance",
     model: "workOrder",
     prefix: "WO",
+    writeRoles: MANAGER_ROLES,
+    deleteRoles: [],
+    whereForSession: (session) => canManageServices(session) ? {} : { staff: { userId: session.user.id, status: "Active" } },
     schema: z.object({
-      task: str,
-      location: str,
-      priority: str.default("Medium"),
+      requestId: ref, task: str, location: str, category: str.default("Other"),
+      department: optStr, staffId: ref, technicianId: ref, followUpOfId: ref, complaintReason: optStr,
+      priority: z.enum(["Low", "Medium", "High", "Urgent"]).default("Medium"),
       date: date.default(() => new Date()),
-      status: str.default("Pending"),
-      technicianId: ref,
+      status: z.enum(["Pending", "In Progress", "Completed", "Cancelled"]).default("Pending"),
       cost: optMoney,
     }),
-    include: { technician: true },
+    include: { technician: true, staff: { select: { id: true, name: true, department: true, position: true } }, request: true, followUpOf: true },
+    toData: prepareTask,
     orderBy: { date: "desc" },
-    label: (r) => `${r.code} ${r.task}`,
-    serialize: (r, ctx) => ({
-      code: r.code,
-      task: r.task,
-      location: r.location,
-      priority: r.priority,
-      date: d(r.date),
-      status: r.status,
-      technician: r.technician?.name ?? "Unassigned",
-      cost: r.cost != null ? fmtMoney(r.cost, ctx) : "-",
-    }),
-    afterWrite: async (tx, current, before) => {
-      // Technician availability follows their open work orders
-      const record = current ?? before;
-      if (!record?.technicianId) return;
-      const open = await tx.workOrder.count({
-        where: { technicianId: record.technicianId, status: { in: ["Pending", "In Progress"] } },
-      });
-      const tech = await tx.technician.findUnique({ where: { id: record.technicianId } });
-      if (tech && tech.status !== "Off Duty") {
-        await tx.technician.update({ where: { id: tech.id }, data: { status: open > 0 ? "On Job" : "Available" } });
-      }
-    },
+    label: (r) => r.code + " " + r.task,
+    serialize: (r, ctx) => ({ ...serializeTask(r), cost: r.cost != null ? fmtMoney(r.cost, ctx) : "-" }),
+    afterWrite: afterTaskWrite,
   },
 
   "preventive-tasks": {
+    readRoles: MANAGER_ROLES,
+    permission: "maintenance",
+    writeRoles: MANAGER_ROLES,
     model: "preventiveTask",
     prefix: "PM",
     schema: z.object({
@@ -185,6 +159,9 @@ export const maintenanceResources: Record<string, ResourceDef> = {
   },
 
   complaints: {
+    readRoles: MANAGER_ROLES,
+    permission: "maintenance",
+    writeRoles: MANAGER_ROLES,
     model: "complaint",
     prefix: "CMP",
     schema: z.object({

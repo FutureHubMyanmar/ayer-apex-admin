@@ -16,6 +16,8 @@
     "test:modbus": "tsx --test scripts/test-modbus-service.ts",
     "test:unit-types": "tsx --test scripts/test-unit-types.ts",
     "test:unit-hover-card": "tsx --test scripts/test-unit-hover-card.ts",
+    "test:service-workflow": "tsx --test scripts/test-service-workflow.ts scripts/test-service-permissions.ts",
+    "test:service-api": "tsx scripts/test-service-api.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",

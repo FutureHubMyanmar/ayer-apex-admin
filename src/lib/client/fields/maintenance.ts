@@ -18,10 +18,8 @@ export const maintenanceForms: Record<string, ResourceForm> = {
     fields: [
       { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
       { name: "category", label: "Category", type: "select", options: ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"], required: true },
+      { name: "categories", label: "Service types (multiple)", type: "tags", options: ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"], default: [], span: 12 },
       { name: "priority", label: "Priority", type: "select", options: PRIORITY, default: "Medium" },
-      { name: "status", label: "Status", type: "select", options: ["Open", ...WORK_STATUS], default: "Pending" },
-      { name: "technicianId", label: "Assigned Technician", type: "relation", resource: "technicians" },
-      { name: "staffId", label: "Assigned Staff (mobile app)", type: "relation", resource: "staff" },
       { name: "date", label: "Date", type: "date", required: true },
       { name: "cost", label: "Cost", type: "money" },
       { name: "description", label: "Description", type: "textarea", required: true, span: 12 },

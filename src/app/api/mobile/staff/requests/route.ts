@@ -1,45 +1,125 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import dayjs from "dayjs";
 import { prisma } from "@/lib/prisma";
-import { dt } from "@/lib/server/format";
-import { handle, HttpError } from "@/lib/server/session";
-import { requireStaff } from "@/lib/server/mobile-auth";
+import { d, dt } from "@/lib/server/format";
+import { handle } from "@/lib/server/session";
+import { updateStaffTask } from "@/lib/server/service-workflow";
+import { requireServiceStaff } from "@/lib/server/mobile-auth";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req: Request) => {
-  const { staff } = await requireStaff(req);
-  const rows = await prisma.maintenanceRequest.findMany({
-    where: { staffId: staff.id },
-    include: { unit: true, technician: true },
+  const { staff } = await requireServiceStaff(req);
+  const url = new URL(req.url);
+  const statusParam = url.searchParams.get("status");
+  const categoryParam = url.searchParams.get("category");
+  const searchParam = url.searchParams.get("search")?.trim().toLowerCase();
+  const dateParam = url.searchParams.get("date"); // "today", "all", or "YYYY-MM-DD"
+  const allParam = url.searchParams.get("all");
+
+  const whereClause: any = { staffId: staff.id };
+
+  // Status Filter: "All", "Pending", "In Progress", "Completed"
+  if (statusParam && statusParam !== "All") {
+    whereClause.status = statusParam;
+  }
+
+  // Category Filter: "Plumbing", "Electrical", "HVAC", "Air Conditioning", "Cleaning", etc.
+  if (categoryParam && categoryParam !== "All") {
+    whereClause.category = categoryParam;
+  }
+
+  // Date Filter: Defaults to "Today only" unless explicitly requested "all"
+  const isAllDates = allParam === "true" || dateParam === "all";
+  if (!isAllDates) {
+    const targetDate = (dateParam && dateParam !== "today") ? dayjs(dateParam) : dayjs();
+    const startOfDay = targetDate.startOf("day").toDate();
+    const endOfDay = targetDate.endOf("day").toDate();
+
+    whereClause.OR = [
+      { date: { gte: startOfDay, lte: endOfDay } },
+      { createdAt: { gte: startOfDay, lte: endOfDay } },
+    ];
+  }
+
+  const rows = await prisma.workOrder.findMany({
+    where: whereClause,
+    include: { 
+      request: { 
+        include: { 
+          unit: { 
+            include: { 
+              building: true, 
+              floor: true,
+              residents: { where: { status: "Active" }, take: 1 },
+            } 
+          } 
+        } 
+      }, 
+      technician: true 
+    },
     orderBy: { date: "desc" },
     take: 100,
   });
-  return NextResponse.json(rows.map((r) => ({
-    id: r.id,
-    code: r.code,
-    unit: r.unit?.unitNumber ?? null,
-    category: r.category,
-    description: r.description,
-    priority: r.priority,
-    status: r.status,
-    technician: r.technician?.name ?? null,
-    requestedAt: dt(r.date),
-    updatedAt: dt(r.updatedAt),
-  })));
+
+  const formatted = rows.map((r) => {
+    const buildingName = r.request?.unit?.building?.name;
+    const unitNumber = r.request?.unit?.unitNumber;
+    const displayTitle = buildingName && unitNumber 
+      ? `${buildingName} - Unit ${unitNumber}` 
+      : (unitNumber ? `Unit ${unitNumber}` : r.location);
+    const activeResident = r.request?.unit?.residents?.[0];
+
+    return {
+      id: r.id,
+      code: r.code,
+      title: displayTitle,
+      unit: displayTitle,
+      building: buildingName ?? null,
+      floor: r.request?.unit?.floor?.name ?? null,
+      location: r.location,
+      category: r.category,
+      task: r.task,
+      description: r.request?.description || r.task,
+      issue: r.request?.description || r.task,
+      requestId: r.requestId,
+      requestCode: r.request?.code ?? null,
+      department: r.department,
+      complaintReason: r.complaintReason,
+      priority: r.priority,
+      status: r.status,
+      technician: r.technician?.name ?? null,
+      residentName: activeResident?.name ?? null,
+      residentPhone: activeResident?.phone ?? null,
+      date: d(r.date),
+      requestedAt: dt(r.date),
+      updatedAt: dt(r.updatedAt),
+    };
+  });
+
+  const filtered = searchParam
+    ? formatted.filter(item => 
+        item.title.toLowerCase().includes(searchParam) ||
+        item.description.toLowerCase().includes(searchParam) ||
+        item.category.toLowerCase().includes(searchParam) ||
+        item.code.toLowerCase().includes(searchParam) ||
+        (item.requestCode && item.requestCode.toLowerCase().includes(searchParam))
+      )
+    : formatted;
+
+  return NextResponse.json(filtered);
 });
 
 const statusBody = z.object({
   id: z.string().min(1),
-  status: z.enum(["In Progress", "Completed"]),
+  status: z.enum(["Pending", "In Progress", "Completed"]),
 });
 
 export const PATCH = handle(async (req: Request) => {
-  const { staff } = await requireStaff(req);
+  const { staff } = await requireServiceStaff(req);
   const input = statusBody.parse(await req.json());
-  const request = await prisma.maintenanceRequest.findFirst({ where: { id: input.id, staffId: staff.id } });
-  if (!request) throw new HttpError(404, "Assigned request not found");
-  const updated = await prisma.maintenanceRequest.update({ where: { id: request.id }, data: { status: input.status } });
+  const updated = await prisma.$transaction(tx => updateStaffTask(tx, staff.id, input.id, input.status));
   return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
 });
 

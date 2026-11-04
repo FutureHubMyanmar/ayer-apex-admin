@@ -1,6 +1,8 @@
 "use client";
 
-import { useResourceItem } from "@/lib/client/use-resource";
+import Link from "next/link";
+import { useServiceAccess } from "@/components/maintenance/service-access";
+import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams, useRouter } from "next/navigation";
 import { 
@@ -18,7 +20,8 @@ import {
   Timeline,
   Card,
   Avatar,
-  Box
+  Box,
+  Table
 } from "@mantine/core";
 import { 
   IconArrowLeft, 
@@ -27,15 +30,18 @@ import {
   IconUser, 
   IconHome, 
   IconCalendar, 
-  IconClock,
-  IconCheck,
-  IconMessage,
-  IconAlertCircle
+  IconClock, 
+  IconCheck, 
+  IconMessage, 
+  IconAlertCircle,
+  IconEye,
+  IconExternalLink
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ContactButton, useRecordActions } from "@/components/crud/record-actions";
 
 export default function MaintenanceDetailPage() {
+  const { canManage } = useServiceAccess();
   const params = useParams();
   const router = useRouter();
   const { lang } = useTranslation();
@@ -60,6 +66,14 @@ export default function MaintenanceDetailPage() {
       approve: "Approve Request",
       complete: "Mark as Completed",
       reject: "Reject",
+      tasksTitle: "Assigned Service Tasks",
+      manageInTasks: "Manage All in Tasks",
+      taskThCode: "Task ID",
+      taskThService: "Service & Task",
+      taskThAssigned: "Assigned Staff",
+      taskThPriority: "Priority",
+      taskThStatus: "Status",
+      taskThAction: "Action",
     },
     mm: {
       back: "တောင်းဆိုချက်များသို့ ပြန်သွားရန်",
@@ -79,17 +93,29 @@ export default function MaintenanceDetailPage() {
       approve: "အတည်ပြုရန်",
       complete: "ပြီးစီးကြောင်းသတ်မှတ်ရန်",
       reject: "ပယ်ဖျက်ရန်",
+      tasksTitle: "တာဝန်ပေးအပ်ထားသော လုပ်ငန်းများ",
+      manageInTasks: "လုပ်ငန်းအားလုံး စီမံရန်",
+      taskThCode: "တာဝန်နံပါတ်",
+      taskThService: "ဝန်ဆောင်မှု နှင့် အကြောင်းအရာ",
+      taskThAssigned: "တာဝန်ပေးထားသူ",
+      taskThPriority: "ဦးစားပေး",
+      taskThStatus: "အခြေအနေ",
+      taskThAction: "လုပ်ဆောင်ချက်",
     }
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: found, isLoading } = useResourceItem("maintenance-requests", id);
   const { update, busy } = useRecordActions("maintenance-requests", id);
+  const taskList = useResourceList("work-orders", { requestId: id });
+
   if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
+  if (!found) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Record not found."}</Text>;
   const request: any = { ...found };
+  const tasks: any[] = taskList.rows.length ? taskList.rows : (request.tasks ?? []);
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
+      case "Urgent":
       case "High": return "red";
       case "Medium": return "orange";
       case "Low": return "blue";
@@ -102,6 +128,7 @@ export default function MaintenanceDetailPage() {
       case "Completed": return "green";
       case "In Progress": return "blue";
       case "Pending": return "yellow";
+      case "Cancelled": return "gray";
       default: return "gray";
     }
   };
@@ -125,6 +152,7 @@ export default function MaintenanceDetailPage() {
       <Grid gutter="xl">
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="lg">
+            {/* Request Overview Card */}
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
@@ -158,7 +186,7 @@ export default function MaintenanceDetailPage() {
                   <Text size="sm" fw={600} c="dimmed">{t.assignedTo}</Text>
                   <Group gap={4}>
                     <IconUser size={14} />
-                    <Text fw={500}>{request.assignedTechnician || t.notAssigned}</Text>
+                    <Text fw={500}>{request.assignedStaff || t.notAssigned}</Text>
                   </Group>
                 </Grid.Col>
               </Grid>
@@ -173,6 +201,97 @@ export default function MaintenanceDetailPage() {
               </Stack>
             </Paper>
 
+            {/* Assigned Service Tasks - Clean View-Only Table */}
+            <Paper p="xl" radius="md" withBorder shadow="sm">
+              <Group justify="space-between" mb="md">
+                <Group gap="xs">
+                  <Title order={4} c="#014F86">{t.tasksTitle}</Title>
+                  <Badge variant="light" color="blue" size="sm">{tasks.length}</Badge>
+                </Group>
+                {canManage && (
+                  <Button 
+                    component={Link} 
+                    href="/dashboard/maintenance/orders" 
+                    variant="subtle" 
+                    size="xs" 
+                    rightSection={<IconExternalLink size={14} />}
+                  >
+                    {t.manageInTasks}
+                  </Button>
+                )}
+              </Group>
+
+              {tasks.length === 0 ? (
+                <Text size="sm" c="dimmed" py="md" ta="center">
+                  {request.approvedAt 
+                    ? (lang === "mm" ? "တာဝန်ပေးအပ်ထားသော လုပ်ငန်း မရှိသေးပါ။" : "No service tasks created yet.") 
+                    : (lang === "mm" ? "တာဝန်များ ဖန်တီးရန် တောင်းဆိုချက်ကို အတည်ပြုပါ။" : "Approve this request to generate service tasks.")}
+                </Text>
+              ) : (
+                <Table.ScrollContainer minWidth={600}>
+                  <Table verticalSpacing="sm" highlightOnHover>
+                    <Table.Thead bg="#014F86">
+                      <Table.Tr>
+                        <Table.Th c="white">{t.taskThCode}</Table.Th>
+                        <Table.Th c="white">{t.taskThService}</Table.Th>
+                        <Table.Th c="white">{t.taskThAssigned}</Table.Th>
+                        <Table.Th c="white">{t.taskThPriority}</Table.Th>
+                        <Table.Th c="white">{t.taskThStatus}</Table.Th>
+                        <Table.Th c="white" ta="right">{t.taskThAction}</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {tasks.map((taskItem: any) => (
+                        <Table.Tr key={taskItem.id}>
+                          <Table.Td>
+                            <Group gap="xs" wrap="nowrap">
+                              <ThemeIcon size="sm" variant="light" color={getPriorityColor(taskItem.priority)} radius="sm">
+                                <IconTool size={14} />
+                              </ThemeIcon>
+                              <Text fw={600} size="sm">{taskItem.code}</Text>
+                            </Group>
+                          </Table.Td>
+                          <Table.Td>
+                            <Text size="sm" fw={500}>{taskItem.category}</Text>
+                            {taskItem.task && (
+                              <Text size="xs" c="dimmed" lineClamp={1} maw={260}>
+                                {taskItem.task}
+                              </Text>
+                            )}
+                          </Table.Td>
+                          <Table.Td>
+                            <Text size="sm">{taskItem.assignedTo || t.notAssigned}</Text>
+                          </Table.Td>
+                          <Table.Td>
+                            <Badge color={getPriorityColor(taskItem.priority)} variant="light" size="sm">
+                              {taskItem.priority}
+                            </Badge>
+                          </Table.Td>
+                          <Table.Td>
+                            <Badge variant="dot" color={getStatusColor(taskItem.status)} size="sm">
+                              {taskItem.status}
+                            </Badge>
+                          </Table.Td>
+                          <Table.Td ta="right">
+                            <ActionIcon 
+                              variant="subtle" 
+                              color="gray" 
+                              component={Link} 
+                              href={`/dashboard/maintenance/orders/${taskItem.id}`}
+                              title={lang === "mm" ? "အသေးစိတ် ကြည့်ရန်" : "View task details"}
+                            >
+                              <IconEye size={16} />
+                            </ActionIcon>
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              )}
+            </Paper>
+
+            {/* Activity Timeline Card */}
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.timeline}</Title>
               <Timeline active={3} bulletSize={24} lineWidth={2}>
@@ -191,6 +310,7 @@ export default function MaintenanceDetailPage() {
           </Stack>
         </Grid.Col>
 
+        {/* Right Column: Resident & Manage Cards */}
         <Grid.Col span={{ base: 12, md: 4 }}>
           <Stack gap="lg">
             <Paper p="xl" radius="md" withBorder shadow="sm">
@@ -211,17 +331,16 @@ export default function MaintenanceDetailPage() {
 
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.actions}</Title>
-              <Stack gap="sm">
-                <Button fullWidth color="blue" radius="md" disabled={request.status !== "Pending"} loading={busy === "Open"} onClick={() => update({ status: "Open" })}>
+              {canManage && <Stack gap="sm">
+                <Button fullWidth color="blue" radius="md" disabled={!!request.approvedAt || request.status === "Cancelled"} loading={busy === "update"} onClick={() => update({ approve: true })}>
                   {t.approve}
                 </Button>
-                <Button fullWidth color="green" radius="md" disabled={["Completed", "Cancelled"].includes(request.status)} loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>
-                  {t.complete}
-                </Button>
-                <Button fullWidth variant="outline" color="red" radius="md" disabled={["Completed", "Cancelled"].includes(request.status)} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>
+                <Text size="sm" c="dimmed">{request.approvedAt ? `Approved: ${request.approvedAt}` : "Awaiting approval"}</Text>
+                <Button component={Link} href="/dashboard/maintenance/orders" fullWidth variant="light">Assign Tasks</Button>
+                <Button fullWidth variant="outline" color="red" radius="md" disabled={!!request.approvedAt || request.status === "Cancelled"} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>
                   {t.reject}
                 </Button>
-              </Stack>
+              </Stack>}
             </Paper>
           </Stack>
         </Grid.Col>
