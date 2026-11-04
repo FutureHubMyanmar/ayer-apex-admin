@@ -19,7 +19,10 @@ compose() {
 }
 
 compose config --quiet
-compose build app migrate seed
+# Build the large Next.js image first, without competing tool-image exports.
+compose --progress plain build app
+# migrate and seed deliberately share this same tools image.
+compose --progress plain build migrate
 compose up -d --wait --wait-timeout 120 db
 
 # Preserve a database snapshot before any schema migration. Never remove volumes.

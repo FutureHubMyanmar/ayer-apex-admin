@@ -52,6 +52,8 @@ services:
       context: .
       dockerfile: Dockerfile.ec2
       target: runner
+      args:
+        BUILD_HEAP_MB: ${BUILD_HEAP_MB:-1536}
     restart: unless-stopped
     init: true
     environment:

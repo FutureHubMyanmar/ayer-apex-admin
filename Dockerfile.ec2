@@ -21,12 +21,13 @@ CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
 
 FROM dependencies AS builder
 COPY . .
-ENV NODE_ENV=production
+ENV NODE_ENV=production NEXT_BUILD_DIR=.next NEXT_BUILD_CPUS=1
 # No production credentials or live database are needed to compile the app.
 ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
-ARG BUILD_HEAP_MB=2048
+ARG BUILD_HEAP_MB=1536
 ENV NODE_OPTIONS=--max-old-space-size=${BUILD_HEAP_MB}
-RUN npm run build
+RUN npm run build \
+    && node -e "const fs = require('fs'); for (const path of ['.next/BUILD_ID', '.next/standalone/server.js', '.next/static']) { if (!fs.existsSync(path)) { throw new Error('Incomplete Next.js build: ' + path + ' is missing. Inspect the full build log and EC2 memory before retrying.'); } }"
 
 FROM base AS runner
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
