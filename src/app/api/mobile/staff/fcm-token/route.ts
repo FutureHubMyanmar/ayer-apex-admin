@@ -43,3 +43,4 @@ export const POST = handle(async (req: Request) => {
 
   return NextResponse.json({ ok: true, message: "FCM token registered" });
 });
+
