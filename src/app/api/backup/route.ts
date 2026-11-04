@@ -11,12 +11,12 @@ const MODELS = [
   "building", "floor", "unit", "facility",
   "resident", "familyMember", "moveRequest",
   "invoice", "invoiceItem", "maintenanceFee", "utilityBill", "lateFee", "payment", "refund", "expense", "financialReport",
-  "technician", "maintenanceRequest", "workOrder", "preventiveTask", "complaint",
+  "staff", "technician", "maintenanceRequest", "workOrder", "notification", "preventiveTask", "complaint",
   "parkingSlot", "vehicle", "guestParking", "parkingFee",
   "visitor", "visitorPass", "delivery", "visitorApproval",
   "amenity", "amenityBooking",
   "announcement", "notice", "broadcast", "feedback",
-  "staff", "attendance", "shift", "document", "panorama",
+  "attendance", "shift", "document", "panorama",
 ] as const;
 
 const db = prisma as any;
@@ -51,11 +51,21 @@ export const POST = handle(async (req: Request) => {
 
   await prisma.$transaction(
     async (tx: any) => {
+      await tx.workOrder.updateMany({ data: { followUpOfId: null } });
       for (const model of [...MODELS].reverse()) await tx[model].deleteMany();
       for (const model of MODELS) {
         let rows = backup.data[model] ?? [];
         if (model === "storedFile") rows = rows.map((r: any) => ({ ...r, data: Buffer.from(r.data, "base64") }));
-        if (rows.length) await tx[model].createMany({ data: rows });
+        if (model === "workOrder") {
+          const pending = [...rows];
+          const restored = new Set<string>();
+          while (pending.length) {
+            const ready = pending.filter((r: any) => !r.followUpOfId || restored.has(r.followUpOfId));
+            if (!ready.length) throw new HttpError(400, "Invalid task follow-up references in backup");
+            await tx.workOrder.createMany({ data: ready });
+            for (const row of ready) { restored.add(row.id); pending.splice(pending.indexOf(row), 1); }
+          }
+        } else if (rows.length) await tx[model].createMany({ data: rows });
       }
     },
     { timeout: 120_000, maxWait: 10_000 }

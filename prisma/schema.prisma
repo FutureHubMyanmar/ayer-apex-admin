@@ -67,6 +67,7 @@ model User {
   updatedAt DateTime  @updatedAt
   staff     Staff?
   notifications Notification[]
+
 }
 
 model AccessLog {
@@ -548,6 +549,9 @@ model MaintenanceRequest {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   notifications Notification[]
+  approvedAt DateTime?
+  categories String[] @default([])
+  workOrders WorkOrder[]
 
   @@index([staffId])
 }
@@ -562,9 +566,23 @@ model WorkOrder {
   status       String      @default("Pending")
   technicianId String?
   technician   Technician? @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  requestId    String?
+  request      MaintenanceRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  category     String @default("Other")
+  staffId      String?
+  staff        Staff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  department   String?
+  followUpOfId String?
+  followUpOf   WorkOrder? @relation("TaskFollowUps", fields: [followUpOfId], references: [id], onDelete: Restrict)
+  followUps    WorkOrder[] @relation("TaskFollowUps")
+  complaintReason String? @db.Text
   cost         Decimal?    @db.Decimal(14, 2)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  @@index([requestId])
+  @@index([staffId])
+  @@index([followUpOfId])
 }
 
 model PreventiveTask {
@@ -868,6 +886,7 @@ model Staff {
   attendance  Attendance[]
   shifts      Shift[]
   maintenanceRequests MaintenanceRequest[]
+  workOrders WorkOrder[]
   notifications Notification[]
 }
 

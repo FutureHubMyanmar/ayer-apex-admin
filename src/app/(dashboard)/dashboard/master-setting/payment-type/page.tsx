@@ -2,8 +2,8 @@
 
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Pagination, Box, SimpleGrid } from "@mantine/core";
-import { IconSearch, IconPlus, IconEdit, IconTrash, IconCreditCard } from "@tabler/icons-react";
+import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Pagination, Box, SimpleGrid, Badge, UnstyledButton } from "@mantine/core";
+import { IconSearch, IconPlus, IconEdit, IconTrash, IconCreditCard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -61,6 +61,7 @@ const translations = {
 export default function PaymentTypePage() {
   const crud = useCrud("payment-types");
   const paymentTypes = crud.rows;
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activePage, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const itemsPerPage = 5;
@@ -68,12 +69,40 @@ export default function PaymentTypePage() {
   const { lang, mounted } = useTranslation();
   const t = translations[lang as keyof typeof translations] || translations.en;
 
-  const filteredData = paymentTypes.filter(item => 
+  const handleSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
+    const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
+    return (
+      <Table.Th c="white">
+        <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '8px' }}>
+          <Text fw={600} size="sm">{children}</Text>
+          <Icon size={14} stroke={1.5} style={{ color: sorted ? '#014F86' : 'gray' }} />
+        </UnstyledButton>
+      </Table.Th>
+    );
+  };
+
+  const filteredData = paymentTypes.filter(item =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const rows = filteredData.map((type) => (
+  const sortedData = [...filteredData].sort((a, b) => {
+    if (!sortConfig) return 0;
+    const { key, direction } = sortConfig;
+    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
+    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+
+  const rows = sortedData.map((type) => (
     <Table.Tr key={type.id}>
       <Table.Td>
         <Group gap="sm">
@@ -85,14 +114,14 @@ export default function PaymentTypePage() {
       </Table.Td>
       <Table.Td>{t.types[type.description as keyof typeof t.types] || type.description}</Table.Td>
       <Table.Td>
-        <Text size="sm" c={type.status === "Active" ? "green" : "red"} fw={500}>
+        <Badge color={type.status === "Active" ? "green" : "gray"} variant="light">
           {type.status === "Active" ? t.active : t.inactive}
-        </Text>
+        </Badge>
       </Table.Td>
       <Table.Td>
-        <Group gap={4} justify="flex-end">
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(type)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(type)}><IconTrash size={16} /></ActionIcon>
+        <Group gap={8}>
+          <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(type)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(type)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -123,14 +152,14 @@ export default function PaymentTypePage() {
           </SimpleGrid>
         </Box>
 
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="sm" highlightOnHover>
+        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
-              <Table.Th c="white">{t.thName}</Table.Th>
-              <Table.Th c="white">{t.thDescription}</Table.Th>
-              <Table.Th c="white">{t.thStatus}</Table.Th>
-              <Table.Th c="white" ta="right">{t.thActions}</Table.Th>
+              <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thName}</Th>
+              <Th sorted={sortConfig?.key === 'description'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('description')}>{t.thDescription}</Th>
+              <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.thStatus}</Th>
+              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

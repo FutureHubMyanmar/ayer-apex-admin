@@ -21,7 +21,9 @@ const groups = z.enum(["maintenance", "laundry", "cleaning"]);
 const SERVICE_PREFIX = /^\[([^\]]+)\]\s*/;
 
 const categoryFilter = (group: z.infer<typeof groups>) =>
-  group === "maintenance" ? { category: { notIn: Object.values(GROUP_CATEGORY) } } : { category: GROUP_CATEGORY[group] };
+  group === "maintenance"
+    ? { OR: [{ category: { notIn: Object.values(GROUP_CATEGORY) } }, { categories: { hasSome: MAINTENANCE_TYPES } }] }
+    : { OR: [{ category: GROUP_CATEGORY[group] }, { categories: { has: GROUP_CATEGORY[group] } }] };
 
 export const GET = handle(async (req: Request) => {
   const resident = await requireResident(req);
@@ -29,7 +31,7 @@ export const GET = handle(async (req: Request) => {
   const group = groups.parse(new URL(req.url).searchParams.get("group") ?? "maintenance");
   const rows = await prisma.maintenanceRequest.findMany({
     where: { unitId, ...categoryFilter(group) },
-    include: { technician: true },
+    include: { workOrders: { include: { staff: { select: { name: true } }, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
     orderBy: { date: "desc" },
     take: 100,
   });
@@ -39,11 +41,14 @@ export const GET = handle(async (req: Request) => {
       return {
         id: r.id,
         code: r.code,
-        type: service ?? r.category,
+        type: r.categories.length > 1 ? r.categories.join(", ") : service ?? r.category,
         description: r.description.replace(SERVICE_PREFIX, "").replace(/\n?Requested by .+ via mobile app$/, ""),
         status: r.status,
         priority: r.priority,
-        technician: r.technician?.name ?? null,
+        approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
+        categories: r.categories,
+        technician: [...new Set(r.workOrders.filter(t => t.status !== "Cancelled").map(t => t.staff?.name ?? t.technician?.name ?? t.department).filter(Boolean))].join(", ") || null,
+        tasks: r.workOrders.map(t => ({ id: t.id, code: t.code, category: t.category, status: t.status, assignedTo: t.staff?.name ?? t.technician?.name ?? t.department ?? null })),
         requestedAt: dt(r.date),
         doneAt: r.status === "Completed" ? dt(r.updatedAt) : null,
       };
@@ -54,6 +59,7 @@ export const GET = handle(async (req: Request) => {
 const body = z.object({
   group: groups,
   type: z.string().trim().min(1, "Choose a type").max(60),
+  categories: z.array(z.enum(["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Other", "Laundry", "Cleaning"])).max(9).optional(),
   description: z.string().trim().min(3, "Describe what you need").max(1000),
   preferredTime: z.string().trim().max(100).optional(),
 });
@@ -72,7 +78,7 @@ export const POST = handle(async (req: Request) => {
     .join("\n");
 
   const created = await prisma.$transaction(async (tx) =>
-    tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, description, status: "Pending" } })
+    tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, categories: [...new Set([category, ...(input.categories ?? [])])], description, status: "Pending" } })
   );
   return NextResponse.json({ id: created.id, code: created.code, status: created.status }, { status: 201 });
 });

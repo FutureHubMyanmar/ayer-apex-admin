@@ -33,7 +33,7 @@ export async function notificationsFor(r: MobileResident) {
     prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, take: 20 }),
     prisma.amenityBooking.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { notIn: ["Pending"] } }, take: 20 }),
     r.unitId
-      ? prisma.maintenanceRequest.findMany({ where: { unitId: r.unitId, updatedAt: { gte: since }, status: { in: ["Open", "In Progress", "Completed"] } }, take: 20 })
+      ? prisma.maintenanceRequest.findMany({ where: { unitId: r.unitId, updatedAt: { gte: since }, approvedAt: { not: null }, status: { in: ["Pending", "In Progress", "Completed"] } }, take: 20 })
       : Promise.resolve([]),
   ]);
 

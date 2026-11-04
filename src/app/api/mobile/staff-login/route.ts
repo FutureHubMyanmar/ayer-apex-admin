@@ -4,12 +4,12 @@ import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { clientIp, handle, HttpError } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
-import { issueStaffToken, staffProfileOf } from "@/lib/server/mobile-auth";
+import { issueStaffToken, normalizePhone, staffProfileOf } from "@/lib/server/mobile-auth";
 
 export const dynamic = "force-dynamic";
 
 const body = z.object({
-  code: z.string().trim().min(1, "Please Add Code Field").transform((v) => v.toUpperCase()),
+  code: z.string().trim().min(1, "Please Add Code Field"),
   password: z.string().min(1, "Please Add Password Field"),
 });
 
@@ -26,11 +26,28 @@ export const POST = handle(async (req: Request) => {
     return NextResponse.json({ error: "Validation failed", fieldErrors }, { status: 400 });
   }
   const { code, password } = parsed.data;
-  const staff = await prisma.staff.findUnique({ where: { code } });
-  const valid = staff && staff.status === "Active" && !!staff.mobilePassword && (await compare(password, staff.mobilePassword));
+  const rawInput = code.trim();
+  const upperCode = rawInput.toUpperCase();
+  const lowerInput = rawInput.toLowerCase();
+  const normalized = normalizePhone(rawInput);
+
+  // Find staff by code, email, or phone
+  const staff = await prisma.staff.findFirst({
+    where: {
+      status: "Active",
+      OR: [
+        { code: upperCode },
+        { email: lowerInput },
+        { phone: rawInput },
+        ...(normalized ? [{ phone: { contains: normalized } }] : []),
+      ],
+    },
+  });
+
+  const valid = staff && !!staff.mobilePassword && (await compare(password, staff.mobilePassword));
   if (!staff || !valid || !staff.mobilePassword) {
-    await writeAccessLog(staff?.name ?? code, "Failed Staff Mobile Login", clientIp(req), "Failed");
-    throw new HttpError(401, "Wrong staff code or password");
+    await writeAccessLog(staff?.name ?? rawInput, "Failed Staff Mobile Login", clientIp(req), "Failed");
+    throw new HttpError(401, "Wrong staff code/phone or password");
   }
 
   await prisma.staff.update({ where: { id: staff.id }, data: { lastMobileLogin: new Date() } });

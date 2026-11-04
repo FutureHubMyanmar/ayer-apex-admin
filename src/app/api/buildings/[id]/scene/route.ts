@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
+import { serviceRequestScope, canManageServices } from "@/lib/service-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const UNPAID = ["Unpaid", "Overdue"];
  * maintenance requests, complaints and 360° photos.
  */
 export const GET = handle(async (_req: Request, { params }: { params: { id: string } }) => {
-  await requireSession();
+  const session = await requireSession();
   const ctx = await getFormatCtx();
   const today = dayjs().startOf("day");
 
@@ -35,8 +36,8 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
           invoices: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
           maintenanceFees: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
           utilityBills: { where: { status: { in: UNPAID } }, include: { type: true }, orderBy: { dueDate: "asc" } },
-          maintenance: { where: { status: { in: OPEN_WORK } }, include: { technician: true }, orderBy: { date: "desc" } },
-          complaints: { where: { status: { in: OPEN_COMPLAINT } }, orderBy: { date: "desc" } },
+          maintenance: { where: { ...serviceRequestScope(session), status: { in: OPEN_WORK } }, include: { technician: true }, orderBy: { date: "desc" } },
+          complaints: { where: { ...(canManageServices(session) ? {} : { id: { in: [] as string[] } }), status: { in: OPEN_COMPLAINT } }, orderBy: { date: "desc" } },
           panoramas: { include: { file: { select: { id: true } } } },
         },
       },

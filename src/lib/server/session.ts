@@ -13,7 +13,7 @@ export class HttpError extends Error {
 
 export async function requireSession(roles?: string[]) {
   const session = await getServerSession(authOptions);
-  if (!session?.user) throw new HttpError(401, "Unauthorized");
+  if (!session?.user || !session.user.active) throw new HttpError(401, "Unauthorized");
   if (roles && !roles.includes(session.user.role ?? "")) {
     throw new HttpError(403, "You do not have permission to perform this action");
   }

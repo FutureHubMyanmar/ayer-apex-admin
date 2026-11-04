@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/lib/server/session";
+import { rolePermissions } from "@/lib/service-permissions";
 
 /**
  * Bearer tokens for the resident mobile app. Residents are not admin users, so they
@@ -86,6 +87,17 @@ export async function requireStaff(req: Request) {
 }
 
 export type MobileStaff = Awaited<ReturnType<typeof requireStaff>>;
+
+/** A linked web account must still have current service permission. Unlinked
+ * staff authenticate through their active Staff profile and own-task scope. */
+export async function requireServiceStaff(req: Request) {
+  const context = await requireStaff(req);
+  if (context.staff.userId) {
+    const user = await prisma.user.findUnique({ where: { id: context.staff.userId }, include: { role: true } });
+    if (user?.status !== "Active" || user.role?.status !== "Active" || !rolePermissions(user.role.permissions).includes("maintenance")) throw new HttpError(403, "Service permission required");
+  }
+  return context;
+}
 
 export function staffProfileOf(r: MobileStaff) {
   return {
