@@ -29,7 +29,7 @@ export default async function LoginPage() {
           Sky Haven
         </Title>
         <Text ta="center" c="dimmed" size="sm" mb={30}>
-          Condo Management System
+          Smart Solution Management Portal
         </Text>
         <AuthForm />
       </Paper>

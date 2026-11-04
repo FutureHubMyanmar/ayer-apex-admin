@@ -9,8 +9,15 @@ import NextTopLoader from "nextjs-toploader";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Sky Haven Condominium",
-  description: "Condo Building Management System",
+  title: "Sky Haven Smart Solution",
+  description: "An integrated platform for property, resident, smart-room and hospitality management, connecting management teams, customers and service workers.",
+  metadataBase: new URL("https://skyhaven.futurehubmyanmar.com"),
+  openGraph: {
+    title: "Sky Haven Smart Solution",
+    description: "Connected property and hospitality operations, customer services, service teams and supported smart-room integrations.",
+    siteName: "Sky Haven Smart Solution",
+    type: "website",
+  },
   icons: {
     icon: "/sh.png",
   },

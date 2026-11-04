@@ -13,8 +13,6 @@ import {
   Stack,
   Box,
   Overlay,
-  useMantineTheme,
-  Avatar,
   ThemeIcon,
   Paper,
   Divider,
@@ -23,244 +21,95 @@ import {
   IconCalendar, 
   IconArrowRight, 
   IconMapPin, 
-  IconPhone, 
-  IconMail, 
   IconShieldCheck, 
   IconTools, 
   IconCreditCard, 
   IconSpeakerphone,
-  IconStarFilled,
   IconUsers,
   IconBuildingCommunity,
+  IconBolt,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import classes from "./home.module.css";
-
-const useReveal = () => {
-  const [isVisible, setIsVisible] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // Fallback for browsers that don't support IntersectionObserver
-    if (!('IntersectionObserver' in window)) {
-      setIsVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        // If the element is intersecting or we've already scrolled past it
-        if (entry.isIntersecting || (entry.boundingClientRect.top < 0 && entry.boundingClientRect.bottom < 0)) {
-          setIsVisible(true);
-          observer.unobserve(entry.target);
-        }
-      },
-      { 
-        threshold: 0.01,
-        rootMargin: '0px 0px -2% 0px' 
-      }
-    );
-
-    const currentRef = ref.current;
-    if (currentRef) {
-      observer.observe(currentRef);
-      
-      // Immediate check in case it's already in view
-      const rect = currentRef.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom >= 0) {
-        setIsVisible(true);
-        observer.unobserve(currentRef);
-      }
-    }
-
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
-      }
-    };
-  }, []);
-
-  return { ref, isVisible };
-};
+import { landingContent } from "@/lib/landing-content";
 
 const amenities = [
   {
-    title: "Luxury Residences",
+    title: "Property & Unit Management", mmTitle: "အိမ်ရာနှင့် အခန်းစီမံခန့်ခွဲရေး",
+    description: landingContent.en.modules[0].description, mmDescription: landingContent.mm.modules[0].description,
     image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1200&auto=format&fit=crop",
-    description: "Experience modern living with premium condominiums and serviced apartments designed for comfort.",
-    mmTitle: "အဆင့်မြင့် လူနေအိမ်ရာများ",
-    mmDescription: "သက်ဆောင့်သက်သာရှိစေရန် ဒီဇိုင်းထုတ်ထားသော အဆင့်မြင့် ကွန်ဒိုနှင့် ဝန်ဆောင်မှုပေးသည့် တိုက်ခန်းများ။",
   },
   {
-    title: "Grade A Office Towers",
+    title: "Office & Company Tenancy", mmTitle: "ရုံးခန်းနှင့် ကုမ္ပဏီငှားရမ်းမှု",
+    description: "Manage office tenancy, company relationships and agreed recurring charges.",
+    mmDescription: "ရုံးခန်းငှားရမ်းမှု၊ ကုမ္ပဏီဆက်နွယ်ချက်နှင့် သဘောတူထားသော ပုံမှန်ကျသင့်ငွေများကို စီမံခြင်း။",
     image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=800&q=80",
-    description: "International standard contemporary office spaces in the heart of the business district.",
-    mmTitle: "နိုင်ငံတကာအဆင့်မီ ရုံးခန်းတာဝါများ",
-    mmDescription: "စီးပွားရေးအချက်အချာကျသောနေရာရှိ နိုင်ငံတကာအဆင့်မီ ခေတ်မီရုံးခန်းနေရာများ။",
   },
   {
-    title: "Sky Haven Mall",
+    title: "Facility Reservations", mmTitle: "နေရာနှင့် အဆောက်အအုံ Booking",
+    description: "Availability calendars, time slots, prices, deposits and approvals for meeting rooms, ballrooms and approved facilities.",
+    mmDescription: "အစည်းအဝေးခန်း၊ ballroom နှင့် ခွင့်ပြုထားသော နေရာများအတွက် ပြက္ခဒိန်၊ အချိန်၊ ဈေးနှုန်း၊ စပေါ်ငွေနှင့် အတည်ပြုမှု။",
     image: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?q=80&w=1200&auto=format&fit=crop",
-    description: "Discover the ultimate shopping experience with global brands and diverse dining options.",
-    mmTitle: "Sky Haven ကုန်တိုက်",
-    mmDescription: "ကမ္ဘာ့အဆင့်မီ အမှတ်တံဆိပ်များနှင့် စားသောက်ဆိုင်များစွာပါဝင်သည့် ဈေးဝယ်စင်တာ။",
   },
   {
-    title: "Shophouses & Services",
+    title: "Customer Services", mmTitle: "သုံးစွဲသူ ဝန်ဆောင်မှုများ",
+    description: "Visitor invitations, service requests, notices, bookings and billing through the Consumer App.",
+    mmDescription: "Consumer App မှ ဧည့်သည်ဖိတ်ကြားမှု၊ ဝန်ဆောင်မှုတောင်းဆိုမှု၊ ကြေညာချက်၊ booking နှင့် ငွေတောင်းခံမှုများ။",
     image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1200&auto=format&fit=crop",
-    description: "Vibrant shophouses offering education zones, professional services, and specialty retail.",
-    mmTitle: "ဆိုင်ခန်းများနှင့် ဝန်ဆောင်မှုများ",
-    mmDescription: "ပညာရေးဇုန်များ၊ ပရော်ဖက်ရှင်နယ်ဝန်ဆောင်မှုများနှင့် ဆိုင်ခန်းများ။",
   },
   {
-    title: "Signature Infinity Pool",
+    title: "Serviced Accommodation", mmTitle: "ဝန်ဆောင်မှုပါ တိုက်ခန်းနှင့် တည်းခိုမှု",
+    description: landingContent.en.modules[1].description, mmDescription: landingContent.mm.modules[1].description,
     image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=800&q=80",
-    description: "A luxurious infinity pool with stunning views of the city skyline for residents.",
-    mmTitle: "အဆင့်မြင့် ရေကူးကန်",
-    mmDescription: "မြို့ပြရှုခင်းများကို မြင်တွေ့နိုင်မည့် အဆင့်မြင့် ရေကူးကန်။",
   },
   {
-    title: "Elite Fitness Center",
+    title: "Maintenance & Housekeeping", mmTitle: "ပြုပြင်ထိန်းသိမ်းရေးနှင့် သန့်ရှင်းရေး",
+    description: landingContent.en.modules[3].description, mmDescription: landingContent.mm.modules[3].description,
     image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&q=80",
-    description: "Fully equipped modern sports complex and gym for a healthy lifestyle.",
-    mmTitle: "အဆင့်မြင့် အားကစားခန်းမ",
-    mmDescription: "ကျန်းမာသော လူနေမှုဘဝအတွက် အဆင့်မြင့် အားကစားခန်းမနှင့် စက်ကိရိယာများ။",
   },
 ];
 
-const features = [
-  {
-    icon: IconShieldCheck,
-    color: "blue",
-    title: "Smart Security",
-    mmTitle: "စမတ်ကျသော လုံခြုံရေး",
-    description: "Integrated visitor management and 24/7 digital surveillance tracking.",
-    mmDescription: "ဧည့်သည်စီမံခန့်ခွဲမှုနှင့် ၂၄ နာရီ ဒစ်ဂျစ်တယ် စောင့်ကြည့်ရေးစနစ် ပေါင်းစပ်ထားသည်။",
-  },
-  {
-    icon: IconTools,
-    color: "orange",
-    title: "Maintenance Tracker",
-    mmTitle: "ပြုပြင်ထိန်းသိမ်းမှု ခြေရာခံခြင်း",
-    description: "Quickly report and track repair requests with real-time updates.",
-    mmDescription: "ပြုပြင်ရန် လိုအပ်သည်များကို အချိန်နှင့်တပြေးညီ တင်ပြပြီး ခြေရာခံနိုင်ပါသည်။",
-  },
-  {
-    icon: IconCreditCard,
-    color: "green",
-    title: "Digital Payments",
-    mmTitle: "ဒစ်ဂျစ်တယ် ငွေပေးချေမှု",
-    description: "Hassle-free online billing and secure payment history tracking.",
-    mmDescription: "အွန်လိုင်းမှတစ်ဆင့် လွယ်ကူစွာ ငွေပေးချေနိုင်ပြီး မှတ်တမ်းများကို ကြည့်ရှုနိုင်သည်။",
-  },
-  {
-    icon: IconSpeakerphone,
-    color: "grape",
-    title: "Community News",
-    mmTitle: "လူမှုအသိုင်းအဝိုင်း သတင်းများ",
-    description: "Stay updated with the latest announcements and property events.",
-    mmDescription: "နောက်ဆုံးရ ကြေငြာချက်များနှင့် အစီအစဉ်များကို အမြဲမပြတ် သိရှိနိုင်ပါသည်။",
-  },
-];
+const componentIcons = [IconBuildingCommunity, IconUsers, IconTools, IconShieldCheck];
+const moduleIcons = [IconBuildingCommunity, IconCalendar, IconUsers, IconTools, IconCreditCard, IconShieldCheck, IconSpeakerphone, IconUsers];
+const features = landingContent.en.components.map((component, index) => ({
+  title: component.title, description: component.description,
+  mmTitle: landingContent.mm.components[index].title,
+  mmDescription: landingContent.mm.components[index].description,
+  icon: componentIcons[index], color: ["blue", "orange", "green", "grape"][index],
+}));
 
 const stats = [
-  { label: "Active Residents", mmLabel: "နေထိုင်သူဦးရေ", value: "1,200+", icon: IconUsers },
-  { label: "Properties Managed", mmLabel: "စီမံခန့်ခွဲသည့် အိမ်ရာ", value: "500+", icon: IconBuildingCommunity },
-  { label: "Satisfaction Rate", mmLabel: "ကျေနပ်မှုနှုန်း", value: "99.9%", icon: IconStarFilled },
+  { label: "Solution Components", mmLabel: "စနစ်အစိတ်အပိုင်းများ", value: "4", icon: IconBuildingCommunity },
+  { label: "Mobile Applications", mmLabel: "Mobile Application များ", value: "2", icon: IconUsers },
+  { label: "Shared Platform", mmLabel: "မျှဝေသုံးစနစ်", value: "1", icon: IconShieldCheck },
 ];
 
-const testimonials = [
-  {
-    name: "U Aung Kyaw",
-    role: "Resident",
-    mmRole: "နေထိုင်သူ",
-    comment: "Sky Haven makes living so much easier. The maintenance reporting is incredibly fast!",
-    mmComment: "Sky Haven ကြောင့် နေထိုင်ရတာ အရမ်းအဆင်ပြေပါတယ်။ ပြုပြင်ထိန်းသိမ်းမှု တောင်းဆိုတာတွေကလည်း အရမ်းမြန်ပါတယ်!",
-    avatar: "https://i.pravatar.cc/150?u=aung",
+const sectionTranslations = (content: typeof landingContent.en, mm: boolean) => ({
+  hero: {
+    title: "Sky Haven Smart Solution", subtitle: content.description,
+    cta: content.open, amenitiesBtn: content.explore,
   },
-  {
-    name: "Daw Thandar",
-    role: "Property Manager",
-    mmRole: "အိမ်ခြံမြေမန်နေဂျာ",
-    comment: "The most comprehensive CMS I've used. It streamlined all our administrative tasks.",
-    mmComment: "ကျွန်မသုံးဖူးသမျှ အကောင်းဆုံး CMS ပါပဲ။ စီမံခန့်ခွဲမှု အလုပ်အားလုံးကို ပိုမိုမြန်ဆန်စေပါတယ်။",
-    avatar: "https://i.pravatar.cc/150?u=thandar",
+  features: { badge: content.nav[0], title: content.platformTitle, subtitle: content.platformDescription },
+  amenities: {
+    badge: mm ? "အိမ်ရာနှင့် ဝန်ဆောင်မှုများ" : "PROPERTY & HOSPITALITY",
+    title: mm ? "နေရာတိုင်းအတွက် ပေါင်းစည်းထားသော ဝန်ဆောင်မှုများ" : "Connected Spaces & Services",
+    subtitle: content.capabilitiesDescription,
   },
-];
-
+  testimonials: { badge: content.nav[2], title: content.workflowsTitle },
+});
 const translations = {
-  en: {
-    hero: {
-      title: "The Art of Exquisite Living",
-      subtitle: "Discover Sky Haven — where timeless architecture meets the serenity of botanical gardens and elite amenities.",
-      cta: "Experience Now",
-      amenitiesBtn: "The Residences",
-    },
-    features: {
-      badge: "THE SKY HAVEN STANDARD",
-      title: "Exquisite Living Redefined",
-      subtitle: "Experience unparalleled management and a lifestyle curated for the most discerning residents.",
-    },
-    amenities: {
-      badge: "LUXURY AMENITIES",
-      title: "A World of Refinement",
-      subtitle: "From lush landscapes to signature pools, every detail is designed for your ultimate comfort.",
-    },
-    stats: {
-      title: "A Legacy of Excellence",
-    },
-    testimonials: {
-      badge: "VOICES OF SKY HAVEN",
-      title: "Our Community's Perspective",
-    },
-    contact: {
-      title: "Connect with Us",
-      subtitle: "Our concierge team is available 24/7 to assist with your inquiries.",
-    },
-  },
-  mm: {
-    hero: {
-      title: "ပြီးပြည့်စုံသော အဆင့်မြင့်လူနေမှု အနုပညာ",
-      subtitle: "Sky Haven — ထာဝရတည်တံ့မည့် ဗိသုကာလက်ရာများ၊ ငြိမ်းချမ်းသောဥယျာဉ်များနှင့် အထူးဝန်ဆောင်မှုများ ပေါင်းစပ်ထားရာနေရာ။",
-      cta: "အခုပဲ စတင်လိုက်ပါ",
-      amenitiesBtn: "နေထိုင်မှုပုံစံများ",
-    },
-    features: {
-      badge: "SKY HAVEN ၏ စံနှုန်းများ",
-      title: "ထူးကဲသော လူနေမှုဘဝသစ်",
-      subtitle: "အဆင့်မြင့်စီမံခန့်ခွဲမှုနှင့် အကောင်းဆုံးကိုသာ လိုလားသူများအတွက် ဖန်တီးထားသော လူနေမှုပုံစံ။",
-    },
-    amenities: {
-      badge: "ဇိမ်ခံဝန်ဆောင်မှုများ",
-      title: "ပြီးပြည့်စုံသော ကမ္ဘာတစ်ခု",
-      subtitle: "စိမ်းလန်းသောဥယျာဉ်များမှသည် အဆင့်မြင့်ရေကူးကန်များအထိ၊ အသေးစိတ်တိုင်းကို သင့်သက်တောင့်သက်သာရှိမှုအတွက် ဖန်တီးထားပါသည်။",
-    },
-    stats: {
-      title: "ထူးချွန်မှု၏ အမွေအနှစ်",
-    },
-    testimonials: {
-      badge: "SKY HAVEN မှ အသံများ",
-      title: "ကျွန်ုပ်တို့၏ လူမှုအသိုင်းအဝိုင်းမှ ထင်မြင်ချက်များ",
-    },
-    contact: {
-      title: "ကျွန်ုပ်တို့နှင့် ဆက်သွယ်ပါ",
-      subtitle: "ကျွန်ုပ်တို့၏ အဖွဲ့သည် သင့်မေးမြန်းမှုများကို ကူညီရန် ၂၄ နာရီပတ်လုံး အသင့်ရှိပါသည်။",
-    },
-  },
+  en: sectionTranslations(landingContent.en, false),
+  mm: sectionTranslations(landingContent.mm, true),
 };
 
 export default function HomePage() {
-  const { lang, mounted } = useTranslation();
-  const theme = useMantineTheme();
+  const { lang } = useTranslation();
   const t = translations[lang] || translations.en;
+  const solution = landingContent[lang];
 
   // Reveal hooks for each section
-  const featuresReveal = useReveal();
-  const statsReveal = useReveal();
   const [scrolled, setScrolled] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
 
@@ -272,18 +121,18 @@ export default function HomePage() {
     },
     {
       image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop",
-      title: lang === 'mm' ? "နိုင်ငံတကာအဆင့်မီ ရုံးခန်းတာဝါများ" : "Grade A Office Towers",
-      subtitle: lang === 'mm' ? "စီးပွားရေးအချက်အချာကျသောနေရာရှိ ရုံးခန်းနေရာများ" : "International standard contemporary office spaces in the heart of the city."
+      title: lang === 'mm' ? "အိမ်ရာနှင့် ဧည့်ဝတ်ဝန်ဆောင်မှု စီမံခန့်ခွဲရေး" : "Property & Hospitality Management",
+      subtitle: solution.capabilitiesDescription
     },
     {
       image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=2070&auto=format&fit=crop",
-      title: lang === 'mm' ? "ခေတ်မီရေကူးကန်" : "Signature Infinity Pool",
-      subtitle: lang === 'mm' ? "အပန်းဖြေအနားယူရန် အကောင်းဆုံးနေရာ" : "Relax and unwind in our temperature-controlled luxury pool."
+      title: lang === 'mm' ? "စမတ်အခန်း ထိန်းချုပ်မှု" : "Authorised Smart-Room Control",
+      subtitle: solution.modules[5].description
     },
     {
       image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop",
-      title: lang === 'mm' ? "အဆင့်မြင့်အားကစားခန်းမ" : "Elite Fitness Center",
-      subtitle: lang === 'mm' ? "ကျန်းမာကြံ့ခိုင်သော လူနေမှုဘဝ" : "Achieve your fitness goals with world-class equipment."
+      title: lang === 'mm' ? "ချိတ်ဆက်ထားသော ဝန်ဆောင်မှုအဖွဲ့များ" : "Connected Customer & Service Teams",
+      subtitle: solution.workflowsDescription
     }
   ];
 
@@ -302,8 +151,6 @@ export default function HomePage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const amenitiesReveal = useReveal();
-  const testimonialsReveal = useReveal();
 
   
 
@@ -351,13 +198,13 @@ export default function HomePage() {
             <Group gap="xl" visibleFrom="sm">
               <Text 
                 component={Link} 
-                href="#features" 
+                href="#capabilities" 
                 fw={600} 
                 size="sm" 
                 c={scrolled ? "gray.7" : "gray.1"} 
                 style={{ cursor: 'pointer', transition: 'color 0.3s ease' }}
               >
-                Features
+                {solution.nav[1]}
               </Text>
               <Text 
                 component={Link} 
@@ -367,7 +214,7 @@ export default function HomePage() {
                 c={scrolled ? "gray.7" : "gray.1"} 
                 style={{ cursor: 'pointer', transition: 'color 0.3s ease' }}
               >
-                Facilities
+                {lang === 'mm' ? "အိမ်ရာနှင့် ဝန်ဆောင်မှုများ" : "Spaces & Services"}
               </Text>
               <Text 
                 component={Link} 
@@ -377,7 +224,7 @@ export default function HomePage() {
                 c={scrolled ? "gray.7" : "gray.1"}
                 style={{ transition: 'color 0.3s ease' }}
               >
-                Login
+                {solution.signIn}
               </Text>
             </Group>
           </Group>
@@ -387,10 +234,9 @@ export default function HomePage() {
       {/* Hero Section */}
       <Box 
         pos="relative"
-        h="100vh"
-        mih={600}
+        className={classes.heroSection}
         bg="#012a4a"
-        style={{ overflow: 'hidden', display: 'flex', alignItems: 'center' }}
+        style={{ overflow: 'hidden', display: 'flex' }}
       >
         {heroSlides.map((slide, index) => (
           <Box
@@ -411,19 +257,20 @@ export default function HomePage() {
           />
         ))}
         
-        <Overlay color="#000" backgroundOpacity={0.6} zIndex={1} />
+        <Overlay className={classes.heroOverlay} zIndex={1} />
         
-        <Container size="lg" h="100%" pos="relative" style={{ zIndex: 2, display: 'flex', alignItems: 'center' }}>
+        <Container size="lg" pos="relative" className={classes.heroContainer} style={{ zIndex: 2 }}>
           <Stack justify="center" gap="xl" maw={800} className={classes.heroContent} style={{ width: '100%' }}>
-            <Badge variant="filled" color="blue.7" size="lg" radius="sm" style={{ alignSelf: 'flex-start' }}>
-              {lang === 'mm' ? 'အဆင့်မြင့် လူနေမှုဘဝ' : 'ESTABLISHED 2026'}
+            <Badge variant="filled" size="lg" radius="xl" className={classes.heroBadge} leftSection={<IconBuildingCommunity size={15} />}>
+              {lang === 'mm' ? 'စမတ်စီမံခန့်ခွဲရေးစနစ်' : 'SMART PROPERTY & HOSPITALITY'}
             </Badge>
             
-            <Box style={{ height: 240 }}> {/* Fixed height container to prevent layout shift */}
+            <Box className={classes.heroText}>
               <Title 
-                order={2} 
+                order={1}
                 c="white" 
-                size={72} 
+                size="clamp(2.2rem, 4vw, 4.2rem)"
+                className={classes.heroTitle}
                 fw={700} 
                 style={{ 
                   lineHeight: 1.1, 
@@ -439,7 +286,8 @@ export default function HomePage() {
                 size="xl" 
                 fw={400} 
                 maw={600} 
-                mt="xl"
+                className={classes.heroDescription}
+                mt={22}
                 style={{ 
                   lineHeight: 1.6,
                   opacity: 1,
@@ -450,7 +298,7 @@ export default function HomePage() {
               </Text>
             </Box>
 
-            <Group gap="md" mt="xl">
+            <Group gap="md" className={classes.heroActions}>
               <Button 
                 component={Link} 
                 href="/login" 
@@ -458,6 +306,7 @@ export default function HomePage() {
                 color="#014F86" 
                 radius="md"
                 px={40}
+                className={classes.heroButton}
                 rightSection={<IconArrowRight size={22} />}
                 style={{ boxShadow: '0 8px 25px rgba(1, 79, 134, 0.4)' }}
               >
@@ -469,6 +318,7 @@ export default function HomePage() {
                 size="xl" 
                 radius="md" 
                 px={40}
+                className={classes.heroButton}
                 onClick={() => document.getElementById('amenities')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 {t.hero.amenitiesBtn}
@@ -476,14 +326,20 @@ export default function HomePage() {
             </Group>
 
             {/* Slide Indicators */}
-            <Group gap="xs" mt={50}>
+            <Group gap="xs" className={classes.slideControls}>
               {heroSlides.map((_, index) => (
                 <Box
+                  component="button"
+                  type="button"
+                  aria-label={`Show slide ${index + 1}`}
+                  aria-pressed={activeSlide === index}
                   key={index}
                   onClick={() => setActiveSlide(index)}
                   style={{
                     width: activeSlide === index ? 40 : 10,
                     height: 10,
+                    border: 0,
+                    padding: 0,
                     borderRadius: 5,
                     backgroundColor: activeSlide === index ? '#014F86' : 'rgba(255,255,255,0.5)',
                     cursor: 'pointer',
@@ -497,9 +353,9 @@ export default function HomePage() {
       </Box>
 
       {/* Stats Section */}
-      <Box py={80} bg="white" id="stats">
+      <Box py={{ base: 28, md: 40 }} bg="white" id="stats" className={classes.statsSection}>
         <Container size="lg">
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={50}>
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={30} className={classes.statsGrid}>
             {stats.map((stat, index) => (
               <Group key={index} wrap="nowrap" align="center" gap="xl">
                 <ThemeIcon size={60} radius="md" color="#014F86" variant="light">
@@ -518,9 +374,9 @@ export default function HomePage() {
       </Box>
 
       {/* Amenities Section */}
-      <Box py={100} id="amenities" className={classes.featuresSection}>
+      <Box py={{ base: 60, md: 88 }} id="amenities" className={classes.featuresSection}>
         <Container size="lg">
-          <Stack align="center" gap="xs" mb={50}>
+          <Stack align="center" gap="xs" mb={50} className={classes.sectionHeading}>
             <Badge variant="outline" color="#014F86" size="lg" radius="sm">
               {t.amenities.badge}
             </Badge>
@@ -534,8 +390,8 @@ export default function HomePage() {
 
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing={30}>
             {amenities.map((amenity, index) => (
-              <Card key={index} radius="md" p={0} className={classes.featureCard} withBorder shadow="sm">
-                <Box style={{ overflow: 'hidden', height: 320 }}>
+              <Card key={index} radius="md" p={0} className={`${classes.featureCard} ${classes.imageCard}`} withBorder shadow="sm">
+                <Box className={classes.imageFrame}>
                   <Image 
                     src={amenity.image} 
                     alt={amenity.title} 
@@ -545,11 +401,12 @@ export default function HomePage() {
                     style={{ transition: 'transform 0.6s ease' }}
                   />
                 </Box>
-                <Box p="xl">
-                  <Title order={3} size="h3" mb="xs" fw={600}>
+                <Box p="xl" className={classes.imageCardBody}>
+                  <Text size="xs" c="#5788a8" fw={700} mb="sm">0{index + 1}</Text>
+                  <Title order={3} size="h3" mb="xs" fw={600} className={classes.cardTitle}>
                     {lang === 'mm' ? amenity.mmTitle : amenity.title}
                   </Title>
-                  <Text c="dimmed" size="md" style={{ lineHeight: 1.6 }}>
+                  <Text c="dimmed" size="sm" style={{ lineHeight: 1.85 }}>
                     {lang === 'mm' ? amenity.mmDescription : amenity.description}
                   </Text>
                 </Box>
@@ -560,9 +417,9 @@ export default function HomePage() {
       </Box>
 
       {/* Features Section */}
-      <Box py={100} id="features" bg="white">
+      <Box py={{ base: 60, md: 88 }} id="features" bg="white">
         <Container size="lg">
-          <Stack align="center" gap="xs" mb={60}>
+          <Stack align="center" gap="xs" mb={60} className={classes.sectionHeading}>
             <Badge variant="outline" color="#014F86" size="lg" radius="sm">
               {t.features.badge}
             </Badge>
@@ -576,14 +433,17 @@ export default function HomePage() {
 
           <SimpleGrid cols={{ base: 1, md: 2, lg: 4 }} spacing={30}>
             {features.map((feature, index) => (
-              <Paper key={index} p="xl" radius="md" withBorder className={classes.featureCard}>
-                <ThemeIcon size={50} radius="md" color={feature.color} variant="light" mb="xl">
+              <Paper key={index} p="xl" radius="md" withBorder className={`${classes.featureCard} ${classes.componentCard}`}>
+                <Group justify="space-between" mb="xl">
+                <ThemeIcon size={50} radius="md" color={feature.color} variant="light">
                   <feature.icon size={28} />
                 </ThemeIcon>
-                <Text size="lg" fw={600} mb="sm">
+                <Text size="sm" fw={700} c="#afc6d6">0{index + 1}</Text>
+                </Group>
+                <Title order={3} fz={19} fw={600} mb="sm" className={classes.cardTitle}>
                   {lang === 'mm' ? feature.mmTitle : feature.title}
-                </Text>
-                <Text size="sm" c="dimmed" style={{ lineHeight: 1.6 }}>
+                </Title>
+                <Text size="sm" c="dimmed" style={{ lineHeight: 1.85 }}>
                   {lang === 'mm' ? feature.mmDescription : feature.description}
                 </Text>
               </Paper>
@@ -592,31 +452,74 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* Testimonials */}
-      <Box py={100} bg="gray.0">
+      {/* Additional functional coverage, using the original feature-card style */}
+      <Box py={{ base: 60, md: 88 }} id="capabilities" className={classes.featuresSection}>
         <Container size="lg">
-          <Stack align="center" gap="xs" mb={60}>
-            <Badge variant="outline" color="#014F86" size="lg" radius="sm">
-              {t.testimonials.badge}
-            </Badge>
-            <Title order={2} size={42} fw={700} ta="center">
-              {t.testimonials.title}
-            </Title>
+          <Stack align="center" gap="xs" mb={60} className={classes.sectionHeading}>
+            <Badge variant="outline" color="#014F86" size="lg" radius="sm">{solution.nav[1]}</Badge>
+            <Title order={2} size={42} fw={700} ta="center">{solution.capabilitiesTitle}</Title>
+            <Text c="dimmed" size="lg" maw={700} ta="center">{solution.capabilitiesDescription}</Text>
           </Stack>
+          <SimpleGrid cols={{ base: 1, md: 2, lg: 4 }} spacing={30}>
+            {solution.modules.map((module, index) => {
+              const Icon = moduleIcons[index];
+              return (
+                <Paper key={module.title} p="xl" radius="md" withBorder className={`${classes.featureCard} ${classes.moduleCard}`}>
+                  <ThemeIcon size={50} radius="md" color="blue" variant="light" mb="xl"><Icon size={28} /></ThemeIcon>
+                  <Title order={3} fz={18} fw={600} mb="sm" className={classes.cardTitle}>{module.title}</Title>
+                  <Text size="sm" c="dimmed" style={{ lineHeight: 1.85 }}>{module.description}</Text>
+                </Paper>
+              );
+            })}
+          </SimpleGrid>
+        </Container>
+      </Box>
 
+      {/* Shared workflows in the original two-column paper-card layout */}
+      <Box py={{ base: 60, md: 88 }} bg="white" id="workflows">
+        <Container size="lg">
+          <Stack align="center" gap="xs" mb={60} className={classes.sectionHeading}>
+            <Badge variant="outline" color="#014F86" size="lg" radius="sm">{t.testimonials.badge}</Badge>
+            <Title order={2} size={42} fw={700} ta="center">{t.testimonials.title}</Title>
+          </Stack>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
-            {testimonials.map((item, index) => (
-              <Paper key={index} p={40} radius="lg" withBorder shadow="sm" style={{ background: 'white' }}>
+            {solution.journeys.map((item) => (
+              <Paper key={item.title} p={{ base: 24, md: 32 }} radius="lg" withBorder shadow="sm" className={classes.workflowCard}>
                 <Group mb="xl">
-                  <Avatar src={item.avatar} size={60} radius="xl" />
-                  <div>
-                    <Text fw={600} size="lg">{item.name}</Text>
-                    <Text size="sm" c="dimmed">{lang === 'mm' ? item.mmRole : item.role}</Text>
-                  </div>
+                  <ThemeIcon size={46} radius="md" color="blue" variant="light"><IconArrowRight size={24} /></ThemeIcon>
+                  <Title order={3} fz={20} fw={600} className={classes.cardTitle}>{item.title}</Title>
                 </Group>
-                <Text size="lg" style={{ lineHeight: 1.6 }}>
-                  &quot;{lang === 'mm' ? item.mmComment : item.comment}&quot;
-                </Text>
+                <ol className={classes.workflowSteps}>
+                  {item.steps.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+              </Paper>
+            ))}
+          </SimpleGrid>
+        </Container>
+      </Box>
+
+      {/* Optional and external integration scope from specification v1.7 */}
+      <Box py={{ base: 60, md: 88 }} className={classes.featuresSection} id="integrations">
+        <Container size="lg">
+          <Paper className={classes.evCallout} radius="lg" p={{ base: 24, md: 40 }} withBorder>
+            <ThemeIcon size={64} radius="lg" color="teal" variant="light"><IconBolt size={34} stroke={1.5} /></ThemeIcon>
+            <Stack align="flex-start" gap="sm">
+              <Badge variant="light" color="teal" size="lg" radius="xl">{solution.optional}</Badge>
+              <Title order={2} size="clamp(1.65rem, 3vw, 2.2rem)" fw={700} className={classes.cardTitle}>{solution.evTitle}</Title>
+              <Text c="dimmed" size="md" style={{ lineHeight: 1.85 }}>{solution.evDescription}</Text>
+              <Text c="dimmed" size="sm" style={{ lineHeight: 1.8 }}>{solution.evNote}</Text>
+            </Stack>
+          </Paper>
+          <Stack align="center" gap="xs" mt={70} mb={40} className={classes.sectionHeading}>
+            <Title order={2} size={36} fw={700} ta="center">{solution.scopeTitle}</Title>
+            <Text c="dimmed" size="md" maw={800} ta="center">{solution.scopeDescription}</Text>
+          </Stack>
+          <SimpleGrid cols={{ base: 1, md: 3 }} spacing={30}>
+            {solution.boundaries.map((boundary) => (
+              <Paper key={boundary.title} p="xl" radius="md" withBorder className={`${classes.featureCard} ${classes.scopeCard}`}>
+                <IconShieldCheck size={24} color="#23729c" style={{ marginBottom: 16 }} />
+                <Title order={3} fz={18} fw={600} mb="sm" className={classes.cardTitle}>{boundary.title}</Title>
+                <Text size="sm" c="dimmed" style={{ lineHeight: 1.85 }}>{boundary.description}</Text>
               </Paper>
             ))}
           </SimpleGrid>
@@ -633,40 +536,34 @@ export default function HomePage() {
                 <Title order={3} c="white" fw={700}>Sky Haven</Title>
               </Group>
               <Text c="gray.5" size="sm" maw={260}>
-                Setting the benchmark for luxury condo management and elite urban living.
+                {solution.footerDescription}
               </Text>
               <Group gap="xs" mt="md">
                 <ThemeIcon size="lg" radius="xl" color="blue.8" variant="filled">
                   <IconMapPin size={18} />
                 </ThemeIcon>
-                <Text size="sm">Yangon, Myanmar</Text>
+                <Text size="sm">Smart Solution</Text>
               </Group>
             </Stack>
 
             <Stack gap="md">
-              <Text fw={600} size="lg">Quick Links</Text>
-              <Text component={Link} href="#features" className={classes.footerLink} c="gray.5" size="sm">Features</Text>
-              <Text component={Link} href="#amenities" className={classes.footerLink} c="gray.5" size="sm">Facilities</Text>
-              <Text component={Link} href="/login" className={classes.footerLink} c="gray.5" size="sm">Resident Login</Text>
+              <Text fw={600} size="lg">{lang === "mm" ? "လင့်ခ်များ" : "Quick Links"}</Text>
+              <Text component={Link} href="#features" className={classes.footerLink} c="gray.5" size="sm">{solution.nav[0]}</Text>
+              <Text component={Link} href="#amenities" className={classes.footerLink} c="gray.5" size="sm">{lang === "mm" ? "အိမ်ရာနှင့် ဝန်ဆောင်မှုများ" : "Spaces & Services"}</Text>
+              <Text component={Link} href="/login" className={classes.footerLink} c="gray.5" size="sm">{solution.signIn}</Text>
               <Text component={Link} href="/dashboard" className={classes.footerLink} c="gray.5" size="sm">Management Portal</Text>
             </Stack>
 
             <Stack gap="md">
-              <Text fw={600} size="lg">Contact Us</Text>
-              <Group gap="sm">
-                <IconPhone size={18} />
-                <Text size="sm">+95 9 123 456 789</Text>
-              </Group>
-              <Group gap="sm">
-                <IconMail size={18} />
-                <Text size="sm">concierge@skyhaven.com</Text>
-              </Group>
+              <Text fw={600} size="lg">{solution.nav[3]}</Text>
+              <Text component={Link} href="#integrations" className={classes.footerLink} c="gray.5" size="sm">{solution.evTitle}</Text>
+              <Text component={Link} href="#integrations" className={classes.footerLink} c="gray.5" size="sm">{solution.scopeTitle}</Text>
             </Stack>
 
             <Stack gap="md">
-              <Text fw={600} size="lg">Newsletter</Text>
-              <Text c="gray.5" size="sm">Subscribe for the latest community updates.</Text>
-              <Button component="a" href="mailto:concierge@skyhaven.com?subject=Subscribe%20to%20Sky%20Haven%20updates" color="#014F86" radius="md">Subscribe</Button>
+              <Text fw={600} size="lg">{lang === "mm" ? "စီမံခန့်ခွဲရေးစနစ်" : "Management Portal"}</Text>
+              <Text c="gray.5" size="sm">{solution.closingDescription}</Text>
+              <Button component={Link} href="/login" color="#014F86" radius="md">{solution.signIn}</Button>
             </Stack>
           </SimpleGrid>
 
@@ -677,8 +574,8 @@ export default function HomePage() {
               © 2026 Futurehub Myanmar. All rights reserved.
             </Text>
             <Group gap="xl">
-              <Text c="gray.6" size="xs" style={{ cursor: 'pointer' }}>Privacy Policy</Text>
-              <Text c="gray.6" size="xs" style={{ cursor: 'pointer' }}>Terms of Service</Text>
+              <Text component={Link} href="#workflows" c="gray.6" size="xs">{solution.nav[2]}</Text>
+              <Text component={Link} href="#integrations" c="gray.6" size="xs">{solution.nav[3]}</Text>
             </Group>
           </Group>
         </Container>
