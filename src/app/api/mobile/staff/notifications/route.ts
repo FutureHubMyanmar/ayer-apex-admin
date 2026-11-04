@@ -25,7 +25,8 @@ export const GET = handle(async (req: Request) => {
     requestStatus: row.request?.status ?? null,
   }));
   return NextResponse.json({
-    notifications: notifications[0] ?? null,
+    notifications,
+    latest: notifications[0] ?? null,
     unreadCount: notifications.filter((row) => !row.readAt).length,
     message: notifications.length ? null : "No notifications yet",
   });
