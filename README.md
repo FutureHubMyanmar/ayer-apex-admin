@@ -152,6 +152,12 @@ Uploads can be up to 50 MB. Model files and photos are stored in PostgreSQL.
 
 ## Docker
 
+For a new Ubuntu EC2 server with PostgreSQL on the same instance, follow
+[the EC2 deployment guide](docs/EC2_DEPLOYMENT.md). It uses `.env.ec2`,
+`Dockerfile.ec2`, `compose.ec2.yml`, and `sudo sh deploy/ec2/deploy.sh`.
+The production stack includes a persistent database, automatic HTTPS, readiness
+checks, migrations, reference-only seeding, and a database backup before updates.
+
 Copy `.env.docker.example` to `.env.docker` and set its database password and
 NextAuth secret. On Windows PowerShell, use
 `Copy-Item .env.docker.example .env.docker`. The `fh_db_host` container must

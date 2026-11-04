@@ -1259,6 +1259,12 @@ async function seedDemo() {
 async function main() {
   await seedReference();
 
+  // Production bootstrap needs lookups and an admin, without demo financial data.
+  if (process.env.SEED_REFERENCE_ONLY === "1") {
+    console.log("Reference seed complete (demo data skipped).");
+    return;
+  }
+
   const buildingCount = await prisma.building.count();
   const force = process.env.SEED_FORCE === "1";
 

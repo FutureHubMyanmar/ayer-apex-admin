@@ -37,6 +37,9 @@ yarn-error.log*
 .env*
 !.env.example
 !.env.docker.example
+!.env.ec2.example
+/backups/
+/.next-deploy-check/
 
 # vercel
 .vercel

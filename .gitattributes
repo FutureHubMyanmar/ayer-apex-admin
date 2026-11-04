@@ -1,0 +1,4 @@
+# Linux deployment files must remain executable by sh after a Windows checkout.
+*.sh text eol=lf
+Dockerfile.ec2 text eol=lf
+deploy/ec2/Caddyfile text eol=lf
