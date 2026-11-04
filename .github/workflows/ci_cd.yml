@@ -1,0 +1,87 @@
+name: Admin Portal CI/CD & Deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    name: Test & Build Next.js App
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+        env:
+          DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
+
+      - name: Run Service Workflow & Permissions Tests
+        run: npm run test:service-workflow
+        env:
+          DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
+          NEXTAUTH_SECRET: "ci-test-secret-key-1234567890abcdef"
+
+      - name: Build Next.js Production Bundle
+        run: npm run build
+        env:
+          DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
+          NEXTAUTH_SECRET: "ci-test-secret-key-1234567890abcdef"
+          NEXT_PUBLIC_APP_URL: "https://skyhaven.futurehubmyanmar.com"
+
+  deploy-ec2:
+    name: Deploy to AWS EC2 Production
+    needs: test-and-build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH to EC2 Server
+        if: env.EC2_HOST != '' && env.EC2_SSH_KEY != ''
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT || 22 }}
+          script: |
+            set -e
+            echo "==> Deploying Sky Haven Admin on EC2..."
+            APP_DIR=${{ secrets.EC2_APP_DIR || '/var/www/sky-haven-admin' }}
+            if [ ! -d "$APP_DIR" ]; then
+              APP_DIR="/home/ubuntu/sky-haven-admin"
+            fi
+            cd "$APP_DIR"
+            
+            echo "==> Pulling latest code from main..."
+            git pull origin main
+            
+            echo "==> Installing dependencies & generating Prisma..."
+            npm ci --production=false
+            npx prisma generate
+            
+            echo "==> Running database migrations..."
+            npx prisma migrate deploy || true
+            
+            echo "==> Building Next.js..."
+            npm run build
+            
+            echo "==> Restarting PM2 process..."
+            pm2 reload sky-haven || pm2 restart all
+            
+            echo "==> Deployment completed successfully!"
