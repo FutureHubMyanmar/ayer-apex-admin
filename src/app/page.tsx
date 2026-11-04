@@ -198,7 +198,7 @@ export default function HomePage() {
             <Group gap="xl" visibleFrom="sm">
               <Text 
                 component={Link} 
-                href="#capabilities" 
+                href="#capabilities"
                 fw={600} 
                 size="sm" 
                 c={scrolled ? "gray.7" : "gray.1"} 
