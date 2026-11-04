@@ -125,7 +125,8 @@ export default function MaintenanceDetailPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Completed": return "green";
+      case "Completed":
+      case "Done": return "green";
       case "In Progress": return "blue";
       case "Pending": return "yellow";
       case "Cancelled": return "gray";
@@ -160,7 +161,7 @@ export default function MaintenanceDetailPage() {
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {request.date}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(request.status)}>
-                  {request.status}
+                  {request.status === "Completed" ? "Done" : request.status}
                 </Badge>
               </Group>
 
