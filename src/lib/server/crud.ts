@@ -14,8 +14,13 @@ export function getResource(name: string) {
   return def;
 }
 
-export function assertCan(def: ResourceDef, session: Session, op: "write" | "delete") {
+export function assertCan(def: ResourceDef, session: Session, op: "read" | "write" | "delete") {
   const role = session.user.role ?? "";
+  if (def.permission && (!session.user.active || !session.user.permissions?.includes(def.permission))) throw new HttpError(403, "You do not have permission to access this resource");
+  if (op === "read") {
+    if (def.readRoles && !def.readRoles.includes(role)) throw new HttpError(403, "You do not have permission to read this resource");
+    return;
+  }
   if (op === "write" && def.readOnly) throw new HttpError(405, "This resource is read-only");
   const allowed = op === "delete" ? def.deleteRoles ?? MANAGER_ROLES : def.writeRoles;
   if (allowed && !allowed.includes(role)) throw new HttpError(403, "You do not have permission to perform this action");
@@ -44,9 +49,13 @@ function filterFromParams(def: ResourceDef, params: URLSearchParams) {
 }
 
 export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
+  if (def.permission) {
+    if (!session) throw new HttpError(401, "Unauthorized");
+    assertCan(def, session, "read");
+  }
   const records = await delegate(prisma, def).findMany({
     where: { ...filterFromParams(def, params), ...def.where, ...(session && def.whereForSession?.(session)) },
-    include: def.include,
+    include: session && def.includeForSession ? def.includeForSession(session) : def.include,
     orderBy: def.orderBy ?? { createdAt: "desc" },
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
@@ -58,7 +67,11 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
 }
 
 export async function getRecord(def: ResourceDef, id: string, session?: Session) {
-  const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where, ...(session && def.whereForSession?.(session)) }, include: def.include });
+  if (def.permission) {
+    if (!session) throw new HttpError(401, "Unauthorized");
+    assertCan(def, session, "read");
+  }
+  const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where, ...(session && def.whereForSession?.(session)) }, include: session && def.includeForSession ? def.includeForSession(session) : def.include });
   if (!record) throw new HttpError(404, "Record not found");
   return serializeRow(def, record, await getFormatCtx());
 }

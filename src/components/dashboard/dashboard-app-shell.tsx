@@ -75,6 +75,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
+import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
 
 function NavClock() {
@@ -167,7 +168,7 @@ export function DashboardAppShell({
       preventiveSchedule: "Preventive Schedule",
       complaints: "Complaints",
       createTicket: "Create Ticket",
-      workOrders: "Work Orders",
+      workOrders: "Assign Tasks",
       technicianAssignment: "Technician Assignment",
       preventiveMaintenance: "Schedule Preventive Maintenance",
       complaintManagement: "Complaint",
@@ -545,7 +546,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/billing/reports" label={t.financialReports} leftSection={<IconChartPie size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/reports"} />
           </NavLink>
 
-          <NavLink
+          {canReadServices(session) && <NavLink
             label={t.maintenance}
             leftSection={<IconTools size={20} />}
             childrenOffset={28}
@@ -554,9 +555,10 @@ export function DashboardAppShell({
             onChange={setOperationsOpened}
           >
             <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance"} />
-            <NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/preventive"} />
-            <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/complaints"} />
-          </NavLink>
+            <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/orders"} />
+            {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/preventive"} />
+            <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/complaints"} /></>}
+          </NavLink>}
 
           {/* Parking Menu Hidden
           <NavLink

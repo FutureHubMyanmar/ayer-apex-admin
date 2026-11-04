@@ -14,6 +14,7 @@ export type ResourceDef = {
   manualCode?: boolean;
   schema: ZodObject<ZodRawShape>;
   include?: Record<string, unknown>;
+  includeForSession?: (session: import("next-auth").Session) => Record<string, unknown>;
   /** Fixed filter applied to every query (e.g. booking kind) */
   where?: Record<string, unknown>;
   /** Optional per-session visibility filter, used for staff-owned records. */
@@ -34,6 +35,9 @@ export type ResourceDef = {
   /** Roles allowed to delete. Omitted = managers and admins. */
   deleteRoles?: string[];
   readOnly?: boolean;
+  /** Permission required for every read and mutation, including relation options. */
+  permission?: string;
+  readRoles?: string[];
   /** Field filled with the signed-in user's name on create */
   stampUser?: string;
   /** Fields excluded from the raw edit payload (e.g. password) */

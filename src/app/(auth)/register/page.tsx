@@ -7,7 +7,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 export default async function RegisterPage() {
   const session = await getServerSession(authOptions);
 
-  if (session) {
+  if (session?.user.active) {
     redirect("/dashboard");
   }
 

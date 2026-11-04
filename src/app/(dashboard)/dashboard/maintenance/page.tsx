@@ -1,5 +1,6 @@
 "use client";
 
+import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Badge, Stack, Text, Select, ActionIcon, ThemeIcon, TextInput, Pagination, UnstyledButton, Center, Tabs, Collapse, Box, SimpleGrid } from "@mantine/core";
@@ -77,6 +78,7 @@ const translations = {
 };
 
 export default function MaintenancePage() {
+  const { canManage } = useServiceAccess();
   const crud = useCrud("maintenance-requests");
   const elements = crud.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -161,12 +163,9 @@ export default function MaintenancePage() {
           >
             <IconEye size={16} />
           </ActionIcon>
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}>
+          {canManage && <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}>
             <IconEdit size={16} />
-          </ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}>
-            <IconTrash size={16} />
-          </ActionIcon>
+          </ActionIcon>}
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -180,7 +179,7 @@ export default function MaintenancePage() {
           <Title order={2} c="#014F86">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+        {canManage && <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>}
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">

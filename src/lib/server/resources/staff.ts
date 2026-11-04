@@ -8,6 +8,9 @@ import { cleanupReplacedFile } from "./files";
 
 export const staffResources: Record<string, ResourceDef> = {
   staff: {
+    permission: "staff",
+    writeRoles: ADMIN_ROLES,
+    deleteRoles: ADMIN_ROLES,
     model: "staff",
     prefix: "EMP",
     hidden: ["mobilePassword"],

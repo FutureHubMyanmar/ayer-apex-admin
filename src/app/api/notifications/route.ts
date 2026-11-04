@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { HttpError } from "@/lib/server/session";
+import { HttpError, requireSession } from "@/lib/server/session";
+import { canReadServices } from "@/lib/service-permissions";
 
 export const dynamic = "force-dynamic";
 
 async function sessionUser() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) throw new HttpError(401, "Unauthorized");
+  const session = await requireSession();
+  if (!canReadServices(session)) throw new HttpError(403, "Service permission required");
   return session.user.id;
 }
 
