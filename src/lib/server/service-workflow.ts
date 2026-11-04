@@ -2,6 +2,7 @@ import type { Row, Tx } from "./resources/types";
 import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import { d, dt } from "./format";
+import { sendPushToStaff } from "./push-notification";
 
 // All changes to a request and its tasks serialize on the parent request row.
 async function lockRequest(tx: Tx, id: string) {
@@ -113,6 +114,40 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       code: await nextCode(tx, "NOT"), staffId: record.staffId, requestId: record.requestId,
       title: "New service task assigned", message: `${record.code}: ${record.task}`, type: "REQUEST_ASSIGNED",
     } });
+    sendPushToStaff({
+      staffId: record.staffId,
+      title: "New Service Task Assigned",
+      body: `${record.code}: ${record.task}`,
+      client: tx,
+      data: {
+        type: "REQUEST_ASSIGNED",
+        taskId: record.id,
+        taskCode: record.code,
+        status: record.status,
+      },
+    }).catch(() => {});
+  } else if (record.staffId && before && record.status !== before.status) {
+    if (record.status === "Pending" || record.status === "In Progress") {
+      const isPending = record.status === "Pending";
+      const title = isPending ? "Service Task Pending" : "Service Task Active (In Progress)";
+      await tx.notification.create({ data: {
+        code: await nextCode(tx, "NOT"), staffId: record.staffId, requestId: record.requestId,
+        title, message: `${record.code}: ${record.task} (${record.status})`,
+        type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
+      } });
+      sendPushToStaff({
+        staffId: record.staffId,
+        title,
+        body: `${record.code}: ${record.task} (${record.status})`,
+        client: tx,
+        data: {
+          type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
+          taskId: record.id,
+          taskCode: record.code,
+          status: record.status,
+        },
+      }).catch(() => {});
+    }
   }
   for (const technicianId of new Set([record.technicianId, before?.technicianId, supersededTechnician].filter(Boolean))) {
     const open = await tx.workOrder.count({ where: { technicianId, status: { in: ["Pending", "In Progress"] } } });
