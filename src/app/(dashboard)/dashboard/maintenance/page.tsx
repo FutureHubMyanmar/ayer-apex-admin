@@ -39,7 +39,8 @@ const translations = {
     statuses: {
       Pending: "Pending",
       "In Progress": "In Progress",
-      Completed: "Completed",
+      Completed: "Done",
+      Done: "Done",
     },
     unitLabel: "Unit",
   },
@@ -71,7 +72,8 @@ const translations = {
     statuses: {
       Pending: "စောင့်ဆိုင်းဆဲ",
       "In Progress": "ဆောင်ရွက်ဆဲ",
-      Completed: "ပြီးစီး",
+      Completed: "ပြီးစီး (Done)",
+      Done: "ပြီးစီး (Done)",
     },
     unitLabel: "အခန်း",
   },
@@ -146,7 +148,7 @@ export default function MaintenancePage() {
         </Badge>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={element.status === "Completed" ? "green" : element.status === "In Progress" ? "blue" : "yellow"}>
+        <Badge variant="dot" color={element.status === "Completed" || element.status === "Done" ? "green" : element.status === "In Progress" ? "blue" : "yellow"}>
           {t.statuses[element.status as keyof typeof t.statuses] || element.status}
         </Badge>
       </Table.Td>
