@@ -53,3 +53,7 @@ next-env.d.ts
 
 # JVM / Gradle crash logs
 hs_err_pid*.log
+
+# Firebase service account credentials
+serviceAccountKey.json
+*firebase-adminsdk*.json

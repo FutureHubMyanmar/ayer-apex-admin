@@ -1,14 +1,16 @@
 import fs from "fs";
 import path from "path";
-import admin from "firebase-admin";
+import { initializeApp, cert, getApps, type App } from "firebase-admin/app";
+import { getMessaging } from "firebase-admin/messaging";
 import { prisma } from "@/lib/prisma";
 
-let initialized = false;
+let app: App | null = null;
 
 export function initFirebaseAdmin(): boolean {
-  if (initialized) return true;
-  if (admin.apps.length > 0) {
-    initialized = true;
+  if (app) return true;
+  const apps = getApps();
+  if (apps.length > 0) {
+    app = apps[0];
     return true;
   }
 
@@ -17,10 +19,9 @@ export function initFirebaseAdmin(): boolean {
     const envJson = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
     if (envJson) {
       const parsed = JSON.parse(envJson);
-      admin.initializeApp({
-        credential: admin.credential.cert(parsed),
+      app = initializeApp({
+        credential: cert(parsed),
       });
-      initialized = true;
       console.log("[PushNotification] Firebase Admin initialized from FIREBASE_SERVICE_ACCOUNT env");
       return true;
     }
@@ -30,10 +31,9 @@ export function initFirebaseAdmin(): boolean {
     if (fs.existsSync(keyPath)) {
       const raw = fs.readFileSync(keyPath, "utf-8");
       const parsed = JSON.parse(raw);
-      admin.initializeApp({
-        credential: admin.credential.cert(parsed),
+      app = initializeApp({
+        credential: cert(parsed),
       });
-      initialized = true;
       console.log("[PushNotification] Firebase Admin initialized from serviceAccountKey.json");
       return true;
     }
@@ -45,10 +45,9 @@ export function initFirebaseAdmin(): boolean {
       if (candidate) {
         const raw = fs.readFileSync(path.resolve(process.cwd(), candidate), "utf-8");
         const parsed = JSON.parse(raw);
-        admin.initializeApp({
-          credential: admin.credential.cert(parsed),
+        app = initializeApp({
+          credential: cert(parsed),
         });
-        initialized = true;
         console.log(`[PushNotification] Firebase Admin initialized from ${candidate}`);
         return true;
       }
@@ -96,13 +95,14 @@ export async function sendPushToStaff(opts: PushOptions): Promise<boolean> {
   }
 
   const ready = initFirebaseAdmin();
-  if (!ready) {
+  if (!ready || !app) {
     console.warn("[PushNotification] Push skipped - Firebase Admin credentials not loaded");
     return false;
   }
 
   try {
-    const response = await admin.messaging().send({
+    const messaging = getMessaging(app);
+    const response = await messaging.send({
       token,
       notification: {
         title: opts.title,
