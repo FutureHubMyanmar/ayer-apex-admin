@@ -64,10 +64,10 @@ export function initFirebaseAdmin(): boolean {
   }
 }
 
-export async function getStaffFcmToken(staffId: string, client?: any): Promise<string | null> {
+export async function getStaffFcmToken(staffId: string, _client?: any): Promise<string | null> {
   try {
-    const db = client ?? prisma;
-    const row = await db.setting.findUnique({
+    // Always use root prisma because background push promises run after transactions commit
+    const row = await prisma.setting.findUnique({
       where: { key: `staff_fcm_${staffId}` },
     });
     if (!row || typeof row.value !== "object" || !row.value) return null;

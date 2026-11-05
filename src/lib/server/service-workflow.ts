@@ -118,7 +118,6 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       staffId: record.staffId,
       title: "New Service Task Assigned",
       body: `${record.code}: ${record.task}`,
-      client: tx,
       data: {
         type: "REQUEST_ASSIGNED",
         taskId: record.id,
@@ -141,8 +140,7 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
         staffId: record.staffId,
         title,
         body: `${record.code}: ${record.task} (${record.status})`,
-        client: tx,
-        data: {
+          data: {
           type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
           taskId: record.id,
           taskCode: record.code,
