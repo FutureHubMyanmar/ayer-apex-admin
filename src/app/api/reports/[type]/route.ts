@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import dayjs from "dayjs";
+import type { Dayjs } from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Row = Record<string, string | number>;
 
 const lastMonths = (n: number) => Array.from({ length: n }, (_, i) => dayjs().subtract(i, "month").startOf("month"));
-const inMonth = (m: dayjs.Dayjs) => ({ gte: m.toDate(), lt: m.add(1, "month").toDate() });
+const inMonth = (m: Dayjs) => ({ gte: m.toDate(), lt: m.add(1, "month").toDate() });
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "0%");
 
 async function occupancy(): Promise<Row[]> {

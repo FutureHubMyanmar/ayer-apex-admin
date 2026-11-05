@@ -77,6 +77,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
 import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
+import { APP_TIME_ZONE } from "@/lib/date-time";
+import { LanguageFlag } from "./language-flag";
 
 function NavClock() {
   const [time, setTime] = useState<Date | null>(null);
@@ -95,8 +97,8 @@ function NavClock() {
     <Group gap="xs" visibleFrom="sm" mr="sm">
       <IconClock size={20} color="black" />
       <Text size="md" fw={600} c="black">
-        {time.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}{' | '}
-        {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+        {time.toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' })}{' | '}
+        {time.toLocaleTimeString('en-US', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', second: '2-digit' })} MMT
       </Text>
     </Group>
   );
@@ -129,8 +131,8 @@ export function DashboardAppShell({
   const [opened, { toggle }] = useDisclosure(true);
 
   const languages = {
-    en: { label: "English", flag: "https://flagcdn.com/w40/us.png" },
-    mm: { label: "Myanmar", flag: "https://flagcdn.com/w40/mm.png" },
+    en: { label: "English" },
+    mm: { label: "Myanmar" },
   };
 
   const safeLang = (lang === "mm" ? "mm" : "en") as keyof typeof languages;
@@ -382,7 +384,7 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
-            <Image src="/sh.png" alt="Sky Haven Logo" h={32} w="auto" fit="contain" />
+            <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={40} w={40} fit="contain" />
             <Text fw={700} size="lg" c="#014F86">
               Sky Haven CMS
             </Text>
@@ -392,19 +394,19 @@ export function DashboardAppShell({
             <NavClock />
             <Menu shadow="md" width={150}>
               <Menu.Target>
-                <Button variant="subtle" color="gray" px={8} radius="md">
-                  <Image src={languages[safeLang].flag} w={24} alt={languages[safeLang].label} />
+                <Button variant="subtle" color="gray" px={8} radius="md" aria-label={`Language: ${languages[safeLang].label}`}>
+                  <LanguageFlag language={safeLang} />
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item 
-                  leftSection={<Image src={languages.en.flag} w={20} alt="English" />}
+                  leftSection={<LanguageFlag language="en" size={20} />}
                   onClick={() => setLang("en")}
                 >
                   English
                 </Menu.Item>
                 <Menu.Item 
-                  leftSection={<Image src={languages.mm.flag} w={20} alt="Myanmar" />}
+                  leftSection={<LanguageFlag language="mm" size={20} />}
                   onClick={() => setLang("mm")}
                 >
                   Myanmar

@@ -4,7 +4,7 @@ import { useCrud } from "@/components/crud/use-crud";
 import { useQueryClient } from "@tanstack/react-query";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
-import dayjs from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
 import Link from "next/link";
 import { useState } from "react";

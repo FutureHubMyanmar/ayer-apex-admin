@@ -1,4 +1,4 @@
-import dayjs from "dayjs";
+import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { d } from "@/lib/server/format";
 
 /**
@@ -24,6 +24,6 @@ export function serializePass(p: { id: string; code: string; visitorName: string
     date: d(p.validFrom),
     validTo: d(p.validTo),
     status: expired ? "Expired" : p.status === "Revoked" ? "Cancelled" : dayjs(p.validFrom).isAfter(dayjs().endOf("day")) ? "Upcoming" : p.status,
-    createdAt: p.createdAt.toISOString(),
+    createdAt: appISOString(p.createdAt),
   };
 }

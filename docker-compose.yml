@@ -1,5 +1,7 @@
 services:
   nextjs-app:
+    environment:
+      TZ: Asia/Yangon
     env_file:
       - .env.docker
     build: .

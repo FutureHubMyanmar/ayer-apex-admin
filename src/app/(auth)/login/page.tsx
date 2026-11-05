@@ -23,11 +23,9 @@ export default async function LoginPage() {
     >
       <Paper p={40} radius={16} shadow="sm" style={{ width: 450, background: "white" }}>
         <Center mb="md">
-          <Image src="/sh.png" alt="Sky Haven Logo" h={60} w="auto" fit="contain" />
+          <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={96} w={96} fit="contain" />
         </Center>
-        <Title ta="center" mb="lg" c="#014F86">
-          Sky Haven
-        </Title>
+        <Title ta="center" mb="lg" c="#014F86">Sky Haven</Title>
         <Text ta="center" c="dimmed" size="sm" mb={30}>
           Smart Solution Management Portal
         </Text>

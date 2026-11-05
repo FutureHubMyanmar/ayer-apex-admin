@@ -1,5 +1,6 @@
 # Use official Node.js 18 slim image as the base
 FROM node:22-slim
+ENV TZ=Asia/Yangon
 
 # Set the working directory in the container
 WORKDIR /app

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { appDayjs } from "@/lib/date-time";
 import {
   Title,
   Text,
@@ -768,7 +769,7 @@ export default function ControllersPage() {
 
                     <Table.Td>
                       <Text size="xs" c="dimmed">
-                        {c.lastSeenAt ? new Date(c.lastSeenAt).toLocaleString() : "Never"}
+                        {c.lastSeenAt ? appDayjs(c.lastSeenAt).format("YYYY-MM-DD hh:mm A") : "Never"}
                       </Text>
                     </Table.Td>
 
@@ -976,7 +977,7 @@ export default function ControllersPage() {
                   No coils mapped yet
                 </Text>
                 <Text size="sm" c="dimmed" ta="center">
-                  Click "Auto-generate 8 Standard Coils" to instantly populate channels 1 to 8, or add them individually.
+                  Click &quot;Auto-generate 8 Standard Coils&quot; to instantly populate channels 1 to 8, or add them individually.
                 </Text>
                 <Button
                   size="sm"
@@ -1226,7 +1227,7 @@ export default function ControllersPage() {
                   {logs.map((log) => (
                     <Table.Tr key={log.id}>
                       <Table.Td>
-                        <Text size="xs">{new Date(log.executedAt).toLocaleString()}</Text>
+                        <Text size="xs">{appDayjs(log.executedAt).format("YYYY-MM-DD hh:mm:ss A")}</Text>
                       </Table.Td>
                       <Table.Td>
                         <Text size="xs" fw={600}>

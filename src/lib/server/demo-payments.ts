@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
+import { appISOString } from "@/lib/date-time";
 import { Prisma, type DemoPaymentSession } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { nextCode, PAYMENT_CODE_PREFIX } from "./codes";
@@ -132,6 +133,6 @@ export async function actOnDemoSession(token: string, action: "view" | "otp" | "
   }, { timeout: 15_000 });
   if ("error" in result) throw new HttpError(400, result.error!);
   return { ...await demoSessionResult(result.session), ...("demoOtp" in result ? {
-    demoOtp: result.demoOtp, otpExpiresAt: result.session.otpExpiresAt?.toISOString(),
+    demoOtp: result.demoOtp, otpExpiresAt: result.session.otpExpiresAt ? appISOString(result.session.otpExpiresAt) : undefined,
   } : {}) };
 }

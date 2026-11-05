@@ -48,7 +48,7 @@ import { Building3DCard } from "@/components/three/building-3d-card";
 import { useStatusColors } from "@/components/three/status-colors";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import Link from "next/link";
-import dayjs from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 import { useCrud } from "@/components/crud/use-crud";

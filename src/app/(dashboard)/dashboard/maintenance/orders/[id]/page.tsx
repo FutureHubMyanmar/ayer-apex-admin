@@ -202,13 +202,6 @@ export default function TaskDetailPage() {
                     <Text fw={500}>{task.assignedStaff || t.notAssigned}</Text>
                   </Group>
                 </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{lang === "mm" ? "တာဝန်ပေးထားသော Technician" : "Assigned Technician"}</Text>
-                  <Group gap={4}>
-                    <IconUser size={14} />
-                    <Text fw={500}>{task.technician || t.notAssigned}</Text>
-                  </Group>
-                </Grid.Col>
                 {task.requestId && (
                   <Grid.Col span={6}>
                     <Text size="sm" fw={600} c="dimmed">{t.relatedRequest}</Text>

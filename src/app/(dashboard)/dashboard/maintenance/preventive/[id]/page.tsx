@@ -33,7 +33,7 @@ import {
   IconSettings
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import dayjs from "dayjs";
+import { appDayjs as dayjs, toPickerDate } from "@/lib/date-time";
 import { DatePickButton, useRecordActions } from "@/components/crud/record-actions";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 
@@ -248,8 +248,11 @@ export default function PreventiveDetailPage() {
                   leftSection={<IconCalendar size={16} />}
                   disabled={finished}
                   loading={busy === "update"}
-                  minDate={new Date()}
-                  onPick={(date) => update({ nextDue: dayjs(date).format("YYYY-MM-DD") }, { success: `Rescheduled to ${dayjs(date).format("YYYY-MM-DD")}` })}
+                  minDate={toPickerDate(new Date())}
+                  onPick={(date) => {
+                    const selected = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+                    return update({ nextDue: selected }, { success: `Rescheduled to ${selected}` });
+                  }}
                 >
                   {t.reschedule}
                 </DatePickButton>

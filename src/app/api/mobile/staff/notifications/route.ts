@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
+import { appISOString } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,8 @@ export const GET = handle(async (req: Request) => {
     title: row.title,
     message: row.message,
     type: row.type,
-    readAt: row.readAt,
-    createdAt: row.createdAt,
+    readAt: row.readAt ? appISOString(row.readAt) : null,
+    createdAt: appISOString(row.createdAt),
     requestCode: row.request?.code ?? null,
     requestStatus: row.request?.status ?? null,
   }));

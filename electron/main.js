@@ -16,11 +16,13 @@ const os = require("os");
 const net = require("net");
 const http = require("http");
 const { spawn } = require("child_process");
+process.env.TZ = "Asia/Yangon";
 
 // Simple file logger for diagnosing startup issues in the packaged app.
 const logFile = path.join(os.tmpdir(), "sky-haven-electron.log");
 function log(...args) {
-  const line = `[${new Date().toISOString()}] ${args.join(" ")}\n`;
+  const timestamp = new Date().toLocaleString("en-GB", { timeZone: "Asia/Yangon", hour12: false });
+  const line = `[${timestamp} MMT] ${args.join(" ")}\n`;
   try {
     fs.appendFileSync(logFile, line);
   } catch (_) {}
@@ -165,6 +167,7 @@ function startServer(port, config) {
       // Run the Electron binary as plain Node for the child process
       ELECTRON_RUN_AS_NODE: "1",
       NODE_ENV: "production",
+      TZ: "Asia/Yangon",
       ...config.env,
       PORT: String(port),
       // Listen on the LAN too, so residents' phones can reach the mobile API

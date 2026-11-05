@@ -9,6 +9,7 @@ import { forms, type Field } from "@/lib/client/fields";
 import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
 import { ApiError } from "@/lib/client/api";
 import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
+import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 
 type Values = Record<string, any>;
 
@@ -19,7 +20,7 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
   const values: Values = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
-    if (isDateField(f)) values[f.name] = v ? new Date(v) : row ? null : f.required ? new Date() : null;
+    if (isDateField(f)) values[f.name] = v ? toPickerDate(v) : row ? null : f.required ? toPickerDate(new Date()) : null;
     else if (f.type === "items")
       values[f.name] = (raw.items ?? []).map((i: any) => ({ description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
     else if (f.type === "password") values[f.name] = "";
@@ -36,7 +37,10 @@ function toPayload(fields: Field[], values: Values, isEdit: boolean) {
   const out: Values = {};
   for (const f of fields) {
     let v = values[f.name];
-    if (v instanceof Date) v = v.toISOString();
+    if (v instanceof Date) {
+      const instant = fromPickerDate(v);
+      v = f.type === "date" ? appISOString(instant).slice(0, 10) : appISOString(instant);
+    }
     if (f.type === "password" && !v) {
       if (isEdit) continue;
     }
@@ -114,13 +118,13 @@ export function ResourceFormModal({
       case "date":
         return <DateInput valueFormat="YYYY-MM-DD" clearable={!f.required} {...props} />;
       case "datetime":
-        return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} />;
+        return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} description="Myanmar Time (MMT)" />;
       case "time":
         return <TimeInput {...props} />;
       case "select":
         return <Select data={f.options ?? []} searchable clearable={!f.required} {...props} />;
       case "relation":
-        if (resource === "maintenance-requests" && f.name === "staffId") return <StaffAssignmentSelect {...props} />;
+        if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") return <StaffAssignmentSelect {...props} />;
         return <RelationSelect resource={f.resource!} {...props} />;
       case "tags":
         return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;

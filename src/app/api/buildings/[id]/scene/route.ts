@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import dayjs from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";

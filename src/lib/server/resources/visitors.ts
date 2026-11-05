@@ -89,7 +89,7 @@ export const visitorResources: Record<string, ResourceDef> = {
       validFrom: d(r.validFrom),
       validTo: d(r.validTo),
       type: r.type,
-      status: r.status === "Active" && r.validTo < new Date(new Date().toDateString()) ? "Expired" : r.status,
+      status: r.status === "Active" && d(r.validTo) < d(new Date()) ? "Expired" : r.status,
     }),
   },
 

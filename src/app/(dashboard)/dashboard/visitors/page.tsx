@@ -1,5 +1,7 @@
 "use client";
 
+import { appISOString } from "@/lib/date-time";
+
 import { useCrud } from "@/components/crud/use-crud";
 import Link from "next/link";
 import { useResourceMutations } from "@/lib/client/use-resource";
@@ -137,14 +139,14 @@ export default function VisitorsPage() {
           <ActionIcon component={Link} href={`/dashboard/visitors/history/${element.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           {element.status === "Checked In" ? (
             <Button variant="subtle" size="xs" color="red" leftSection={<IconUserMinus size={14} />}
-              onClick={() => visitorMutations.update.mutate({ id: element.id, values: { status: "Checked Out", checkOut: new Date().toISOString() } })}>
+              onClick={() => visitorMutations.update.mutate({ id: element.id, values: { status: "Checked Out", checkOut: appISOString(new Date()) } })}>
               {t.actions.checkOut}
             </Button>
           ) : (
             <Button variant="subtle" size="xs" color="blue" leftSection={<IconUserCheck size={14} />}
               onClick={() => {
                 const r = element._raw;
-                visitorMutations.create.mutate({ name: r.name, phone: r.phone, unitId: r.unitId, type: r.type, purpose: r.purpose, checkIn: new Date().toISOString(), status: "Checked In" });
+                visitorMutations.create.mutate({ name: r.name, phone: r.phone, unitId: r.unitId, type: r.type, purpose: r.purpose, checkIn: appISOString(new Date()), status: "Checked In" });
               }}>
               {t.actions.reEntry}
             </Button>

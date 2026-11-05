@@ -240,9 +240,6 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Select label="Assigned Staff (Employee / Manager)" searchable clearable value={draft.staffId}
                 data={(options.data?.staff ?? []).map(r => ({ value: r.id, label: [r.name, r.position].filter(Boolean).join(" · ") }))}
                 onChange={v => setDraft({ ...draft, staffId: v })} />
-              <Select label="Assigned Technician" searchable clearable value={draft.technicianId}
-                data={(options.data?.technicians ?? []).map(r => ({ value: r.id, label: `${r.name} · ${r.specialty}` }))}
-                onChange={v => setDraft({ ...draft, technicianId: v })} />
               {draft.followUpOfId && <Textarea label="Customer complaint / Reassignment reason" required minRows={3} value={draft.complaintReason} onChange={e => setDraft({ ...draft, complaintReason: e.currentTarget.value })} />}
               <Button type="submit" loading={create.isPending || update.isPending}
                 disabled={!draft.requestId && !editing || !draft.task.trim() || !draft.location.trim() || !!draft.followUpOfId && !draft.complaintReason.trim()}>

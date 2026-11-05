@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import dayjs from "dayjs";
+import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_ROLES, clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
@@ -33,7 +33,7 @@ export const GET = handle(async (req: Request) => {
       model === "storedFile" ? rows.map((r: any) => ({ ...r, data: Buffer.from(r.data).toString("base64") })) : rows;
   }
   await writeAccessLog(session.user.name ?? "Unknown", "Downloaded backup", clientIp(req));
-  const body = JSON.stringify({ app: "sky-haven", version: 1, exportedAt: new Date().toISOString(), data });
+  const body = JSON.stringify({ app: "sky-haven", version: 1, exportedAt: appISOString(new Date()), data });
   return new Response(body, {
     headers: {
       "Content-Type": "application/json",

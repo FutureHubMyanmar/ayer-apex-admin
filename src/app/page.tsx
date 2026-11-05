@@ -62,7 +62,7 @@ const amenities = [
   {
     title: "Serviced Accommodation", mmTitle: "ဝန်ဆောင်မှုပါ တိုက်ခန်းနှင့် တည်းခိုမှု",
     description: landingContent.en.modules[1].description, mmDescription: landingContent.mm.modules[1].description,
-    image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=800&q=80",
+    image: "/serviced-apartment-pool.png",
   },
   {
     title: "Maintenance & Housekeeping", mmTitle: "ပြုပြင်ထိန်းသိမ်းရေးနှင့် သန့်ရှင်းရေး",
@@ -176,22 +176,14 @@ export default function HomePage() {
           <Group justify="space-between">
             <Group gap="sm">
               <Image 
-                src="/sh.png" 
-                alt="Logo" 
-                h={scrolled ? 30 : 35} 
-                w="auto" 
-                style={{ 
-                  filter: scrolled ? 'none' : 'brightness(0) invert(1)',
-                  transition: 'all 0.3s ease'
-                }} 
+                src="/sky-haven-mark.png"
+                alt="Sky Haven SH logo"
+                h={scrolled ? 36 : 44}
+                w={scrolled ? 36 : 44}
+                fit="contain"
+                style={{ filter: scrolled ? 'none' : 'brightness(0) invert(1)' }}
               />
-              <Title 
-                order={3} 
-                size="h4" 
-                fw={700} 
-                c={scrolled ? "#014F86" : "white"}
-                style={{ transition: 'color 0.3s ease' }}
-              >
+              <Title order={3} size="h4" fw={700} c={scrolled ? "#014F86" : "white"}>
                 Sky Haven
               </Title>
             </Group>
@@ -532,7 +524,7 @@ export default function HomePage() {
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={50}>
             <Stack gap="md">
               <Group gap="sm">
-                <Image src="/sh.png" alt="Logo" h={40} w="auto" style={{ filter: 'brightness(0) invert(1)' }} />
+                <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={56} w={56} fit="contain" style={{ filter: 'brightness(0) invert(1)' }} />
                 <Title order={3} c="white" fw={700}>Sky Haven</Title>
               </Group>
               <Text c="gray.5" size="sm" maw={260}>

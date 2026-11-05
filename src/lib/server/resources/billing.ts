@@ -1,5 +1,5 @@
 import { z } from "zod";
-import dayjs from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
 import { money as fmtMoney, d, num } from "@/lib/server/format";
 import type { ResourceDef, Tx } from "./types";

@@ -8,6 +8,7 @@ x-tools: &tools
     target: tools
   profiles: [ops]
   environment: &database-env
+    TZ: Asia/Yangon
     DATABASE_URL: postgresql://skyhaven:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.ec2}@db:5432/skyhaven?schema=public
   depends_on:
     db:

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import dayjs from "dayjs";
+import { appDayjs as dayjs } from "@/lib/date-time";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";

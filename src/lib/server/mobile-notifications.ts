@@ -1,4 +1,4 @@
-import dayjs from "dayjs";
+import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import type { MobileResident } from "@/lib/server/mobile-auth";
 import { serializeBooking } from "@/lib/server/mobile-bookings";
@@ -43,29 +43,29 @@ export async function notificationsFor(r: MobileResident) {
       type: (a.priority === "High" ? "emergency" : "announcement") as MobileNotification["type"],
       title: a.title,
       message: a.content,
-      date: a.date.toISOString(),
+      date: appISOString(a.date),
     })),
-    ...notices.filter((n) => noticeMatches(n.audience, r)).map((n) => ({ id: `ntc-${n.id}`, type: "notice" as const, title: n.title, message: n.content ?? "", date: n.date.toISOString() })),
+    ...notices.filter((n) => noticeMatches(n.audience, r)).map((n) => ({ id: `ntc-${n.id}`, type: "notice" as const, title: n.title, message: n.content ?? "", date: appISOString(n.date) })),
     ...payments.map((p) => ({
       id: `pay-${p.id}-${p.status}`,
       type: "payment" as const,
       title: p.status === "Completed" ? "Payment confirmed" : "Payment not accepted",
       message: p.status === "Completed" ? `Your payment ${p.code} has been confirmed. Thank you!` : `Your payment ${p.code} could not be confirmed. Please contact the office.`,
-      date: p.updatedAt.toISOString(),
+      date: appISOString(p.updatedAt),
     })),
     ...bookings.map((b) => ({
       id: `bk-${b.id}-${b.status}`,
       type: "booking" as const,
       title: `Booking ${b.status.toLowerCase()}`,
       message: `${serializeBooking(b).facility} on ${dayjs(b.startAt).format("D MMM, h:mm A")} is ${b.status.toLowerCase()}.`,
-      date: b.updatedAt.toISOString(),
+      date: appISOString(b.updatedAt),
     })),
     ...requests.map((m) => ({
       id: `req-${m.id}-${m.status}`,
       type: "request" as const,
       title: `${m.category} request ${m.status === "Completed" ? "completed" : m.status === "In Progress" ? "in progress" : "approved"}`,
       message: `Request ${m.code} is now ${m.status}.`,
-      date: m.updatedAt.toISOString(),
+      date: appISOString(m.updatedAt),
     })),
   ];
   return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);

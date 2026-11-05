@@ -1,4 +1,5 @@
 import { d, tm } from "@/lib/server/format";
+import { appISOString } from "@/lib/date-time";
 
 /**
  * Amenity bookings are grouped by kind on the admin side (Gym / Pool / Meeting / Event
@@ -21,7 +22,7 @@ export function serializeBooking(b: { id: string; code: string; kind: string; ro
     date: d(b.startAt),
     start: tm(b.startAt),
     end: b.endAt ? tm(b.endAt) : null,
-    startAt: b.startAt.toISOString(),
+    startAt: appISOString(b.startAt),
     guests: b.guests,
     note: b.note,
     status: b.status,

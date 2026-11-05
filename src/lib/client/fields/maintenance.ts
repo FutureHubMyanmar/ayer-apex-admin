@@ -32,7 +32,7 @@ export const maintenanceForms: Record<string, ResourceForm> = {
       { name: "location", label: "Location", type: "text", required: true },
       { name: "priority", label: "Priority", type: "select", options: PRIORITY, default: "Medium" },
       { name: "status", label: "Status", type: "select", options: WORK_STATUS, default: "Pending" },
-      { name: "technicianId", label: "Technician", type: "relation", resource: "technicians" },
+      { name: "staffId", label: "Assigned Staff (Employee / Manager)", type: "relation", resource: "staff" },
       { name: "date", label: "Date", type: "date", required: true },
       { name: "cost", label: "Cost", type: "money" },
     ],

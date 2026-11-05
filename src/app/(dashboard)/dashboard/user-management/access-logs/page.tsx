@@ -7,6 +7,7 @@ import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput
 import {  IconLock, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import { appDayjs } from "@/lib/date-time";
 
 export default function AccessLogsPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -88,7 +89,7 @@ export default function AccessLogsPage() {
             color="#014F86"
             radius="md"
             disabled={mockData.length === 0}
-            onClick={() => downloadCsv(`access-logs-${new Date().toISOString().slice(0, 10)}.csv`, mockData)}
+            onClick={() => downloadCsv(`access-logs-${appDayjs().format("YYYY-MM-DD")}.csv`, mockData)}
           >
             Export Logs
           </Button>

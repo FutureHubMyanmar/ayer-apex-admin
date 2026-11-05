@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { HttpError, requireSession } from "@/lib/server/session";
 import { canReadServices } from "@/lib/service-permissions";
+import { appISOString } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,11 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
       take: 50,
     });
-    return NextResponse.json(rows);
+    return NextResponse.json(rows.map(row => ({
+      ...row,
+      createdAt: appISOString(row.createdAt),
+      readAt: row.readAt ? appISOString(row.readAt) : null,
+    })));
   } catch (error: any) {
     return NextResponse.json({ error: error?.message ?? "Internal server error" }, { status: error?.status ?? 500 });
   }

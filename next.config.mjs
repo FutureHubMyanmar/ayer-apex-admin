@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+process.env.TZ = 'Asia/Yangon';
+
 const nextConfig = {
   // Electron desktop packaging: produce a self-contained server in .next/standalone
   output: 'standalone',
