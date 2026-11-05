@@ -113,7 +113,7 @@ export async function sendPushToStaff(opts: PushOptions): Promise<boolean> {
         priority: "high",
         notification: {
           sound: "default",
-          channelId: "service_tasks",
+          channelId: "service_tasks_v2",
           priority: "max",
           defaultSound: true,
           defaultVibrateTimings: true,
