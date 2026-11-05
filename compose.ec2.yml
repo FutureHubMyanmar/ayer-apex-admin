@@ -61,6 +61,7 @@ services:
       <<: *database-env
       NEXTAUTH_URL: ${SITE_ADDRESS:?Set SITE_ADDRESS to your public https URL or http URL}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env.ec2}
+      FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
       DEMO_PAYMENT_PORTAL_ENABLED: "false"
     depends_on:
       db:
