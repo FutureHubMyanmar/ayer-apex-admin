@@ -113,13 +113,27 @@ export const GET = handle(async (req: Request) => {
 
 const statusBody = z.object({
   id: z.string().min(1),
-  status: z.enum(["Pending", "In Progress", "Completed"]),
+  status: z.preprocess(
+    (v) => (v === "Done" || v === "done" ? "Completed" : v),
+    z.enum(["Pending", "In Progress", "Completed"])
+  ),
+  resolutionNote: z.string().optional().nullable(),
+  materials: z.array(z.any()).optional().nullable(),
 });
 
 export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireServiceStaff(req);
   const input = statusBody.parse(await req.json());
-  const updated = await prisma.$transaction(tx => updateStaffTask(tx, staff.id, input.id, input.status));
+  const updated = await prisma.$transaction(async (tx) => {
+    const task = await updateStaffTask(tx, staff.id, input.id, input.status);
+    if (input.resolutionNote) {
+      await tx.workOrder.update({
+        where: { id: input.id },
+        data: { complaintReason: input.resolutionNote },
+      });
+    }
+    return task;
+  });
   return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
 });
 

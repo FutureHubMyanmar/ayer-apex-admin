@@ -131,7 +131,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   const categories = Array.from(new Set(list.rows.map(r => r.category).filter(Boolean)));
 
   const statusColor = (s: string) =>
-    s === "Completed" ? "green" : s === "In Progress" ? "blue" : s === "Cancelled" ? "gray" : "yellow";
+    s === "Completed" || s === "Done" ? "green" : s === "In Progress" ? "blue" : s === "Cancelled" ? "gray" : "yellow";
 
   const priorityColor = (p: string) =>
     p === "High" ? "red" : p === "Medium" ? "orange" : "blue";
@@ -176,7 +176,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       </Table.Td>
       <Table.Td>
         <Badge variant="dot" color={statusColor(row.status)}>
-          {row.status}
+          {row.status === "Completed" ? "Done" : row.status}
         </Badge>
         {row.followUpOfId && (
           <Badge size="xs" color="grape" variant="light" mt={4} display="block">

@@ -117,7 +117,8 @@ export default function TaskDetailPage() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Completed": return "green";
+      case "Completed":
+      case "Done": return "green";
       case "In Progress": return "blue";
       case "Pending": return "yellow";
       case "Cancelled": return "gray";
@@ -173,7 +174,7 @@ export default function TaskDetailPage() {
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {task.date || task.createdAt}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(task.status)}>
-                  {task.status}
+                  {task.status === "Completed" ? "Done" : task.status}
                 </Badge>
               </Group>
 
