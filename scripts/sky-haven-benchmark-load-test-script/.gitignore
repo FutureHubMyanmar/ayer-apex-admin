@@ -1,4 +1,4 @@
-accounts.local.json
+# accounts.local.json
 config.local.json
 *.seed-manifest.json
 results/

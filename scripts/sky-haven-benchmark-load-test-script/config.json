@@ -1,9 +1,9 @@
 {
-  "baseUrl": "https://YOUR-TEST-DOMAIN",
+  "baseUrl": "http://18.143.164.53",
   "roleWeights": {
-    "resident": 80,
-    "staff": 16,
-    "admin": 4
+    "resident": 0,
+    "staff": 0,
+    "admin": 1
   },
   "ramp": 60,
   "hold": 600,
@@ -13,7 +13,7 @@
   "timeout": 15,
   "p95_ms": 1000,
   "error_rate": 0.01,
-  "writes": true,
+  "writes": false,
   "disposableTestDatabase": false,
   "capabilities": {
     "demoPayments": false,
@@ -990,6 +990,7 @@
       },
       {
         "feature": "Building Scene",
+        "requiresFixture": "buildingId",
         "weight": 1,
         "steps": [
           {
