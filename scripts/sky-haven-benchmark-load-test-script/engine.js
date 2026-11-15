@@ -106,7 +106,7 @@ function call(step, user, feature, context) {
   if (step.pauseAfter) sleep(step.pauseAfter);
   return { ok, data };
 }
-function authenticate(user, context, web = false) {
+function doAuth(user, context, web = false) {
   let result;
   if (user.role === 'admin' || web) {
     result = call({ method: 'GET', path: '/api/auth/csrf', required: ['csrfToken'], capture: { csrf: 'csrfToken' } }, user, 'Authentication', context);
@@ -125,6 +125,14 @@ function authenticate(user, context, web = false) {
   return result.ok;
 }
 
+function authenticate(user, context, web = false) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (doAuth(user, context, web)) return true;
+    sleep(1 + Math.random());
+  }
+  return false;
+}
+
 export default function () {
   const user = users[exec.vu.idInTest - 1];
   if (!user) exec.test.abort('VU identity missing; use a single load-generator process');
@@ -134,7 +142,10 @@ export default function () {
     tomorrow: new Date(Date.now() + 86400000).toISOString() };
   if (!signedIn) {
     clock.add(exec.scenario.startTime / 1000);
-    if (!authenticate(user, context)) exec.test.abort('Account authentication failed; see Excel Authentication rows');
+    if (!authenticate(user, context)) {
+      sleep(cfg.thinkMin || 2);
+      return;
+    }
     signedIn = true;
   }
   const choices = cfg.journeys[user.role].filter(j => (!j.once || !onceDone.has(j.feature)) &&

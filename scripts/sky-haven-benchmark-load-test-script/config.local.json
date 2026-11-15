@@ -1,0 +1,7626 @@
+{
+  "baseUrl": "http://18.143.164.53",
+  "roleWeights": {
+    "resident": 80,
+    "staff": 16,
+    "admin": 4
+  },
+  "ramp": 60,
+  "hold": 600,
+  "drain": 30,
+  "thinkMin": 2,
+  "thinkMax": 5,
+  "timeout": 15,
+  "p95_ms": 1500,
+  "error_rate": 0.01,
+  "writes": false,
+  "disposableTestDatabase": false,
+  "capabilities": {
+    "demoPayments": false,
+    "modbusSimulator": false,
+    "firebasePush": false,
+    "monthlyBilling": false,
+    "backupDownload": false,
+    "backupRestore": false
+  },
+  "maintenance": [
+    {
+      "feature": "Monthly Invoice Generation",
+      "weight": 1,
+      "steps": [
+        {
+          "path": "/api/billing/generate-invoices",
+          "method": "POST",
+          "expect": [
+            200
+          ],
+          "shape": "object",
+          "body": {},
+          "required": [
+            "created",
+            "skipped"
+          ]
+        }
+      ],
+      "writes": true,
+      "requiresCapability": "monthlyBilling"
+    },
+    {
+      "feature": "Backup Download",
+      "weight": 1,
+      "steps": [
+        {
+          "path": "/api/backup",
+          "method": "GET",
+          "expect": [
+            200
+          ],
+          "shape": "object",
+          "required": [
+            "app",
+            "data"
+          ]
+        }
+      ],
+      "requiresCapability": "backupDownload"
+    },
+    {
+      "feature": "Backup Round Trip Restore",
+      "weight": 1,
+      "steps": [
+        {
+          "path": "/api/backup",
+          "method": "GET",
+          "expect": [
+            200
+          ],
+          "shape": "object",
+          "required": [
+            "app",
+            "data"
+          ],
+          "capture": {
+            "snapshot": "$"
+          }
+        },
+        {
+          "path": "/api/backup",
+          "method": "POST",
+          "expect": [
+            200
+          ],
+          "shape": "object",
+          "body": "{{vars.snapshot}}",
+          "equals": {
+            "ok": true
+          },
+          "timeout": 180
+        }
+      ],
+      "writes": true,
+      "requiresCapability": "backupRestore"
+    }
+  ],
+  "journeys": {
+    "resident": [
+      {
+        "feature": "Resident Home",
+        "weight": 5,
+        "steps": [
+          {
+            "path": "/api/mobile/home",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "resident.id"
+            ]
+          },
+          {
+            "path": "/api/mobile/me",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Billing",
+        "weight": 3,
+        "steps": [
+          {
+            "path": "/api/mobile/bills",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "bills"
+            ]
+          },
+          {
+            "path": "/api/mobile/payment-methods",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Payment Portal Availability",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/payment-portal",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "enabled"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Service Requests",
+        "weight": 3,
+        "steps": [
+          {
+            "path": "/api/mobile/requests?group=maintenance",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/mobile/requests?group=laundry",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/mobile/requests?group=cleaning",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Control",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/controls",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "controllers"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Amenities and Bookings",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/amenities",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/mobile/bookings",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Visitor Invitations",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/invites",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Resident Notifications",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/notifications",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Service Request Submission",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/requests",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id",
+              "code"
+            ],
+            "body": {
+              "group": "maintenance",
+              "type": "Other",
+              "description": "BENCH {{runId}} {{unique}}"
+            }
+          }
+        ],
+        "writes": true
+      },
+      {
+        "feature": "Visitor Create and Cancel",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/invites",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "passId": "id"
+            },
+            "body": {
+              "visitType": "Guest",
+              "name": "BENCH {{unique}}",
+              "date": "{{today}}"
+            }
+          },
+          {
+            "path": "/api/mobile/invites/{{vars.passId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          }
+        ],
+        "writes": true
+      },
+      {
+        "feature": "Booking Create and Cancel",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/bookings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "bookingId": "id"
+            },
+            "body": {
+              "amenityId": "{{account.amenityId}}",
+              "date": "{{account.bookingDate}}",
+              "start": "10:00",
+              "end": "11:00",
+              "guests": 1,
+              "note": "BENCH {{unique}}"
+            }
+          },
+          {
+            "path": "/api/mobile/bookings/{{vars.bookingId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          }
+        ],
+        "writes": true,
+        "requiresFixture": "amenityId"
+      },
+      {
+        "feature": "Payment Submission",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/payments",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "equals": {
+              "status": "Pending"
+            },
+            "multipart": {
+              "kind": "invoice",
+              "billId": "{{account.invoiceId}}",
+              "paymentMethodId": "{{account.paymentMethodId}}",
+              "reference": "BENCH {{unique}}"
+            }
+          },
+          {
+            "path": "/api/mobile/bills",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "bills"
+            ]
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "invoiceId"
+      },
+      {
+        "feature": "Control Command",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/controls",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "deviceId": "{{account.deviceId}}",
+              "on": true,
+              "requestId": "{{unique}}"
+            },
+            "equals": {
+              "status": "succeeded",
+              "reportedState": true
+            }
+          }
+        ],
+        "writes": true,
+        "requiresFixture": "deviceId",
+        "requiresCapability": "modbusSimulator"
+      },
+      {
+        "feature": "Password Change and Restore",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/password",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "current": "{{account.password}}",
+              "next": "{{account.password}}-bench"
+            },
+            "required": [
+              "token"
+            ],
+            "tokenFrom": "token"
+          },
+          {
+            "path": "/api/mobile/me",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/mobile/password",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "current": "{{account.password}}-bench",
+              "next": "{{account.password}}"
+            },
+            "required": [
+              "token"
+            ],
+            "tokenFrom": "token"
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "Demo Payment OTP and Confirmation",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/payment-portal",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "kind": "invoice",
+              "billId": "{{account.demoInvoiceId}}"
+            },
+            "required": [
+              "sessionId",
+              "checkoutPath"
+            ],
+            "capture": {
+              "checkoutId": "sessionId",
+              "checkoutPath": "checkoutPath"
+            }
+          },
+          {
+            "path": "/api/mobile/payment-portal/{{vars.checkoutId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "path": "/api/payment/demo",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "token": "{{vars.checkoutToken}}",
+              "action": "view"
+            },
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "path": "/api/payment/demo",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "token": "{{vars.checkoutToken}}",
+              "action": "otp",
+              "phone": "09912345678"
+            },
+            "required": [
+              "demoOtp"
+            ],
+            "capture": {
+              "otp": "demoOtp"
+            }
+          },
+          {
+            "path": "/api/payment/demo",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "token": "{{vars.checkoutToken}}",
+              "action": "confirm",
+              "otp": "{{vars.otp}}"
+            },
+            "equals": {
+              "status": "Completed",
+              "paymentStatus": "Completed"
+            }
+          },
+          {
+            "path": "/api/mobile/payment-portal/{{vars.checkoutId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "status": "Completed"
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresCapability": "demoPayments",
+        "requiresFixture": "demoInvoiceId"
+      }
+    ],
+    "staff": [
+      {
+        "feature": "Staff Task List",
+        "weight": 5,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/requests?all=true",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Staff Notifications",
+        "weight": 3,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/notifications",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "notifications",
+              "unreadCount"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Staff Inventory",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/inventory",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/mobile/staff/inventory?type=requests",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Staff Visitors",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/visitors",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Staff Notification Read",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/notifications",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {},
+            "required": [
+              "ok"
+            ]
+          }
+        ],
+        "writes": true
+      },
+      {
+        "feature": "Staff Task Completion",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/requests?all=true&status=Pending",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/mobile/staff/requests",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.taskId}}",
+              "status": "In Progress"
+            },
+            "equals": {
+              "status": "In Progress"
+            }
+          },
+          {
+            "path": "/api/mobile/staff/requests",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.taskId}}",
+              "status": "Completed"
+            },
+            "equals": {
+              "status": "Completed"
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "taskId"
+      },
+      {
+        "feature": "Staff Inventory Submission",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/inventory",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "body": {
+              "itemName": "BENCH {{unique}}",
+              "category": "Electrical",
+              "quantityRequested": 1,
+              "unit": "pcs",
+              "urgency": "Normal",
+              "reason": "Benchmark"
+            }
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "Staff Visitor Check In and Out",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/visitors?lookup={{account.visitorPassId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/mobile/staff/visitors",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.visitorPassId}}",
+              "action": "check-in"
+            },
+            "equals": {
+              "status": "Checked In"
+            }
+          },
+          {
+            "path": "/api/mobile/staff/visitors",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.visitorPassId}}",
+              "action": "check-out"
+            },
+            "equals": {
+              "status": "Checked Out"
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "visitorPassId"
+      },
+      {
+        "feature": "Staff Logout and Sign In",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/staff-logout",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {},
+            "equals": {
+              "ok": true
+            },
+            "pauseAfter": 1.2
+          },
+          {
+            "path": "/api/mobile/staff-login",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "code": "{{account.code}}",
+              "password": "{{account.password}}"
+            },
+            "required": [
+              "token"
+            ],
+            "tokenFrom": "token"
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "Staff Web Assigned Task",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/staff/requests",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          },
+          {
+            "path": "/api/staff/requests",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.webTaskId}}",
+              "status": "In Progress"
+            },
+            "equals": {
+              "status": "In Progress"
+            }
+          },
+          {
+            "path": "/api/staff/requests",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "id": "{{account.webTaskId}}",
+              "status": "Completed"
+            },
+            "equals": {
+              "status": "Completed"
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "webAuth": true,
+        "requiresFixture": "webTaskId"
+      },
+      {
+        "feature": "Staff Firebase Registration and Test Push",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/mobile/staff/fcm-token",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "fcmToken": "{{account.fcmToken}}",
+              "platform": "android"
+            },
+            "equals": {
+              "ok": true
+            }
+          },
+          {
+            "path": "/api/mobile/staff/test-push",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {},
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresCapability": "firebasePush",
+        "requiresFixture": "fcmToken"
+      }
+    ],
+    "admin": [
+      {
+        "feature": "Admin Dashboard",
+        "weight": 5,
+        "steps": [
+          {
+            "path": "/api/dashboard",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Admin Notifications",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/notifications",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Controller Management",
+        "weight": 2,
+        "steps": [
+          {
+            "path": "/api/controllers",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "controllers"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Service Assignment Options",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/service-tasks/options",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Building Scene",
+        "requiresFixture": "buildingId",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/buildings/{{account.buildingId}}/scene",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "units"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin Task Assignment",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/work-orders",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "body": {
+              "task": "BENCH {{unique}}",
+              "location": "Benchmark building",
+              "category": "Other",
+              "staffId": "{{staffId}}"
+            }
+          }
+        ],
+        "writes": true,
+        "requiresRole": "staff"
+      },
+      {
+        "feature": "Admin Lookup CRUD",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/request-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            },
+            "body": {
+              "name": "BENCH {{unique}}",
+              "category": "Maintenance",
+              "status": "Active"
+            }
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "body": {
+              "description": "BENCH updated {{unique}}"
+            }
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true
+      },
+      {
+        "feature": "Admin access-logs",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/access-logs?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/access-logs/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin amenities",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/amenities?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/amenities/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin announcements",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/announcements?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/announcements/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin attendance",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/attendance?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/attendance/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin broadcasts",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/broadcasts?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/broadcasts/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin buildings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/buildings?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/buildings/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin complaints",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/complaints?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/complaints/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin deliveries",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/deliveries?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/deliveries/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin document-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/document-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/document-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin documents",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/documents?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/documents/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin event-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/event-bookings?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/event-bookings/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin expenses",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/expenses?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/expenses/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin facilities",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/facilities?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/facilities/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin family-members",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/family-members?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/family-members/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin feedback",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/feedback?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/feedback/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin financial-reports",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/financial-reports?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/financial-reports/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin floors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/floors?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/floors/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin guest-parking",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/guest-parking?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/guest-parking/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin gym-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/gym-bookings?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/gym-bookings/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin invoices",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/invoices?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/invoices/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin late-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/late-fees?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/late-fees/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin maintenance-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/maintenance-fees?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/maintenance-fees/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin maintenance-requests",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/maintenance-requests?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/maintenance-requests/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin meeting-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/meeting-bookings?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/meeting-bookings/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin move-requests",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/move-requests?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/move-requests/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin notices",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/notices?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/notices/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin panoramas",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/panoramas?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/panoramas/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin parking-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/parking-fees?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/parking-fees/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin parking-slots",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/parking-slots?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/parking-slots/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin payment-methods",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payment-methods?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/payment-methods/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin payment-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payment-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/payment-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin payments",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payments?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/payments/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin pool-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/pool-bookings?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/pool-bookings/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin preventive-tasks",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/preventive-tasks?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/preventive-tasks/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin refunds",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/refunds?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/refunds/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin request-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/request-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin resident-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/resident-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/resident-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin residents",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/residents?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/residents/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin roles",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/roles?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/roles/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin shifts",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/shifts?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/shifts/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin staff",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/staff?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/staff/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin staff-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/staff-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/staff-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin technicians",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/technicians?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/technicians/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin unit-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/unit-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/unit-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin units",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/units?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/units/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin unittypes",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/unittypes?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/unittypes/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin users",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/users?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/users/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin utility-bill-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/utility-bill-types?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/utility-bill-types/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin utility-bills",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/utility-bills?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/utility-bills/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin vehicles",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/vehicles?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/vehicles/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin visitor-approvals",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitor-approvals?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/visitor-approvals/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin visitor-passes",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitor-passes?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/visitor-passes/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin visitors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitors?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/visitors/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin work-orders",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/work-orders?take=100",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array",
+            "capture": {
+              "recordId": "0.id"
+            }
+          },
+          {
+            "path": "/api/resources/work-orders/{{vars.recordId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "when": "vars.recordId",
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Report occupancy",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/reports/occupancy",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Report maintenance",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/reports/maintenance",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Report parking",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/reports/parking",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Report payment",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/reports/payment",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Report visitor",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/reports/visitor",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "array"
+          }
+        ]
+      },
+      {
+        "feature": "Settings company-profile",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/company-profile",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Settings condo-info",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/condo-info",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Settings currency-tax",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/currency-tax",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Settings notification-settings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/notification-settings",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Settings unit-status-colors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/unit-status-colors",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object"
+          }
+        ]
+      },
+      {
+        "feature": "Server Readiness and Information",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/health",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "status": "ok"
+            }
+          },
+          {
+            "path": "/api/server-info",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "addresses"
+            ]
+          }
+        ]
+      },
+      {
+        "feature": "Admin Notification Read",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/notifications",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {},
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true
+      },
+      {
+        "feature": "Self Registration",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/register",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "email": "register.{{unique}}@example.invalid",
+              "password": "Bench-Test-Password-123"
+            },
+            "equals": {
+              "ok": true,
+              "active": false
+            }
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "Building Layout Save",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/buildings/{{account.buildingId}}/layout",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "layoutCols": 6,
+              "layoutRows": 4,
+              "floorHeight": 3,
+              "units": []
+            },
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "File Upload and Download",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/files",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "fileId": "id"
+            },
+            "multipart": {},
+            "file": {
+              "field": "file",
+              "name": "benchmark.txt",
+              "mime": "text/plain",
+              "content": "Sky Haven benchmark fixture\n"
+            }
+          },
+          {
+            "path": "/api/files/{{vars.fileId}}?download=1",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": null,
+            "contentEquals": "Sky Haven benchmark fixture\n"
+          }
+        ],
+        "writes": true,
+        "once": true
+      },
+      {
+        "feature": "Controller Lifecycle",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/controllers",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "ip": "{{account.modbusHost}}",
+              "port": "{{account.modbusPort}}",
+              "unitId": 1
+            },
+            "capture": {
+              "controllerId": "controller.id"
+            },
+            "required": [
+              "controller.id"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "controller.id"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "controller.id"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/devices",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH relay",
+              "coilAddress": 100
+            },
+            "capture": {
+              "deviceId": "device.id"
+            },
+            "required": [
+              "device.id"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/devices/{{vars.deviceId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH relay updated"
+            },
+            "required": [
+              "device.id"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/devices/batch",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "devices"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/test",
+            "method": "POST",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "deviceId": "{{vars.deviceId}}",
+              "on": true
+            },
+            "equals": {
+              "status": "succeeded",
+              "actualState": true
+            }
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/logs",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "logs"
+            ]
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}/devices/{{vars.deviceId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          },
+          {
+            "path": "/api/controllers/{{vars.controllerId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresCapability": "modbusSimulator",
+        "requiresFixture": "modbusHost"
+      },
+      {
+        "feature": "CRUD resident-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/resident-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/resident-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/resident-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/resident-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/resident-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD staff-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/staff-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/staff-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD document-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/document-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/document-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/document-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/document-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/document-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD payment-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payment-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/payment-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD request-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/request-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/request-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD buildings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/buildings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/buildings/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/buildings/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/buildings/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/buildings/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD floors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/floors",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "buildingId": "{{account.buildingId}}",
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/floors/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/floors/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "buildingId": "{{account.buildingId}}",
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/floors/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "buildingId": "{{account.buildingId}}",
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/floors/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD units",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/units",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitNumber": "BENCH {{unique}}",
+              "buildingId": "{{account.buildingId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/units/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/units/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitNumber": "BENCH {{unique}}",
+              "buildingId": "{{account.buildingId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/units/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitNumber": "BENCH {{unique}}",
+              "buildingId": "{{account.buildingId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/units/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD facilities",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/facilities",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/facilities/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/facilities/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/facilities/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/facilities/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD unit-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/unit-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/unit-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unit-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unit-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unit-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD unittypes",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/unittypes",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/unittypes/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unittypes/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unittypes/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/unittypes/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD payment-methods",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payment-methods",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "type": "Bank Transfer"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/payment-methods/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-methods/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "type": "Bank Transfer"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-methods/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "type": "Bank Transfer"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payment-methods/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD utility-bill-types",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/utility-bill-types",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "rate": 10
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/utility-bill-types/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bill-types/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "rate": 10
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bill-types/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "rate": 10
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bill-types/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD residents",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/residents",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "email": "resident.{{unique}}@example.invalid"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/residents/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/residents/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "email": "resident.{{unique}}@example.invalid"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/residents/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "email": "resident.{{unique}}@example.invalid"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/residents/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD family-members",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/family-members",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "relation": "Sibling",
+              "residentId": "{{account.fixtureResidentId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/family-members/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/family-members/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "relation": "Sibling",
+              "residentId": "{{account.fixtureResidentId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/family-members/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "relation": "Sibling",
+              "residentId": "{{account.fixtureResidentId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/family-members/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD move-requests",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/move-requests",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "type": "Move In",
+              "residentName": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "date": "{{today}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/move-requests/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/move-requests/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "type": "Move In",
+              "residentName": "BENCH updated {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "date": "{{today}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/move-requests/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "type": "Move In",
+              "residentName": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "date": "{{today}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/move-requests/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD invoices",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/invoices",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "dueDate": "{{tomorrow}}",
+              "items": [
+                {
+                  "description": "BENCH {{unique}}",
+                  "quantity": 1,
+                  "unitPrice": 1000
+                }
+              ]
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/invoices/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/invoices/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "dueDate": "{{tomorrow}}",
+              "items": [
+                {
+                  "description": "BENCH {{unique}}",
+                  "quantity": 1,
+                  "unitPrice": 1000
+                }
+              ]
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/invoices/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "dueDate": "{{tomorrow}}",
+              "items": [
+                {
+                  "description": "BENCH {{unique}}",
+                  "quantity": 1,
+                  "unitPrice": 1000
+                }
+              ]
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/invoices/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD maintenance-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/maintenance-fees",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/maintenance-fees/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-fees/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-fees/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-fees/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD utility-bills",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/utility-bills",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/utility-bills/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bills/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bills/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "amount": 1000,
+              "month": "Benchmark",
+              "dueDate": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/utility-bills/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD late-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/late-fees",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 100,
+              "daysLate": 1
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/late-fees/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/late-fees/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 100,
+              "daysLate": 1
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/late-fees/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 100,
+              "daysLate": 1
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/late-fees/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD payments",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/payments",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "paymentMethodId": "{{account.paymentMethodId}}",
+              "amount": 1000,
+              "reference": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/payments/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payments/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "paymentMethodId": "{{account.paymentMethodId}}",
+              "amount": 1000,
+              "reference": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payments/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "paymentMethodId": "{{account.paymentMethodId}}",
+              "amount": 1000,
+              "reference": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/payments/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD refunds",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/refunds",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "amount": 100,
+              "reason": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/refunds/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/refunds/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "amount": 100,
+              "reason": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/refunds/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "residentId": "{{account.fixtureResidentId}}",
+              "amount": 100,
+              "reason": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/refunds/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD expenses",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/expenses",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "category": "Maintenance",
+              "description": "BENCH {{unique}}",
+              "amount": 100
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/expenses/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/expenses/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "category": "Maintenance",
+              "description": "BENCH updated {{unique}}",
+              "amount": 100
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/expenses/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "category": "Maintenance",
+              "description": "BENCH {{unique}}",
+              "amount": 100
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/expenses/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD financial-reports",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/financial-reports",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "type": "Monthly",
+              "periodStart": "{{today}}",
+              "periodEnd": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/financial-reports/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/financial-reports/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "type": "Monthly",
+              "periodStart": "{{today}}",
+              "periodEnd": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/financial-reports/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "type": "Monthly",
+              "periodStart": "{{today}}",
+              "periodEnd": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/financial-reports/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD technicians",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/technicians",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "specialty": "Electrical"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/technicians/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/technicians/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "specialty": "Electrical"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/technicians/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "specialty": "Electrical"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/technicians/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD maintenance-requests",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/maintenance-requests",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "category": "Other",
+              "description": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/maintenance-requests/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-requests/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "category": "Other",
+              "description": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-requests/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "unitId": "{{account.fixtureUnitId}}",
+              "category": "Other",
+              "description": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/maintenance-requests/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              403
+            ],
+            "shape": "object",
+            "required": [
+              "error"
+            ],
+            "contractOnly": true
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD work-orders",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/work-orders",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "task": "BENCH {{unique}}",
+              "location": "Benchmark",
+              "category": "Other"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/work-orders/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/work-orders/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "task": "BENCH updated {{unique}}",
+              "location": "Benchmark",
+              "category": "Other"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/work-orders/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "task": "BENCH {{unique}}",
+              "location": "Benchmark",
+              "category": "Other"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/work-orders/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              403
+            ],
+            "shape": "object",
+            "required": [
+              "error"
+            ],
+            "contractOnly": true
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD preventive-tasks",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/preventive-tasks",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "equipment": "BENCH {{unique}}",
+              "location": "Benchmark",
+              "frequency": "Monthly",
+              "nextDue": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/preventive-tasks/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/preventive-tasks/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "equipment": "BENCH updated {{unique}}",
+              "location": "Benchmark",
+              "frequency": "Monthly",
+              "nextDue": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/preventive-tasks/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "equipment": "BENCH {{unique}}",
+              "location": "Benchmark",
+              "frequency": "Monthly",
+              "nextDue": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/preventive-tasks/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD complaints",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/complaints",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/complaints/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/complaints/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/complaints/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/complaints/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD parking-slots",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/parking-slots",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "code": "BP-{{unique}}",
+              "zone": "Benchmark"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/parking-slots/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-slots/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "code": "BP-{{unique}}",
+              "zone": "Benchmark"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-slots/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "code": "BP-{{unique}}",
+              "zone": "Benchmark"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-slots/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD vehicles",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/vehicles",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "ownerName": "BENCH {{unique}}",
+              "plateNumber": "BP-{{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/vehicles/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/vehicles/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "ownerName": "BENCH updated {{unique}}",
+              "plateNumber": "BP-{{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/vehicles/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "ownerName": "BENCH {{unique}}",
+              "plateNumber": "BP-{{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/vehicles/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD guest-parking",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/guest-parking",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "guestName": "BENCH {{unique}}",
+              "plateNumber": "BG-{{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/guest-parking/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/guest-parking/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "guestName": "BENCH updated {{unique}}",
+              "plateNumber": "BG-{{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/guest-parking/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "guestName": "BENCH {{unique}}",
+              "plateNumber": "BG-{{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/guest-parking/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD parking-fees",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/parking-fees",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 1000
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/parking-fees/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-fees/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 1000
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-fees/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "amount": 1000
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/parking-fees/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD visitors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitors",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/visitors/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitors/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitors/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitors/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD visitor-passes",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitor-passes",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}",
+              "validFrom": "{{today}}",
+              "validTo": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/visitor-passes/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-passes/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH updated {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}",
+              "validFrom": "{{today}}",
+              "validTo": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-passes/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}",
+              "validFrom": "{{today}}",
+              "validTo": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-passes/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD deliveries",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/deliveries",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "company": "BENCH {{unique}}",
+              "item": "Benchmark parcel",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/deliveries/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/deliveries/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "company": "BENCH {{unique}}",
+              "item": "Benchmark parcel",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/deliveries/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "company": "BENCH {{unique}}",
+              "item": "Benchmark parcel",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/deliveries/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD visitor-approvals",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/visitor-approvals",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/visitor-approvals/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-approvals/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH updated {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-approvals/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "visitorName": "BENCH {{unique}}",
+              "hostUnitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/visitor-approvals/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD amenities",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/amenities",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/amenities/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/amenities/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/amenities/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/amenities/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD announcements",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/announcements",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}",
+              "content": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/announcements/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/announcements/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH updated {{unique}}",
+              "content": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/announcements/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}",
+              "content": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/announcements/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD notices",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/notices",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/notices/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/notices/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/notices/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/notices/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD broadcasts",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/broadcasts",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/broadcasts/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/broadcasts/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/broadcasts/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/broadcasts/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD feedback",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/feedback",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/feedback/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/feedback/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH updated {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/feedback/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "subject": "BENCH {{unique}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/feedback/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD panoramas",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/files",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "fileId": "id"
+            },
+            "multipart": {},
+            "file": {
+              "field": "file",
+              "name": "benchmark.txt",
+              "mime": "text/plain",
+              "content": "Sky Haven benchmark fixture\n"
+            }
+          },
+          {
+            "path": "/api/resources/panoramas",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}",
+              "fileId": "{{vars.fileId}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/panoramas/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/panoramas/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH updated {{unique}}",
+              "fileId": "{{vars.fileId}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/panoramas/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "title": "BENCH {{unique}}",
+              "fileId": "{{vars.fileId}}",
+              "unitId": "{{account.fixtureUnitId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/panoramas/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD staff",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/staff",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "mobilePassword": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/staff/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "mobilePassword": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "mobilePassword": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/staff/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD attendance",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/attendance",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/attendance/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/attendance/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/attendance/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/attendance/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD shifts",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/shifts",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}",
+              "date": "{{today}}",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/shifts/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/shifts/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}",
+              "date": "{{today}}",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/shifts/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "staffId": "{{account.fixtureStaffId}}",
+              "date": "{{today}}",
+              "startTime": "09:00",
+              "endTime": "17:00"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/shifts/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD documents",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/files",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "fileId": "id"
+            },
+            "multipart": {},
+            "file": {
+              "field": "file",
+              "name": "benchmark.txt",
+              "mime": "text/plain",
+              "content": "Sky Haven benchmark fixture\n"
+            }
+          },
+          {
+            "path": "/api/resources/documents",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "fileId": "{{vars.fileId}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/documents/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/documents/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "fileId": "{{vars.fileId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/documents/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "fileId": "{{vars.fileId}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/documents/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD users",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/users",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "email": "user.{{unique}}@example.invalid",
+              "password": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/users/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/users/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "email": "user.{{unique}}@example.invalid",
+              "password": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/users/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "email": "user.{{unique}}@example.invalid",
+              "password": "Bench-Test-Password-123"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/users/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD roles",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/roles",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "permissions": []
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/roles/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/roles/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH updated {{unique}}",
+              "permissions": []
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/roles/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "name": "BENCH {{unique}}",
+              "permissions": []
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/roles/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD gym-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/gym-bookings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/gym-bookings/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/gym-bookings/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/gym-bookings/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/gym-bookings/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD pool-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/pool-bookings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/pool-bookings/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/pool-bookings/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/pool-bookings/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/pool-bookings/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD meeting-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/meeting-bookings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/meeting-bookings/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/meeting-bookings/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/meeting-bookings/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/meeting-bookings/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "CRUD event-bookings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/event-bookings",
+            "method": "POST",
+            "expect": [
+              201
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ],
+            "capture": {
+              "createdId": "id"
+            }
+          },
+          {
+            "path": "/api/resources/event-bookings/{{vars.createdId}}",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/event-bookings/{{vars.createdId}}",
+            "method": "PATCH",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/event-bookings/{{vars.createdId}}",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": {
+              "residentId": "{{account.fixtureResidentId}}",
+              "unitId": "{{account.fixtureUnitId}}",
+              "startAt": "{{today}}",
+              "endAt": "{{tomorrow}}"
+            },
+            "required": [
+              "id"
+            ]
+          },
+          {
+            "path": "/api/resources/event-bookings/{{vars.createdId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "fixtureUnitId"
+      },
+      {
+        "feature": "Audit Log Write Protection",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/access-logs",
+            "method": "POST",
+            "expect": [
+              405
+            ],
+            "shape": "object",
+            "body": {},
+            "required": [
+              "error"
+            ],
+            "contractOnly": true
+          },
+          {
+            "path": "/api/resources/access-logs/{{account.auditLogId}}",
+            "method": "PATCH",
+            "expect": [
+              405
+            ],
+            "shape": "object",
+            "body": {},
+            "required": [
+              "error"
+            ],
+            "contractOnly": true
+          },
+          {
+            "path": "/api/resources/access-logs/{{account.auditLogId}}",
+            "method": "PUT",
+            "expect": [
+              405
+            ],
+            "shape": "object",
+            "body": {},
+            "required": [
+              "error"
+            ],
+            "contractOnly": true
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "auditLogId"
+      },
+      {
+        "feature": "Audit Log Deletion",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/resources/access-logs/{{account.auditLogId}}",
+            "method": "DELETE",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "equals": {
+              "ok": true
+            }
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "requiresFixture": "auditLogId"
+      },
+      {
+        "feature": "Settings Save company-profile",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/company-profile",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "capture": {
+              "settings": "$"
+            }
+          },
+          {
+            "path": "/api/settings/company-profile",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": "{{vars.settings}}"
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "leaderOnly": true
+      },
+      {
+        "feature": "Settings Save condo-info",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/condo-info",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "capture": {
+              "settings": "$"
+            }
+          },
+          {
+            "path": "/api/settings/condo-info",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": "{{vars.settings}}"
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "leaderOnly": true
+      },
+      {
+        "feature": "Settings Save currency-tax",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/currency-tax",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "capture": {
+              "settings": "$"
+            }
+          },
+          {
+            "path": "/api/settings/currency-tax",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": "{{vars.settings}}"
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "leaderOnly": true
+      },
+      {
+        "feature": "Settings Save notification-settings",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/notification-settings",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "capture": {
+              "settings": "$"
+            }
+          },
+          {
+            "path": "/api/settings/notification-settings",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": "{{vars.settings}}"
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "leaderOnly": true
+      },
+      {
+        "feature": "Settings Save unit-status-colors",
+        "weight": 1,
+        "steps": [
+          {
+            "path": "/api/settings/unit-status-colors",
+            "method": "GET",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "capture": {
+              "settings": "$"
+            }
+          },
+          {
+            "path": "/api/settings/unit-status-colors",
+            "method": "PUT",
+            "expect": [
+              200
+            ],
+            "shape": "object",
+            "body": "{{vars.settings}}"
+          }
+        ],
+        "writes": true,
+        "once": true,
+        "leaderOnly": true
+      }
+    ]
+  }
+}

@@ -990,7 +990,6 @@
       },
       {
         "feature": "Building Scene",
-        "requiresFixture": "buildingId",
         "weight": 1,
         "steps": [
           {
@@ -1004,7 +1003,8 @@
               "units"
             ]
           }
-        ]
+        ],
+        "requiresFixture": "buildingId"
       },
       {
         "feature": "Admin Task Assignment",

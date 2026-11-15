@@ -17,10 +17,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
 from catalog import ROOT, defaults, inventory, maintenance_defaults
 from xlsx_report import build_report
-
-HERE = Path(__file__).resolve().parent
 ROLES = ('resident', 'staff', 'admin')
 
 
@@ -155,8 +157,8 @@ def coverage_plan(config, roles, journeys, maintenance):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--init', action='store_true', help='Generate example config, inventory and scenario templates; no traffic')
-    parser.add_argument('--config', type=Path, default=HERE / 'config.local.json')
-    parser.add_argument('--accounts', type=Path, default=HERE / 'accounts.local.json')
+    parser.add_argument('--config', type=Path, default=None)
+    parser.add_argument('--accounts', type=Path, default=None)
     parser.add_argument('--users', type=int)
     parser.add_argument('--base-url')
     parser.add_argument('--hold', type=int, help='Steady time in seconds')
@@ -173,7 +175,10 @@ def main():
     if args.init:
         print(f'Created {initialize()}; copy to config.local.json and edit target URL.')
         return 0
-    config = json.loads(args.config.read_text(encoding='utf-8-sig')) if args.config.exists() else json.loads(initialize().read_text(encoding='utf-8'))
+    cfg_file = args.config
+    if cfg_file is None:
+        cfg_file = HERE / 'config.local.json' if (HERE / 'config.local.json').exists() else (HERE / 'config.json' if (HERE / 'config.json').exists() else HERE / 'config.example.json')
+    config = json.loads(cfg_file.read_text(encoding='utf-8-sig')) if cfg_file.exists() else json.loads(initialize().read_text(encoding='utf-8'))
     if args.base_url:
         config['baseUrl'] = args.base_url
     if 'YOUR-' in config['baseUrl'] and not args.dry_run:
@@ -184,7 +189,12 @@ def main():
     for name in ['hold', 'ramp']:
         if getattr(args, name) is not None:
             config[name] = getattr(args, name)
-    accounts = json.loads(args.accounts.read_text(encoding='utf-8-sig'))
+    acc_file = args.accounts
+    if acc_file is None:
+        acc_file = HERE / 'accounts.local.json' if (HERE / 'accounts.local.json').exists() else (HERE / 'accounts.json' if (HERE / 'accounts.json').exists() else HERE / 'accounts.example.json')
+    if not acc_file.exists():
+        raise ValueError(f'Accounts file not found. Create {HERE / "accounts.local.json"}')
+    accounts = json.loads(acc_file.read_text(encoding='utf-8-sig'))
     if not isinstance(accounts, list):
         raise ValueError('accounts file must contain a JSON array')
     roles, users, journeys = validate(config, accounts, count)
