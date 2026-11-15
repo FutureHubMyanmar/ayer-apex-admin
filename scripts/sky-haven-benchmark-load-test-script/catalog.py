@@ -111,7 +111,7 @@ def defaults():
         journey('Admin Notifications', [step('/api/notifications', 'array')], 2),
         journey('Controller Management', [step('/api/controllers', required=['controllers'])], 2),
         journey('Service Assignment Options', [step('/api/service-tasks/options')]),
-        journey('Building Scene', [step('/api/buildings/{{account.buildingId}}/scene', required=['units'])]),
+        journey('Building Scene', [step('/api/buildings/{{account.buildingId}}/scene', required=['units'])], requiresFixture='buildingId'),
         journey('Admin Task Assignment', [step('/api/resources/work-orders', method='POST', expect=[201], required=['id'],
             body={'task': 'BENCH {{unique}}', 'location': 'Benchmark building', 'category': 'Other', 'staffId': '{{staffId}}'})], writes=True, requiresRole='staff'),
         journey('Admin Lookup CRUD', [

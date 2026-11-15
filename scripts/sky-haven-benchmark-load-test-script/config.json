@@ -990,6 +990,7 @@
             },
             {
                 "feature": "Building Scene",
+                "requiresFixture": "buildingId",
                 "weight": 1,
                 "steps": [
                     {
