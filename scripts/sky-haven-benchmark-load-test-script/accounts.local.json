@@ -1,5 +1,15 @@
 [
   {
+    "role": "resident",
+    "phone": "09888777666",
+    "password": "resident123"
+  },
+  {
+    "role": "staff",
+    "code": "09777888999",
+    "password": "staff123"
+  },
+  {
     "role": "admin",
     "email": "admin@skyhaven.com",
     "password": "admin123"
