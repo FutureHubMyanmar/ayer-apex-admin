@@ -1,0 +1,2426 @@
+[
+  {
+    "method": "GET",
+    "endpoint": "/api/auth/[...nextauth]",
+    "role": "authentication/public",
+    "source": "src/app/api/auth/[...nextauth]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/auth/[...nextauth]",
+    "role": "authentication/public",
+    "source": "src/app/api/auth/[...nextauth]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/backup",
+    "role": "admin",
+    "source": "src/app/api/backup/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/backup",
+    "role": "admin",
+    "source": "src/app/api/backup/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/billing/generate-invoices",
+    "role": "admin",
+    "source": "src/app/api/billing/generate-invoices/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/buildings/[id]/layout",
+    "role": "admin",
+    "source": "src/app/api/buildings/[id]/layout/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/buildings/[id]/scene",
+    "role": "admin",
+    "source": "src/app/api/buildings/[id]/scene/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/controllers/[id]/devices/[deviceId]",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/devices/[deviceId]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/controllers/[id]/devices/[deviceId]",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/devices/[deviceId]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/controllers/[id]/devices/batch",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/devices/batch/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/controllers/[id]/devices",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/devices/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/controllers/[id]/logs",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/logs/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/controllers/[id]",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/controllers/[id]",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/controllers/[id]",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/controllers/[id]/test",
+    "role": "admin",
+    "source": "src/app/api/controllers/[id]/test/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/controllers",
+    "role": "admin",
+    "source": "src/app/api/controllers/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/controllers",
+    "role": "admin",
+    "source": "src/app/api/controllers/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/dashboard",
+    "role": "admin",
+    "source": "src/app/api/dashboard/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/files/[id]",
+    "role": "admin",
+    "source": "src/app/api/files/[id]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/files",
+    "role": "admin",
+    "source": "src/app/api/files/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/health",
+    "role": "authentication/public",
+    "source": "src/app/api/health/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/amenities",
+    "role": "resident",
+    "source": "src/app/api/mobile/amenities/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/bills",
+    "role": "resident",
+    "source": "src/app/api/mobile/bills/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/mobile/bookings/[id]",
+    "role": "resident",
+    "source": "src/app/api/mobile/bookings/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/bookings",
+    "role": "resident",
+    "source": "src/app/api/mobile/bookings/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/bookings",
+    "role": "resident",
+    "source": "src/app/api/mobile/bookings/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/controls",
+    "role": "resident",
+    "source": "src/app/api/mobile/controls/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/controls",
+    "role": "resident",
+    "source": "src/app/api/mobile/controls/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/home",
+    "role": "resident",
+    "source": "src/app/api/mobile/home/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/mobile/invites/[id]",
+    "role": "resident",
+    "source": "src/app/api/mobile/invites/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/invites",
+    "role": "resident",
+    "source": "src/app/api/mobile/invites/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/invites",
+    "role": "resident",
+    "source": "src/app/api/mobile/invites/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/login",
+    "role": "authentication/public",
+    "source": "src/app/api/mobile/login/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/me",
+    "role": "resident",
+    "source": "src/app/api/mobile/me/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/notifications",
+    "role": "resident",
+    "source": "src/app/api/mobile/notifications/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/password",
+    "role": "resident",
+    "source": "src/app/api/mobile/password/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/payment-methods",
+    "role": "resident",
+    "source": "src/app/api/mobile/payment-methods/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/payment-portal/[id]",
+    "role": "resident",
+    "source": "src/app/api/mobile/payment-portal/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/payment-portal",
+    "role": "resident",
+    "source": "src/app/api/mobile/payment-portal/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/payment-portal",
+    "role": "resident",
+    "source": "src/app/api/mobile/payment-portal/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/payments",
+    "role": "resident",
+    "source": "src/app/api/mobile/payments/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/requests",
+    "role": "resident",
+    "source": "src/app/api/mobile/requests/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/requests",
+    "role": "resident",
+    "source": "src/app/api/mobile/requests/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff/fcm-token",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/fcm-token/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/staff/inventory",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/inventory/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff/inventory",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/inventory/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/staff/notifications",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/notifications/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/mobile/staff/notifications",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/notifications/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/staff/requests",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/requests/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/mobile/staff/requests",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/requests/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff/requests",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/requests/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff/test-push",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/test-push/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/mobile/staff/visitors",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/visitors/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff/visitors",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff/visitors/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff-login",
+    "role": "authentication/public",
+    "source": "src/app/api/mobile/staff-login/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/mobile/staff-logout",
+    "role": "staff",
+    "source": "src/app/api/mobile/staff-logout/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/notifications",
+    "role": "admin",
+    "source": "src/app/api/notifications/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/notifications",
+    "role": "admin",
+    "source": "src/app/api/notifications/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/payment/demo",
+    "role": "admin",
+    "source": "src/app/api/payment/demo/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/register",
+    "role": "authentication/public",
+    "source": "src/app/api/register/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/reports/occupancy",
+    "role": "admin",
+    "source": "src/app/api/reports/[type]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/reports/maintenance",
+    "role": "admin",
+    "source": "src/app/api/reports/[type]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/reports/parking",
+    "role": "admin",
+    "source": "src/app/api/reports/[type]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/reports/payment",
+    "role": "admin",
+    "source": "src/app/api/reports/[type]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/reports/visitor",
+    "role": "admin",
+    "source": "src/app/api/reports/[type]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/access-logs/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/access-logs/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/access-logs/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/access-logs/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/amenities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/amenities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/amenities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/amenities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/announcements/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/announcements/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/announcements/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/announcements/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/attendance/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/attendance/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/attendance/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/attendance/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/broadcasts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/broadcasts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/broadcasts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/broadcasts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/buildings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/buildings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/buildings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/buildings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/complaints/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/complaints/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/complaints/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/complaints/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/deliveries/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/deliveries/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/deliveries/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/deliveries/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/document-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/document-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/document-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/document-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/documents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/documents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/documents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/documents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/event-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/event-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/event-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/event-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/expenses/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/expenses/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/expenses/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/expenses/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/facilities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/facilities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/facilities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/facilities/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/family-members/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/family-members/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/family-members/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/family-members/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/feedback/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/feedback/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/feedback/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/feedback/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/financial-reports/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/financial-reports/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/financial-reports/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/financial-reports/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/floors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/floors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/floors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/floors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/guest-parking/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/guest-parking/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/guest-parking/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/guest-parking/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/gym-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/gym-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/gym-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/gym-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/invoices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/invoices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/invoices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/invoices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/late-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/late-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/late-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/late-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/maintenance-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/maintenance-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/maintenance-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/maintenance-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/maintenance-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/maintenance-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/maintenance-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/maintenance-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/meeting-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/meeting-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/meeting-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/meeting-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/move-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/move-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/move-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/move-requests/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/notices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/notices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/notices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/notices/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/panoramas/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/panoramas/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/panoramas/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/panoramas/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/parking-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/parking-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/parking-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/parking-fees/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/parking-slots/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/parking-slots/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/parking-slots/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/parking-slots/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/payment-methods/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payment-methods/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/payment-methods/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/payment-methods/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/payment-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payment-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/payment-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/payment-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/payments/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payments/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/payments/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/payments/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/pool-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/pool-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/pool-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/pool-bookings/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/preventive-tasks/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/preventive-tasks/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/preventive-tasks/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/preventive-tasks/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/refunds/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/refunds/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/refunds/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/refunds/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/request-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/request-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/request-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/request-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/resident-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/resident-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/resident-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/resident-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/residents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/residents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/residents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/residents/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/roles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/roles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/roles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/roles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/shifts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/shifts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/shifts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/shifts/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/staff/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/staff/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/staff/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/staff/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/staff-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/staff-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/staff-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/staff-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/technicians/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/technicians/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/technicians/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/technicians/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/unit-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/unit-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/unit-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/unit-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/units/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/units/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/units/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/units/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/unittypes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/unittypes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/unittypes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/unittypes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/users/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/users/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/users/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/users/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/utility-bill-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/utility-bill-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/utility-bill-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/utility-bill-types/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/utility-bills/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/utility-bills/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/utility-bills/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/utility-bills/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/vehicles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/vehicles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/vehicles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/vehicles/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/visitor-approvals/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitor-approvals/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/visitor-approvals/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/visitor-approvals/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/visitor-passes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitor-passes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/visitor-passes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/visitor-passes/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/visitors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/visitors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/visitors/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "DELETE",
+    "endpoint": "/api/resources/work-orders/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/work-orders/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/resources/work-orders/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/resources/work-orders/[id]",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/[id]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/access-logs",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/access-logs",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/amenities",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/amenities",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/announcements",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/announcements",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/attendance",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/attendance",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/broadcasts",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/broadcasts",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/buildings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/buildings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/complaints",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/complaints",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/deliveries",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/deliveries",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/document-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/document-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/documents",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/documents",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/event-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/event-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/expenses",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/expenses",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/facilities",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/facilities",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/family-members",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/family-members",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/feedback",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/feedback",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/financial-reports",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/financial-reports",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/floors",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/floors",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/guest-parking",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/guest-parking",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/gym-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/gym-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/invoices",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/invoices",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/late-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/late-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/maintenance-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/maintenance-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/maintenance-requests",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/maintenance-requests",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/meeting-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/meeting-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/move-requests",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/move-requests",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/notices",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/notices",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/panoramas",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/panoramas",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/parking-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/parking-fees",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/parking-slots",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/parking-slots",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payment-methods",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/payment-methods",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payment-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/payment-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/payments",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/payments",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/pool-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/pool-bookings",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/preventive-tasks",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/preventive-tasks",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/refunds",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/refunds",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/request-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/request-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/resident-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/resident-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/residents",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/residents",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/roles",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/roles",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/shifts",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/shifts",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/staff",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/staff",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/staff-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/staff-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/technicians",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/technicians",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/unit-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/unit-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/units",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/units",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/unittypes",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/unittypes",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/users",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/users",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/utility-bill-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/utility-bill-types",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/utility-bills",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/utility-bills",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/vehicles",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/vehicles",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitor-approvals",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/visitor-approvals",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitor-passes",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/visitor-passes",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/visitors",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/visitors",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/resources/work-orders",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "POST",
+    "endpoint": "/api/resources/work-orders",
+    "role": "admin",
+    "source": "src/app/api/resources/[resource]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/server-info",
+    "role": "admin",
+    "source": "src/app/api/server-info/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/service-tasks/options",
+    "role": "admin",
+    "source": "src/app/api/service-tasks/options/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/settings/company-profile",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/settings/company-profile",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/settings/condo-info",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/settings/condo-info",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/settings/currency-tax",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/settings/currency-tax",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/settings/notification-settings",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/settings/notification-settings",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/settings/unit-status-colors",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "PUT",
+    "endpoint": "/api/settings/unit-status-colors",
+    "role": "admin",
+    "source": "src/app/api/settings/[key]/route.ts"
+  },
+  {
+    "method": "GET",
+    "endpoint": "/api/staff/requests",
+    "role": "admin",
+    "source": "src/app/api/staff/requests/route.ts"
+  },
+  {
+    "method": "PATCH",
+    "endpoint": "/api/staff/requests",
+    "role": "admin",
+    "source": "src/app/api/staff/requests/route.ts"
+  }
+]
