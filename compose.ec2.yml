@@ -9,32 +9,9 @@ x-tools: &tools
   profiles: [ops]
   environment: &database-env
     TZ: Asia/Yangon
-    DATABASE_URL: postgresql://skyhaven:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.ec2}@db:5432/skyhaven?schema=public
-  depends_on:
-    db:
-      condition: service_healthy
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env.ec2}
 
 services:
-  db:
-    image: postgres:16-bookworm
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: skyhaven
-      POSTGRES_USER: skyhaven
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.ec2}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
-      interval: 5s
-      timeout: 5s
-      retries: 12
-    logging: &logging
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
-
   migrate:
     <<: *tools
 
@@ -63,16 +40,17 @@ services:
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env.ec2}
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
       DEMO_PAYMENT_PORTAL_ENABLED: "false"
-    depends_on:
-      db:
-        condition: service_healthy
     healthcheck:
       test: [CMD, node, -e, 'fetch("http://127.0.0.1:3000/api/health", {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))']
       interval: 15s
       timeout: 5s
       start_period: 40s
       retries: 6
-    logging: *logging
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
 
   proxy:
     image: caddy:2-alpine
@@ -92,6 +70,5 @@ services:
     logging: *logging
 
 volumes:
-  postgres_data:
   caddy_data:
   caddy_config:
