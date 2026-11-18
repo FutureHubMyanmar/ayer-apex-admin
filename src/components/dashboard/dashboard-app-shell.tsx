@@ -384,7 +384,7 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
-            <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={40} w={40} fit="contain" />
+            <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={40} w={40} fit="contain" bg="#014F86" radius="md" />
             <Text fw={700} size="lg" c="#014F86">
               Sky Haven CMS
             </Text>
