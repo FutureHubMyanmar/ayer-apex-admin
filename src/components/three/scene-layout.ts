@@ -65,7 +65,7 @@ export function modelScaleForScenes(scenes: SceneData[], modelHeight: number, au
 }
 
 /** Default to separate tower regions when the site has not been aligned yet. */
-export function assignTowerFootprints(scenes: SceneData[], autoOverlay: Overlay): SceneData[] {
+export function assignTowerFootprints(scenes: SceneData[], autoOverlay: Overlay, detected: Pick<Overlay, "left" | "right" | "front" | "back">[] = []): SceneData[] {
   if (scenes.length < 2) return scenes;
   const explicit = scenes.every((s, i) => !!s.building.modelOverlay && scenes.slice(0, i).every((other) =>
     !!other.building.modelOverlay && separateFootprints(s.building.modelOverlay!, other.building.modelOverlay)));
@@ -77,6 +77,7 @@ export function assignTowerFootprints(scenes: SceneData[], autoOverlay: Overlay)
       ...(scene.building.modelOverlay ?? autoOverlay),
       left: i / scenes.length + inset,
       right: 1 - (i + 1) / scenes.length + inset,
+      ...(detected.length === scenes.length ? detected[i] : {}),
     } },
   }));
 }

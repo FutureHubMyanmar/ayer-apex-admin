@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { propertyResources } from "../src/lib/server/resources/property";
-import { detectFloorBand } from "../src/components/three/template";
+import { detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
 import { arrangeSceneGroups, assignTowerFootprints, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
 
@@ -136,6 +136,27 @@ test("a low podium roof does not compress all residential floors into the bottom
   const band = detectFloorBand(root);
   assert.ok(band.top > 0.9, "Use the tower roof, rather than the low podium roof");
   assert.ok(band.bottom > 0 && band.bottom < 0.2);
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
+  material.dispose();
+});
+
+test("triangle sections find the real gap between towers above a common podium", () => {
+  const root = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial();
+  for (const [name, x, z, w, h, d, y] of [
+    ["podium", 0, 0, 50, 6, 24, 3], ["left", -15, 0, 16, 80, 18, 46], ["right", 15, 0, 16, 80, 18, 46],
+  ] as const) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.name = name; mesh.position.set(x, y, z); root.add(mesh);
+  }
+  const regions = detectTowerFootprints(root, 2, { bottom: 0.07, top: 1 });
+  assert.equal(regions.length, 2);
+  assert.ok(1 - regions[0].right < 0.4, "Left units must stop before the middle gap");
+  assert.ok(regions[1].left > 0.6, "Right units must begin after the middle gap");
+  const a = scene("A"), b = scene("B");
+  const assigned = assignTowerFootprints([a, b], DEFAULT_OVERLAY, regions);
+  assert.equal(assigned[0].building.modelOverlay!.right, regions[0].right);
+  assert.equal(assigned[1].building.modelOverlay!.left, regions[1].left);
   root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
   material.dispose();
 });

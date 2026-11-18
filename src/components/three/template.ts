@@ -151,3 +151,84 @@ export function detectFloorBand(root: THREE.Object3D): { bottom: number; top: nu
   const top = Number.isFinite(roofBottom) ? clamp((roofBottom - box.min.y) / height, 0.4, 1) : 1;
   return top > bottom + 0.05 ? { bottom: +bottom.toFixed(3), top: +top.toFixed(3) } : { bottom: 0, top: 1 };
 }
+
+/**
+ * Find separate towers above the shared podium. Slice actual triangles, rather
+ * than whole-mesh bounds: a single exported mesh may contain both towers.
+ * Fractions are relative to the same model bounds used by the unit-zone renderer.
+ */
+export function detectTowerFootprints(root: THREE.Object3D, count: number, band: { bottom: number; top: number }) {
+  if (count < 2) return [];
+  const box = visibleBounds(root);
+  const size = box.getSize(new THREE.Vector3());
+  if (box.isEmpty() || size.x <= 0 || size.y <= 0 || size.z <= 0) return [];
+  const y = box.min.y + size.y * (band.bottom + (band.top - band.bottom) * 0.6);
+  type Section = { x0: number; x1: number; z0: number; z1: number };
+  const sections: Section[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const epsilon = size.length() * 1e-7;
+  root.updateMatrixWorld(true);
+  root.traverseVisible((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+    const bounds = new THREE.Box3().setFromObject(mesh);
+    if (y < bounds.min.y || y > bounds.max.y) return;
+    const positions = mesh.geometry.getAttribute("position");
+    if (!positions) return;
+    const index = mesh.geometry.index;
+    const length = index?.count ?? positions.count;
+    for (let i = 0; i + 2 < length; i += 3) {
+      a.fromBufferAttribute(positions, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
+      b.fromBufferAttribute(positions, index ? index.getX(i + 1) : i + 1).applyMatrix4(mesh.matrixWorld);
+      c.fromBufferAttribute(positions, index ? index.getX(i + 2) : i + 2).applyMatrix4(mesh.matrixWorld);
+      if (y < Math.min(a.y, b.y, c.y) - epsilon || y > Math.max(a.y, b.y, c.y) + epsilon) continue;
+      const xs: number[] = [], zs: number[] = [];
+      for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+        if (Math.abs(from.y - y) <= epsilon) { xs.push(from.x); zs.push(from.z); }
+        if ((from.y < y && to.y > y) || (from.y > y && to.y < y)) {
+          const t = (y - from.y) / (to.y - from.y);
+          xs.push(from.x + (to.x - from.x) * t);
+          zs.push(from.z + (to.z - from.z) * t);
+        }
+      }
+      if (xs.length) sections.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
+    }
+  });
+  if (!sections.length) return [];
+
+  const split = (axis: "x" | "z") => {
+    const start = axis === "x" ? "x0" : "z0", end = axis === "x" ? "x1" : "z1";
+    const tolerance = size[axis] * 0.005;
+    const merged: [number, number][] = [];
+    for (const section of [...sections].sort((s, t) => s[start] - t[start])) {
+      const last = merged[merged.length - 1];
+      if (last && section[start] <= last[1] + tolerance) last[1] = Math.max(last[1], section[end]);
+      else merged.push([section[start], section[end]]);
+    }
+    const gaps = merged.slice(1).map((part, i) => ({ i, width: part[0] - merged[i][1] }))
+      .filter((gap) => gap.width > size[axis] * 0.025).sort((s, t) => t.width - s.width).slice(0, count - 1);
+    if (gaps.length !== count - 1) return null;
+    const cuts = new Set(gaps.map((g) => g.i));
+    const ranges: [number, number][] = [];
+    let begin = merged[0][0];
+    merged.forEach((part, i) => {
+      if (cuts.has(i) || i === merged.length - 1) { ranges.push([begin, part[1]]); begin = merged[i + 1]?.[0] ?? 0; }
+    });
+    return { axis, ranges, score: gaps.reduce((sum, gap) => sum + gap.width / size[axis], 0) };
+  };
+  const candidates = [split("x"), split("z")].filter((candidate): candidate is NonNullable<typeof candidate> => !!candidate);
+  const selected = candidates.sort((s, t) => t.score - s.score)[0];
+  if (!selected) return [];
+  return selected.ranges.map(([lo, hi]) => {
+    const members = sections.filter((s) => selected.axis === "x" ? s.x1 >= lo - epsilon && s.x0 <= hi + epsilon : s.z1 >= lo - epsilon && s.z0 <= hi + epsilon);
+    const minX = Math.min(...members.map((s) => s.x0)), maxX = Math.max(...members.map((s) => s.x1));
+    const minZ = Math.min(...members.map((s) => s.z0)), maxZ = Math.max(...members.map((s) => s.z1));
+    const inset = 0.005;
+    return {
+      left: Math.min(0.95, Math.max(0, (minX - box.min.x) / size.x + inset)),
+      right: Math.min(0.95, Math.max(0, (box.max.x - maxX) / size.x + inset)),
+      back: Math.min(0.95, Math.max(0, (minZ - box.min.z) / size.z + inset)),
+      front: Math.min(0.95, Math.max(0, (box.max.z - maxZ) / size.z + inset)),
+    };
+  });
+}

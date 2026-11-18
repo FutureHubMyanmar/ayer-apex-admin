@@ -6,7 +6,7 @@ import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } f
 import * as THREE from "three";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildTemplate, detectFloorBand, findStrayMeshes, visibleBounds } from "./template";
+import { buildTemplate, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
 import { UnitHoverLabel } from "./unit-hover-card";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
@@ -140,7 +140,7 @@ function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[
       const upperY = _corner.set(middleX, max[1], middleZ).applyMatrix4(el.matrixWorld).project(camera).y;
       const pixels = Math.abs(upperY - lowerY) * size.height / 2;
       const stride = Math.max(1, Math.ceil(20 / Math.max(pixels, 0.01)));
-      if (containerRef.current) containerRef.current.style.visibility = index % stride === 0 || index === count - 1 ? "visible" : "hidden";
+      if (containerRef.current) containerRef.current.style.visibility = index === count - 1 || (index % stride === 0 && count - 1 - index >= stride) ? "visible" : "hidden";
       const labelRight = LABEL_GUTTER + (labelRef.current?.offsetWidth ?? 0);
       if (lineRef.current) lineRef.current.style.width = `${Math.max(0, minX - labelRight - 4)}px`;
       return [local ? minX - 8 : LABEL_GUTTER, sumY / 8];
@@ -517,7 +517,8 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return { root: group, size: box.getSize(new THREE.Vector3()), autoOverlay: { ...DEFAULT_OVERLAY, ...band } };
   }, [gltf]);
 
-  const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay), [sourceScenes, autoOverlay]);
+  const towerRegions = useMemo(() => detectTowerFootprints(root, sourceScenes.length, autoOverlay), [root, sourceScenes.length, autoOverlay]);
+  const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [sourceScenes, autoOverlay, towerRegions]);
   // Each building owns its own footprint, even when two towers share one GLB.
   const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));
   const zones = zoneScenes.length > 0;

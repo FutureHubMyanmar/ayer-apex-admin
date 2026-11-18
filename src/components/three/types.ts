@@ -60,22 +60,22 @@ export type SceneUnit = {
 export type SceneFloor = { id: string; name: string; level: number; type: string; buildingId?: string; buildingName?: string };
 
 export type SceneBuilding = {
-    color?: string;
-    floorCount?: number;
-    id: string;
-    code: string;
-    name: string;
-    layoutCols: number;
-    layoutRows: number;
-    floorHeight: number;
-    modelScale: number;
-    /** "building": one model of the whole building; "unit": one apartment model repeated in every unit */
-    modelKind: "building" | "unit";
-    /** Where unit zones sit on a whole-building model; null = auto-detect */
-    modelOverlay: Overlay | null;
-    modelUrl: string | null;
-    modelFileName: string | null;
-    panoramas: Panorama[];
+  color?: string;
+  floorCount?: number;
+  id: string;
+  code: string;
+  name: string;
+  layoutCols: number;
+  layoutRows: number;
+  floorHeight: number;
+  modelScale: number;
+  /** "building": one model of the whole building; "unit": one apartment model repeated in every unit */
+  modelKind: "building" | "unit";
+  /** Where unit zones sit on a whole-building model; null = auto-detect */
+  modelOverlay: Overlay | null;
+  modelUrl: string | null;
+  modelFileName: string | null;
+  panoramas: Panorama[];
 };
 
 export type SceneData = {
