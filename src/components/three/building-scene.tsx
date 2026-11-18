@@ -10,7 +10,7 @@ import { buildTemplate, detectFloorBand, detectTowerFootprints, findStrayMeshes,
 import { useStatusColors } from "./status-colors";
 import { UnitHoverLabel } from "./unit-hover-card";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
-import { arrangeSceneGroups, assignTowerFootprints, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
 
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
@@ -505,7 +505,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
   // Clone, hide floating light panels / stray leftovers, then ground and centre the model once per file
-  const { root, size, autoOverlay } = useMemo(() => {
+  const { root, size, autoOverlay: modelOverlay } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     findStrayMeshes(scene).forEach((m) => (m.visible = false));
     const band = detectFloorBand(scene);
@@ -517,7 +517,10 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return { root: group, size: box.getSize(new THREE.Vector3()), autoOverlay: { ...DEFAULT_OVERLAY, ...band } };
   }, [gltf]);
 
-  const towerRegions = useMemo(() => detectTowerFootprints(root, sourceScenes.length, autoOverlay), [root, sourceScenes.length, autoOverlay]);
+  const towerCount = parts ? sourceScenes.length : data.siteTower?.count ?? 1;
+  const towerIndex = data.siteTower?.index ?? 0;
+  const towerRegions = useMemo(() => detectTowerFootprints(root, towerCount, modelOverlay), [root, towerCount, modelOverlay]);
+  const autoOverlay = useMemo(() => parts ? modelOverlay : autoTowerOverlay(modelOverlay, towerIndex, towerCount, towerRegions), [parts, modelOverlay, towerIndex, towerCount, towerRegions]);
   const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [sourceScenes, autoOverlay, towerRegions]);
   // Each building owns its own footprint, even when two towers share one GLB.
   const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));

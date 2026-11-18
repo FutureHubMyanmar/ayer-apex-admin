@@ -221,8 +221,11 @@ export function detectTowerFootprints(root: THREE.Object3D, count: number, band:
   if (!selected) return [];
   return selected.ranges.map(([lo, hi]) => {
     const members = sections.filter((s) => selected.axis === "x" ? s.x1 >= lo - epsilon && s.x0 <= hi + epsilon : s.z1 >= lo - epsilon && s.z0 <= hi + epsilon);
-    const minX = Math.min(...members.map((s) => s.x0)), maxX = Math.max(...members.map((s) => s.x1));
-    const minZ = Math.min(...members.map((s) => s.z0)), maxZ = Math.max(...members.map((s) => s.z1));
+    const region = members.reduce((bounds, s) => ({
+      minX: Math.min(bounds.minX, s.x0), maxX: Math.max(bounds.maxX, s.x1),
+      minZ: Math.min(bounds.minZ, s.z0), maxZ: Math.max(bounds.maxZ, s.z1),
+    }), { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity });
+    const { minX, maxX, minZ, maxZ } = region;
     const inset = 0.005;
     return {
       left: Math.min(0.95, Math.max(0, (minX - box.min.x) / size.x + inset)),

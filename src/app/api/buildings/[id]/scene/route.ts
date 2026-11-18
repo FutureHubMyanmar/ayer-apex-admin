@@ -44,6 +44,13 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
     },
   });
   if (!building) throw new HttpError(404, "Building not found");
+  // Use the same tower order as All Buildings, including in the editor preview.
+  const siteBuildings = building.modelKind === "building" && building.modelFile
+    ? await prisma.building.findMany({ orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true } })
+    : [];
+  const siteTower = siteBuildings.length > 1
+    ? { index: Math.max(0, siteBuildings.findIndex((b) => b.id === building.id)), count: siteBuildings.length }
+    : undefined;
 
   const bill = (kind: string, b: { id: string; code: string; amount: unknown; dueDate: Date; status: string }, label: string) => {
     const overdue = dayjs(b.dueDate).isBefore(today);
@@ -109,6 +116,7 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
   const count = (status: string) => units.filter((u) => u.status === status).length;
 
   return NextResponse.json({
+    siteTower,
     building: {
       id: building.id,
       code: building.code,

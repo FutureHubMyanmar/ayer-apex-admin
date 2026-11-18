@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { propertyResources } from "../src/lib/server/resources/property";
 import { detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
-import { arrangeSceneGroups, assignTowerFootprints, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
 
 function scene(id: string, modelUrl: string | null = "/api/files/twin-tower"): SceneData {
@@ -159,6 +160,22 @@ test("triangle sections find the real gap between towers above a common podium",
   assert.equal(assigned[1].building.modelOverlay!.left, regions[1].left);
   root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
   material.dispose();
+});
+
+test("tower detection also works when the exporter joins both towers into one mesh", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const left = new THREE.BoxGeometry(16, 80, 18).translate(-15, 43, 0);
+  const right = new THREE.BoxGeometry(16, 80, 18).translate(15, 43, 0);
+  const geometry = mergeGeometries([left, right]);
+  const root = new THREE.Group();
+  root.add(new THREE.Mesh(geometry, material));
+  const regions = detectTowerFootprints(root, 2, { bottom: 0, top: 1 });
+  assert.equal(regions.length, 2);
+  const a = autoTowerOverlay(DEFAULT_OVERLAY, 0, 2, regions);
+  const b = autoTowerOverlay(DEFAULT_OVERLAY, 1, 2, regions);
+  assert.ok(1 - a.right < b.left, "Individual and combined views must use the same tower slots");
+  assert.equal(a.bottom, DEFAULT_OVERLAY.bottom);
+  geometry.dispose(); left.dispose(); right.dispose(); material.dispose();
 });
 
 test("rotated floor layouts remain inside each selected tower footprint", () => {

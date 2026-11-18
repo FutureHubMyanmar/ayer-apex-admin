@@ -64,21 +64,22 @@ export function modelScaleForScenes(scenes: SceneData[], modelHeight: number, au
   }), 0.000001);
 }
 
+export function autoTowerOverlay(base: Overlay, index: number, count: number, detected: Pick<Overlay, "left" | "right" | "front" | "back">[] = []): Overlay {
+  if (count < 2) return base;
+  const inset = Math.min(0.02, 0.1 / count);
+  return { ...base, left: index / count + inset, right: 1 - (index + 1) / count + inset,
+    ...(detected.length === count ? detected[index] : {}) };
+}
+
 /** Default to separate tower regions when the site has not been aligned yet. */
 export function assignTowerFootprints(scenes: SceneData[], autoOverlay: Overlay, detected: Pick<Overlay, "left" | "right" | "front" | "back">[] = []): SceneData[] {
   if (scenes.length < 2) return scenes;
   const explicit = scenes.every((s, i) => !!s.building.modelOverlay && scenes.slice(0, i).every((other) =>
     !!other.building.modelOverlay && separateFootprints(s.building.modelOverlay!, other.building.modelOverlay)));
   if (explicit) return scenes;
-  const inset = Math.min(0.02, 0.1 / scenes.length);
   return scenes.map((scene, i) => ({
     ...scene,
-    building: { ...scene.building, modelOverlay: {
-      ...(scene.building.modelOverlay ?? autoOverlay),
-      left: i / scenes.length + inset,
-      right: 1 - (i + 1) / scenes.length + inset,
-      ...(detected.length === scenes.length ? detected[i] : {}),
-    } },
+    building: { ...scene.building, modelOverlay: autoTowerOverlay(scene.building.modelOverlay ?? autoOverlay, i, scenes.length, detected) },
   }));
 }
 

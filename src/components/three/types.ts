@@ -82,6 +82,8 @@ export type SceneData = {
   building: SceneBuilding;
   /** Per-building model settings for the combined view. */
   buildings?: SceneBuilding[];
+  /** Stable tower slot in the shared site model, also used by the layout editor. */
+  siteTower?: { index: number; count: number };
   floors: SceneFloor[];
   units: SceneUnit[];
   summary: Record<string, number>;

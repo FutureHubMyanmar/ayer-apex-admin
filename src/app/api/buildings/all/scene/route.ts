@@ -26,7 +26,7 @@ export const GET = handle(async () => {
   const today = dayjs().startOf("day");
 
   const buildings = await prisma.building.findMany({
-    orderBy: { name: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
     include: {
       modelFile: { select: { id: true, name: true } },
       floors: { orderBy: { level: "asc" } },
