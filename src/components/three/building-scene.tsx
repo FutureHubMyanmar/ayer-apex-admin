@@ -293,7 +293,7 @@ function MultiBlockBuilding({ data, options, selectedId, highlightIds, onSelect 
 function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, template }: Props & { template?: Template }) {
   // If this is the synthetic "all" scene, delegate to the multi-tower renderer
   if (data.building.id === "all") {
-    return <MultiBlockBuilding data={data} options={options} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />;
+    return <MultiBlockBuilding data={data} options={options} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} resetKey={0} />;
   }
 
   const { layoutCols: cols, layoutRows: rows, floorHeight: fh } = data.building;
