@@ -18,6 +18,7 @@ import { UnitPanel } from "@/components/three/unit-panel";
 import { useStatusColors } from "@/components/three/status-colors";
 import { STATUS_COLORS, type Panorama, type SceneData } from "@/components/three/types";
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
+import { hasSceneModels } from "@/components/three/scene-layout";
 
 // WebGL only runs in the browser
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
@@ -125,7 +126,7 @@ function ThreeDView() {
   }, [unitParam, data]);
 
   // Open in model mode when the building has an uploaded model (re-checked when the building changes or a model is added/removed)
-  const hasModel = !!data?.building.modelUrl;
+  const hasModel = hasSceneModels(data);
   useEffect(() => {
     if (data) setOptions((o) => ({ ...o, mode: hasModel ? "model" : "blocks" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,7 +166,7 @@ function ThreeDView() {
             onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
             allowDeselect={false}
           />
-          <Button component={Link} href={`/dashboard/3d-view/editor${buildingId ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
+          <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
           <Button component={Link} href="/dashboard/3d-view/tours" variant="light" color="teal" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
         </Group>
       </Group>
@@ -194,7 +195,7 @@ function ThreeDView() {
                 onChange={(v) => set("mode", v as SceneOptions["mode"])}
                 data={[
                   { label: t.blocks, value: "blocks" },
-                  { label: t.model, value: "model", disabled: !data?.building.modelUrl },
+                  { label: t.model, value: "model", disabled: !hasModel },
                 ]}
                 color="#014F86"
               />
@@ -202,7 +203,7 @@ function ThreeDView() {
                 w={170}
                 size="sm"
                 label={t.floor}
-                data={[{ value: "", label: t.allFloors }, ...(data?.floors.map((f) => ({ value: f.id, label: f.name })) ?? [])]}
+                data={[{ value: "", label: t.allFloors }, ...(data?.floors.map((f) => ({ value: f.id, label: buildingId === "all" && f.buildingName ? `${f.buildingName} · ${f.name}` : f.name })) ?? [])]}
                 value={options.floorFilter ?? ""}
                 onChange={(v) => set("floorFilter", v || null)}
                 allowDeselect={false}
@@ -246,7 +247,7 @@ function ThreeDView() {
             <Box pos="relative" h="100%" miw={0} style={{ flex: 1 }}>
             {isLoading || !data ? (
               <Center h="100%"><Loader color="#014F86" /></Center>
-            ) : data.floors.length === 0 ? (
+            ) : data.floors.length === 0 && !hasModel ? (
               <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
             ) : (
               <BuildingScene

@@ -18,13 +18,14 @@ import {
   IconAlertTriangle, IconTrash,
 } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
-import { useResourceOptions } from "@/lib/client/use-resource";
+import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { FileUploadField } from "@/components/crud/field-inputs";
 import { overlaps, resolveFloorLayout } from "@/components/three/layout";
 import { useStatusColors } from "@/components/three/status-colors";
 import { DEFAULT_OVERLAY, STATUS_COLORS, type Layout, type Overlay, type SceneData } from "@/components/three/types";
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
+import { towerFootprint } from "@/components/three/scene-layout";
 
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
   ssr: false,
@@ -64,6 +65,11 @@ const T = {
     band: "Residential floors (% of model height)", bandHelp: (n: number) => `${n} floor(s) from the Floors page are spread evenly across this band. Add floors there if the building has more.`,
     insetLeft: "Left margin", insetRight: "Right margin", insetFront: "Front margin", insetBack: "Back margin", rotate: "Turn grid",
     saveAlign: "Save alignment", resetAlign: "Reset to auto", autoBadge2: "auto-detected",
+    reuseModel: "Use another building's model", chooseSource: "Choose a building with an uploaded model",
+    sharedHelp: "For two towers in one file, use the same model for both buildings and select a different tower below.",
+    footprint: "This building's area", wholeModel: "Whole model", leftTower: "Left tower", rightTower: "Right tower",
+    bottomHeight: "Bottom height (%)", topHeight: "Top height (%)",
+    verticalHelp: "Set the bottom and top of this tower's occupied floors. Unit zones move while the model stays fixed.",
   },
   mm: {
     title: "3D Layout ပြင်ဆင်ရန်",
@@ -86,6 +92,11 @@ const T = {
     band: "လူနေအထပ်များ (model အမြင့်၏ %)", bandHelp: (n: number) => `Floors စာမျက်နှာက အထပ် ${n} ထပ်ကို ဒီအပိုင်းထဲမှာ ညီညီ ခွဲပြပါမယ်။ အဆောက်အအုံမှာ အထပ်ပိုရှိရင် Floors မှာ ထပ်ထည့်ပါ။`,
     insetLeft: "ဘယ်ဘက် အနား", insetRight: "ညာဘက် အနား", insetFront: "ရှေ့ဘက် အနား", insetBack: "နောက်ဘက် အနား", rotate: "Grid လှည့်ရန်",
     saveAlign: "ချိန်ညှိမှု သိမ်းရန်", resetAlign: "အလိုအလျောက် ပြန်ထားရန်", autoBadge2: "အလိုအလျောက် ရှာထား",
+    reuseModel: "အခြား building ၏ model ကိုသုံးရန်", chooseSource: "Model တင်ထားသော building ရွေးပါ",
+    sharedHelp: "Model တစ်ဖိုင်မှာ tower နှစ်ခုပါလျှင် building နှစ်ခုလုံးမှာ model တစ်ခုတည်းသုံးပြီး အောက်တွင် ဘယ်/ညာ tower ကို သီးခြားရွေးပါ။",
+    footprint: "ဤ building ၏နေရာ", wholeModel: "Model တစ်ခုလုံး", leftTower: "ဘယ်ဘက် tower", rightTower: "ညာဘက် tower",
+    bottomHeight: "အောက်ဆုံးအမြင့် (%)", topHeight: "အပေါ်ဆုံးအမြင့် (%)",
+    verticalHelp: "Tower ၏ လူနေအထပ်များ စတင်/ဆုံးသည့်အမြင့်ကို သတ်မှတ်ပါ။ Model မရွေ့ဘဲ unit zone များကို ချိန်ညှိပေးပါမည်။",
   },
 };
 
@@ -106,7 +117,10 @@ function LayoutEditor() {
   const qc = useQueryClient();
   const params = useSearchParams();
   const buildings = useResourceOptions("buildings");
-  const buildingId = params.get("building") ?? buildings[0]?.value ?? null;
+  const requestedBuilding = params.get("building");
+  const buildingId = requestedBuilding && requestedBuilding !== "all" ? requestedBuilding : buildings[0]?.value ?? null;
+  const { rows: buildingRows } = useResourceList("buildings");
+  const modelSources = buildingRows.filter((b) => b.id !== buildingId && b._raw.modelFileId && b._raw.modelKind !== "unit");
 
   const { data, isLoading } = useQuery({
     queryKey: ["scene", buildingId],
@@ -229,8 +243,10 @@ function LayoutEditor() {
       await api(`/api/resources/buildings/${buildingId}`, { method: "PATCH", json: values });
       notifications.show({ color: "green", title: "Saved", message: t.saveModel });
       qc.invalidateQueries();
+      return true;
     } catch (e) {
       notifications.show({ color: "red", title: "Error", message: (e as Error).message });
+      return false;
     }
   };
 
@@ -239,10 +255,10 @@ function LayoutEditor() {
     () =>
       data ? {
         ...data,
-        building: { ...data.building, layoutCols: Number(cols) || 1, layoutRows: Number(rows) || 1, floorHeight: Number(floorHeight) || 3, modelOverlay: overlay },
+        building: { ...data.building, layoutCols: Number(cols) || 1, layoutRows: Number(rows) || 1, floorHeight: Number(floorHeight) || 3, modelScale: Number(modelScale) || 1, modelOverlay: overlay },
         units: data.units.map((u) => ({ ...u, layout: positions[u.id] ?? null })),
       } : null,
-    [data, positions, cols, rows, floorHeight, overlay]
+    [data, positions, cols, rows, floorHeight, modelScale, overlay]
   );
 
   const noFloorUnits = data?.units.filter((u) => !u.floorId) ?? [];
@@ -389,6 +405,23 @@ function LayoutEditor() {
                   </Group>
                 )}
                 <FileUploadField label=".glb" value={null} onChange={(id) => id && saveModel({ modelFileId: id })} />
+                {modelSources.length > 0 && (
+                  <Select
+                    mt="sm" label={t.reuseModel} placeholder={t.chooseSource} value={null}
+                    data={modelSources.map((b) => ({ value: b.id, label: b.name + " — " + b.modelFileName }))}
+                    onChange={(id) => {
+                      const source = modelSources.find((b) => b.id === id);
+                      if (source) saveModel({ modelFileId: source._raw.modelFileId, modelKind: "building", modelScale: source._raw.modelScale });
+                    }}
+                  />
+                )}
+                <Text size="xs" c="dimmed" mt="xs">{t.sharedHelp}</Text>
+                {hasModel && data.building.modelKind !== "unit" && (
+                  <Group mt="sm" align="flex-end">
+                    <NumberInput label={t.scale} min={0.1} step={0.1} decimalScale={2} value={modelScale} onChange={setModelScale} style={{ flex: 1 }} />
+                    <Button size="xs" variant="light" onClick={() => saveModel({ modelScale: Number(modelScale) || 1, modelOverlay: overlay })}>{t.saveModel}</Button>
+                  </Group>
+                )}
               </Paper>
 
               {data.building.modelKind !== "unit" && data.building.modelUrl && zonesActive && (
@@ -402,6 +435,12 @@ function LayoutEditor() {
                     {overlayDirty && <Badge variant="light" color="orange">{t.unsaved}</Badge>}
                   </Group>
                   <Text size="xs" c="dimmed" mb="md">{t.alignHelp}</Text>
+                  <Text size="sm" fw={500} mb={6}>{t.footprint}</Text>
+                  <Group gap={6} mb="md">
+                    {([["whole", t.wholeModel], ["left", t.leftTower], ["right", t.rightTower]] as const).map(([side, label]) => (
+                      <Button key={side} size="xs" variant="light" onClick={() => changeOverlay(towerFootprint(effectiveOverlay, side))}>{label}</Button>
+                    ))}
+                  </Group>
 
                   <Text size="sm" fw={500} mb={6}>{t.band}</Text>
                   <RangeSlider
@@ -415,13 +454,26 @@ function LayoutEditor() {
                     color="#014F86"
                     mb={4}
                   />
-                  <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="md">{t.bandHelp(data.floors.length)}</Text>
+                  <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="sm">{t.bandHelp(data.floors.length)}</Text>
+                  <Grid gutter="sm" mb="xs">
+                    <Grid.Col span={6}>
+                      <NumberInput label={t.bottomHeight} min={0} max={Math.max(0, effectiveOverlay.top * 100 - 5)} step={0.5} decimalScale={1}
+                        value={+(effectiveOverlay.bottom * 100).toFixed(1)}
+                        onChange={(v) => changeOverlay({ bottom: Math.max(0, Math.min(Number(v) || 0, effectiveOverlay.top * 100 - 5)) / 100 })} />
+                    </Grid.Col>
+                    <Grid.Col span={6}>
+                      <NumberInput label={t.topHeight} min={effectiveOverlay.bottom * 100 + 5} max={100} step={0.5} decimalScale={1}
+                        value={+(effectiveOverlay.top * 100).toFixed(1)}
+                        onChange={(v) => changeOverlay({ top: Math.min(100, Math.max(Number(v) || 0, effectiveOverlay.bottom * 100 + 5)) / 100 })} />
+                    </Grid.Col>
+                  </Grid>
+                  <Text size="xs" c="dimmed" mb="md">{t.verticalHelp}</Text>
 
                   <Grid gutter="sm" mb="sm">
                     {([["left", t.insetLeft], ["right", t.insetRight], ["front", t.insetFront], ["back", t.insetBack]] as const).map(([k, label]) => (
                       <Grid.Col key={k} span={6}>
                         <Text size="xs" fw={500} mb={4}>{label}: {Math.round(effectiveOverlay[k] * 100)}%</Text>
-                        <Slider min={0} max={45} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#014F86" />
+                        <Slider min={0} max={Math.max(0, 95 - effectiveOverlay[k === "left" ? "right" : k === "right" ? "left" : k === "front" ? "back" : "front"] * 100)} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#014F86" />
                       </Grid.Col>
                     ))}
                   </Grid>
@@ -437,7 +489,7 @@ function LayoutEditor() {
                   />
 
                   <Group gap="xs">
-                    <Button size="sm" color="#014F86" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay }).then(() => setOverlayDirty(false))}>
+                    <Button size="sm" color="#014F86" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay, modelScale: Number(modelScale) || 1 }).then((saved) => saved && setOverlayDirty(false))}>
                       {t.saveAlign}
                     </Button>
                     <Button size="sm" variant="subtle" color="gray" onClick={() => (setOverlay(null), setOverlayDirty(false), saveModel({ modelOverlay: null }))}>

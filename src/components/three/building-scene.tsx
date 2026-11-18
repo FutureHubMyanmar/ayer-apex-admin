@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
 import * as THREE from "three";
@@ -9,7 +9,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { buildTemplate, detectFloorBand, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
 import { UnitHoverLabel } from "./unit-hover-card";
-import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneUnit } from "./types";
+import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
+import { arrangeSceneGroups, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
 
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
@@ -21,6 +22,7 @@ const CLICK_TOLERANCE = 5;
  * modals and the app header. Keep them below both (Mantine: header 100, modal 200).
  */
 const LABEL_Z: [number, number] = [50, 0];
+const LocalFloorLabels = createContext(false);
 
 export type SceneOptions = {
   mode: "blocks" | "model";
@@ -66,15 +68,7 @@ export default function BuildingScene(props: Props) {
         {options.showLabels && <LabelGutter />}
         <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
           <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
-          {options.mode === "model" && data.building.modelUrl ? (
-            data.building.modelKind === "unit" ? (
-              <TemplatedBuilding {...props} url={data.building.modelUrl} />
-            ) : (
-              <ModelBuilding {...props} url={data.building.modelUrl} />
-            )
-          ) : (
-            <BlockBuilding {...props} />
-          )}
+          {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
         </Bounds>
       </Suspense>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.35, 0]}>
@@ -126,7 +120,9 @@ const _corner = new THREE.Vector3();
  * leader line to the floor's nearest on-screen edge — keeps the text off the building.
  * `box` is the floor's extent in the parent group's local space.
  */
-function FloorLabel({ name, box }: { name: string; box: [[number, number, number], [number, number, number]] }) {
+function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[number, number, number], [number, number, number]]; index?: number; count?: number }) {
+  const local = useContext(LocalFloorLabels);
+  const containerRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
   const calculatePosition = useCallback(
@@ -138,15 +134,22 @@ function FloorLabel({ name, box }: { name: string; box: [[number, number, number
         minX = Math.min(minX, (_corner.x + 1) * size.width / 2);
         sumY += (1 - _corner.y) * size.height / 2;
       }
+      const middleX = (min[0] + max[0]) / 2;
+      const middleZ = (min[2] + max[2]) / 2;
+      const lowerY = _corner.set(middleX, min[1], middleZ).applyMatrix4(el.matrixWorld).project(camera).y;
+      const upperY = _corner.set(middleX, max[1], middleZ).applyMatrix4(el.matrixWorld).project(camera).y;
+      const pixels = Math.abs(upperY - lowerY) * size.height / 2;
+      const stride = Math.max(1, Math.ceil(20 / Math.max(pixels, 0.01)));
+      if (containerRef.current) containerRef.current.style.visibility = index % stride === 0 || index === count - 1 ? "visible" : "hidden";
       const labelRight = LABEL_GUTTER + (labelRef.current?.offsetWidth ?? 0);
       if (lineRef.current) lineRef.current.style.width = `${Math.max(0, minX - labelRight - 4)}px`;
-      return [LABEL_GUTTER, sumY / 8];
+      return [local ? minX - 8 : LABEL_GUTTER, sumY / 8];
     },
-    [box]
+    [box, local, index, count]
   );
   return (
     <Html calculatePosition={calculatePosition} zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-      <div style={{ display: "flex", alignItems: "center", transform: "translateY(-50%)" }}>
+      <div ref={containerRef} style={{ display: "flex", alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
         <div
           ref={labelRef}
           title={name}
@@ -154,7 +157,7 @@ function FloorLabel({ name, box }: { name: string; box: [[number, number, number
         >
           {name}
         </div>
-        <div ref={lineRef} style={{ borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: 4 }} />
+        <div ref={lineRef} style={{ display: local ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: 4 }} />
       </div>
     </Html>
   );
@@ -188,114 +191,89 @@ function FitOnChange({ resetKey, trigger }: { resetKey: number; trigger: string 
 
 type Template = { object: THREE.Object3D; size: THREE.Vector3 };
 
-/** Multi-tower combined view: render every building side-by-side along the X axis. */
-function MultiBlockBuilding({ data, options, selectedId, highlightIds, onSelect }: Props) {
-  const [hoverId, setHoverId] = useState<string | null>(null);
-  const meta = (data.building as any).buildingMeta as {
-    id: string; name: string; color: string;
-    layoutCols: number; layoutRows: number; floorHeight: number; floorCount: number;
-  }[] | undefined;
+/** A building without an uploaded model still remains visible as blocks. */
+function BuildingContent(props: Props) {
+  const { data, options } = props;
+  if (options.mode === "model" && data.building.modelUrl) {
+    return data.building.modelKind === "unit"
+      ? <TemplatedBuilding {...props} url={data.building.modelUrl} />
+      : <ModelBuilding {...props} url={data.building.modelUrl} />;
+  }
+  return <BlockBuilding {...props} />;
+}
 
-  // Gap between towers (metres)
-  const TOWER_GAP = CELL * 3;
-
-  const towers = useMemo(() => {
-    if (!meta) return [];
-    let xOffset = 0;
-    return meta.map((bld) => {
-      const cols = bld.layoutCols;
-      const rows = bld.layoutRows;
-      const fh = bld.floorHeight;
-      const bldFloors = data.floors
-        .filter((f) => (f as any).buildingId === bld.id)
-        .sort((a, b) => a.level - b.level);
-
-      const floorData = bldFloors.map((floor) => {
-        const units = data.units.filter((u) => u.floorId === floor.id);
-        const layout = resolveFloorLayout(units, cols, rows);
-        const depth = Math.max(rows, ...Array.from(layout.values()).map((l) => l.y + l.d));
-        const width = Math.max(cols, ...Array.from(layout.values()).map((l) => l.x + l.w));
-        return { floor, units, layout, depth, width };
-      });
-
-      const maxW = Math.max(cols, ...floorData.map((f) => f.width));
-      const maxD = Math.max(rows, ...floorData.map((f) => f.depth));
-      const towerWidth = maxW * CELL;
-      const cx = xOffset + towerWidth / 2;
-      xOffset += towerWidth + TOWER_GAP;
-
-      return { bld, fh, floorData, maxW, maxD, cx };
+/** Arrange physical models, retaining each building's own floor plan and unit ownership. */
+function AllBuildings(props: Props) {
+  const scenes = useMemo(() => splitBuildingScenes(props.data), [props.data]);
+  const groups = useMemo(() => groupBuildingScenes(scenes, props.options.mode), [scenes, props.options.mode]);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const bounds = useBounds();
+  const reportWidth = useCallback((key: string, width: number) => {
+    setWidths((old) => Math.abs((old[key] ?? 0) - width) < 0.01 ? old : { ...old, [key]: width });
+  }, []);
+  const layout = useMemo(() => arrangeSceneGroups(groups, widths), [groups, widths]);
+  const matches = useMemo(() => new Map<string, ModelMatch>(), [groups]);
+  const reportMatch = useCallback((key: string, match: ModelMatch) => {
+    matches.set(key, match);
+    const reports = Array.from(matches.values());
+    props.onModelMatch?.({
+      matched: reports.reduce((n, m) => n + m.matched, 0),
+      unmatchedUnits: reports.flatMap((m) => m.unmatchedUnits),
+      zones: reports.some((m) => m.zones),
+      autoOverlay: DEFAULT_OVERLAY,
     });
-  }, [data, meta]);
-
-  // Centre the whole group
-  const totalWidth = towers.length > 0 ? towers[towers.length - 1].cx + towers[towers.length - 1].maxW * CELL / 2 : 0;
-  const groupX = -totalWidth / 2;
+  }, [matches, props.onModelMatch]);
+  useEffect(() => {
+    if (groups.length && groups.every((g) => widths[g.key] > 0)) bounds.refresh().clip().fit();
+  }, [bounds, groups, widths]);
 
   return (
-    <group position={[groupX, 0, 0]}>
-      {towers.map(({ bld, fh, floorData, maxW, maxD, cx }) => {
-        const x0 = cx - (maxW * CELL) / 2;
-        const z0 = -(maxD * CELL) / 2;
-        const unitH = fh * 0.82;
-        return (
-          <group key={bld.id}>
-            {/* Tower name label at the base */}
-            {options.showLabels && (
-              <Html position={[cx, -1.5, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-                <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "2px 8px", borderRadius: 4, whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,.15)" }}>
-                  {bld.name}
-                </div>
-              </Html>
-            )}
-            {floorData.map(({ floor, units, layout }, i) => {
-              const dim = !!options.floorFilter && options.floorFilter !== floor.id;
-              const y = i * fh * (1 + options.explode);
-              return (
-                <group key={floor.id} position={[cx, y, 0]}>
-                  <mesh position={[0, -0.15, 0]}>
-                    <boxGeometry args={[maxW * CELL + 1.2, 0.3, maxD * CELL + 1.2]} />
-                    <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
-                  </mesh>
-                  {!dim && options.showLabels && (
-                    <FloorLabel name={`${floor.name}`} box={[[x0 - cx, 0, z0], [x0 - cx + maxW * CELL, unitH, -z0]]} />
-                  )}
-                  {units.map((u) => {
-                    const l = layout.get(u.id);
-                    if (!l) return null;
-                    const hidden = dim || !options.visibleStatuses.includes(u.status);
-                    return (
-                      <UnitBlock
-                        key={u.id}
-                        unit={u}
-                        position={[x0 - cx + (l.x + l.w / 2) * CELL, unitH / 2, z0 + (l.y + l.d / 2) * CELL]}
-                        size={[Math.max(l.w * CELL - GAP, 0.5), unitH, Math.max(l.d * CELL - GAP, 0.5)]}
-                        hidden={hidden}
-                        selected={selectedId === u.id}
-                        highlighted={!!highlightIds?.has(u.id)}
-                        hovered={hoverId === u.id}
-                        showMarkers={options.showMarkers}
-                        onHover={setHoverId}
-                        onSelect={onSelect}
-                      />
-                    );
-                  })}
-                </group>
-              );
-            })}
-          </group>
-        );
-      })}
+    <LocalFloorLabels.Provider value>
+      <group>
+        {layout.map(({ group, x }) => (
+          <PlacedBuilding key={group.key} {...props} group={group} x={x} reportWidth={reportWidth} reportMatch={reportMatch} />
+        ))}
+      </group>
+    </LocalFloorLabels.Provider>
+  );
+}
+
+function PlacedBuilding({ group, x, reportWidth, reportMatch, ...props }: Props & {
+  group: SceneGroup; x: number;
+  reportWidth: (key: string, width: number) => void;
+  reportMatch: (key: string, match: ModelMatch) => void;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const data = useMemo<SceneData>(() => ({
+    building: group.scenes[0].building,
+    floors: group.scenes.flatMap((s) => s.floors),
+    units: group.scenes.flatMap((s) => s.units),
+    summary: {},
+  }), [group]);
+  const onMatch = useCallback((match: ModelMatch) => reportMatch(group.key, match), [group.key, reportMatch]);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const box = new THREE.Box3().setFromObject(ref.current);
+    if (!box.isEmpty()) reportWidth(group.key, Math.max(box.getSize(new THREE.Vector3()).x, 1));
+  }, [group, props.options.mode, reportWidth]);
+
+  return (
+    <group position={[x, 0, 0]}>
+      <group ref={ref}>
+        {group.scenes.length > 1 && data.building.modelUrl
+          ? <ModelBuilding {...props} data={data} parts={group.scenes} url={data.building.modelUrl} onModelMatch={onMatch} />
+          : <BuildingContent {...props} data={data} onModelMatch={onMatch} />}
+      </group>
+      <Html position={[0, -2, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+        <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
+          {group.scenes.map((s) => s.building.name).join(" / ")}
+        </div>
+      </Html>
     </group>
   );
 }
 
-function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, resetKey, template }: Props & { template?: Template }) {
-  // If this is the synthetic "all" scene, delegate to the multi-tower renderer
-  if (data.building.id === "all") {
-    return <MultiBlockBuilding data={data} options={options} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} resetKey={0} />;
-  }
-
+function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, template }: Props & { template?: Template }) {
   const { layoutCols: cols, layoutRows: rows, floorHeight: fh } = data.building;
   const [hoverId, setHoverId] = useState<string | null>(null);
 
@@ -328,7 +306,7 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, rese
               <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
             </mesh>
             {!dim && options.showLabels && (
-              <FloorLabel name={floor.name} box={[[x0, 0, z0], [-x0, unitH, -z0]]} />
+              <FloorLabel name={floor.name} index={i} count={floors.length} box={[[x0, 0, z0], [-x0, unitH, -z0]]} />
             )}
             {units.map((u) => {
               const l = layout.get(u.id)!;
@@ -514,13 +492,15 @@ function TemplateInstance({
 // Uploaded .glb model: objects named after unit numbers are coloured by status
 // ---------------------------------------------------------------------------
 
-function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url }: Props & { url: string }) {
+function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts }: Props & { url: string; parts?: SceneData[] }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
   const { color: statusColor } = useStatusColors();
   const [hoverId, setHoverId] = useState<string | null>(null);
   const hoverAnchor = useRef<THREE.Group>(null);
-  const [matchedCount, setMatchedCount] = useState(0);
+  const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
+  const matchedCount = matchedIds.size;
+  const scenes = useMemo(() => parts ?? [data], [parts, data]);
 
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
@@ -537,14 +517,10 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return { root: group, size: box.getSize(new THREE.Vector3()), autoOverlay: { ...DEFAULT_OVERLAY, ...band } };
   }, [gltf]);
 
-  const overlay = data.building.modelOverlay ?? autoOverlay;
-  // No objects named after units: draw the floor-plan grid as clickable zones over the model
-  const zones = matchedCount === 0 && data.units.length > 0;
-
-  // Models come in any unit (mm, cm, inches...). Scale so each residential floor is one storey high.
-  const floorsCount = Math.max(data.floors.length, 1);
-  const band = (overlay.top - overlay.bottom) * size.y;
-  const scale = (band > 0 ? (floorsCount * data.building.floorHeight) / band : 1) * (data.building.modelScale || 1);
+  // Each building owns its own footprint, even when two towers share one GLB.
+  const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));
+  const zones = zoneScenes.length > 0;
+  const scale = modelScaleForScenes(scenes, size.y, autoOverlay);
 
   // Tag meshes with the unit they belong to (the mesh or any ancestor named like a unit number)
   useEffect(() => {
@@ -562,14 +538,14 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       mesh.userData.unitId = unit?.id ?? null;
       if (unit) found.add(unit.id);
     });
-    setMatchedCount(found.size);
+    setMatchedIds(found);
     onModelMatch?.({
       matched: found.size,
       unmatchedUnits: data.units.filter((u) => !found.has(u.id)).map((u) => u.unitNumber),
-      zones: found.size === 0 && data.units.length > 0,
+      zones: scenes.some((scene) => scene.units.length > 0 && !scene.units.some((u) => found.has(u.id))),
       autoOverlay,
     });
-  }, [root, byName, data.units, onModelMatch, autoOverlay]);
+  }, [root, byName, data.units, onModelMatch, autoOverlay, scenes]);
 
   // Apply status colours / highlight / filters
   useEffect(() => {
@@ -614,16 +590,6 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return id && !e.object.userData.hidden ? id : null;
   };
 
-  if (zones) {
-    // The model is scenery only (no handlers), so clicks reach the zones even behind walls
-    return (
-      <group>
-        <primitive key="zones" object={root} scale={scale} />
-        <UnitZones data={data} options={options} size={size} scale={scale} overlay={overlay} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
-      </group>
-    );
-  }
-
   const hoveredUnit = data.units.find((unit) => unit.id === hoverId
     && (!options.floorFilter || options.floorFilter === unit.floorId)
     && options.visibleStatuses.includes(unit.status));
@@ -631,7 +597,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   return (
     <group>
       <primitive
-        key="named"
+        key="model"
         object={root}
         scale={scale}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
@@ -649,21 +615,14 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           if (e.delta <= CLICK_TOLERANCE) onSelect(id);
         }}
       />
+      {zoneScenes.map((scene) => (
+        <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale} overlay={scene.building.modelOverlay ?? autoOverlay} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
+      ))}
       <group ref={hoverAnchor}>
         {hoveredUnit && <UnitHoverLabel unit={hoveredUnit} position={[0, 0.9, 0]} zIndexRange={LABEL_Z} />}
       </group>
     </group>
   );
-}
-
-/** Maps a grid rectangle to 0–1 footprint coordinates (u along x, v along z), turned by the overlay rotation. */
-function gridToFootprint(l: Layout, cols: number, rows: number, rotation: Overlay["rotation"]) {
-  const u0 = l.x / cols, u1 = (l.x + l.w) / cols, v0 = l.y / rows, v1 = (l.y + l.d) / rows;
-  const corners: [number, number][] = [[u0, v0], [u1, v1]].map(([u, v]) =>
-    rotation === 90 ? [1 - v, u] : rotation === 180 ? [1 - u, 1 - v] : rotation === 270 ? [v, 1 - u] : [u, v]
-  );
-  const [a, b] = corners;
-  return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]) };
 }
 
 /** Units drawn as see-through status boxes on a whole-building model, one storey per floor inside the overlay band. */
@@ -678,7 +637,8 @@ function UnitZones({
   onSelect,
 }: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & { size: THREE.Vector3; scale: number; overlay: Overlay }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const { layoutCols: cols, layoutRows: rows, floorHeight: fh } = data.building;
+  const { layoutCols: cols, layoutRows: rows } = data.building;
+  const fh = zoneStoreyHeight(size.y, scale, overlay, data.floors.length);
   const W = size.x * scale;
   const D = size.z * scale;
   const xMin = -W / 2 + overlay.left * W;
@@ -707,7 +667,7 @@ function UnitZones({
         return (
           <group key={floor.id}>
             {!dim && options.showLabels && (
-              <FloorLabel name={floor.name} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
+              <FloorLabel name={floor.name} index={i} count={floors.length} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
             )}
             {units.map((u) => {
               const r = gridToFootprint(layout.get(u.id)!, cols, usedRows, overlay.rotation);

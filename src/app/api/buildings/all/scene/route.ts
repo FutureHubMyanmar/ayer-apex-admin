@@ -28,6 +28,7 @@ export const GET = handle(async () => {
   const buildings = await prisma.building.findMany({
     orderBy: { name: "asc" },
     include: {
+      modelFile: { select: { id: true, name: true } },
       floors: { orderBy: { level: "asc" } },
       units: {
         orderBy: { unitNumber: "asc" },
@@ -146,7 +147,7 @@ export const GET = handle(async () => {
 
   const count = (status: string) => allUnits.filter((u) => u.status === status).length;
 
-  // Synthetic building object for the scene (no model, combined layout)
+  // The synthetic record supplies shared controls; each building retains its own model.
   const maxCols = Math.max(...buildings.map((b) => b.layoutCols), 6);
   const maxRows = Math.max(...buildings.map((b) => b.layoutRows), 4);
   const maxFloors = Math.max(...buildings.map((b) => b.floors.length), 1);
@@ -176,6 +177,22 @@ export const GET = handle(async () => {
         floorCount: b.floors.length,
       })),
     },
+    buildings: buildings.map((b) => ({
+      id: b.id,
+      code: b.code,
+      name: b.name,
+      color: b.color,
+      layoutCols: b.layoutCols,
+      layoutRows: b.layoutRows,
+      floorHeight: b.floorHeight,
+      floorCount: b.floors.length,
+      modelScale: b.modelScale,
+      modelKind: b.modelKind,
+      modelOverlay: b.modelOverlay,
+      modelUrl: b.modelFile ? `/api/files/${b.modelFile.id}` : null,
+      modelFileName: b.modelFile?.name ?? null,
+      panoramas: [],
+    })),
     floors: allFloors,
     units: allUnits,
     summary: {

@@ -35,6 +35,7 @@ export type Panorama = { id: string; title: string; imageUrl: string };
 export type SceneUnit = {
   id: string;
   floorId: string | null;
+  buildingId?: string | null;
   buildingName: string;
   floorName: string;
   unitNumber: string;
@@ -56,10 +57,11 @@ export type SceneUnit = {
   flags: { unpaid: number; overdue: boolean; maintenance: number; urgent: boolean; complaints: number };
 };
 
-export type SceneFloor = { id: string; name: string; level: number; type: string };
+export type SceneFloor = { id: string; name: string; level: number; type: string; buildingId?: string; buildingName?: string };
 
-export type SceneData = {
-  building: {
+export type SceneBuilding = {
+    color?: string;
+    floorCount?: number;
     id: string;
     code: string;
     name: string;
@@ -74,7 +76,12 @@ export type SceneData = {
     modelUrl: string | null;
     modelFileName: string | null;
     panoramas: Panorama[];
-  };
+};
+
+export type SceneData = {
+  building: SceneBuilding;
+  /** Per-building model settings for the combined view. */
+  buildings?: SceneBuilding[];
   floors: SceneFloor[];
   units: SceneUnit[];
   summary: Record<string, number>;

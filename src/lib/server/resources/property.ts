@@ -29,13 +29,15 @@ export const propertyResources: Record<string, ResourceDef> = {
         .object({
           bottom: z.number().min(0).max(1),
           top: z.number().min(0).max(1),
-          left: z.number().min(0).max(0.45),
-          right: z.number().min(0).max(0.45),
-          front: z.number().min(0).max(0.45),
-          back: z.number().min(0).max(0.45),
+          left: z.number().min(0).max(0.95),
+          right: z.number().min(0).max(0.95),
+          front: z.number().min(0).max(0.95),
+          back: z.number().min(0).max(0.95),
           rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
         })
         .refine((o) => o.top > o.bottom, "Top must be above bottom")
+        .refine((o) => o.left + o.right <= 0.95, "Left and right margins must leave at least 5% width")
+        .refine((o) => o.front + o.back <= 0.95, "Front and back margins must leave at least 5% depth")
         .nullable()
         .optional(),
     }),

@@ -142,7 +142,8 @@ export function detectFloorBand(root: THREE.Object3D): { bottom: number; top: nu
     for (let n: THREE.Object3D | null = o; n && n !== root; n = n.parent) names += ` ${n.name}`;
     const b = new THREE.Box3().setFromObject(o);
     if (GROUND_RE.test(names)) groundTop = Math.max(groundTop, b.max.y);
-    if (ROOF_RE.test(names)) roofBottom = Math.min(roofBottom, b.min.y);
+    // A podium can have a roof too; only upper roofs bound the tower floors.
+    if (ROOF_RE.test(names) && b.min.y >= box.min.y + height * 0.5) roofBottom = Math.min(roofBottom, b.min.y);
   });
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
