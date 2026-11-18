@@ -65,7 +65,7 @@ export default function BuildingScene(props: Props) {
       <directionalLight position={[-50, 30, -40]} intensity={0.35} />
       <OrbitControls makeDefault enableDamping autoRotate={options.autoRotate} autoRotateSpeed={0.8} maxPolarAngle={Math.PI / 2 - 0.02} />
       <Suspense fallback={<LoadingProgress />}>
-        {options.showLabels && <LabelGutter />}
+        {options.showLabels && data.building.id !== "all" && <LabelGutter />}
         <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
           <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
           {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
@@ -115,12 +115,25 @@ function LoadingProgress() {
 const LABEL_GUTTER = 10;
 const _corner = new THREE.Vector3();
 
-/**
- * Floor name pinned to the left edge of the canvas, level with its floor, with a dashed
- * leader line to the floor's nearest on-screen edge — keeps the text off the building.
- * `box` is the floor's extent in the parent group's local space.
- */
-function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[number, number, number], [number, number, number]]; index?: number; count?: number }) {
+type ZoneFootprint = { xMin: number; xMax: number; zMin: number; zMax: number };
+
+function zoneFootprint(overlay: Overlay, width: number, depth: number): ZoneFootprint {
+  return {
+    xMin: (overlay.left - 0.5) * width,
+    xMax: (0.5 - overlay.right) * width,
+    zMin: (overlay.back - 0.5) * depth,
+    zMax: (0.5 - overlay.front) * depth,
+  };
+}
+
+/** Project floor labels into the space outside the model. */
+function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
+  name: string;
+  box: [[number, number, number], [number, number, number]];
+  index?: number;
+  count?: number;
+  otherTower?: ZoneFootprint;
+}) {
   const local = useContext(LocalFloorLabels);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
@@ -128,10 +141,12 @@ function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[
   const calculatePosition = useCallback(
     (el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }) => {
       const [min, max] = box;
-      let minX = Infinity, sumY = 0;
+      let minX = Infinity, maxX = -Infinity, sumY = 0;
       for (let i = 0; i < 8; i++) {
         _corner.set(i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]).applyMatrix4(el.matrixWorld).project(camera);
-        minX = Math.min(minX, (_corner.x + 1) * size.width / 2);
+        const screenX = (_corner.x + 1) * size.width / 2;
+        minX = Math.min(minX, screenX);
+        maxX = Math.max(maxX, screenX);
         sumY += (1 - _corner.y) * size.height / 2;
       }
       const middleX = (min[0] + max[0]) / 2;
@@ -140,16 +155,42 @@ function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[
       const upperY = _corner.set(middleX, max[1], middleZ).applyMatrix4(el.matrixWorld).project(camera).y;
       const pixels = Math.abs(upperY - lowerY) * size.height / 2;
       const stride = Math.max(1, Math.ceil(20 / Math.max(pixels, 0.01)));
-      if (containerRef.current) containerRef.current.style.visibility = index === count - 1 || (index % stride === 0 && count - 1 - index >= stride) ? "visible" : "hidden";
+      const spaced = index === count - 1 || (index % stride === 0 && count - 1 - index >= stride);
+      const container = containerRef.current;
+      if (container) container.style.visibility = spaced ? "visible" : "hidden";
+
+      if (otherTower && container) {
+        const dx = middleX - (otherTower.xMin + otherTower.xMax) / 2;
+        const dz = middleZ - (otherTower.zMin + otherTower.zMax) / 2;
+        // Place each stack on its outward screen side as the camera orbits.
+        const screenDirection = _corner.set(dx, 0, dz).transformDirection(el.matrixWorld).transformDirection(camera.matrixWorldInverse).x;
+        const right = (screenDirection || dx || dz) > 0;
+        let edge = right ? maxX : minX;
+        for (let i = 0; i < 8; i++) {
+          _corner.set(i & 1 ? otherTower.xMax : otherTower.xMin, i & 2 ? max[1] : min[1], i & 4 ? otherTower.zMax : otherTower.zMin)
+            .applyMatrix4(el.matrixWorld).project(camera);
+          const screenX = (_corner.x + 1) * size.width / 2;
+          edge = right ? Math.max(edge, screenX) : Math.min(edge, screenX);
+        }
+        const lineWidth = 12;
+        const x = edge + (right ? 4 : -4);
+        const available = (right ? size.width - x : x) - lineWidth - LABEL_GUTTER;
+        container.style.flexDirection = right ? "row-reverse" : "row";
+        container.style.transform = right ? "translateY(-50%)" : "translate(-100%, -50%)";
+        container.style.visibility = spaced && available >= 48 ? "visible" : "hidden";
+        if (labelRef.current) labelRef.current.style.maxWidth = Math.min(140, Math.max(0, available)) + "px";
+        if (lineRef.current) lineRef.current.style.width = lineWidth + "px";
+        return [x, sumY / 8];
+      }
       const labelRight = LABEL_GUTTER + (labelRef.current?.offsetWidth ?? 0);
       if (lineRef.current) lineRef.current.style.width = `${Math.max(0, minX - labelRight - 4)}px`;
       return [local ? minX - 8 : LABEL_GUTTER, sumY / 8];
     },
-    [box, local, index, count]
+    [box, local, index, count, otherTower]
   );
   return (
     <Html calculatePosition={calculatePosition} zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-      <div ref={containerRef} style={{ display: "flex", alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
+      <div ref={containerRef} style={{ display: "flex", width: otherTower ? "max-content" : undefined, alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
         <div
           ref={labelRef}
           title={name}
@@ -157,7 +198,7 @@ function FloorLabel({ name, box, index = 0, count = 1 }: { name: string; box: [[
         >
           {name}
         </div>
-        <div ref={lineRef} style={{ display: local ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: 4 }} />
+        <div ref={lineRef} style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
       </div>
     </Html>
   );
@@ -620,9 +661,15 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           if (e.delta <= CLICK_TOLERANCE) onSelect(id);
         }}
       />
-      {zoneScenes.map((scene) => (
-        <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale} overlay={scene.building.modelOverlay ?? autoOverlay} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
-      ))}
+      {zoneScenes.map((scene) => {
+        const other = scenes.length === 2 ? scenes.find((tower) => tower !== scene) : undefined;
+        return (
+          <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale}
+            overlay={scene.building.modelOverlay ?? autoOverlay}
+            otherTower={other && zoneFootprint(other.building.modelOverlay ?? autoOverlay, size.x * scale, size.z * scale)}
+            selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
+        );
+      })}
       {showBuildingNames && scenes.map((scene) => {
         const overlay = scene.building.modelOverlay ?? autoOverlay;
         return (
@@ -645,19 +692,15 @@ function UnitZones({
   size,
   scale,
   overlay,
+  otherTower,
   selectedId,
   highlightIds,
   onSelect,
-}: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & { size: THREE.Vector3; scale: number; overlay: Overlay }) {
+}: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & { size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const { layoutCols: cols, layoutRows: rows } = data.building;
   const fh = zoneStoreyHeight(size.y, scale, overlay, data.floors.length);
-  const W = size.x * scale;
-  const D = size.z * scale;
-  const xMin = -W / 2 + overlay.left * W;
-  const xMax = W / 2 - overlay.right * W;
-  const zMin = -D / 2 + overlay.back * D;
-  const zMax = D / 2 - overlay.front * D;
+  const { xMin, xMax, zMin, zMax } = zoneFootprint(overlay, size.x * scale, size.z * scale);
   const base = overlay.bottom * size.y * scale;
 
   const floors = useMemo(
@@ -680,7 +723,7 @@ function UnitZones({
         return (
           <group key={floor.id}>
             {!dim && options.showLabels && (
-              <FloorLabel name={floor.name} index={i} count={floors.length} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
+              <FloorLabel name={floor.name} index={i} count={floors.length} otherTower={otherTower} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
             )}
             {units.map((u) => {
               const r = gridToFootprint(layout.get(u.id)!, cols, usedRows, overlay.rotation);
