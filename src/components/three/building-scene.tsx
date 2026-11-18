@@ -10,7 +10,7 @@ import { buildTemplate, detectFloorBand, findStrayMeshes, visibleBounds } from "
 import { useStatusColors } from "./status-colors";
 import { UnitHoverLabel } from "./unit-hover-card";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
-import { arrangeSceneGroups, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
 
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
@@ -205,7 +205,7 @@ function BuildingContent(props: Props) {
 /** Arrange physical models, retaining each building's own floor plan and unit ownership. */
 function AllBuildings(props: Props) {
   const scenes = useMemo(() => splitBuildingScenes(props.data), [props.data]);
-  const groups = useMemo(() => groupBuildingScenes(scenes, props.options.mode), [scenes, props.options.mode]);
+  const groups = useMemo(() => groupBuildingScenes(scenes, props.options.mode, props.data.building), [scenes, props.options.mode, props.data.building]);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const bounds = useBounds();
   const reportWidth = useCallback((key: string, width: number) => {
@@ -261,14 +261,14 @@ function PlacedBuilding({ group, x, reportWidth, reportMatch, ...props }: Props 
     <group position={[x, 0, 0]}>
       <group ref={ref}>
         {group.scenes.length > 1 && data.building.modelUrl
-          ? <ModelBuilding {...props} data={data} parts={group.scenes} url={data.building.modelUrl} onModelMatch={onMatch} />
+          ? <ModelBuilding {...props} data={data} parts={group.scenes} url={data.building.modelUrl} onModelMatch={onMatch} showBuildingNames />
           : <BuildingContent {...props} data={data} onModelMatch={onMatch} />}
       </group>
-      <Html position={[0, -2, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+      {group.scenes.length === 1 && <Html position={[0, -2, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
         <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
-          {group.scenes.map((s) => s.building.name).join(" / ")}
+          {group.scenes[0].building.name}
         </div>
-      </Html>
+      </Html>}
     </group>
   );
 }
@@ -492,7 +492,7 @@ function TemplateInstance({
 // Uploaded .glb model: objects named after unit numbers are coloured by status
 // ---------------------------------------------------------------------------
 
-function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts }: Props & { url: string; parts?: SceneData[] }) {
+function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
   const { color: statusColor } = useStatusColors();
@@ -500,7 +500,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const hoverAnchor = useRef<THREE.Group>(null);
   const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
   const matchedCount = matchedIds.size;
-  const scenes = useMemo(() => parts ?? [data], [parts, data]);
+  const sourceScenes = useMemo(() => parts ?? [data], [parts, data]);
 
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
@@ -517,6 +517,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return { root: group, size: box.getSize(new THREE.Vector3()), autoOverlay: { ...DEFAULT_OVERLAY, ...band } };
   }, [gltf]);
 
+  const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay), [sourceScenes, autoOverlay]);
   // Each building owns its own footprint, even when two towers share one GLB.
   const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));
   const zones = zoneScenes.length > 0;
@@ -618,6 +619,14 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       {zoneScenes.map((scene) => (
         <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale} overlay={scene.building.modelOverlay ?? autoOverlay} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
       ))}
+      {showBuildingNames && scenes.map((scene) => {
+        const overlay = scene.building.modelOverlay ?? autoOverlay;
+        return (
+          <Html key={scene.building.id} position={[(overlay.left - overlay.right) * size.x * scale / 2, -2, (overlay.back - overlay.front) * size.z * scale / 2]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>{scene.building.name}</div>
+          </Html>
+        );
+      })}
       <group ref={hoverAnchor}>
         {hoveredUnit && <UnitHoverLabel unit={hoveredUnit} position={[0, 0.9, 0]} zIndexRange={LABEL_Z} />}
       </group>

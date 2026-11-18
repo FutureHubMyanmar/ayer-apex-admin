@@ -1,4 +1,4 @@
-import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData } from "./types";
+import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneBuilding } from "./types";
 
 export const hasSceneModels = (data?: SceneData) => !!data && (!!data.building.modelUrl || !!data.buildings?.some((b) => b.modelUrl));
 
@@ -24,7 +24,14 @@ export function separateFootprints(a: Overlay, b: Overlay) {
 }
 
 /** Share one physical model only when the buildings explicitly occupy separate regions. */
-export function groupBuildingScenes(scenes: SceneData[], mode: "blocks" | "model"): SceneGroup[] {
+export function groupBuildingScenes(scenes: SceneData[], mode: "blocks" | "model", siteModel?: Pick<SceneBuilding, "modelUrl" | "modelScale">): SceneGroup[] {
+  // The combined site view has one physical model with multiple logical towers.
+  if (mode === "model" && siteModel?.modelUrl && scenes.length) {
+    return [{ key: "site:" + siteModel.modelUrl, scenes: scenes.map((scene) => ({
+      ...scene,
+      building: { ...scene.building, modelUrl: siteModel.modelUrl, modelKind: "building", modelScale: siteModel.modelScale },
+    })) }];
+  }
   const groups: SceneGroup[] = [];
   for (const scene of scenes) {
     const b = scene.building;
@@ -55,6 +62,23 @@ export function modelScaleForScenes(scenes: SceneData[], modelHeight: number, au
     const band = (autoOverlay.top - autoOverlay.bottom) * modelHeight;
     return (band > 0 ? Math.max(scene.floors.length, 1) * scene.building.floorHeight / band : 1) * (scene.building.modelScale || 1);
   }), 0.000001);
+}
+
+/** Default to separate tower regions when the site has not been aligned yet. */
+export function assignTowerFootprints(scenes: SceneData[], autoOverlay: Overlay): SceneData[] {
+  if (scenes.length < 2) return scenes;
+  const explicit = scenes.every((s, i) => !!s.building.modelOverlay && scenes.slice(0, i).every((other) =>
+    !!other.building.modelOverlay && separateFootprints(s.building.modelOverlay!, other.building.modelOverlay)));
+  if (explicit) return scenes;
+  const inset = Math.min(0.02, 0.1 / scenes.length);
+  return scenes.map((scene, i) => ({
+    ...scene,
+    building: { ...scene.building, modelOverlay: {
+      ...(scene.building.modelOverlay ?? autoOverlay),
+      left: i / scenes.length + inset,
+      right: 1 - (i + 1) / scenes.length + inset,
+    } },
+  }));
 }
 
 /** Zones must fill the selected band even when the model has an additional scale. */

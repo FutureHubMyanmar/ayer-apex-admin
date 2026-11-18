@@ -44,6 +44,8 @@ const T = {
     unmatchedHint: "Name objects in the model with their unit number (e.g. A-101) so they can be coloured and clicked. Unmatched:",
     zonesTitle: "Units are shown as coloured zones on the model",
     zonesHint: "The model has no objects named after units, so each unit from the Layout Editor grid is drawn as a see-through box on its floor. Click a box to see and edit the unit. If the boxes don't line up with the building, adjust them under \"Align unit zones\" in the Layout Editor.",
+    siteModel: "Site 3D model",
+    siteModelHelp: "One model contains all towers. Units are assigned to separate tower areas; adjust each area in the Layout Editor.",
     noModel: "No 3D model uploaded. Upload a .glb file in the Layout Editor.",
   },
   mm: {
@@ -60,6 +62,8 @@ const T = {
     unmatchedHint: "Model ထဲက object များကို အခန်းနံပါတ် (ဥပမာ A-101) ဖြင့် နာမည်ပေးထားပါ။ မကိုက်ညီသေးသော အခန်းများ:",
     zonesTitle: "အခန်းများကို model ပေါ်တွင် အရောင်ဇုန်များအဖြစ် ပြထားပါသည်",
     zonesHint: "Model ထဲတွင် အခန်းနံပါတ်ဖြင့် နာမည်ပေးထားသော object မရှိသဖြင့် Layout Editor grid ရှိ အခန်းတစ်ခုစီကို ၎င်း၏အထပ်တွင် ဖောက်မြင်အကွက်အဖြစ် ဆွဲထားပါသည်။ အကွက်ကို နှိပ်ပြီး အခန်းကို ကြည့်/ပြင်နိုင်ပါသည်။ အဆောက်အအုံနှင့် မကိုက်ပါက Layout Editor ရှိ \"Unit zone များ ချိန်ညှိရန်\" တွင် ပြင်ပါ။",
+    siteModel: "Site ၏ 3D model",
+    siteModelHelp: "Model တစ်ခုတည်းထဲမှာ tower အားလုံးကိုပြပြီး unit များကို tower အလိုက် ခွဲပြပါသည်။ နေရာတစ်ခုစီကို Layout ပြင်ရန်တွင် ချိန်ညှိနိုင်ပါသည်။",
     noModel: "3D model မတင်ရသေးပါ။ Layout ပြင်ရန် စာမျက်နှာတွင် .glb ဖိုင် တင်ပါ။",
   },
 };
@@ -102,6 +106,13 @@ function ThreeDView() {
     ghostModel: true,
   });
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
+  const [siteModelId, setSiteModelId] = useState<string | null>(null);
+  const siteModels = data?.buildings?.filter((b) => b.modelKind === "building" && b.modelUrl) ?? [];
+  const siteModel = siteModels.find((b) => b.id === siteModelId) ?? siteModels[0];
+  const sceneData = useMemo(() => data && data.building.id === "all" && siteModel ? {
+    ...data,
+    building: { ...data.building, modelUrl: siteModel.modelUrl, modelFileName: siteModel.modelFileName, modelScale: siteModel.modelScale },
+  } : data, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
@@ -199,6 +210,11 @@ function ThreeDView() {
                 ]}
                 color="#014F86"
               />
+              {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
+                <Select w={260} size="sm" label={t.siteModel}
+                  data={siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))}
+                  value={siteModel?.id ?? null} onChange={setSiteModelId} allowDeselect={false} />
+              )}
               <Select
                 w={170}
                 size="sm"
@@ -231,6 +247,7 @@ function ThreeDView() {
             </Group>
           </Paper>
 
+          {buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
           {options.mode === "model" && data?.building.modelKind !== "unit" && match?.zones && (
             <Alert color="blue" icon={<IconCube size={16} />} title={t.zonesTitle}>
               <Text size="xs">{t.zonesHint}</Text>
@@ -251,7 +268,7 @@ function ThreeDView() {
               <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
             ) : (
               <BuildingScene
-                data={data}
+                data={sceneData ?? data}
                 options={options}
                 selectedId={selectedId}
                 highlightIds={highlightIds}

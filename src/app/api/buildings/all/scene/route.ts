@@ -151,6 +151,7 @@ export const GET = handle(async () => {
   const maxCols = Math.max(...buildings.map((b) => b.layoutCols), 6);
   const maxRows = Math.max(...buildings.map((b) => b.layoutRows), 4);
   const maxFloors = Math.max(...buildings.map((b) => b.floors.length), 1);
+  const siteModel = buildings.find((b) => b.modelKind === "building" && b.modelFile);
 
   return NextResponse.json({
     building: {
@@ -160,11 +161,11 @@ export const GET = handle(async () => {
       layoutCols: maxCols,
       layoutRows: maxRows,
       floorHeight: buildings[0]?.floorHeight ?? 3,
-      modelScale: 1,
+      modelScale: siteModel?.modelScale ?? 1,
       modelKind: "building",
       modelOverlay: null,
-      modelUrl: null,
-      modelFileName: null,
+      modelUrl: siteModel?.modelFile ? `/api/files/${siteModel.modelFile.id}` : null,
+      modelFileName: siteModel?.modelFile?.name ?? null,
       panoramas: [],
       // Extra: list of building ids + their display widths for the multi-tower renderer
       buildingMeta: buildings.map((b) => ({

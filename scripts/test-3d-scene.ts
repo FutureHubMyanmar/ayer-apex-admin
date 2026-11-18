@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { propertyResources } from "../src/lib/server/resources/property";
 import { detectFloorBand } from "../src/components/three/template";
-import { arrangeSceneGroups, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
 
 function scene(id: string, modelUrl: string | null = "/api/files/twin-tower"): SceneData {
@@ -68,6 +68,28 @@ test("identical templates and models with overlapping footprints remain separate
   a.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "left");
   b.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "right");
   assert.equal(groupBuildingScenes([a, b], "model").length, 2);
+});
+
+test("the site view renders one physical model even when towers uploaded separate copies", () => {
+  const a = scene("A", "/api/files/copy-a"), b = scene("B", "/api/files/copy-b");
+  const groups = groupBuildingScenes([a, b], "model", a.building);
+  assert.equal(groups.length, 1, "Do not render the twin-tower model twice");
+  assert.deepEqual(groups[0].scenes.map((s) => s.building.modelUrl), [a.building.modelUrl, a.building.modelUrl]);
+  const parts = assignTowerFootprints(groups[0].scenes, { ...DEFAULT_OVERLAY, bottom: 0.1, top: 0.95 });
+  const [left, right] = parts.map((s) => s.building.modelOverlay!);
+  assert.ok(1 - left.right < right.left);
+  assert.equal(left.bottom, 0.1);
+  assert.equal(right.top, 0.95);
+  assert.deepEqual(parts.map((s) => s.units[0].unitNumber), ["A-101", "B-101"]);
+  assert.equal(a.building.modelOverlay, null, "Auto placement must not overwrite saved building settings");
+});
+
+test("manual tower footprints and different vertical bands remain intact", () => {
+  const a = scene("A"), b = scene("B");
+  a.building.modelOverlay = { ...towerFootprint(DEFAULT_OVERLAY, "left"), bottom: 0.15, top: 0.8 };
+  b.building.modelOverlay = { ...towerFootprint(DEFAULT_OVERLAY, "right"), bottom: 0.2, top: 0.9 };
+  assert.equal(assignTowerFootprints([a, b], DEFAULT_OVERLAY)[0].building.modelOverlay, a.building.modelOverlay);
+  assert.equal(assignTowerFootprints([a, b], DEFAULT_OVERLAY)[1].building.modelOverlay, b.building.modelOverlay);
 });
 
 test("models and block fallbacks are spaced using their measured widths", () => {
