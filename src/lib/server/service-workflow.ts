@@ -118,14 +118,15 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       staffId: record.staffId,
       title: "New Service Task Assigned",
       body: `${record.code}: ${record.task}`,
-      client: tx,
       data: {
         type: "REQUEST_ASSIGNED",
         taskId: record.id,
         taskCode: record.code,
         status: record.status,
       },
-    }).catch(() => {});
+    }).catch((err) => {
+      console.error("[PushNotification] Error in background push on assign:", err);
+    });
   } else if (record.staffId && before && record.status !== before.status) {
     if (record.status === "Pending" || record.status === "In Progress") {
       const isPending = record.status === "Pending";
@@ -139,14 +140,15 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
         staffId: record.staffId,
         title,
         body: `${record.code}: ${record.task} (${record.status})`,
-        client: tx,
-        data: {
+          data: {
           type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
           taskId: record.id,
           taskCode: record.code,
           status: record.status,
         },
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error("[PushNotification] Error in background push on status change:", err);
+      });
     }
   }
   for (const technicianId of new Set([record.technicianId, before?.technicianId, supersededTechnician].filter(Boolean))) {
