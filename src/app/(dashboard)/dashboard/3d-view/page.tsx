@@ -79,12 +79,15 @@ function ThreeDView() {
   const router = useRouter();
   const params = useSearchParams();
   const buildings = useResourceOptions("buildings");
-  const buildingId = params.get("building") ?? buildings[0]?.value ?? null;
+  const buildingId = params.get("building") ?? "all";
 
   const { data, isLoading } = useQuery({
     queryKey: ["scene", buildingId],
-    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene`),
-    enabled: !!buildingId,
+    queryFn: () =>
+      buildingId === "all"
+        ? api<SceneData>("/api/buildings/all/scene")
+        : api<SceneData>(`/api/buildings/${buildingId}/scene`),
+    enabled: true,
   });
 
   const [options, setOptions] = useState<SceneOptions>({
@@ -157,7 +160,7 @@ function ThreeDView() {
             w={220}
             leftSection={<IconBuildingSkyscraper size={16} />}
             placeholder={t.building}
-            data={buildings}
+            data={[{ value: "all", label: "🏙 All Buildings" }, ...buildings]}
             value={buildingId}
             onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
             allowDeselect={false}

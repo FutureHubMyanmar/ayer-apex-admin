@@ -188,7 +188,114 @@ function FitOnChange({ resetKey, trigger }: { resetKey: number; trigger: string 
 
 type Template = { object: THREE.Object3D; size: THREE.Vector3 };
 
+/** Multi-tower combined view: render every building side-by-side along the X axis. */
+function MultiBlockBuilding({ data, options, selectedId, highlightIds, onSelect }: Props) {
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const meta = (data.building as any).buildingMeta as {
+    id: string; name: string; color: string;
+    layoutCols: number; layoutRows: number; floorHeight: number; floorCount: number;
+  }[] | undefined;
+
+  // Gap between towers (metres)
+  const TOWER_GAP = CELL * 3;
+
+  const towers = useMemo(() => {
+    if (!meta) return [];
+    let xOffset = 0;
+    return meta.map((bld) => {
+      const cols = bld.layoutCols;
+      const rows = bld.layoutRows;
+      const fh = bld.floorHeight;
+      const bldFloors = data.floors
+        .filter((f) => (f as any).buildingId === bld.id)
+        .sort((a, b) => a.level - b.level);
+
+      const floorData = bldFloors.map((floor) => {
+        const units = data.units.filter((u) => u.floorId === floor.id);
+        const layout = resolveFloorLayout(units, cols, rows);
+        const depth = Math.max(rows, ...Array.from(layout.values()).map((l) => l.y + l.d));
+        const width = Math.max(cols, ...Array.from(layout.values()).map((l) => l.x + l.w));
+        return { floor, units, layout, depth, width };
+      });
+
+      const maxW = Math.max(cols, ...floorData.map((f) => f.width));
+      const maxD = Math.max(rows, ...floorData.map((f) => f.depth));
+      const towerWidth = maxW * CELL;
+      const cx = xOffset + towerWidth / 2;
+      xOffset += towerWidth + TOWER_GAP;
+
+      return { bld, fh, floorData, maxW, maxD, cx };
+    });
+  }, [data, meta]);
+
+  // Centre the whole group
+  const totalWidth = towers.length > 0 ? towers[towers.length - 1].cx + towers[towers.length - 1].maxW * CELL / 2 : 0;
+  const groupX = -totalWidth / 2;
+
+  return (
+    <group position={[groupX, 0, 0]}>
+      {towers.map(({ bld, fh, floorData, maxW, maxD, cx }) => {
+        const x0 = cx - (maxW * CELL) / 2;
+        const z0 = -(maxD * CELL) / 2;
+        const unitH = fh * 0.82;
+        return (
+          <group key={bld.id}>
+            {/* Tower name label at the base */}
+            {options.showLabels && (
+              <Html position={[cx, -1.5, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "2px 8px", borderRadius: 4, whiteSpace: "nowrap", boxShadow: "0 1px 3px rgba(0,0,0,.15)" }}>
+                  {bld.name}
+                </div>
+              </Html>
+            )}
+            {floorData.map(({ floor, units, layout }, i) => {
+              const dim = !!options.floorFilter && options.floorFilter !== floor.id;
+              const y = i * fh * (1 + options.explode);
+              return (
+                <group key={floor.id} position={[cx, y, 0]}>
+                  <mesh position={[0, -0.15, 0]}>
+                    <boxGeometry args={[maxW * CELL + 1.2, 0.3, maxD * CELL + 1.2]} />
+                    <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
+                  </mesh>
+                  {!dim && options.showLabels && (
+                    <FloorLabel name={`${floor.name}`} box={[[x0 - cx, 0, z0], [x0 - cx + maxW * CELL, unitH, -z0]]} />
+                  )}
+                  {units.map((u) => {
+                    const l = layout.get(u.id);
+                    if (!l) return null;
+                    const hidden = dim || !options.visibleStatuses.includes(u.status);
+                    return (
+                      <UnitBlock
+                        key={u.id}
+                        unit={u}
+                        position={[x0 - cx + (l.x + l.w / 2) * CELL, unitH / 2, z0 + (l.y + l.d / 2) * CELL]}
+                        size={[Math.max(l.w * CELL - GAP, 0.5), unitH, Math.max(l.d * CELL - GAP, 0.5)]}
+                        hidden={hidden}
+                        selected={selectedId === u.id}
+                        highlighted={!!highlightIds?.has(u.id)}
+                        hovered={hoverId === u.id}
+                        showMarkers={options.showMarkers}
+                        onHover={setHoverId}
+                        onSelect={onSelect}
+                      />
+                    );
+                  })}
+                </group>
+              );
+            })}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, template }: Props & { template?: Template }) {
+  // If this is the synthetic "all" scene, delegate to the multi-tower renderer
+  if (data.building.id === "all") {
+    return <MultiBlockBuilding data={data} options={options} selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />;
+  }
+
   const { layoutCols: cols, layoutRows: rows, floorHeight: fh } = data.building;
   const [hoverId, setHoverId] = useState<string | null>(null);
 
