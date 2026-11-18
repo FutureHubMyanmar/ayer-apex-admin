@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { propertyResources } from "../src/lib/server/resources/property";
+import { detectFloorBand } from "../src/components/three/template";
+import { arrangeSceneGroups, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
+import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
+
+function scene(id: string, modelUrl: string | null = "/api/files/twin-tower"): SceneData {
+  const floor = { id: id + "-floor", buildingId: id, name: "Floor 1", level: 1, type: "Residential" };
+  const unit: SceneUnit = {
+    id: id + "-unit", buildingId: id, floorId: floor.id, buildingName: id, floorName: floor.name,
+    unitNumber: id + "-101", status: "Available", type: "Studio", size: 500, bedrooms: 1, bathrooms: 1, monthlyFee: "0",
+    isServiceApartment: false, isOffice: false, layout: { x: 0, y: 0, w: 1, d: 1 },
+    residents: [], bills: [], totalDue: "0", maintenance: [], complaints: [], panoramas: [],
+    flags: { unpaid: 0, overdue: false, maintenance: 0, urgent: false, complaints: 0 },
+  };
+  return {
+    building: { id, code: id, name: id, layoutCols: 10, layoutRows: 2, floorHeight: 3, modelScale: 1,
+      modelKind: "building", modelOverlay: null, modelUrl, modelFileName: modelUrl ? "twin.gltf" : null, panoramas: [] },
+    floors: [floor], units: [unit], summary: {},
+  };
+}
+
+function combined(...scenes: SceneData[]): SceneData {
+  return { building: { ...scenes[0].building, id: "all", modelUrl: null }, buildings: scenes.map((s) => s.building),
+    floors: scenes.flatMap((s) => s.floors), units: scenes.flatMap((s) => s.units), summary: {} };
+}
+
+test("All Buildings enables model mode when any constituent building has a model", () => {
+  assert.equal(hasSceneModels(combined(scene("A", null), scene("B"))), true);
+  assert.equal(hasSceneModels(combined(scene("A", null), scene("B", null))), false);
+  assert.equal(hasSceneModels(undefined), false);
+});
+
+test("combined scenes retain their own floor, unit and model settings", () => {
+  const a = scene("A"), b = scene("B", "/api/files/other");
+  b.building.floorHeight = 4;
+  const parts = splitBuildingScenes(combined(a, b));
+  assert.deepEqual(parts.map((s) => s.units.map((u) => u.unitNumber)), [["A-101"], ["B-101"]]);
+  assert.deepEqual(parts.map((s) => s.floors[0].buildingId), ["A", "B"]);
+  assert.equal(parts[1].building.floorHeight, 4);
+  assert.equal(parts[1].building.modelUrl, "/api/files/other");
+  const invalidCrossLink = { ...b.units[0], floorId: a.floors[0].id };
+  const crossLinked = combined(a, { ...b, units: [invalidCrossLink] });
+  assert.deepEqual(splitBuildingScenes(crossLinked)[0].units.map((u) => u.id), [a.units[0].id]);
+});
+
+test("left and right tower mappings share one physical model without mixing units", () => {
+  const a = scene("A"), b = scene("B");
+  a.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "left");
+  b.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "right");
+  const groups = groupBuildingScenes(splitBuildingScenes(combined(a, b)), "model");
+  assert.equal(groups.length, 1);
+  assert.deepEqual(groups[0].scenes.map((s) => s.units[0].unitNumber), ["A-101", "B-101"]);
+  const left = a.building.modelOverlay, right = b.building.modelOverlay;
+  assert.ok(1 - left.right < right.left, "The central gap must not receive unit zones");
+  assert.equal(groupBuildingScenes([a, b], "blocks").length, 2);
+});
+
+test("identical templates and models with overlapping footprints remain separate buildings", () => {
+  const a = scene("A"), b = scene("B");
+  assert.equal(groupBuildingScenes([a, b], "model").length, 2);
+  a.building.modelOverlay = { ...DEFAULT_OVERLAY };
+  b.building.modelOverlay = { ...DEFAULT_OVERLAY };
+  assert.equal(groupBuildingScenes([a, b], "model").length, 2);
+  a.building.modelKind = b.building.modelKind = "unit";
+  a.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "left");
+  b.building.modelOverlay = towerFootprint(DEFAULT_OVERLAY, "right");
+  assert.equal(groupBuildingScenes([a, b], "model").length, 2);
+});
+
+test("models and block fallbacks are spaced using their measured widths", () => {
+  const groups = groupBuildingScenes([scene("A"), scene("B", null)], "model");
+  const layout = arrangeSceneGroups(groups, { A: 20, B: 40 });
+  const firstRight = layout[0].x + layout[0].width / 2;
+  const secondLeft = layout[1].x - layout[1].width / 2;
+  assert.equal(secondLeft - firstRight, 12);
+  assert.equal(layout[0].x - layout[0].width / 2, -(layout[1].x + layout[1].width / 2));
+});
+
+test("vertical alignment changes the units without changing the model scale", () => {
+  const a = scene("A");
+  const before = modelScaleForScenes([a], 100, DEFAULT_OVERLAY);
+  const overlay = { ...DEFAULT_OVERLAY, bottom: 0.2, top: 0.9 };
+  a.building.modelOverlay = overlay;
+  const after = modelScaleForScenes([a], 100, DEFAULT_OVERLAY);
+  assert.equal(after, before);
+  const base = overlay.bottom * 100 * after;
+  const height = zoneStoreyHeight(100, after, overlay, 20);
+  assert.ok(Math.abs(base + height * 20 - overlay.top * 100 * after) < 1e-10);
+  assert.equal(zoneStoreyHeight(100, after * 2, overlay, 20), height * 2);
+});
+
+test("server validation accepts individual tower regions and rejects inverted footprints", () => {
+  const schema = propertyResources.buildings.schema.partial();
+  assert.equal(schema.safeParse({ modelOverlay: towerFootprint(DEFAULT_OVERLAY, "left") }).success, true);
+  assert.equal(schema.safeParse({ modelOverlay: towerFootprint(DEFAULT_OVERLAY, "right") }).success, true);
+  for (const patch of [{ left: 0.6, right: 0.6 }, { front: 0.5, back: 0.5 }, { bottom: 0.8, top: 0.2 }]) {
+    assert.equal(schema.safeParse({ modelOverlay: { ...DEFAULT_OVERLAY, ...patch } }).success, false);
+  }
+  assert.equal(schema.safeParse({ modelOverlay: null }).success, true);
+});
+
+test("a low podium roof does not compress all residential floors into the bottom of the model", () => {
+  const root = new THREE.Group();
+  const material = new THREE.MeshBasicMaterial();
+  for (const [name, y, height] of [["podium", 2, 4], ["podium_roof", 8, 2], ["tower", 44, 80], ["tower_roof", 85, 2]] as const) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(20, height, 20), material);
+    mesh.name = name;
+    mesh.position.y = y;
+    root.add(mesh);
+  }
+  const band = detectFloorBand(root);
+  assert.ok(band.top > 0.9, "Use the tower roof, rather than the low podium roof");
+  assert.ok(band.bottom > 0 && band.bottom < 0.2);
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); });
+  material.dispose();
+});
+
+test("rotated floor layouts remain inside each selected tower footprint", () => {
+  for (const rotation of [0, 90, 180, 270] as const) {
+    const rect = gridToFootprint({ x: 1, y: 0, w: 2, d: 1 }, 10, 2, rotation);
+    assert.ok(rect.x0 >= 0 && rect.x1 <= 1 && rect.x0 < rect.x1);
+    assert.ok(rect.z0 >= 0 && rect.z1 <= 1 && rect.z0 < rect.z1);
+  }
+});
