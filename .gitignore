@@ -57,3 +57,5 @@ hs_err_pid*.log
 # Firebase service account credentials
 serviceAccountKey.json
 *firebase-adminsdk*.json
+
+/artifacts

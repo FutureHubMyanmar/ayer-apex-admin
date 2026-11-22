@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type { Session } from "next-auth";
+import { Prisma } from "@prisma/client";
+import { dashboardScope, summarizeRecords, type SummaryDelegate } from "../src/lib/server/dashboard-summary";
+import { resources } from "../src/lib/server/resources";
+import { menuDashboards, visibleDashboardSources } from "../src/lib/menu-dashboards";
+import { appDayjs } from "../src/lib/date-time";
+
+const session = (role = "Staff", permissions = ["maintenance"]): Session => ({
+  user: { id: "dashboard-test-user", role, permissions, active: true }, expires: "2099-01-01",
+});
+
+test("dashboard aggregates retain fixed booking filters and assigned-staff visibility", () => {
+  const staff = { userId: "dashboard-test-user", status: "Active" };
+  const assigned = { OR: [{ staff }, { assignees: { some: { staff } } }] };
+  assert.deepEqual(dashboardScope(resources["gym-bookings"], session()), { AND: [{ kind: "GYM" }, {}] });
+  assert.deepEqual(dashboardScope(resources["maintenance-requests"], session()), {
+    AND: [{}, { workOrders: { some: assigned } }],
+  });
+  assert.deepEqual(dashboardScope(resources["work-orders"], session()), {
+    AND: [{}, assigned],
+  });
+  assert.deepEqual(dashboardScope(resources["work-orders"], session("Manager")), { AND: [{}, {}] });
+});
+
+test("summary permission checks cannot bypass maintenance or staff restrictions", () => {
+  for (const name of ["maintenance-requests", "work-orders", "preventive-tasks", "complaints"]) {
+    assert.throws(() => dashboardScope(resources[name], session("Admin", [])), /permission/);
+  }
+  assert.throws(() => dashboardScope(resources["preventive-tasks"], session()), /permission/);
+  assert.throws(() => dashboardScope(resources.staff, session()), /permission/);
+  assert.doesNotThrow(() => dashboardScope(resources["preventive-tasks"], session("Manager")));
+});
+
+test("six-month summaries count all records using Myanmar calendar boundaries", async () => {
+  const scope = { kind: "GYM" };
+  const dates = [
+    new Date("2026-10-31T17:29:59.999Z"), // Oct 31, 23:59:59 MMT
+    new Date("2026-10-31T17:30:00.000Z"), // Nov 1, 00:00 MMT
+    new Date("2026-11-30T17:29:59.999Z"), // Nov 30, 23:59:59 MMT
+    new Date("2026-11-30T17:30:00.000Z"), // Dec 1, 00:00 MMT
+  ];
+  let countCalls = 0;
+  const delegate: SummaryDelegate = {
+    count: async ({ where }) => {
+      countCalls++;
+      if (!where.AND) {
+        assert.deepEqual(where, scope);
+        return 6002; // Not a truncated list of at most 5,000 records.
+      }
+      const [fixed, filter] = where.AND as [unknown, { createdAt: { gte: Date; lt: Date } }];
+      assert.deepEqual(fixed, scope);
+      const { gte, lt } = filter.createdAt;
+      assert.equal(appDayjs(gte).format("DD HH:mm"), "01 00:00");
+      assert.equal(appDayjs(lt).format("DD HH:mm"), "01 00:00");
+      return dates.filter(date => date >= gte && date < lt).length;
+    },
+    groupBy: async args => {
+      assert.deepEqual(args, { by: ["status"], where: scope, _count: { _all: true } });
+      return [{ status: "Pending", _count: { _all: 2 } }, { status: "Approved", _count: { _all: 6000 } }];
+    },
+  };
+  const result = await summarizeRecords(delegate, {
+    where: scope, dateField: "createdAt", statusField: "status", trend: true,
+    now: new Date("2026-11-17T00:00:00Z"),
+  });
+  assert.equal(result.total, 6002);
+  assert.equal(result.thisMonth, 2);
+  assert.equal(result.activity, "created");
+  assert.deepEqual(result.statuses, [{ name: "Approved", value: 6000 }, { name: "Pending", value: 2 }]);
+  assert.deepEqual(result.trend.map(item => item.month), ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
+  assert.deepEqual(result.trend.map(item => item.value), [0, 0, 0, 0, 1, 2]);
+  assert.equal(countCalls, 8);
+  assert.deepEqual(Object.keys(result).sort(), ["activity", "generatedAt", "statuses", "thisMonth", "total", "trend"]);
+});
+
+test("lightweight cards skip trend queries and models without statuses skip grouping", async () => {
+  let calls = 0;
+  const delegate: SummaryDelegate = {
+    count: async () => { calls++; return 0; },
+    groupBy: async () => { throw new Error("No status field exists"); },
+  };
+  const result = await summarizeRecords(delegate, {
+    where: {}, dateField: "updatedAt", activity: "updated", trend: false,
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.activity, "updated");
+  assert.deepEqual(result.trend, []);
+  assert.deepEqual(result.statuses, []);
+  assert.equal(result.total, 0);
+});
+
+test("all 13 visible menus have valid aggregate endpoints and existing navigation targets", () => {
+  assert.equal(Object.keys(menuDashboards).length, 13);
+  for (const config of Object.values(menuDashboards)) {
+    assert.ok(config.sources.length);
+    assert.equal(new Set(config.sources.map(source => source.id)).size, config.sources.length);
+    for (const source of config.sources) {
+      assert.ok(source.url.startsWith("/api/"), source.url);
+      assert.ok(source.href.startsWith("/dashboard/"), source.href);
+      assert.ok(existsSync(join("src/app/(dashboard)", source.href, "page.tsx")), source.href);
+      if (!source.url.startsWith("/api/resources/")) continue;
+      const def = resources[source.id];
+      assert.ok(def, source.id);
+      const model = Prisma.dmmf.datamodel.models.find(item =>
+        item.name.charAt(0).toLowerCase() + item.name.slice(1) === def.model);
+      assert.ok(model?.fields.some(field => ["createdAt", "timestamp"].includes(field.name)), source.id);
+    }
+    for (const link of config.links ?? []) {
+      assert.ok(existsSync(join("src/app/(dashboard)", link.href, "page.tsx")), link.href);
+    }
+  }
+
+});
+
+test("dashboard shortcuts do not reveal manager-only maintenance sections to staff", () => {
+  assert.deepEqual(visibleDashboardSources(menuDashboards.maintenance, session()).map(source => source.id), ["maintenance-requests", "work-orders"]);
+  assert.equal(visibleDashboardSources(menuDashboards.maintenance, session("Manager")).length, 4);
+  assert.deepEqual(visibleDashboardSources(menuDashboards.maintenance, session("Admin", [])), []);
+  assert.deepEqual(visibleDashboardSources(menuDashboards.staff, session()).map(source => source.id), ["attendance", "shifts"]);
+  assert.deepEqual(visibleDashboardSources(menuDashboards.reports, session("Staff", [])).map(source => source.id), ["payments", "units", "visitors", "parking-slots"]);
+  assert.deepEqual(visibleDashboardSources(menuDashboards.property, null), []);
+});

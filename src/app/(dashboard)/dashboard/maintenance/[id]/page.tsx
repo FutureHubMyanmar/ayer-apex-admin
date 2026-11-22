@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { AssignedStaffList } from "@/components/maintenance/assigned-staff-list";
+import type { StaffOption } from "@/lib/client/service-task-options";
+import { TaskEditor } from "@/components/maintenance/task-editor";
 import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -35,7 +39,8 @@ import {
   IconMessage, 
   IconAlertCircle,
   IconEye,
-  IconExternalLink
+  IconExternalLink,
+  IconPlus
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ContactButton, useRecordActions } from "@/components/crud/record-actions";
@@ -46,6 +51,7 @@ export default function MaintenanceDetailPage() {
   const router = useRouter();
   const { lang } = useTranslation();
   const id = params.id as string;
+  const [creatingTask, setCreatingTask] = useState(false);
 
   const t = {
     en: {
@@ -111,7 +117,11 @@ export default function MaintenanceDetailPage() {
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Record not found."}</Text>;
   const request: any = { ...found };
+  const canCreateTask = canManage && !!request.approvedAt && !["Completed", "Cancelled"].includes(request.status);
   const tasks: any[] = taskList.rows.length ? taskList.rows : (request.tasks ?? []);
+  const assignedStaff = [...new Map<string, StaffOption>(tasks.flatMap(task =>
+    (task.assignedStaffMembers ?? []).map((person: StaffOption) => [person.id, person] as const),
+  )).values()];
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -136,6 +146,7 @@ export default function MaintenanceDetailPage() {
 
   return (
     <Stack gap="xl">
+      {creatingTask && <TaskEditor request={found} onClose={() => setCreatingTask(false)} />}
       <Group justify="space-between">
         <Button 
           variant="subtle" 
@@ -185,10 +196,7 @@ export default function MaintenanceDetailPage() {
                 </Grid.Col>
                 <Grid.Col span={6}>
                   <Text size="sm" fw={600} c="dimmed">{t.assignedTo}</Text>
-                  <Group gap={4}>
-                    <IconUser size={14} />
-                    <Text fw={500}>{request.assignedStaff || t.notAssigned}</Text>
-                  </Group>
+                  <AssignedStaffList staff={assignedStaff} emptyLabel={request.assignedStaff || t.notAssigned} />
                 </Grid.Col>
               </Grid>
 
@@ -202,13 +210,17 @@ export default function MaintenanceDetailPage() {
               </Stack>
             </Paper>
 
-            {/* Assigned Service Tasks - Clean View-Only Table */}
+            {/* Assigned Service Tasks */}
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="md">
                 <Group gap="xs">
                   <Title order={4} c="#014F86">{t.tasksTitle}</Title>
                   <Badge variant="light" color="blue" size="sm">{tasks.length}</Badge>
                 </Group>
+                <Group gap="xs">
+                  {canCreateTask && <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setCreatingTask(true)}>
+                    {lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task"}
+                  </Button>}
                 {canManage && (
                   <Button 
                     component={Link} 
@@ -220,6 +232,7 @@ export default function MaintenanceDetailPage() {
                     {t.manageInTasks}
                   </Button>
                 )}
+                </Group>
               </Group>
 
               {tasks.length === 0 ? (
@@ -261,7 +274,8 @@ export default function MaintenanceDetailPage() {
                             )}
                           </Table.Td>
                           <Table.Td>
-                            <Text size="sm">{taskItem.assignedTo || t.notAssigned}</Text>
+                            <AssignedStaffList staff={taskItem.assignedStaffMembers ?? []} emptyLabel={taskItem.technicianId ? taskItem.technician : t.notAssigned} />
+                            {taskItem.department && <Text size="xs" c="dimmed">{taskItem.department}</Text>}
                           </Table.Td>
                           <Table.Td>
                             <Badge color={getPriorityColor(taskItem.priority)} variant="light" size="sm">

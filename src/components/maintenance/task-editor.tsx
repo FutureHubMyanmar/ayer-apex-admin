@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import { Alert, Button, Group, Modal, MultiSelect, Select, Stack, Textarea, TextInput } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useServiceTaskOptions, type StaffOption } from "@/lib/client/service-task-options";
+import { useResourceList, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+
+const TYPES = ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"];
+
+export function TaskEditor({ request, task, followUp, standalone, onClose, onSaved }: {
+  request?: ResourceRow;
+  task?: ResourceRow;
+  followUp?: boolean;
+  standalone?: boolean;
+  onClose: () => void;
+  onSaved?: (task: ResourceRow) => void;
+}) {
+  const { lang } = useTranslation();
+  const mm = lang === "mm";
+  const editing = !!task && !followUp;
+  const linkedRequestId = task?.requestId ?? request?.id;
+  const requests = useResourceList("maintenance-requests", undefined, !linkedRequestId && !editing && !standalone);
+  const options = useServiceTaskOptions();
+  const { create, update } = useResourceMutations("work-orders");
+  const originalStaffIds: string[] = editing ? (task.staffIds ?? (task.staffId ? [task.staffId] : [])) : [];
+  const [draft, setDraft] = useState({
+    requestId: linkedRequestId ?? "",
+    name: editing ? task.task : "",
+    location: task?.location ?? request?.unit ?? "",
+    category: task?.category ?? request?.categories?.[0] ?? "Other",
+    priority: task?.priority ?? request?.priority ?? "Medium",
+    status: editing ? task.status : "Pending",
+    department: editing ? task.department ?? "" : "",
+    staffIds: originalStaffIds,
+    technicianId: editing ? task.technicianId ?? null : null,
+    reason: "",
+  });
+  const staff = options.data?.staff ?? [];
+  const staffGroups = new Map<string, { value: string; label: string }[]>();
+  for (const person of staff) {
+    const department = person.department?.trim() || "";
+    if (draft.department && department !== draft.department && !originalStaffIds.includes(person.id)) continue;
+    const group = department || (mm ? "ဌာနမသတ်မှတ်ရသေး" : "No department");
+    const entries = staffGroups.get(group) ?? [];
+    entries.push({ value: person.id, label: [person.name, person.position].filter(Boolean).join(" · ") });
+    staffGroups.set(group, entries);
+  }
+  const staffData = [...staffGroups].sort(([a], [b]) => a.localeCompare(b)).map(([group, items]) => ({ group, items }));
+  const formerStaff = (task?.assignedStaffMembers ?? []) as StaffOption[];
+  const unavailable = formerStaff.filter(person => originalStaffIds.includes(person.id) && !staff.some(active => active.id === person.id));
+  if (unavailable.length) staffData.push({ group: mm ? "တာဝန်ပေးထားပြီးသူများ" : "Previously assigned", items: unavailable.map(person => ({ value: person.id, label: person.name })) });
+
+  const departments = [...new Set([draft.department, ...staff.map(person => person.department?.trim())].filter((department): department is string => !!department))].sort();
+  const approved = requests.rows.filter(row => row.approvedAt && !["Completed", "Cancelled"].includes(row.status));
+  const requestLabel = request?.code ?? task?.requestCode ?? linkedRequestId;
+  const busy = create.isPending || update.isPending;
+
+  const save = async () => {
+    const values = { task: draft.name.trim(), location: draft.location.trim(), category: draft.category, priority: draft.priority,
+      status: draft.status, department: draft.department || null, staffIds: draft.staffIds, technicianId: draft.technicianId };
+    try {
+      const saved = editing
+        ? await update.mutateAsync({ id: task.id, values })
+        : await create.mutateAsync({ ...values, requestId: draft.requestId || null,
+            ...(followUp && task ? { followUpOfId: task.id, complaintReason: draft.reason.trim() } : {}) });
+      notifications.show({ color: "green", message: mm ? "လုပ်ငန်းတာဝန် သိမ်းပြီးပါပြီ" : "Task saved" });
+      onClose();
+      onSaved?.(saved);
+    } catch (error) {
+      notifications.show({ color: "red", message: (error as Error).message });
+    }
+  };
+
+  return <Modal opened onClose={onClose} closeOnClickOutside={!busy} closeOnEscape={!busy} size="lg"
+    title={followUp ? (mm ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create follow-up task") : editing ? (mm ? "လုပ်ငန်းတာဝန် ပြင်ဆင်ရန်" : "Edit Task") : (mm ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}>
+    <form onSubmit={event => { event.preventDefault(); if (!busy) void save(); }}>
+      <Stack>
+        {linkedRequestId && <TextInput label={mm ? "ဆက်စပ်တောင်းဆိုချက်" : "Maintenance request"} value={requestLabel} readOnly />}
+        {!linkedRequestId && !editing && !standalone && <Select label={mm ? "အတည်ပြုထားသော တောင်းဆိုချက်" : "Approved request"} required searchable
+          data={approved.map(row => ({ value: row.id, label: `${row.code} · ${row.unit} · ${row.category}` }))} value={draft.requestId || null}
+          onChange={value => {
+            const row = approved.find(candidate => candidate.id === value);
+            setDraft(previous => ({ ...previous, requestId: value ?? "", location: row?.unit ?? "", category: row?.categories?.[0] ?? "Other", priority: row?.priority ?? "Medium" }));
+          }} />}
+        <Textarea label={mm ? "လုပ်ငန်းတာဝန်" : "Task"} autosize minRows={1} maxRows={8} required value={draft.name} onChange={event => setDraft({ ...draft, name: event.currentTarget.value })} />
+        <Group grow>
+          <Select label={mm ? "ဝန်ဆောင်မှု အမျိုးအစား" : "Service type"} required data={[...new Set([...TYPES, draft.category])]} value={draft.category} onChange={value => setDraft({ ...draft, category: value ?? "Other" })} />
+          <Select label={mm ? "ဦးစားပေး" : "Priority"} data={["Low", "Medium", "High", "Urgent"]} value={draft.priority} onChange={value => setDraft({ ...draft, priority: value ?? "Medium" })} />
+        </Group>
+        <TextInput label={mm ? "နေရာ" : "Location"} required value={draft.location} onChange={event => setDraft({ ...draft, location: event.currentTarget.value })} />
+        <Select label={mm ? "ဌာန" : "Department"} searchable clearable data={departments} value={draft.department || null}
+          disabled={editing && !!task.department || options.isPending}
+          onChange={value => setDraft(previous => ({ ...previous, department: value ?? "", staffIds: previous.staffIds.filter(id =>
+            originalStaffIds.includes(id) || !value || staff.find(person => person.id === id)?.department?.trim() === value) }))} />
+        <MultiSelect label={mm ? "တာဝန်ပေးမည့် ဝန်ထမ်းများ" : "Assigned staff"} searchable maxValues={50} disabled={options.isPending} value={draft.staffIds} data={staffData}
+          description={originalStaffIds.length ? (mm ? "ရှိပြီးသား ဝန်ထမ်းကို ပြောင်းရန် follow-up task ဖန်တီးပါ။" : "Use a follow-up task to replace previously assigned staff.") : undefined}
+          onChange={staffIds => setDraft(previous => ({ ...previous, staffIds: [...new Set([...originalStaffIds, ...staffIds])] }))} />
+        <Select label={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} searchable clearable
+          disabled={options.isPending || editing && !!task.technicianId}
+          data={(options.data?.technicians ?? []).map(person => ({ value: person.id, label: `${person.name} · ${person.specialty}` }))}
+          value={draft.technicianId} onChange={technicianId => setDraft(previous => ({ ...previous, technicianId }))} />
+        {editing && <Select label={mm ? "အခြေအနေ" : "Status"} required data={["Pending", "In Progress", "Completed", "Cancelled"]}
+          value={draft.status} onChange={value => setDraft({ ...draft, status: value ?? "Pending" })} />}
+        {followUp && <Textarea label={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} required minRows={3}
+          value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.currentTarget.value })} />}
+        {options.error && <Alert color="red">{options.error.message}</Alert>}
+        <Button type="submit" loading={busy}
+          disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
+          {mm ? "သိမ်းရန်" : "Save task"}
+        </Button>
+      </Stack>
+    </form>
+  </Modal>;
+}

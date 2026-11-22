@@ -12,7 +12,12 @@ export function canManageServices(session?: Session | null) {
   return canReadServices(session) && ["Super Admin", "Admin", "Manager"].includes(session?.user.role ?? "");
 }
 
+export function taskAssignedToUser(userId: string) {
+  const staff = { userId, status: "Active" };
+  return { OR: [{ staff }, { assignees: { some: { staff } } }] };
+}
+
 export function serviceRequestScope(session: Session) {
   if (!canReadServices(session)) return { id: { in: [] as string[] } };
-  return canManageServices(session) ? {} : { workOrders: { some: { staff: { userId: session.user.id, status: "Active" } } } };
+  return canManageServices(session) ? {} : { workOrders: { some: taskAssignedToUser(session.user.id) } };
 }

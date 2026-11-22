@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   icons: {
-    icon: "/sky-haven-mark.png",
+    icon: "/sky-haven-skyline.png",
   },
 };
 

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { AssignedStaffList } from "@/components/maintenance/assigned-staff-list";
+import { TaskEditor } from "@/components/maintenance/task-editor";
 import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -32,7 +34,8 @@ import {
   IconCheck, 
   IconMessage, 
   IconAlertCircle,
-  IconExternalLink
+  IconExternalLink,
+  IconPlus
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ContactButton } from "@/components/crud/record-actions";
@@ -46,6 +49,7 @@ export default function TaskDetailPage() {
   const { lang } = useTranslation();
   const id = params.id as string;
   const { update } = useResourceMutations("work-orders");
+  const [editor, setEditor] = useState<"edit" | "create" | "follow-up" | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const t = {
@@ -105,6 +109,10 @@ export default function TaskDetailPage() {
   if (loadingTask) return <DetailLoader />;
   if (!task) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Task record not found."}</Text>;
 
+  const canCreateTask = !task.requestId || (!!request?.approvedAt && request.status !== "Cancelled");
+  const followUp = !!task.requestId && request?.status === "Completed";
+  const isClosed = ["Completed", "Cancelled"].includes(task.status);
+
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "Urgent":
@@ -147,6 +155,14 @@ export default function TaskDetailPage() {
 
   return (
     <Stack gap="xl">
+      {editor && <TaskEditor
+        task={editor === "create" ? undefined : foundTask}
+        request={foundRequest}
+        standalone={!task.requestId}
+        followUp={editor === "follow-up"}
+        onClose={() => setEditor(null)}
+        onSaved={saved => { if (saved.id !== task.id) router.push(`/dashboard/maintenance/orders/${saved.id}`); }}
+      />}
       <Group justify="space-between">
         <Button 
           variant="subtle" 
@@ -198,11 +214,15 @@ export default function TaskDetailPage() {
                 </Grid.Col>
                 <Grid.Col span={6}>
                   <Text size="sm" fw={600} c="dimmed">{t.assignedTo}</Text>
-                  <Group gap={4}>
-                    <IconUser size={14} />
-                    <Text fw={500}>{task.assignedStaff || t.notAssigned}</Text>
-                  </Group>
+                  <AssignedStaffList staff={task.assignedStaffMembers ?? []} emptyLabel={t.notAssigned} />
+                  {task.technician && task.technician !== "Unassigned" && (
+                    <Text size="sm" mt={4}>{task.technician} · Technician</Text>
+                  )}
                 </Grid.Col>
+                {task.department && <Grid.Col span={6}>
+                  <Text size="sm" fw={600} c="dimmed">{lang === "mm" ? "ဌာန" : "Department"}</Text>
+                  <Text fw={500}>{task.department}</Text>
+                </Grid.Col>}
                 {task.requestId && (
                   <Grid.Col span={6}>
                     <Text size="sm" fw={600} c="dimmed">{t.relatedRequest}</Text>
@@ -384,6 +404,14 @@ export default function TaskDetailPage() {
               <Title order={4} mb="xl">{t.actions}</Title>
               {canManage && (
                 <Stack gap="md">
+                  {canCreateTask && <Button leftSection={<IconPlus size={16} />} onClick={() => setEditor(followUp ? "follow-up" : "create")}>
+                    {followUp
+                      ? (lang === "mm" ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create Follow-up Task")
+                      : (lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}
+                  </Button>}
+                  {!isClosed && <Button variant="light" onClick={() => setEditor("edit")}>
+                    {lang === "mm" ? "တာဝန်ပေးထားသူများ ပြင်ရန်" : "Edit Assignment"}
+                  </Button>}
                   <div>
                     <Text size="xs" fw={600} c="dimmed" mb={4}>{t.changeStatus}</Text>
                     <Select

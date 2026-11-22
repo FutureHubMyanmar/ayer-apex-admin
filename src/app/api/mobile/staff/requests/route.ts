@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { d, dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
-import { updateStaffTask } from "@/lib/server/service-workflow";
+import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export const GET = handle(async (req: Request) => {
   const dateParam = url.searchParams.get("date"); // "today", "all", or "YYYY-MM-DD"
   const allParam = url.searchParams.get("all");
 
-  const whereClause: any = { staffId: staff.id };
+  const whereClause: Prisma.WorkOrderWhereInput = taskAssignedTo(staff.id);
 
   // Status Filter: "All", "Pending", "In Progress", "Completed"
   if (statusParam && statusParam !== "All") {
@@ -37,10 +38,10 @@ export const GET = handle(async (req: Request) => {
     const startOfDay = targetDate.startOf("day").toDate();
     const endOfDay = targetDate.endOf("day").toDate();
 
-    whereClause.OR = [
+    whereClause.AND = [{ OR: [
       { date: { gte: startOfDay, lte: endOfDay } },
       { createdAt: { gte: startOfDay, lte: endOfDay } },
-    ];
+    ] }];
   }
 
   const rows = await prisma.workOrder.findMany({
@@ -57,13 +58,15 @@ export const GET = handle(async (req: Request) => {
           } 
         } 
       }, 
-      technician: true 
+      technician: true,
+      ...taskStaffInclude,
     },
     orderBy: { date: "desc" },
     take: 100,
   });
 
   const formatted = rows.map((r) => {
+    const assignment = serializeTask(r);
     const buildingName = r.request?.unit?.building?.name;
     const unitNumber = r.request?.unit?.unitNumber;
     const displayTitle = buildingName && unitNumber 
@@ -86,6 +89,10 @@ export const GET = handle(async (req: Request) => {
       requestId: r.requestId,
       requestCode: r.request?.code ?? null,
       department: r.department,
+      staffIds: assignment.staffIds,
+      assignedStaff: assignment.assignedStaff,
+      assignedStaffMembers: assignment.assignedStaffMembers,
+      assignedTo: assignment.assignedTo,
       complaintReason: r.complaintReason,
       priority: r.priority,
       status: r.status,

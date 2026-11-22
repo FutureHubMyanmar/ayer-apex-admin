@@ -320,6 +320,16 @@ export function DashboardAppShell({
   useEffect(() => {
     if (!pathname) return;
 
+    const overview = pathname.startsWith("/dashboard/overview/") ? pathname.split("/")[3] : null;
+    const openOverview: Record<string, (value: boolean) => void> = {
+      property: setPropertyOpened, residents: setResidentOpened, billing: setFinanceOpened,
+      maintenance: setOperationsOpened, visitors: setVisitorOpened, amenities: setAmenitiesOpened,
+      communication: setCommunicationOpened, staff: setStaffOpened, documents: setAdminOpened,
+      reports: setReportsOpened, "master-setting": setMasterSettingOpened,
+      settings: setSettingsOpened, "user-management": setUserManagementOpened,
+    };
+    if (overview && Object.hasOwn(openOverview, overview)) openOverview[overview](true);
+
     if (pathname.includes("/dashboard/buildings") || 
         pathname.includes("/dashboard/floors") || 
         pathname.includes("/dashboard/units") || 
@@ -366,10 +376,16 @@ export function DashboardAppShell({
     if (pathname.includes("/dashboard/master-setting") || pathname.includes("/dashboard/master-setting/unit-types") || pathname.includes("/dashboard/master-setting/document-type") || pathname.includes("/dashboard/master-setting/staff-type") || pathname.includes("/dashboard/master-setting/resident-type") || pathname.includes("/dashboard/master-setting/utility-bills-type")) {
       setMasterSettingOpened(true);
     }
-    if (pathname.includes("/dashboard/settings")) {
+    if (pathname.includes("/dashboard/settings") || pathname.includes("/dashboard/controllers")) {
       setSettingsOpened(true);
     }
   }, [pathname]);
+
+  const overviewLink = (menu: string) => (
+    <NavLink component={Link} href={`/dashboard/overview/${menu}`} label={t.dashboard}
+      leftSection={<IconChartPie size={18} />} className={classes.navLink}
+      active={pathname === `/dashboard/overview/${menu}`} />
+  );
 
   return (
     <AppShell
@@ -384,8 +400,8 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="xs">
-            <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={40} w={40} fit="contain" bg="#014F86" radius="md" />
-            <Text fw={700} size="lg" c="#014F86">
+            <Image src="/sky-haven-skyline.png" alt="Sky Haven logo" h={52} w={82} fit="contain" />
+            <Text fw={700} size="lg" c="#014F86" visibleFrom="sm">
               Sky Haven CMS
             </Text>
             <Burger opened={!opened} onClick={toggle} size="sm" color="#014F86" ml="xs" />
@@ -459,6 +475,7 @@ export function DashboardAppShell({
             opened={propertyOpened}
             onChange={setPropertyOpened}
           >
+            {overviewLink("property")}
             <NavLink
               component={Link}
               href="/dashboard/buildings"
@@ -525,6 +542,7 @@ export function DashboardAppShell({
             opened={residentOpened}
             onChange={setResidentOpened}
           >
+            {overviewLink("residents")}
             <NavLink component={Link} href="/dashboard/residents/directory" label="Resident List" leftSection={<IconAddressBook size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/directory"} />
             <NavLink component={Link} href="/dashboard/residents/family" label={t.familyMembers} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/family"} />
             <NavLink component={Link} href="/dashboard/residents/move-in-out" label={t.moveInOut} leftSection={<IconUserPlus size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/move-in-out"} />
@@ -538,6 +556,7 @@ export function DashboardAppShell({
             opened={financeOpened}
             onChange={setFinanceOpened}
           >
+            {overviewLink("billing")}
             <NavLink component={Link} href="/dashboard/billing/invoice" label={t.invoiceGeneration} leftSection={<IconFileInvoice size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/invoice"} />
             <NavLink component={Link} href="/dashboard/billing/maintenance" label={t.maintenanceFees} leftSection={<IconTools size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/maintenance"} />
             <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/utilities"} />
@@ -556,6 +575,7 @@ export function DashboardAppShell({
             opened={operationsOpened}
             onChange={setOperationsOpened}
           >
+            {overviewLink("maintenance")}
             <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance"} />
             <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/orders"} />
             {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/preventive"} />
@@ -585,6 +605,7 @@ export function DashboardAppShell({
             opened={visitorOpened}
             onChange={setVisitorOpened}
           >
+            {overviewLink("visitors")}
             <NavLink component={Link} href="/dashboard/visitors/registration" label="Visitor Registration" leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/registration"} />
             <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/delivery"} />
             <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/approval"} />
@@ -599,6 +620,7 @@ export function DashboardAppShell({
             opened={amenitiesOpened}
             onChange={setAmenitiesOpened}
           >
+            {overviewLink("amenities")}
             <NavLink component={Link} href="/dashboard/amenities/gym" label={t.gymBooking} leftSection={<IconBarbell size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/gym"} />
             <NavLink component={Link} href="/dashboard/amenities/pool" label={t.poolBooking} leftSection={<IconPool size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/pool"} />
             <NavLink component={Link} href="/dashboard/amenities/meeting" label={t.meetingRoom} leftSection={<IconArmchair size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/meeting"} />
@@ -613,6 +635,7 @@ export function DashboardAppShell({
             opened={communicationOpened}
             onChange={setCommunicationOpened}
           >
+            {overviewLink("communication")}
             <NavLink component={Link} href="/dashboard/announcements" label={t.announcements} leftSection={<IconSpeakerphone size={18} />} className={classes.navLink} active={pathname === "/dashboard/announcements"} />
             <NavLink component={Link} href="/dashboard/communication/notices" label={t.notices} leftSection={<IconFileText size={18} />} className={classes.navLink} active={pathname === "/dashboard/communication/notices"} />
             <NavLink component={Link} href="/dashboard/communication/broadcast" label={t.broadcast} leftSection={<IconMail size={18} />} className={classes.navLink} active={pathname === "/dashboard/communication/broadcast"} />
@@ -627,6 +650,7 @@ export function DashboardAppShell({
             opened={staffOpened}
             onChange={setStaffOpened}
           >
+            {overviewLink("staff")}
             <NavLink component={Link} href="/dashboard/staff/list" label={t.staffList} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/list"} />
             <NavLink component={Link} href="/dashboard/staff/attendance" label={t.attendance} leftSection={<IconClock size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/attendance"} />
             <NavLink component={Link} href="/dashboard/staff/shift" label={t.shiftSchedule} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/shift"} />
@@ -640,6 +664,7 @@ export function DashboardAppShell({
             opened={adminOpened}
             onChange={setAdminOpened}
           >
+            {overviewLink("documents")}
             <NavLink component={Link} href="/dashboard/documents/list" label="Document List" leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/documents/list"} />
           </NavLink>
 
@@ -651,6 +676,7 @@ export function DashboardAppShell({
             opened={reportsOpened}
             onChange={setReportsOpened}
           >
+            {overviewLink("reports")}
             <NavLink component={Link} href="/dashboard/reports/payment" label={t.paymentReport} leftSection={<IconCash size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/payment"} />
             <NavLink component={Link} href="/dashboard/reports/occupancy" label={t.occupancyReport} leftSection={<IconHome size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/occupancy"} />
             <NavLink component={Link} href="/dashboard/reports/maintenance" label={t.maintenanceReport} leftSection={<IconTools size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/maintenance"} />
@@ -666,6 +692,7 @@ export function DashboardAppShell({
             opened={masterSettingOpened}
             onChange={setMasterSettingOpened}
           >
+            {overviewLink("master-setting")}
             <NavLink
               component={Link}
               href="/dashboard/master-setting/unit-types"
@@ -691,6 +718,7 @@ export function DashboardAppShell({
             opened={settingsOpened}
             onChange={setSettingsOpened}
           >
+            {overviewLink("settings")}
             <NavLink component={Link} href="/dashboard/settings" label={t.appearance} leftSection={<IconPalette size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings"} />
             <NavLink component={Link} href="/dashboard/settings/company-profile" label={t.companyProfile} leftSection={<IconBuilding size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/company-profile"} />
             <NavLink component={Link} href="/dashboard/settings/condo-info" label={t.condoInfo} leftSection={<IconBuildingSkyscraper size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/condo-info"} />
@@ -708,6 +736,7 @@ export function DashboardAppShell({
             opened={userManagementOpened}
             onChange={setUserManagementOpened}
           >
+            {overviewLink("user-management")}
             <NavLink component={Link} href="/dashboard/user-management/users" label={t.users} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/users"} />
             <NavLink component={Link} href="/dashboard/user-management/roles" label={t.roles} leftSection={<IconLock size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/roles"} />
             <NavLink component={Link} href="/dashboard/user-management/access-logs" label={t.accessLogs} leftSection={<IconEye size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/access-logs"} />

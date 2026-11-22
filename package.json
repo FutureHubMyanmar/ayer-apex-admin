@@ -18,6 +18,7 @@
     "test:unit-hover-card": "tsx --test scripts/test-unit-hover-card.ts",
     "test:3d-scene": "tsx --test scripts/test-3d-scene.ts",
     "test:date-time": "tsx --test scripts/test-date-time.ts",
+    "test:menu-dashboards": "tsx --test scripts/test-menu-dashboards.ts",
     "test:service-workflow": "tsx --test scripts/test-service-workflow.ts scripts/test-service-permissions.ts",
     "test:service-api": "tsx scripts/test-service-api.ts",
     "postinstall": "prisma generate",

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getFormatCtx, getResource, serializeRow } from "@/lib/server/crud";
-import { updateStaffTask } from "@/lib/server/service-workflow";
+import { taskAssignedTo, updateStaffTask } from "@/lib/server/service-workflow";
 import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { requireSession, HttpError } from "@/lib/server/session";
 
@@ -20,7 +20,7 @@ export async function GET() {
     const staff = await staffContext();
     const def = getResource("work-orders");
     const rows = await prisma.workOrder.findMany({
-      where: { staffId: staff.id },
+      where: taskAssignedTo(staff.id),
       include: def.include,
       orderBy: { date: "desc" },
       take: 200,

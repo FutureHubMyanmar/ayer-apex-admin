@@ -38,10 +38,12 @@ test("only permitted management roles can approve, assign and reassign", () => {
 test("staff and custom roles only read requests/tasks assigned to their active profile", () => {
   for (const role of ["Staff", "Custom"]) {
     const current = session(role);
-    assert.deepEqual(task.whereForSession!(current), { staff: { userId: "user-1", status: "Active" } });
-    assert.deepEqual(request.whereForSession!(current), { workOrders: { some: { staff: { userId: "user-1", status: "Active" } } } });
+    const profile = { userId: "user-1", status: "Active" };
+    const assigned = { OR: [{ staff: profile }, { assignees: { some: { staff: profile } } }] };
+    assert.deepEqual(task.whereForSession!(current), assigned);
+    assert.deepEqual(request.whereForSession!(current), { workOrders: { some: assigned } });
     const include: any = request.includeForSession!(current);
-    assert.deepEqual(include.workOrders.where, { staff: { userId: "user-1", status: "Active" } });
+    assert.deepEqual(include.workOrders.where, assigned);
     assert.equal(include.workOrders.include.staff.select.mobilePassword, undefined);
     assert.deepEqual(include.unit.include.residents.select, { name: true, phone: true });
     assert.doesNotThrow(() => assertCan(task, current, "read"));

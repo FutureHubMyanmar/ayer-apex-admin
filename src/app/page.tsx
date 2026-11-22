@@ -176,12 +176,11 @@ export default function HomePage() {
           <Group justify="space-between">
             <Group gap="sm">
               <Image 
-                src="/sky-haven-mark.png"
-                alt="Sky Haven SH logo"
-                h={scrolled ? 36 : 44}
-                w={scrolled ? 36 : 44}
+                src={scrolled ? "/sky-haven-blue-gradient.png" : "/sky-haven-logo-transparent.png"}
+                alt="Sky Haven logo"
+                h={scrolled ? 44 : 56}
+                w={scrolled ? 66 : 84}
                 fit="contain"
-                style={{ filter: scrolled ? 'none' : 'brightness(0) invert(1)' }}
               />
               <Title order={3} size="h4" fw={700} c={scrolled ? "#014F86" : "white"}>
                 Sky Haven
@@ -524,7 +523,7 @@ export default function HomePage() {
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={50}>
             <Stack gap="md">
               <Group gap="sm">
-                <Image src="/sky-haven-mark.png" alt="Sky Haven SH logo" h={56} w={56} fit="contain" style={{ filter: 'brightness(0) invert(1)' }} />
+                <Image src="/sky-haven-logo-transparent.png" alt="Sky Haven logo" h={72} w={108} fit="contain" />
                 <Title order={3} c="white" fw={700}>Sky Haven</Title>
               </Group>
               <Text c="gray.5" size="sm" maw={260}>

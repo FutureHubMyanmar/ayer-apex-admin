@@ -1,8 +1,24 @@
 import type { Row, Tx } from "./resources/types";
+import type { Prisma } from "@prisma/client";
 import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import { d, dt } from "./format";
 import { sendPushToStaff } from "./push-notification";
+
+export const taskStaffFields = { id: true, name: true, department: true, position: true } as const;
+export const taskStaffInclude = {
+  staff: { select: taskStaffFields },
+  assignees: { include: { staff: { select: taskStaffFields } }, orderBy: { staffId: "asc" } },
+} as const;
+
+export function taskAssignedTo(staffId: string): Prisma.WorkOrderWhereInput {
+  return { OR: [{ staffId }, { assignees: { some: { staffId } } }] };
+}
+
+function staffIdsFor(task?: Row | null): string[] {
+  const ids = (task?.assignees ?? []).map((assignee: { staffId: string }) => assignee.staffId);
+  return [...new Set<string>(task?.staffId ? [task.staffId, ...ids] : ids)];
+}
 
 // All changes to a request and its tasks serialize on the parent request row.
 async function lockRequest(tx: Tx, id: string) {
@@ -57,29 +73,50 @@ export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row
 export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
   const requestId = existing?.requestId ?? input.requestId;
   const request = requestId ? await lockRequest(tx, requestId) : null;
-  const before = existing ? await tx.workOrder.findUnique({ where: { id: existing.id } }) : null;
+  if (existing) await tx.$queryRaw`SELECT "id" FROM "WorkOrder" WHERE "id" = ${existing.id} FOR UPDATE`;
+  const before = existing ? await tx.workOrder.findUnique({ where: { id: existing.id }, include: { assignees: { select: { staffId: true } } } }) : null;
   if (existing && !before) throw new HttpError(404, "Task not found");
+  // The after-write hook needs the snapshot taken under the task lock.
+  if (existing && before) Object.assign(existing, before);
   if (before && input.requestId !== undefined && input.requestId !== before.requestId) throw new HttpError(400, "A task cannot be moved to another request");
   if (request && (!request.approvedAt || request.status === "Cancelled")) throw new HttpError(400, "Approve the request before assigning tasks");
   const merged: Row = { ...before, ...input };
+  const { staffIds, ...data } = input;
+  const previousIds = staffIdsFor(before);
+  const chosenIds: string[] = staffIds !== undefined ? [...new Set<string>(staffIds)]
+    : input.staffId === undefined ? previousIds
+    : input.staffId ? [...new Set<string>([input.staffId, ...previousIds])] : [];
+  if (staffIds !== undefined && input.staffId && !chosenIds.includes(input.staffId)) {
+    throw new HttpError(400, "Primary staff must be one of the assigned staff members");
+  }
   if (before) {
     if (["Completed", "Cancelled"].includes(before.status)) throw new HttpError(400, "This task is closed. Create a follow-up to retain its history.");
-    for (const field of ["staffId", "technicianId", "department", "category", "followUpOfId", "complaintReason"] as const) {
-      const fillsAssignee = (field === "staffId" || field === "technicianId") && !before[field];
-      if (input[field] !== undefined && input[field] !== before[field] && !fillsAssignee && (before.staffId || before.technicianId || before.department || field === "followUpOfId" || field === "complaintReason")) {
+    if (previousIds.some(id => !chosenIds.includes(id)) || (input.staffId !== undefined && before.staffId && input.staffId !== before.staffId)) {
+      throw new HttpError(400, "Create a follow-up task to change the assignment and preserve history");
+    }
+    for (const field of ["technicianId", "department", "category", "followUpOfId", "complaintReason"] as const) {
+      const fillsAssignee = (field === "technicianId" || field === "department" && staffIds !== undefined) && !before[field];
+      if (input[field] !== undefined && input[field] !== before[field] && !fillsAssignee && (previousIds.length || before.technicianId || before.department || field === "followUpOfId" || field === "complaintReason")) {
         throw new HttpError(400, "Create a follow-up task to change the assignment and preserve history");
       }
     }
   }
-  if (merged.staffId) {
-    const staff = await tx.staff.findUnique({ where: { id: merged.staffId } });
-    if (!staff || staff.status !== "Active") throw new HttpError(400, "Choose an active employee or manager");
+  const addedIds = chosenIds.filter(id => !previousIds.includes(id));
+  const verifiesDepartment = staffIds !== undefined && !!merged.department;
+  const fillsDepartment = verifiesDepartment && input.department !== undefined && input.department !== before?.department;
+  const checkIds = fillsDepartment ? chosenIds : addedIds;
+  if (checkIds.length) {
+    const staff = await tx.staff.findMany({ where: { id: { in: checkIds }, status: "Active" }, select: { id: true, department: true } });
+    if (staff.length !== checkIds.length) throw new HttpError(400, "Choose an active employee or manager");
+    if (verifiesDepartment && staff.some(person => person.department?.trim().toLowerCase() !== merged.department.trim().toLowerCase())) {
+      throw new HttpError(400, "Choose staff from the selected department");
+    }
   }
   if (merged.technicianId) {
     const tech = await tx.technician.findUnique({ where: { id: merged.technicianId } });
     if (!tech || tech.status === "Off Duty") throw new HttpError(400, "Choose an available technician");
   }
-  if (["In Progress", "Completed"].includes(merged.status) && !merged.staffId && !merged.technicianId && !merged.department) throw new HttpError(400, "Assign a person or department before starting work");
+  if (["In Progress", "Completed"].includes(merged.status) && !chosenIds.length && !merged.technicianId && !merged.department) throw new HttpError(400, "Assign a person or department before starting work");
   if (!before && merged.status !== "Pending") throw new HttpError(400, "New tasks start as Pending");
   if (!before && merged.followUpOfId) {
     const source = await tx.workOrder.findUnique({ where: { id: merged.followUpOfId } });
@@ -87,7 +124,11 @@ export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
     if (!merged.complaintReason) throw new HttpError(400, "Enter the complaint or reassignment reason");
   }
   if (!before && request?.status === "Completed" && !merged.followUpOfId) throw new HttpError(400, "Use a follow-up task to reopen completed work");
-  return input;
+  if (staffIds !== undefined || input.staffId !== undefined) {
+    data.staffId = before?.staffId ?? input.staffId ?? chosenIds[0] ?? null;
+    if (addedIds.length) data.assignees = { createMany: { data: addedIds.map(staffId => ({ staffId })), skipDuplicates: true } };
+  }
+  return data;
 }
 
 export async function syncRequestStatus(tx: Tx, requestId: string) {
@@ -98,7 +139,7 @@ export async function syncRequestStatus(tx: Tx, requestId: string) {
   await tx.maintenanceRequest.update({ where: { id: requestId }, data: { status } });
 }
 
-export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null) {
+export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null, push = sendPushToStaff) {
   if (!record) return;
   let supersededTechnician: string | null = null;
   if (!before && record.followUpOfId) {
@@ -109,47 +150,21 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
     }
   }
   if (record.requestId) await syncRequestStatus(tx, record.requestId);
-  if (record.staffId && record.staffId !== before?.staffId) {
+  const prior = new Set(staffIdsFor(before));
+  const assigned = await tx.workOrderAssignee.findMany({ where: { workOrderId: record.id }, select: { staffId: true } });
+  for (const staffId of staffIdsFor({ ...record, assignees: assigned })) {
+    const newlyAssigned = !prior.has(staffId);
+    if (!newlyAssigned && !(before && record.status !== before.status && ["Pending", "In Progress"].includes(record.status))) continue;
+    const type = newlyAssigned ? "REQUEST_ASSIGNED" : record.status === "Pending" ? "TASK_PENDING" : "TASK_ACTIVE";
+    const title = newlyAssigned ? "New Service Task Assigned" : record.status === "Pending" ? "Service Task Pending" : "Service Task Active (In Progress)";
+    const message = record.code + ": " + record.task + (newlyAssigned ? "" : " (" + record.status + ")");
     await tx.notification.create({ data: {
-      code: await nextCode(tx, "NOT"), staffId: record.staffId, requestId: record.requestId,
-      title: "New service task assigned", message: `${record.code}: ${record.task}`, type: "REQUEST_ASSIGNED",
+      code: await nextCode(tx, "NOT"), staffId, requestId: record.requestId,
+      title: newlyAssigned ? "New service task assigned" : title, message, type,
     } });
-    sendPushToStaff({
-      staffId: record.staffId,
-      title: "New Service Task Assigned",
-      body: `${record.code}: ${record.task}`,
-      data: {
-        type: "REQUEST_ASSIGNED",
-        taskId: record.id,
-        taskCode: record.code,
-        status: record.status,
-      },
-    }).catch((err) => {
-      console.error("[PushNotification] Error in background push on assign:", err);
-    });
-  } else if (record.staffId && before && record.status !== before.status) {
-    if (record.status === "Pending" || record.status === "In Progress") {
-      const isPending = record.status === "Pending";
-      const title = isPending ? "Service Task Pending" : "Service Task Active (In Progress)";
-      await tx.notification.create({ data: {
-        code: await nextCode(tx, "NOT"), staffId: record.staffId, requestId: record.requestId,
-        title, message: `${record.code}: ${record.task} (${record.status})`,
-        type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
-      } });
-      sendPushToStaff({
-        staffId: record.staffId,
-        title,
-        body: `${record.code}: ${record.task} (${record.status})`,
-          data: {
-          type: isPending ? "TASK_PENDING" : "TASK_ACTIVE",
-          taskId: record.id,
-          taskCode: record.code,
-          status: record.status,
-        },
-      }).catch((err) => {
-        console.error("[PushNotification] Error in background push on status change:", err);
-      });
-    }
+    push({ staffId, title, body: message,
+      data: { type, taskId: record.id, taskCode: record.code, status: record.status },
+    }).catch(error => console.error("[PushNotification] Task notification failed:", error));
   }
   for (const technicianId of new Set([record.technicianId, before?.technicianId, supersededTechnician].filter(Boolean))) {
     const open = await tx.workOrder.count({ where: { technicianId, status: { in: ["Pending", "In Progress"] } } });
@@ -158,21 +173,27 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
 }
 
 export function serializeTask(r: Row) {
-  const assignees = [r.staff?.name, r.technician?.name].filter(Boolean);
+  const staff = new Map<string, { id: string; name: string; department?: string | null; position?: string | null }>();
+  if (r.staff) staff.set(r.staff.id ?? r.staffId, { ...r.staff, id: r.staff.id ?? r.staffId });
+  for (const assignee of r.assignees ?? []) if (assignee.staff) staff.set(assignee.staffId, assignee.staff);
+  const staffNames = [...staff.values()].map(person => person.name);
+  const assignees = [...staffNames, r.technician?.name].filter(Boolean);
   return { id: r.id, code: r.code, requestId: r.requestId, requestCode: r.request?.code,
     task: r.task, category: r.category, location: r.location, priority: r.priority, status: r.status,
     staffId: r.staffId, technicianId: r.technicianId, department: r.department,
-    assignedStaff: r.staff?.name ?? "Unassigned",
+    staffIds: staffIdsFor(r), assignedStaffMembers: [...staff.values()],
+    assignedStaff: staffNames.join(", ") || "Unassigned",
     assignedTo: assignees.join(" / ") || r.department || "Unassigned",
     technician: r.technician?.name ?? "Unassigned", followUpOfId: r.followUpOfId,
-    followUpCode: r.followUpOf?.code, complaintReason: r.complaintReason, date: d(r.date), createdAt: dt(r.createdAt) };
+    followUpCode: r.followUpOf?.code, complaintReason: r.complaintReason,
+    date: d(r.date), createdAt: dt(r.createdAt) };
 }
 
-export async function updateStaffTask(tx: Tx, staffId: string, id: string, status: string) {
-  const task = await tx.workOrder.findFirst({ where: { id, staffId } });
+export async function updateStaffTask(tx: Tx, staffId: string, id: string, status: string, push = sendPushToStaff) {
+  const task = await tx.workOrder.findFirst({ where: { id, ...taskAssignedTo(staffId) } });
   if (!task) throw new HttpError(404, "Assigned task not found");
   const data = await prepareTask({ status }, tx, task);
   const updated = await tx.workOrder.update({ where: { id }, data });
-  await afterTaskWrite(tx, updated, task);
+  await afterTaskWrite(tx, updated, task, push);
   return updated;
 }

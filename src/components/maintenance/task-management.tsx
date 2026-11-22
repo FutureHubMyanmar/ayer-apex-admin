@@ -1,44 +1,34 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/client/api";
+import { TaskEditor } from "./task-editor";
 import { useServiceAccess } from "./service-access";
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Alert, Badge, Button, Group, Loader, Modal, Paper, Select, SimpleGrid,
-  Stack, Table, Text, Textarea, TextInput, Title, UnstyledButton,
+  Alert, Badge, Button, Group, Loader, Paper, Select, SimpleGrid,
+  Stack, Table, Text, TextInput, Title, UnstyledButton,
   ActionIcon, ThemeIcon, Pagination, Box, Center
 } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { useResourceList, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   IconPlus, IconSearch, IconEye, IconEdit, IconSelector,
   IconChevronUp, IconChevronDown, IconTool
 } from "@tabler/icons-react";
 
-const TYPES = ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"];
-type Draft = { requestId: string; task: string; location: string; category: string; priority: string; status: string; staffId: string | null; technicianId: string | null; department: string; followUpOfId: string | null; complaintReason: string };
-
 export function TaskManagement({ requestId }: { requestId?: string }) {
   const { canManage } = useServiceAccess();
-  const qc = useQueryClient();
   const { lang } = useTranslation();
   const mm = lang === "mm";
   const list = useResourceList("work-orders", requestId ? { requestId } : undefined);
   const requests = useResourceList("maintenance-requests");
-  const options = useQuery({ queryKey: ["service-task-options"], queryFn: () => api<{ staff: { id: string; name: string; position: string | null; department: string | null }[]; technicians: { id: string; name: string; specialty: string }[] }>("/api/service-tasks/options"), enabled: canManage });
-  const { create, update } = useResourceMutations("work-orders");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string | null>(requestId ? null : "Pending");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [editing, setEditing] = useState<ResourceRow | null>(null);
-  const approved = requests.rows.filter(r => r.approvedAt && r.status !== "Cancelled");
+  const [editor, setEditor] = useState<{ task?: ResourceRow } | null>(null);
   const currentRequest = requests.rows.find(r => r.id === requestId);
 
   const handleSort = (key: string) => {
@@ -92,42 +82,6 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
     return 0;
   });
 
-  const open = (row?: ResourceRow, followUp = false, parentRequestId = requestId) => {
-    setEditing(row && !followUp ? row : null);
-    const parent = requests.rows.find(r => r.id === (row?.requestId ?? parentRequestId));
-    setDraft({
-      requestId: row?.requestId ?? parentRequestId ?? "", task: row?.task ?? "",
-      location: row?.location ?? parent?.unit ?? "", category: row?.category ?? parent?.categories?.[0] ?? "Other",
-      priority: row?.priority ?? parent?.priority ?? "Medium",
-      status: row?.status ?? "Pending",
-      staffId: followUp ? null : row?.staffId ?? null, technicianId: followUp ? null : row?.technicianId ?? null,
-      department: followUp ? "" : row?.department ?? "", followUpOfId: followUp ? row!.id : null, complaintReason: ""
-    });
-  };
-
-  const save = async () => {
-    if (!draft) return;
-    try {
-      const saved = editing
-        ? await update.mutateAsync({
-            id: editing.id,
-            values: {
-              task: draft.task,
-              location: draft.location,
-              category: draft.category,
-              priority: draft.priority,
-              status: draft.status || editing.status || "Pending",
-              staffId: draft.staffId,
-              technicianId: draft.technicianId,
-              department: draft.department || null
-            }
-          })
-        : await create.mutateAsync({ ...draft, department: draft.department || null });
-      setDraft(null);
-      notifications.show({ color: "green", message: mm ? "လုပ်ငန်းတာဝန် သိမ်းပြီးပါပြီ" : "Task saved" });
-    } catch (err) { notifications.show({ color: "red", message: (err as Error).message }); }
-  };
-
   const categories = Array.from(new Set(list.rows.map(r => r.category).filter(Boolean)));
 
   const statusColor = (s: string) =>
@@ -168,6 +122,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       </Table.Td>
       <Table.Td>
         <Text size="sm">{row.assignedTo || "Unassigned"}</Text>
+        {row.department && <Text size="xs" c="dimmed">{row.department}</Text>}
       </Table.Td>
       <Table.Td>
         <Badge variant="light" color={priorityColor(row.priority)}>
@@ -198,7 +153,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
             <IconEye size={16} />
           </ActionIcon>
           {canManage && (
-            <ActionIcon variant="subtle" color="blue" onClick={() => open(row)}>
+            <ActionIcon variant="subtle" color="blue" onClick={() => setEditor({ task: row })}>
               <IconEdit size={16} />
             </ActionIcon>
           )}
@@ -209,47 +164,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
   return (
     <Stack gap="xl" p="md">
-      {/* Modal: create / edit task */}
-      <Modal
-        opened={!!draft}
-        onClose={() => setDraft(null)}
-        title={draft?.followUpOfId ? (mm ? "တိုင်ကြားမှု / ထပ်တာဝန်ပေးရန်" : "Complaint / Follow-up assignment") : editing ? `${mm ? "လုပ်ငန်းတာဝန် ပြင်ဆင်ရန်" : "Edit Task"}${editing.code ? ` · ${editing.code}` : ""}` : (mm ? "တာဝန်အသစ်ပေးရန်" : "New task")}
-        size="lg"
-      >
-        {draft && (
-          <form onSubmit={e => { e.preventDefault(); void save(); }}>
-            <Stack>
-              <Select label="Approved request" required={!editing} placeholder={editing && !draft.requestId ? "Standalone work order" : undefined} searchable disabled={!!editing || !!requestId || !!draft.followUpOfId} value={draft.requestId || null}
-                data={approved.filter(r => r.status !== "Completed" || r.id === draft.requestId && !!draft.followUpOfId).map(r => ({ value: r.id, label: `${r.code} · ${r.unit} · ${r.category}` }))}
-                onChange={v => { const r = approved.find(r => r.id === v); setDraft({ ...draft, requestId: v ?? "", location: r?.unit ?? "", category: r?.categories?.[0] ?? "Other", priority: r?.priority ?? "Medium" }); }} />
-              <TextInput label="Task" required value={draft.task} onChange={e => setDraft({ ...draft, task: e.currentTarget.value })} />
-              <Group grow>
-                <Select label="Service type" required data={[...new Set([...TYPES, draft.category])]} value={draft.category} onChange={v => setDraft({ ...draft, category: v ?? "Other" })} />
-                <Select label="Priority" data={["Low", "Medium", "High", "Urgent"]} value={draft.priority} onChange={v => setDraft({ ...draft, priority: v ?? "Medium" })} />
-              </Group>
-              {editing && (
-                <Select
-                  label={mm ? "အခြေအနေ" : "Status"}
-                  required
-                  data={["Pending", "In Progress", "Completed", "Cancelled"]}
-                  value={draft.status}
-                  onChange={v => setDraft({ ...draft, status: v ?? "Pending" })}
-                />
-              )}
-              <TextInput label="Location" required value={draft.location} onChange={e => setDraft({ ...draft, location: e.currentTarget.value })} />
-              <Select label="Assigned Staff (Employee / Manager)" searchable clearable value={draft.staffId}
-                data={(options.data?.staff ?? []).map(r => ({ value: r.id, label: [r.name, r.position].filter(Boolean).join(" · ") }))}
-                onChange={v => setDraft({ ...draft, staffId: v })} />
-              {draft.followUpOfId && <Textarea label="Customer complaint / Reassignment reason" required minRows={3} value={draft.complaintReason} onChange={e => setDraft({ ...draft, complaintReason: e.currentTarget.value })} />}
-              <Button type="submit" loading={create.isPending || update.isPending}
-                disabled={!draft.requestId && !editing || !draft.task.trim() || !draft.location.trim() || !!draft.followUpOfId && !draft.complaintReason.trim()}>
-                {mm ? "သိမ်းရန်" : "Save task"}
-              </Button>
-            </Stack>
-          </form>
-        )}
-      </Modal>
-
+      {editor && <TaskEditor task={editor.task} request={editor.task ? undefined : currentRequest} onClose={() => setEditor(null)} />}
       {/* Page Header */}
       <Group justify="space-between">
         <Stack gap={4}>
@@ -261,7 +176,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           </Text>
         </Stack>
         {canManage && (
-          <Button leftSection={<IconPlus size={16} />} color="#014F86" radius="md" onClick={() => open()}>
+          <Button leftSection={<IconPlus size={16} />} color="#014F86" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => setEditor({})}>
             {mm ? "တာဝန်အသစ်ပေးရန်" : "New Task"}
           </Button>
         )}
@@ -270,7 +185,6 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {requestId && !currentRequest?.approvedAt && (
         <Alert color="yellow">{mm ? "တာဝန်မပေးမီ request ကို အတည်ပြုပါ။" : "Approve this request to create its pending service tasks."}</Alert>
       )}
-      {options.error && <Alert color="red">{options.error.message}</Alert>}
       {list.error && <Alert color="red">{list.error.message}</Alert>}
 
       {/* Table Card */}

@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
 import { money as fmtMoney, d, dt } from "@/lib/server/format";
-import type { ResourceDef } from "./types";
-import { statusTimeline } from "./timeline";
+import type { ResourceDef, Row } from "@/lib/server/resources/types";
+import { statusTimeline } from "@/lib/server/resources/timeline";
 import { nextCode } from "@/lib/server/codes";
-import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite, serializeTask } from "@/lib/server/service-workflow";
+import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
 import { MANAGER_ROLES } from "@/lib/server/session";
-import { canManageServices } from "@/lib/service-permissions";
+import { canManageServices, taskAssignedToUser } from "@/lib/service-permissions";
 
 const priorityColor = (p: string) => (p === "High" || p === "Urgent" ? "red" : p === "Medium" ? "orange" : "blue");
 
@@ -55,13 +55,13 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
       technician: true,
       staff: { select: { id: true, name: true, department: true, position: true } },
-      workOrders: { include: { staff: { select: { id: true, name: true, department: true, position: true } }, technician: true }, orderBy: { createdAt: "asc" } },
+      workOrders: { include: { ...taskStaffInclude, technician: true }, orderBy: { createdAt: "asc" } },
     },
     writeRoles: MANAGER_ROLES,
-    whereForSession: (session) => canManageServices(session) ? {} : { workOrders: { some: { staff: { userId: session.user.id, status: "Active" } } } },
+    whereForSession: (session) => canManageServices(session) ? {} : { workOrders: { some: taskAssignedToUser(session.user.id) } },
     includeForSession: (session) => ({
       unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
-      workOrders: { where: canManageServices(session) ? {} : { staff: { userId: session.user.id, status: "Active" } }, include: { staff: { select: { id: true, name: true, department: true, position: true } }, technician: true }, orderBy: { createdAt: "asc" } },
+      workOrders: { where: canManageServices(session) ? {} : taskAssignedToUser(session.user.id), include: { ...taskStaffInclude, technician: true }, orderBy: { createdAt: "asc" } },
     }),
     toData: prepareRequest,
     orderBy: { date: "desc" },
@@ -102,16 +102,16 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     prefix: "WO",
     writeRoles: MANAGER_ROLES,
     deleteRoles: [],
-    whereForSession: (session) => canManageServices(session) ? {} : { staff: { userId: session.user.id, status: "Active" } },
+    whereForSession: (session) => canManageServices(session) ? {} : taskAssignedToUser(session.user.id),
     schema: z.object({
       requestId: ref, task: str, location: str, category: str.default("Other"),
-      department: optStr, staffId: ref, technicianId: ref, followUpOfId: ref, complaintReason: optStr,
+      department: optStr, staffId: ref, staffIds: z.array(str).max(50).optional(), technicianId: ref, followUpOfId: ref, complaintReason: optStr,
       priority: z.enum(["Low", "Medium", "High", "Urgent"]).default("Medium"),
       date: date.default(() => new Date()),
       status: z.enum(["Pending", "In Progress", "Completed", "Cancelled"]).default("Pending"),
       cost: optMoney,
     }),
-    include: { technician: true, staff: { select: { id: true, name: true, department: true, position: true } }, request: true, followUpOf: true },
+    include: { technician: true, ...taskStaffInclude, request: true, followUpOf: true },
     toData: prepareTask,
     orderBy: { date: "desc" },
     label: (r) => r.code + " " + r.task,

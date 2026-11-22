@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite, updateStaffTask, syncRequestStatus, serializeTask } from "../src/lib/server/service-workflow";
+import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite as writeTask, updateStaffTask as updateTask, syncRequestStatus, serializeTask } from "../src/lib/server/service-workflow";
 import { maintenanceResources } from "../src/lib/server/resources/maintenance";
+
+// Keep unit tests independent of the database and real push delivery.
+const push = async () => true;
+const afterTaskWrite = (...args: Parameters<typeof writeTask>) => writeTask(args[0], args[1], args[2], push);
+const updateStaffTask = (...args: Parameters<typeof updateTask>) => updateTask(args[0], args[1], args[2], args[3], push);
 
 // Transaction double: tests the domain transitions; SQL locking is checked separately.
 function fixture() {
@@ -10,23 +15,42 @@ function fixture() {
   const notices: any[] = [];
   const technicianUpdates: any[] = [];
   let sequence = 0;
-  const matches = (row: any, where: any) => Object.entries(where ?? {}).every(([key, val]: any) => val?.in ? val.in.includes(row[key]) : row[key] === val);
+  const matches = (row: any, where: any): boolean => Object.entries(where ?? {}).every(([key, val]: any) => {
+    if (key === "OR") return val.some((clause: any) => matches(row, clause));
+    if (key === "assignees") return row.assignees.some((assignee: any) => matches(assignee, val.some));
+    return val?.in ? val.in.includes(row[key]) : row[key] === val;
+  });
+  const applyData = (row: any, { assignees, ...data }: any) => {
+    Object.assign(row, data);
+    if (assignees?.createMany) row.assignees = [...row.assignees, ...assignees.createMany.data];
+    return row;
+  };
   const tx: any = {
-    $queryRaw: async () => [{ id: request.id }],
+    pushDelivery: { create: async (input: any) => input },
+    $queryRaw: async (sql: TemplateStringsArray) => sql.join("").includes("next_counter") ? [{ value: ++sequence }] : [{ id: request.id }],
+    $executeRaw: async (_sql: TemplateStringsArray, taskId: string, event: string, staffId?: string) => {
+      const task = tasks.find(t => t.id === taskId);
+      notices.push({ staffId: staffId ?? task.staffId, type: event });
+      return 1;
+    },
     maintenanceRequest: {
       findUnique: async ({ where }: any) => where.id === request.id ? { ...request } : null,
       update: async ({ data }: any) => Object.assign(request, data),
     },
     workOrder: {
       findUnique: async ({ where }: any) => tasks.find(r => r.id === where.id) ?? null,
-      findFirst: async ({ where }: any) => tasks.find(r => matches(r, where)) ?? null,
+      findFirst: async ({ where }: any) => {
+        const row = tasks.find(r => matches(r, where));
+        return row ? { ...row } : null;
+      },
       findMany: async ({ where }: any) => tasks.filter(r => matches(r, where)),
       count: async ({ where }: any) => tasks.filter(r => matches(r, where)).length,
-      create: async ({ data }: any) => { const row = { id: `task-${++sequence}`, createdAt: new Date(), staffId: null, technicianId: null, department: null, followUpOfId: null, complaintReason: null, ...data }; tasks.push(row); return row; },
-      update: async ({ where, data }: any) => Object.assign(tasks.find(r => r.id === where.id), data),
+      create: async ({ data }: any) => { const row = { id: `task-${++sequence}`, createdAt: new Date(), assignees: [], staffId: null, technicianId: null, department: null, followUpOfId: null, complaintReason: null }; tasks.push(row); return applyData(row, data); },
+      update: async ({ where, data }: any) => applyData(tasks.find(r => r.id === where.id), data),
     },
+    workOrderAssignee: { findMany: async ({ where }: any) => tasks.find(r => r.id === where.workOrderId)?.assignees ?? [] },
     unit: { findUnique: async () => ({ unitNumber: "A-101" }) },
-    staff: { findUnique: async ({ where }: any) => where.id === "inactive" ? { status: "Inactive" } : { id: where.id, status: "Active" } },
+    staff: { findMany: async ({ where }: any) => where.id.in.filter((id: string) => id !== "inactive").map((id: string) => ({ id, department: id === "manager" ? "Engineering" : "Housekeeping" })) },
     technician: { findUnique: async ({ where }: any) => ({ status: where.id === "off-duty" ? "Off Duty" : "Available" }), updateMany: async (input: any) => { technicianUpdates.push(input); return { count: 1 }; } },
     counter: { upsert: async () => ({ value: ++sequence }) },
     notification: { create: async ({ data }: any) => notices.push(data) },
@@ -39,7 +63,7 @@ function fixture() {
   const update = async (task: any, data: any) => {
     const before = { ...task };
     const result = await prepareTask(data, tx, before);
-    Object.assign(task, result);
+    applyData(task, result);
     await afterTaskWrite(tx, task, before);
   };
   return { tx, request, tasks, notices, technicianUpdates, approve, update };
@@ -82,6 +106,22 @@ test("combined assignments still validate both people and protect closed tasks",
   await f.update(f.tasks[0], { technicianId: "technician" });
   await f.update(f.tasks[0], { status: "Completed" });
   await assert.rejects(() => f.update(f.tasks[0], { staffId: "employee" }), /closed/);
+});
+
+test("a task accepts several active staff from its department and notifies each once", async () => {
+  const f = fixture(); await f.approve();
+  const task = f.tasks[0];
+  await assert.rejects(() => f.update(task, { department: "Housekeeping", staffIds: ["employee", "manager"] }), /selected department/);
+  await f.update(task, { department: "Housekeeping", staffIds: ["employee", "helper", "helper"] });
+  assert.equal(task.staffId, "employee");
+  assert.deepEqual(serializeTask(task).staffIds, ["employee", "helper"]);
+  await f.update(task, { department: "Housekeeping", staffIds: ["employee", "helper"] });
+  assert.deepEqual(f.notices.map(n => n.staffId), ["employee", "helper"]);
+  await assert.rejects(() => f.update(task, { staffIds: ["employee"] }), /follow-up/);
+  await updateStaffTask(f.tx, "helper", task.id, "In Progress");
+  assert.equal(task.status, "In Progress");
+  assert.deepEqual(f.notices.filter(n => n.type === "TASK_ACTIVE").map(n => n.staffId), ["employee", "helper"]);
+  await assert.rejects(() => updateStaffTask(f.tx, "other", task.id, "Completed"), /not found/);
 });
 
 test("task and request responses show both staff and technician names", () => {

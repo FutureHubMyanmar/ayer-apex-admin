@@ -35,7 +35,7 @@ async function main() {
   const password = await hash(randomUUID(), 4);
   async function identity(name: string, roleId: string, staff = false) {
     const user = await db.user.create({ data: { code: `TEST-${name}-${suffix}`, name: `Test ${name}`, email: `service-${name}-${suffix}@example.invalid`, password, roleId } }); userIds.push(user.id);
-    const profile = staff ? await db.staff.create({ data: { code: `TEST-${name}-${suffix}`, name: `Test ${name}`, userId: user.id, mobilePassword: password } }) : null;
+    const profile = staff ? await db.staff.create({ data: { code: `TEST-${name}-${suffix}`, name: `Test ${name}`, userId: user.id, mobilePassword: password, department: name === "other" ? "Engineering" : "Housekeeping" } }) : null;
     if (profile) staffIds.push(profile.id);
     // All JWTs claim Manager: server must use current DB role, not this stale claim.
     const token = await encode({ token: { id: user.id, role: "Manager", name: user.name }, secret: process.env.NEXTAUTH_SECRET! });
@@ -44,6 +44,7 @@ async function main() {
   const manager = await identity("manager", managerRole.id);
   const employee = await identity("employee", staffRole.id, true);
   const other = await identity("other", staffRole.id, true);
+  const helper = await identity("helper", staffRole.id, true);
   const denied = await identity("denied", deniedRole.id);
   const building = await db.building.create({ data: { code: `TEST-${suffix}`, name: "Service test building" } }); buildingIds.push(building.id);
   const unit = await db.unit.create({ data: { code: `TEST-${suffix}`, unitNumber: `TEST-${suffix}`, buildingId: building.id } }); unitIds.push(unit.id);
@@ -70,6 +71,31 @@ async function main() {
   const [laundry, electrical] = approved.tasks;
   await call(`/api/resources/work-orders/${laundry.id}`, "PATCH", { staffId: employee.profile!.id, department: "Housekeeping" }, manager.cookie);
   await call(`/api/resources/work-orders/${electrical.id}`, "PATCH", { staffId: other.profile!.id, department: "Engineering" }, manager.cookie);
+  const shared = await call(`/api/resources/work-orders/${laundry.id}`, "PATCH", {
+    staffIds: [employee.profile!.id, helper.profile!.id, helper.profile!.id], department: "Housekeeping",
+  }, manager.cookie);
+  assert.deepEqual(shared.staffIds.sort(), [employee.profile!.id, helper.profile!.id].sort());
+  assert.equal(shared.assignedStaffMembers.length, 2);
+  await call(`/api/resources/work-orders/${laundry.id}`, "GET", undefined, helper.cookie);
+  await call(`/api/resources/work-orders/${electrical.id}`, "GET", undefined, helper.cookie, 404);
+  await call(`/api/resources/work-orders/${laundry.id}`, "PATCH", { staffIds: [employee.profile!.id] }, manager.cookie, 400);
+  const helperTasks = await call("/api/staff/requests", "GET", undefined, helper.cookie);
+  assert.ok(helperTasks.some((row: any) => row.id === laundry.id));
+  assert.ok(helperTasks.every((row: any) => row.id !== electrical.id));
+  const helperBearer = issueStaffToken(helper.profile!.id, password);
+  for (const query of ["", "?date=all"]) {
+    const mobileTasks = await call(`/api/mobile/staff/requests${query}`, "GET", undefined, undefined, 200, helperBearer);
+    assert.ok(mobileTasks.some((row: any) => row.id === laundry.id && row.assignedStaffMembers.length === 2));
+    assert.ok(mobileTasks.every((row: any) => row.id !== electrical.id));
+  }
+  const helperRequest = await call(`/api/resources/maintenance-requests/${request.id}`, "GET", undefined, helper.cookie);
+  assert.equal(helperRequest.tasks.length, 1);
+  const helperNotices = await call("/api/mobile/staff/notifications", "GET", undefined, undefined, 200, helperBearer);
+  assert.ok(helperNotices.notifications.some((notice: any) => notice.type === "REQUEST_ASSIGNED"));
+  const residentRequests = await call("/api/mobile/requests?group=laundry", "GET", undefined, undefined, 200, residentToken);
+  assert.ok(residentRequests.find((row: any) => row.id === request.id).tasks.some((task: any) => task.assignedTo?.includes("Test helper")));
+  await call("/api/mobile/staff/requests", "PATCH", { id: electrical.id, status: "In Progress" }, undefined, 404, helperBearer);
+  await call("/api/mobile/staff/requests", "PATCH", { id: laundry.id, status: "In Progress" }, undefined, 200, helperBearer);
   await call(`/api/resources/work-orders/${electrical.id}`, "GET", undefined, employee.cookie, 404);
   const scene = await call(`/api/buildings/${building.id}/scene`, "GET", undefined, denied.cookie);
   assert.ok(scene.units.every((u: any) => u.maintenance.length === 0));
@@ -88,6 +114,12 @@ async function main() {
   assert.equal(followUp.status, "Pending");
   const reopened = await call(`/api/resources/maintenance-requests/${request.id}`, "GET", undefined, manager.cookie);
   assert.equal(reopened.status, "In Progress"); assert.equal(reopened.tasks.length, 3);
+  const added = await call("/api/resources/work-orders", "POST", {
+    requestId: request.id, task: "Additional service from request details", location: "Test unit", category: "Laundry",
+    department: "Housekeeping", staffIds: [employee.profile!.id, helper.profile!.id],
+  }, manager.cookie, 201);
+  assert.equal(added.requestId, request.id);
+  assert.equal(added.staffIds.length, 2);
   await call(`/api/resources/work-orders/${laundry.id}`, "DELETE", undefined, manager.cookie, 403);
   const bearer = issueStaffToken(employee.profile!.id, password);
   await call("/api/mobile/staff/requests", "GET", undefined, undefined, 200, bearer);

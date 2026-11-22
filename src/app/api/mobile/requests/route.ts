@@ -5,6 +5,7 @@ import { nextCode } from "@/lib/server/codes";
 import { dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+import { serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,18 @@ export const GET = handle(async (req: Request) => {
   const group = groups.parse(new URL(req.url).searchParams.get("group") ?? "maintenance");
   const rows = await prisma.maintenanceRequest.findMany({
     where: { unitId, ...categoryFilter(group) },
-    include: { workOrders: { include: { staff: { select: { name: true } }, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
+    include: { workOrders: { include: { ...taskStaffInclude, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
     orderBy: { date: "desc" },
     take: 100,
   });
   return NextResponse.json(
     rows.map((r) => {
       const service = group === "maintenance" ? null : r.description.match(SERVICE_PREFIX)?.[1] ?? null;
+      const tasks = r.workOrders.map(row => {
+        const task = serializeTask(row);
+        return { id: task.id, code: task.code, category: task.category, status: task.status, department: task.department,
+          assignedTo: task.assignedTo === "Unassigned" ? null : task.assignedTo };
+      });
       return {
         id: r.id,
         code: r.code,
@@ -47,8 +53,8 @@ export const GET = handle(async (req: Request) => {
         priority: r.priority,
         approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
         categories: r.categories,
-        technician: [...new Set(r.workOrders.filter(t => t.status !== "Cancelled").map(t => t.staff?.name ?? t.technician?.name ?? t.department).filter(Boolean))].join(", ") || null,
-        tasks: r.workOrders.map(t => ({ id: t.id, code: t.code, category: t.category, status: t.status, assignedTo: t.staff?.name ?? t.technician?.name ?? t.department ?? null })),
+        technician: [...new Set(tasks.filter(task => task.status !== "Cancelled").map(task => task.assignedTo).filter(Boolean))].join(", ") || null,
+        tasks,
         requestedAt: dt(r.date),
         doneAt: r.status === "Completed" ? dt(r.updatedAt) : null,
       };

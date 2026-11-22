@@ -1,0 +1,39 @@
+.hero {
+  color: white;
+  background: linear-gradient(115deg, #013a63, #014f86 65%, #087e9b);
+}
+
+.heroDescription {
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.8;
+}
+
+.card {
+  border-top: 3px solid var(--mantine-color-blue-5);
+  transition: box-shadow 150ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.metric {
+  font-size: 32px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut {
+  padding: 14px 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.shortcut:hover {
+  background: var(--mantine-color-blue-light);
+}
+
+.shortcut:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-6);
+  outline-offset: 2px;
+}

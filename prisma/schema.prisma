@@ -571,6 +571,7 @@ model WorkOrder {
   category     String @default("Other")
   staffId      String?
   staff        Staff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  assignees    WorkOrderAssignee[]
   department   String?
   followUpOfId String?
   followUpOf   WorkOrder? @relation("TaskFollowUps", fields: [followUpOfId], references: [id], onDelete: Restrict)
@@ -583,6 +584,16 @@ model WorkOrder {
   @@index([requestId])
   @@index([staffId])
   @@index([followUpOfId])
+}
+
+model WorkOrderAssignee {
+  workOrderId String
+  staffId     String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  staff       Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@id([workOrderId, staffId])
+  @@index([staffId])
 }
 
 model PreventiveTask {
@@ -887,6 +898,7 @@ model Staff {
   shifts      Shift[]
   maintenanceRequests MaintenanceRequest[]
   workOrders WorkOrder[]
+  workOrderAssignments WorkOrderAssignee[]
   notifications Notification[]
 }
 
