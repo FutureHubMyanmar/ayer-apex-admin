@@ -14,6 +14,8 @@ import { api } from "@/lib/client/api";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
+import { createInteriorPlan } from "@/components/three/unit-interior-plan";
+import { UnitFloorPlan } from "@/components/three/unit-floor-plan";
 import { UnitHoverCard } from "@/components/three/unit-hover-card";
 import styles from "@/components/three/unit-inspection.module.css";
 import { UnitPanel } from "@/components/three/unit-panel";
@@ -38,8 +40,8 @@ const STATUSES = Object.keys(STATUS_COLORS);
 const T = {
   en: {
     title: "3D Building View",
-    subtitle: "Select a unit to see its summary. Choose Floor Plan to view its 3D interior.",
-    showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
+    subtitle: "Hover over a unit to preview its floor plan. Select the unit to keep its summary open, or select the plan to enlarge it in 3D.",
+    samplePlan: "Illustrative layout", showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
@@ -59,8 +61,8 @@ const T = {
   },
   mm: {
     title: "3D အဆောက်အအုံ မြင်ကွင်း",
-    subtitle: "အခန်းကို နှိပ်ပြီး အချက်အလက်တွေကို ကြည့်ပါ။ 3D အတွင်းပုံကို ကြည့်ဖို့ Floor Plan ကို နှိပ်ပါ။",
-    showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
+    subtitle: "အခန်းပေါ် မောက်စ်တင်ရင် ကြမ်းခင်းပုံသေးကို မြင်ရပါမယ်။ အချက်အလက်တွေကို ဆက်ကြည့်ဖို့ အခန်းကို နှိပ်ပါ။ 3D အကြီးကြည့်ဖို့ ကြမ်းခင်းပုံကို နှိပ်ပါ။",
+    samplePlan: "အခန်းဖွဲ့စည်းပုံ နမူနာ", showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
@@ -134,12 +136,27 @@ function ThreeDView() {
   } : data, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelHoverDismiss = useCallback(() => clearTimeout(hoverTimeout.current), []);
+  useEffect(() => cancelHoverDismiss, [cancelHoverDismiss]);
+  const hoverUnit = useCallback((id: string | null) => {
+    cancelHoverDismiss();
+    if (id) {
+      setHoveredId(id);
+    } else {
+      // Give the pointer time to cross the gap between the unit and its preview.
+      hoverTimeout.current = setTimeout(() => {
+        if (!summaryRef.current?.matches(":hover, :focus-within")) setHoveredId(null);
+      }, 600);
+    }
+  }, [cancelHoverDismiss]);
   const recordsRef = useRef<HTMLElement>(null);
   const [unitView, setUnitView] = useState<"summary" | "interior" | "info">("summary");
-  const selectUnit = useCallback((id: string | null) => {
+  const selectUnit = useCallback((id: string | null, view: "summary" | "interior" = "summary") => {
     setSelectedId(id);
     setHoveredId(null);
-    setUnitView("summary");
+    setUnitView(view);
   }, []);
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
@@ -198,6 +215,7 @@ function ThreeDView() {
   const hovered = hoveredId && hoveredId !== selectedId ? data?.units.find((u) => u.id === hoveredId
     && (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status)) : null;
   const summaryUnit = stage === "summary" ? selected : stage === "building" ? hovered : null;
+  const thumbnailPlan = useMemo(() => summaryUnit ? createInteriorPlan(summaryUnit) : null, [summaryUnit]);
   const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
@@ -309,7 +327,7 @@ function ThreeDView() {
 
           <Box id="scene-box" className={styles.frame}>
             <div className={styles.layout} data-stage={stage}>
-              <Box className={styles.overview} aria-hidden={showInfo} onPointerLeave={() => setHoveredId(null)}>
+              <Box className={styles.overview} aria-hidden={stage === "interior" || showInfo} onPointerLeave={() => hoverUnit(null)}>
                 {isLoading || !data ? (
                   <Center h="100%"><Loader color="#014F86" /></Center>
                 ) : data.floors.length === 0 && !hasModel ? (
@@ -321,8 +339,8 @@ function ThreeDView() {
                     selectedId={selectedId}
                     highlightIds={highlightIds}
                     onSelect={selectUnit}
-                    onUnitHover={setHoveredId}
-                    paused={showInfo}
+                    onUnitHover={hoverUnit}
+                    paused={stage === "interior" || showInfo}
                     onModelMatch={onModelMatch}
                     resetKey={resetKey}
                   />
@@ -352,7 +370,7 @@ function ThreeDView() {
               {selected && (stage === "interior" || showInfo) && (
                 <section className={styles.interior} aria-label={selected.unitNumber}>
                   <Group p="xs" justify="space-between" gap="xs">
-                    <Text fw={700}>{selected.unitNumber} · {selected.type}</Text>
+                    <Text fw={700}>Floor Plan · {selected.unitNumber}</Text>
                     <Button size="compact-xs" variant="subtle" onClick={() => setUnitView("summary")}>{t.backToSummary}</Button>
                   </Group>
                   <div className={styles.viewer}>
@@ -365,14 +383,20 @@ function ThreeDView() {
                   )}
                 </section>
               )}
-              {summaryUnit && (
-                <aside className={styles.summary}>
-                  <UnitHoverCard unit={summaryUnit} lang={l} statusColor={STATUS_COLOR[summaryUnit.status] ?? "#868e96"} pinned={stage === "summary"} />
+              {summaryUnit && thumbnailPlan && (
+                <aside className={styles.summary} ref={summaryRef}
+                  onPointerEnter={cancelHoverDismiss} onPointerLeave={() => hoverUnit(null)}
+                  onFocus={cancelHoverDismiss} onBlur={() => hoverUnit(null)}>
+                  <div className={styles.summaryDetails}>
+                    <UnitHoverCard unit={summaryUnit} lang={l} statusColor={STATUS_COLOR[summaryUnit.status] ?? "#868e96"} pinned={stage === "summary"} />
+                  </div>
+                  <button type="button" className={styles.planThumbnail} aria-label={`Floor Plan · ${summaryUnit.unitNumber}`}
+                    onClick={() => selectUnit(summaryUnit.id, "interior")}>
+                    <span className={styles.planDrawing}><UnitFloorPlan plan={thumbnailPlan} label={t.samplePlan} /></span>
+                    <span><strong>Floor Plan</strong><small>{t.samplePlan}</small></span>
+                  </button>
                   {stage === "summary" && (
-                    <Stack gap="xs" mt="sm">
-                      <Button onClick={() => setUnitView("interior")}>Floor Plan</Button>
-                      <Button variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
-                    </Stack>
+                    <Button fullWidth mt="xs" variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
                   )}
                 </aside>
               )}

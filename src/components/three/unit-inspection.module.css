@@ -23,13 +23,16 @@
     align-self: start;
     max-height: 100%;
     pointer-events: none;
+    display: flex;
+    flex-direction: column;
     border: 0;
     background: transparent;
   }
 }
 
-.layout[data-stage="interior"] {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+.layout[data-stage="interior"] .interior {
+  grid-column: 1 / -1;
+  border: 0;
 }
 
 .overview, .interior, .summary, .records {
@@ -68,6 +71,46 @@
   background: var(--mantine-color-gray-0);
 }
 
+.summaryDetails {
+  min-height: 0;
+  overflow: auto;
+}
+
+.planThumbnail {
+  pointer-events: auto;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  background: white;
+  color: #014f86;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 8px;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.planThumbnail:hover, .planThumbnail:focus-visible {
+  border-color: #014f86;
+}
+
+.planThumbnail small {
+  display: block;
+  color: var(--mantine-color-dimmed);
+}
+
+.planDrawing {
+  width: 6.5rem;
+  height: 4rem;
+  background: #f3f1eb;
+  border-radius: 4px;
+}
+
+.layout[data-stage="interior"] .overview,
 .layout[data-stage="info"] .overview {
   visibility: hidden;
   opacity: 0;
@@ -97,6 +140,10 @@
 
   .layout:not([data-stage="building"]) .overview {
     display: none;
+  }
+
+  .layout[data-stage="interior"] .interior {
+    height: clamp(23rem, 70dvh, 36rem);
   }
 
   .summary, .interior, .records {
