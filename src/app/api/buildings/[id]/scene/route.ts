@@ -1,4 +1,4 @@
-import { siteTowerFor } from "../../site-towers";
+import { buildingOrder, siteTowerFor } from "../../site-towers";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -47,7 +47,7 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
   if (!building) throw new HttpError(404, "Building not found");
   // Use the same tower order as All Buildings, including in the editor preview.
   const siteTower = building.modelKind === "building" && building.modelFile
-    ? siteTowerFor(building.code)
+    ? siteTowerFor(building.id, await prisma.building.findMany({ orderBy: buildingOrder, select: { id: true } }))
     : undefined;
 
   const bill = (kind: string, b: { id: string; code: string; amount: unknown; dueDate: Date; status: string }, label: string) => {

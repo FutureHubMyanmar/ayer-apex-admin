@@ -1,7 +1,8 @@
-// Physical order in the shared condo model: Tower C (Sapphire), Tower D (Ruby).
-export const SITE_TOWER_CODES = ["BLD-001", "BLD-002"] as const;
+export const buildingOrder = [{ name: "asc" as const }, { id: "asc" as const }];
 
-export function siteTowerFor(code: string) {
-  const index = SITE_TOWER_CODES.findIndex((towerCode) => towerCode === code);
-  return index < 0 ? undefined : { index, count: SITE_TOWER_CODES.length };
+// The original two-building site shares one model. Other sites use each building's own model by default.
+export function siteTowerFor(id: string, towers: { id: string }[]) {
+  if (towers.length !== 2) return undefined;
+  const index = towers.findIndex((tower) => tower.id === id);
+  return index < 0 ? undefined : { index, count: towers.length };
 }

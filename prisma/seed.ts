@@ -7,7 +7,6 @@
  * Admin credentials: admin@skyhaven.com / password123
  */
 import { PrismaClient, Prisma } from "@prisma/client";
-import { renameSeedTowers } from "./seed-units";
 import { hash } from "bcryptjs";
 import dayjs from "dayjs";
 
@@ -1275,7 +1274,6 @@ async function main() {
   } else if (buildingCount === 0) {
     await seedDemo();
   } else {
-    await renameSeedTowers(prisma);
     console.log(`Database already contains ${buildingCount} buildings. Use SEED_FORCE=1 to reseed.`);
   }
 

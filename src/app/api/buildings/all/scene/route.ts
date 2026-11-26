@@ -1,4 +1,4 @@
-import { SITE_TOWER_CODES } from "../../site-towers";
+import { buildingOrder } from "../../site-towers";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -21,15 +21,13 @@ const UNPAID = ["Unpaid", "Overdue"];
  * The floors array carries a `buildingId` and `buildingName` extra field used by the
  * multi-building BlockBuilding renderer to group and offset towers side-by-side.
  */
-export const GET = handle(async (request: Request) => {
+export const GET = handle(async () => {
   const session = await requireSession();
   const ctx = await getFormatCtx();
   const today = dayjs().startOf("day");
 
-  const siteOnly = new URL(request.url).searchParams.get("site") === "towers";
   const buildings = await prisma.building.findMany({
-    where: siteOnly ? { code: { in: [...SITE_TOWER_CODES] } } : undefined,
-    orderBy: siteOnly ? { code: "asc" } : [{ name: "asc" }, { id: "asc" }],
+    orderBy: buildingOrder,
     include: {
       modelFile: { select: { id: true, name: true } },
       floors: { orderBy: { level: "asc" } },
@@ -154,13 +152,13 @@ export const GET = handle(async (request: Request) => {
   const maxCols = Math.max(...buildings.map((b) => b.layoutCols), 6);
   const maxRows = Math.max(...buildings.map((b) => b.layoutRows), 4);
   const maxFloors = Math.max(...buildings.map((b) => b.floors.length), 1);
-  const siteModel = buildings.find((b) => b.modelKind === "building" && b.modelFile);
+  const siteModel = buildings.length === 2 ? buildings.find((b) => b.modelKind === "building" && b.modelFile) : undefined;
 
   return NextResponse.json({
     building: {
       id: "all",
       code: "ALL",
-      name: siteOnly ? "Tower C + Tower D" : "All Buildings",
+      name: "All Buildings",
       layoutCols: maxCols,
       layoutRows: maxRows,
       floorHeight: buildings[0]?.floorHeight ?? 3,

@@ -3,7 +3,7 @@ import { loadEnvConfig } from "@next/env";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The main demo seed owns the seven floors and twenty units. Older installations only need their tower names updated. */
+/** Optional, explicitly requested rename of the original demo towers. */
 export async function renameSeedTowers(db: PrismaClient) {
   const [sapphire, ruby] = await db.$transaction([
     db.building.updateMany({
@@ -19,6 +19,10 @@ export async function renameSeedTowers(db: PrismaClient) {
 }
 
 async function main() {
+  if (!process.argv.includes("--rename-demo-towers")) {
+    console.log("The main demo seed supplies the units. Existing building names are preserved.");
+    return;
+  }
   loadEnvConfig(fileURLToPath(new URL("../", import.meta.url)));
   const db = new PrismaClient();
   try {

@@ -23,13 +23,13 @@ const BuildingScene = dynamic(() => import("./building-scene"), {
 const T = {
   en: {
     title: "3D Building Overview", subtitle: "Unit status at a glance — click a unit to open it in the 3D View",
-    bothTowers: "Both towers", retry: "Retry loading 3D view",
+    bothTowers: "Both towers", allBuildings: "All buildings", retry: "Retry loading 3D view",
     open: "Open 3D View", blocks: "Blocks", model: "3D Model", units: "Units", floors: "Floors", occupancy: "Occupancy",
     noBuildings: "No buildings yet.", noFloors: "This building has no floors yet.",
   },
   mm: {
     title: "3D အဆောက်အအုံ အကျဉ်းချုပ်", subtitle: "အခန်းအခြေအနေကို တစ်ချက်တည်း ကြည့်ပါ — အခန်းကို နှိပ်ရင် 3D View မှာ ဖွင့်ပါမယ်",
-    bothTowers: "တာဝါနှစ်လုံးလုံး", retry: "3D မြင်ကွင်း ပြန်ဖွင့်ရန်",
+    bothTowers: "တာဝါနှစ်လုံးလုံး", allBuildings: "အဆောက်အအုံအားလုံး", retry: "3D မြင်ကွင်း ပြန်ဖွင့်ရန်",
     open: "3D View ဖွင့်ရန်", blocks: "အတုံးပုံစံ", model: "3D Model", units: "အခန်းများ", floors: "အထပ်များ", occupancy: "နေထိုင်မှုနှုန်း",
     noBuildings: "အဆောက်အအုံ မရှိသေးပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
   },
@@ -51,8 +51,8 @@ export function Building3DCard() {
   }, [entry?.isIntersecting]);
 
   const site = useQuery({
-    queryKey: ["scene", "site-towers"],
-    queryFn: () => api<SceneData>("/api/buildings/all/scene?site=towers"),
+    queryKey: ["scene", "all-buildings"],
+    queryFn: () => api<SceneData>("/api/buildings/all/scene"),
     enabled: visible,
   });
   const buildings = site.data?.buildings ?? [];
@@ -102,7 +102,7 @@ export function Building3DCard() {
             size="xs"
             w={200}
             leftSection={<IconBuildingSkyscraper size={14} />}
-            data={[{ value: "all", label: t.bothTowers }, ...buildings.map(({ id, name }) => ({ value: id, label: name }))]}
+            data={[{ value: "all", label: buildings.length === 2 ? t.bothTowers : t.allBuildings }, ...buildings.map(({ id, name }) => ({ value: id, label: name }))]}
             value={buildingId}
             onChange={(id) => {
               if (id && id !== buildingId) {

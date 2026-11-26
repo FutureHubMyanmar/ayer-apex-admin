@@ -45,15 +45,15 @@ const T = {
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
     total: "Units", occupancy: "Occupancy", residents: "Residents", unpaidUnits: "Units with unpaid bills", maintenanceUnits: "Units with open maintenance",
     loadFailed: "The 3D view couldn’t load its building data. Check the connection and try again.", retry: "Try again",
-    bothTowers: "Both towers",
-    noBuildings: "Tower C and Tower D could not be found.", noFloors: "This building has no floors yet.",
+    bothTowers: "Both towers", allBuildings: "All buildings",
+    noBuildings: "No buildings yet.", noFloors: "This building has no floors yet.",
     legendOverdue: "Overdue bill", legendUnpaid: "Unpaid bill", legendMaint: "Open maintenance", legendComplaint: "Open complaint",
     buildingTours: "360° photos of this building",
     matched: (m: number, n: number) => `${m} of ${n} units matched to objects in the 3D model.`,
     unmatchedHint: "Name objects in the model with their unit number (e.g. A-101) so they can be coloured and clicked. Unmatched:",
     zonesTitle: "Units are shown as coloured zones on the model",
     zonesHint: "The model has no objects named after units, so each unit from the Layout Editor grid is drawn as a see-through box on its floor. Click a box to see and edit the unit. If the boxes don't line up with the building, adjust them under \"Align unit zones\" in the Layout Editor.",
-    siteModel: "Site 3D model",
+    individualModels: "Individual building models", siteModel: "Site 3D model",
     siteModelHelp: "One model contains all towers. Units are assigned to separate tower areas; adjust each area in the Layout Editor.",
     noModel: "No 3D model uploaded. Upload a .glb file in the Layout Editor.",
   },
@@ -66,15 +66,15 @@ const T = {
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
     total: "အခန်းများ", occupancy: "နေထိုင်မှုနှုန်း", residents: "နေထိုင်သူများ", unpaidUnits: "ငွေမပေးရသေးသော အခန်း", maintenanceUnits: "ပြင်ဆင်ရန်ရှိသော အခန်း",
     loadFailed: "3D မြင်ကွင်းအတွက် အဆောက်အအုံအချက်အလက်ကို ဖတ်မရပါ။ ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။", retry: "ပြန်စမ်းရန်",
-    bothTowers: "တာဝါနှစ်လုံးလုံး",
-    noBuildings: "Tower C နှင့် Tower D ကို ရှာမတွေ့ပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
+    bothTowers: "တာဝါနှစ်လုံးလုံး", allBuildings: "အဆောက်အအုံအားလုံး",
+    noBuildings: "အဆောက်အအုံ မရှိသေးပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
     legendOverdue: "ရက်လွန်ငွေ", legendUnpaid: "မပေးရသေးသောငွေ", legendMaint: "ပြင်ဆင်ရန်", legendComplaint: "တိုင်ကြားချက်",
     buildingTours: "ဤအဆောက်အအုံ၏ 360° ဓာတ်ပုံများ",
     matched: (m: number, n: number) => `အခန်း ${n} ခုအနက် ${m} ခုကို 3D model ထဲက object နှင့် ကိုက်ညီပါသည်။`,
     unmatchedHint: "Model ထဲက object များကို အခန်းနံပါတ် (ဥပမာ A-101) ဖြင့် နာမည်ပေးထားပါ။ မကိုက်ညီသေးသော အခန်းများ:",
     zonesTitle: "အခန်းများကို model ပေါ်တွင် အရောင်ဇုန်များအဖြစ် ပြထားပါသည်",
     zonesHint: "Model ထဲတွင် အခန်းနံပါတ်ဖြင့် နာမည်ပေးထားသော object မရှိသဖြင့် Layout Editor grid ရှိ အခန်းတစ်ခုစီကို ၎င်း၏အထပ်တွင် ဖောက်မြင်အကွက်အဖြစ် ဆွဲထားပါသည်။ အကွက်ကို နှိပ်ပြီး အခန်းကို ကြည့်/ပြင်နိုင်ပါသည်။ အဆောက်အအုံနှင့် မကိုက်ပါက Layout Editor ရှိ \"Unit zone များ ချိန်ညှိရန်\" တွင် ပြင်ပါ။",
-    siteModel: "Site ၏ 3D model",
+    individualModels: "အဆောက်အအုံအလိုက် 3D model", siteModel: "Site ၏ 3D model",
     siteModelHelp: "Model တစ်ခုတည်းထဲမှာ tower အားလုံးကိုပြပြီး unit များကို tower အလိုက် ခွဲပြပါသည်။ နေရာတစ်ခုစီကို Layout ပြင်ရန်တွင် ချိန်ညှိနိုင်ပါသည်။",
     noModel: "3D model မတင်ရသေးပါ။ Layout ပြင်ရန် စာမျက်နှာတွင် .glb ဖိုင် တင်ပါ။",
   },
@@ -96,8 +96,8 @@ function ThreeDView() {
   const router = useRouter();
   const params = useSearchParams();
   const site = useQuery({
-    queryKey: ["scene", "site-towers"],
-    queryFn: () => api<SceneData>("/api/buildings/all/scene?site=towers"),
+    queryKey: ["scene", "all-buildings"],
+    queryFn: () => api<SceneData>("/api/buildings/all/scene"),
   });
   const requestedBuilding = params.get("building");
   const buildingId = site.data?.buildings?.find((b) => b.id === requestedBuilding)?.id ?? "all";
@@ -126,10 +126,11 @@ function ThreeDView() {
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);
   const siteModels = data?.buildings?.filter((b) => b.modelKind === "building" && b.modelUrl) ?? [];
-  const siteModel = siteModels.find((b) => b.id === siteModelId) ?? siteModels[0];
-  const sceneData = useMemo(() => data && data.building.id === "all" && siteModel ? {
+  const siteModel = siteModelId === "individual" ? undefined : siteModels.find((b) => b.id === siteModelId)
+    ?? siteModels.find((b) => b.modelUrl === data?.building.modelUrl);
+  const sceneData = useMemo(() => data && data.building.id === "all" ? {
     ...data,
-    building: { ...data.building, modelUrl: siteModel.modelUrl, modelFileName: siteModel.modelFileName, modelScale: siteModel.modelScale },
+    building: { ...data.building, modelUrl: siteModel?.modelUrl ?? null, modelFileName: siteModel?.modelFileName ?? null, modelScale: siteModel?.modelScale ?? 1 },
   } : data, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -212,7 +213,7 @@ function ThreeDView() {
             w={220}
             leftSection={<IconBuildingSkyscraper size={16} />}
             placeholder={t.building}
-            data={[{ value: "all", label: t.bothTowers }, ...buildingOptions]}
+            data={[{ value: "all", label: buildingOptions.length === 2 ? t.bothTowers : t.allBuildings }, ...buildingOptions]}
             value={buildingId}
             onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
             allowDeselect={false}
@@ -257,8 +258,8 @@ function ThreeDView() {
               />
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
                 <Select w={260} size="sm" label={t.siteModel}
-                  data={siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))}
-                  value={siteModel?.id ?? null} onChange={setSiteModelId} allowDeselect={false} />
+                  data={[{ value: "individual", label: t.individualModels }, ...siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))]}
+                  value={siteModel?.id ?? "individual"} onChange={setSiteModelId} allowDeselect={false} />
               )}
               <Select
                 w={170}
@@ -292,7 +293,7 @@ function ThreeDView() {
             </Group>
           </Paper>
 
-          {buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
+          {siteModel && buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
           {options.mode === "model" && data?.building.modelKind !== "unit" && match?.zones && (
             <Alert color="blue" icon={<IconCube size={16} />} title={t.zonesTitle}>
               <Text size="xs">{t.zonesHint}</Text>
