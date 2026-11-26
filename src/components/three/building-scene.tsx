@@ -17,6 +17,7 @@ const CELL = 4;
 const GAP = 0.35;
 /** Clicks that move the pointer further than this (px) were drags to rotate, not selections */
 const CLICK_TOLERANCE = 5;
+const HoverDock = createContext<((id: string | null) => void) | undefined>(undefined);
 /**
  * drei's Html labels default to a huge z-index (~16 million), which puts them above
  * modals and the app header. Keep them below both (Mantine: header 100, modal 200).
@@ -31,6 +32,7 @@ export type SceneOptions = {
   visibleStatuses: string[];
   showMarkers: boolean;
   showLabels: boolean;
+  showUnitHoverLabel?: boolean;
   autoRotate: boolean;
   ghostModel: boolean;
 };
@@ -51,26 +53,30 @@ type Props = {
   highlightIds: Set<string> | null;
   onSelect: (id: string | null) => void;
   onModelMatch?: (m: ModelMatch) => void;
+  onUnitHover?: (id: string | null) => void;
+  paused?: boolean;
   resetKey: number;
 };
 
 export default function BuildingScene(props: Props) {
   const { data, options } = props;
   return (
-    <Canvas camera={{ position: [60, 45, 60], fov: 45, near: 0.1, far: 10000 }} dpr={[1, 2]} style={{ touchAction: "none" }}>
+    <Canvas frameloop={props.paused ? "never" : "always"} camera={{ position: [60, 45, 60], fov: 45, near: 0.1, far: 10000 }} dpr={[1, 2]} style={{ touchAction: "none" }}>
       <color attach="background" args={["#eef3f8"]} />
       <LocalEnvironment />
       <hemisphereLight args={["#ffffff", "#b0bec5", 0.8]} />
       <directionalLight position={[40, 80, 50]} intensity={1.3} />
       <directionalLight position={[-50, 30, -40]} intensity={0.35} />
       <OrbitControls makeDefault enableDamping autoRotate={options.autoRotate} autoRotateSpeed={0.8} maxPolarAngle={Math.PI / 2 - 0.02} />
-      <Suspense fallback={<LoadingProgress />}>
-        {options.showLabels && data.building.id !== "all" && <LabelGutter />}
-        <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
-          <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
-          {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
-        </Bounds>
-      </Suspense>
+      <HoverDock.Provider value={props.onUnitHover}>
+        <Suspense fallback={<LoadingProgress />}>
+          {options.showLabels && data.building.id !== "all" && <LabelGutter />}
+          <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
+            <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
+            {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
+          </Bounds>
+        </Suspense>
+      </HoverDock.Provider>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.35, 0]}>
         <circleGeometry args={[600, 64]} />
         <meshStandardMaterial color="#dfe7ee" />
@@ -363,6 +369,7 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
                   highlighted={!!highlightIds?.has(u.id)}
                   hovered={hoverId === u.id}
                   showMarkers={options.showMarkers}
+                  showUnitHoverLabel={options.showUnitHoverLabel}
                   onHover={setHoverId}
                   onSelect={onSelect}
                   template={template}
@@ -384,6 +391,7 @@ function UnitBlock({
   selected,
   highlighted,
   hovered,
+  showUnitHoverLabel = true,
   showMarkers,
   onHover,
   onSelect,
@@ -397,6 +405,7 @@ function UnitBlock({
   selected: boolean;
   highlighted: boolean;
   hovered: boolean;
+  showUnitHoverLabel?: boolean;
   showMarkers: boolean;
   onHover: (id: string | null) => void;
   onSelect: (id: string | null) => void;
@@ -405,6 +414,7 @@ function UnitBlock({
   zone?: boolean;
 }) {
   const { color: statusColor } = useStatusColors();
+  const dockHover = useContext(HoverDock);
   const emissive = selected ? "#ffd43b" : highlighted ? "#ffffff" : hovered ? "#ffffff" : "#000000";
   const emissiveIntensity = selected ? 0.65 : highlighted ? 0.45 : hovered ? 0.25 : 0;
   const fitted = template ? fitTemplate(template, [size[0] - 0.3, size[2] - 0.3], size[1]) : null;
@@ -419,8 +429,8 @@ function UnitBlock({
   const handlers = hidden
     ? { raycast: () => null }
     : {
-        onPointerOver: (e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onHover(unit.id), (document.body.style.cursor = "pointer")),
-        onPointerOut: () => (onHover(null), (document.body.style.cursor = "auto")),
+        onPointerOver: (e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onHover(unit.id), dockHover?.(unit.id), (document.body.style.cursor = "pointer")),
+        onPointerOut: () => (onHover(null), dockHover?.(null), (document.body.style.cursor = "auto")),
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (e.delta <= CLICK_TOLERANCE) onSelect(unit.id);
@@ -469,7 +479,7 @@ function UnitBlock({
           // Pins stand on the unit's front-left corner so they read as attached to it
           <MarkerPin key={i} color={c} position={[-size[0] / 2 + 0.3 + i * 0.34, top, size[2] / 2 - 0.3]} />
         ))}
-      {!hidden && (hovered || selected) && (
+      {showUnitHoverLabel && !dockHover && !hidden && (hovered || selected) && (
         <UnitHoverLabel unit={unit} position={[0, top + 0.9, 0]} zIndexRange={LABEL_Z} />
       )}
     </group>
@@ -538,6 +548,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const gltf = useGLTF(url, "/draco/");
   const { color: statusColor } = useStatusColors();
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const dockHover = useContext(HoverDock);
   const hoverAnchor = useRef<THREE.Group>(null);
   const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
   const matchedCount = matchedIds.size;
@@ -636,7 +647,8 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     return id && !e.object.userData.hidden ? id : null;
   };
 
-  const hoveredUnit = data.units.find((unit) => unit.id === hoverId
+  const showUnitHoverLabel = options.showUnitHoverLabel !== false && !dockHover;
+  const hoveredUnit = showUnitHoverLabel && data.units.find((unit) => unit.id === hoverId
     && (!options.floorFilter || options.floorFilter === unit.floorId)
     && options.visibleStatuses.includes(unit.status));
 
@@ -649,11 +661,16 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           const id = unitAt(e);
           if (id) e.stopPropagation();
-          if (id) hoverAnchor.current?.position.copy(e.point);
+          if (id || hoverId) dockHover?.(id);
+          if (id && showUnitHoverLabel) hoverAnchor.current?.position.copy(e.point);
           setHoverId(id);
           document.body.style.cursor = id ? "pointer" : "auto";
         }}
-        onPointerOut={() => (setHoverId(null), (document.body.style.cursor = "auto"))}
+        onPointerOut={() => {
+          if (hoverId) dockHover?.(null);
+          setHoverId(null);
+          document.body.style.cursor = "auto";
+        }}
         onClick={(e: ThreeEvent<MouseEvent>) => {
           const id = unitAt(e);
           if (!id) return;
@@ -744,6 +761,7 @@ function UnitZones({
                   highlighted={!!highlightIds?.has(u.id)}
                   hovered={hoverId === u.id}
                   showMarkers={options.showMarkers}
+                  showUnitHoverLabel={options.showUnitHoverLabel}
                   onHover={setHoverId}
                   onSelect={onSelect}
                 />

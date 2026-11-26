@@ -1,0 +1,117 @@
+.frame {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 12px;
+  background: white;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(16rem, 33%, 24rem);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(30rem, 68vh, 42rem);
+}
+
+.layout[data-stage="building"] .overview {
+  grid-column: 1 / -1;
+}
+
+@container (width > 44rem) {
+  .layout[data-stage="building"] .summary {
+    align-self: start;
+    max-height: 100%;
+    pointer-events: none;
+    border: 0;
+    background: transparent;
+  }
+}
+
+.layout[data-stage="interior"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+}
+
+.overview, .interior, .summary, .records {
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.overview {
+  position: relative;
+  grid-column: 1;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.interior, .records, .summary {
+  grid-column: 2;
+  border-inline-start: 1px solid var(--mantine-color-gray-3);
+  background: white;
+}
+
+.interior {
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer {
+  flex: 1;
+  min-height: 0;
+}
+
+.summary {
+  z-index: 1;
+  overflow: auto;
+  padding: 0.5rem;
+  background: var(--mantine-color-gray-0);
+}
+
+.layout[data-stage="info"] .overview {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.layout[data-stage="info"] .interior {
+  grid-column: 1;
+  border: 0;
+}
+
+.frame:fullscreen .layout {
+  height: 100dvh;
+}
+
+@container (max-width: 44rem) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .overview, .interior {
+    flex: none;
+    height: clamp(22rem, 58dvh, 31rem);
+  }
+
+  .layout:not([data-stage="building"]) .overview {
+    display: none;
+  }
+
+  .summary, .interior, .records {
+    border-inline-start: 0;
+  }
+
+  .summary, .records {
+    border-top: 1px solid var(--mantine-color-gray-3);
+  }
+
+  .records {
+    height: 27rem;
+  }
+
+  .frame:fullscreen {
+    overflow-y: auto;
+  }
+}

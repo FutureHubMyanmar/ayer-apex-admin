@@ -4,28 +4,35 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useCrud } from "@/components/crud/use-crud";
+import { useTranslation } from "@/hooks/useTranslation";
 import { useParams } from "next/navigation";
 import { 
   Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+  Grid, Divider, Box, ActionIcon
 } from "@mantine/core";
 import { 
   IconChevronLeft, IconPrinter, IconDownload, 
-  IconHome, IconBuildingSkyscraper, IconUser, 
-  IconFileDescription, IconLayoutBoardSplit
+  IconHome, IconUser, IconLayoutBoardSplit
 } from "@tabler/icons-react";
 import Link from "next/link";
-
 
 export default function UnitDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const { lang } = useTranslation();
 
-  const { data: found, isLoading } = useResourceItem("units", id);
+  const { data: item, isLoading, isFetching, refetch } = useResourceItem("units", id);
   const residentForm = useCrud("residents");
   const requestForm = useCrud("maintenance-requests");
-  const item: any = found ?? {};
   if (isLoading) return <DetailLoader />;
+  if (!item) return (
+    <Stack align="center" py={80}>
+      <Text c="dimmed">{lang === "mm" ? "အခန်းအချက်အလက်ကို ဖွင့်၍မရပါ။" : "Unable to load this unit."}</Text>
+      <Button size="xs" variant="light" loading={isFetching} onClick={() => void refetch()}>
+        {lang === "mm" ? "ပြန်စမ်းရန်" : "Try again"}
+      </Button>
+    </Stack>
+  );
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -52,11 +59,11 @@ export default function UnitDetailPage() {
               <IconChevronLeft size={20} />
             </ActionIcon>
             <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
-              Unit Details
+              {lang === "mm" ? "အခန်းအသေးစိတ်" : "Unit Details"}
             </Title>
           </Group>
           <Text c="dimmed" size="sm" ml={40}>
-            Information and residency status for Unit {item.code}
+            {[item.building, item.floorName, item.unitNumber].filter((value) => value && value !== "-").join(" · ")}
           </Text>
         </Stack>
         

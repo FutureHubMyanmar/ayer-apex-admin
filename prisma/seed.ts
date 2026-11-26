@@ -7,6 +7,7 @@
  * Admin credentials: admin@skyhaven.com / password123
  */
 import { PrismaClient, Prisma } from "@prisma/client";
+import { renameSeedTowers } from "./seed-units";
 import { hash } from "bcryptjs";
 import dayjs from "dayjs";
 
@@ -187,7 +188,7 @@ async function seedDemo() {
   const bldA = await prisma.building.create({
     data: {
       code: await code("BLD"),
-      name: "Tower A - Sapphire",
+      name: "Tower C - Sapphire",
       address: "No. 45, Kabar Aye Pagoda Road, Bahan, Yangon",
       manager: "Daw Thinzar Nwe",
       constructionYear: 2023,
@@ -202,7 +203,7 @@ async function seedDemo() {
   const bldB = await prisma.building.create({
     data: {
       code: await code("BLD"),
-      name: "Tower B - Ruby",
+      name: "Tower D - Ruby",
       address: "No. 45, Kabar Aye Pagoda Road, Bahan, Yangon",
       manager: "U Min Thu",
       constructionYear: 2024,
@@ -214,13 +215,13 @@ async function seedDemo() {
     },
   });
 
-  // Tower A Floors
+  // Tower C Floors
   const aF1 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldA.id, name: "1st Floor - Garden Suites", level: 1, type: "Residential" } });
   const aF2 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldA.id, name: "2nd Floor - Residential", level: 2, type: "Residential" } });
   const aF3 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldA.id, name: "3rd Floor - Premium Suites", level: 3, type: "Premium" } });
   const aF4 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldA.id, name: "4th Floor - Penthouse Skydeck", level: 4, type: "Premium" } });
 
-  // Tower B Floors
+  // Tower D Floors
   const bF1 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldB.id, name: "1st Floor - Residential", level: 1, type: "Residential" } });
   const bF2 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldB.id, name: "2nd Floor - Residential", level: 2, type: "Residential" } });
   const bF3 = await prisma.floor.create({ data: { code: await code("FL"), buildingId: bldB.id, name: "3rd Floor - Sky Suites", level: 3, type: "Premium" } });
@@ -240,37 +241,37 @@ async function seedDemo() {
   };
 
   const unitDefs: UnitDef[] = [
-    // Tower A - Floor 1
+    // Tower C - Floor 1
     { unitNumber: "A-101", buildingId: bldA.id, floorId: aF1.id, unitTypeId: studio.id, bedrooms: 1, bathrooms: 1, size: 450, monthlyFee: 1200, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-102", buildingId: bldA.id, floorId: aF1.id, unitTypeId: oneBed.id, bedrooms: 1, bathrooms: 1, size: 750, monthlyFee: 1800, layoutX: 2, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-103", buildingId: bldA.id, floorId: aF1.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 4, layoutY: 0, status: "Occupied" },
 
-    // Tower A - Floor 2
+    // Tower C - Floor 2
     { unitNumber: "A-201", buildingId: bldA.id, floorId: aF2.id, unitTypeId: oneBed.id, bedrooms: 1, bathrooms: 1, size: 750, monthlyFee: 1800, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-202", buildingId: bldA.id, floorId: aF2.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 2, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-203", buildingId: bldA.id, floorId: aF2.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 4, layoutY: 0, status: "Maintenance" },
     { unitNumber: "A-204", buildingId: bldA.id, floorId: aF2.id, unitTypeId: threeBed.id, bedrooms: 3, bathrooms: 2, size: 1500, monthlyFee: 3200, layoutX: 0, layoutY: 2, status: "Occupied" },
 
-    // Tower A - Floor 3
+    // Tower C - Floor 3
     { unitNumber: "A-301", buildingId: bldA.id, floorId: aF3.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-302", buildingId: bldA.id, floorId: aF3.id, unitTypeId: threeBed.id, bedrooms: 3, bathrooms: 2, size: 1500, monthlyFee: 3200, layoutX: 2, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-303", buildingId: bldA.id, floorId: aF3.id, unitTypeId: threeBed.id, bedrooms: 3, bathrooms: 2, size: 1500, monthlyFee: 3200, layoutX: 4, layoutY: 0, status: "Occupied" },
 
-    // Tower A - Floor 4
+    // Tower C - Floor 4
     { unitNumber: "A-401", buildingId: bldA.id, floorId: aF4.id, unitTypeId: penthouse.id, bedrooms: 4, bathrooms: 3, size: 2500, monthlyFee: 5000, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "A-402", buildingId: bldA.id, floorId: aF4.id, unitTypeId: penthouse.id, bedrooms: 4, bathrooms: 3, size: 2500, monthlyFee: 5000, layoutX: 3, layoutY: 0, status: "Reserved" },
 
-    // Tower B - Floor 1
+    // Tower D - Floor 1
     { unitNumber: "B-101", buildingId: bldB.id, floorId: bF1.id, unitTypeId: studio.id, bedrooms: 1, bathrooms: 1, size: 450, monthlyFee: 1200, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "B-102", buildingId: bldB.id, floorId: bF1.id, unitTypeId: oneBed.id, bedrooms: 1, bathrooms: 1, size: 750, monthlyFee: 1800, layoutX: 2, layoutY: 0, status: "Available" },
     { unitNumber: "B-103", buildingId: bldB.id, floorId: bF1.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 4, layoutY: 0, status: "Occupied" },
 
-    // Tower B - Floor 2
+    // Tower D - Floor 2
     { unitNumber: "B-201", buildingId: bldB.id, floorId: bF2.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "B-202", buildingId: bldB.id, floorId: bF2.id, unitTypeId: twoBed.id, bedrooms: 2, bathrooms: 2, size: 1100, monthlyFee: 2500, layoutX: 2, layoutY: 0, status: "Occupied" },
     { unitNumber: "B-203", buildingId: bldB.id, floorId: bF2.id, unitTypeId: threeBed.id, bedrooms: 3, bathrooms: 2, size: 1500, monthlyFee: 3200, layoutX: 4, layoutY: 0, status: "Occupied" },
 
-    // Tower B - Floor 3
+    // Tower D - Floor 3
     { unitNumber: "B-301", buildingId: bldB.id, floorId: bF3.id, unitTypeId: threeBed.id, bedrooms: 3, bathrooms: 2, size: 1500, monthlyFee: 3200, layoutX: 0, layoutY: 0, status: "Occupied" },
     { unitNumber: "B-302", buildingId: bldB.id, floorId: bF3.id, unitTypeId: penthouse.id, bedrooms: 4, bathrooms: 3, size: 2500, monthlyFee: 5000, layoutX: 3, layoutY: 0, status: "Available" },
   ];
@@ -394,16 +395,16 @@ async function seedDemo() {
 
   // 5. Parking Slots & Vehicles
   console.log("Creating parking slots and vehicles...");
-  const pA101 = await prisma.parkingSlot.create({ data: { code: "P-A101", zone: "Basement 1 - Tower A", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-101")?.id, monthlyFee: 50 } });
-  const pA102 = await prisma.parkingSlot.create({ data: { code: "P-A102", zone: "Basement 1 - Tower A", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-103")?.id, monthlyFee: 50 } });
-  const pA103 = await prisma.parkingSlot.create({ data: { code: "P-A103", zone: "Basement 1 - Tower A", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-202")?.id, monthlyFee: 50 } });
-  const pA104 = await prisma.parkingSlot.create({ data: { code: "P-A104", zone: "Basement 1 - Tower A", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-301")?.id, monthlyFee: 50 } });
-  const pA105 = await prisma.parkingSlot.create({ data: { code: "P-A105", zone: "Basement 1 - Tower A", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-401")?.id, monthlyFee: 50 } });
-  const pA106 = await prisma.parkingSlot.create({ data: { code: "P-A106", zone: "Basement 1 - Tower A", type: "Resident", status: "Available", monthlyFee: 50 } });
+  const pA101 = await prisma.parkingSlot.create({ data: { code: "P-A101", zone: "Basement 1 - Tower C", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-101")?.id, monthlyFee: 50 } });
+  const pA102 = await prisma.parkingSlot.create({ data: { code: "P-A102", zone: "Basement 1 - Tower C", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-103")?.id, monthlyFee: 50 } });
+  const pA103 = await prisma.parkingSlot.create({ data: { code: "P-A103", zone: "Basement 1 - Tower C", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-202")?.id, monthlyFee: 50 } });
+  const pA104 = await prisma.parkingSlot.create({ data: { code: "P-A104", zone: "Basement 1 - Tower C", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-301")?.id, monthlyFee: 50 } });
+  const pA105 = await prisma.parkingSlot.create({ data: { code: "P-A105", zone: "Basement 1 - Tower C", type: "Resident", status: "Occupied", unitId: unitsMap.get("A-401")?.id, monthlyFee: 50 } });
+  const pA106 = await prisma.parkingSlot.create({ data: { code: "P-A106", zone: "Basement 1 - Tower C", type: "Resident", status: "Available", monthlyFee: 50 } });
 
-  const pB101 = await prisma.parkingSlot.create({ data: { code: "P-B101", zone: "Basement 1 - Tower B", type: "Resident", status: "Occupied", unitId: unitsMap.get("B-103")?.id, monthlyFee: 50 } });
-  const pB102 = await prisma.parkingSlot.create({ data: { code: "P-B102", zone: "Basement 1 - Tower B", type: "Resident", status: "Occupied", unitId: unitsMap.get("B-201")?.id, monthlyFee: 50 } });
-  const pB103 = await prisma.parkingSlot.create({ data: { code: "P-B103", zone: "Basement 1 - Tower B", type: "Resident", status: "Available", monthlyFee: 50 } });
+  const pB101 = await prisma.parkingSlot.create({ data: { code: "P-B101", zone: "Basement 1 - Tower D", type: "Resident", status: "Occupied", unitId: unitsMap.get("B-103")?.id, monthlyFee: 50 } });
+  const pB102 = await prisma.parkingSlot.create({ data: { code: "P-B102", zone: "Basement 1 - Tower D", type: "Resident", status: "Occupied", unitId: unitsMap.get("B-201")?.id, monthlyFee: 50 } });
+  const pB103 = await prisma.parkingSlot.create({ data: { code: "P-B103", zone: "Basement 1 - Tower D", type: "Resident", status: "Available", monthlyFee: 50 } });
 
   const pEV1 = await prisma.parkingSlot.create({ data: { code: "P-EV01", zone: "Ground Floor", type: "EV Charging", status: "Available", monthlyFee: 80 } });
   const pV01 = await prisma.parkingSlot.create({ data: { code: "P-V01", zone: "Visitor Area", type: "Visitor", status: "Occupied", monthlyFee: 0 } });
@@ -582,8 +583,8 @@ async function seedDemo() {
   await prisma.workOrder.create({
     data: {
       code: await code("WO"),
-      task: "Inspect and replace Tower A water pressure regulator valve",
-      location: "Tower A Basement Pump Room",
+      task: "Inspect and replace Tower C water pressure regulator valve",
+      location: "Tower C Basement Pump Room",
       priority: "High",
       technicianId: techPlumb.id,
       status: "In Progress",
@@ -594,8 +595,8 @@ async function seedDemo() {
   await prisma.workOrder.create({
     data: {
       code: await code("WO"),
-      task: "Fix corridor recessed LED fixtures on 3rd floor Tower B",
-      location: "Tower B 3rd Floor Hallway",
+      task: "Fix corridor recessed LED fixtures on 3rd floor Tower D",
+      location: "Tower D 3rd Floor Hallway",
       priority: "Medium",
       technicianId: techElec.id,
       status: "Pending",
@@ -623,7 +624,7 @@ async function seedDemo() {
     data: {
       code: await code("PM"),
       equipment: "Otis High-Speed Passenger Elevators (Lift 1-4)",
-      location: "Tower A & B Lift Shafts",
+      location: "Tower C & D Lift Shafts",
       frequency: "Monthly",
       nextDue: dayjs().add(5, "day").toDate(),
       lastService: dayjs().subtract(25, "day").toDate(),
@@ -1271,9 +1272,10 @@ async function main() {
   if (force) {
     await cleanDemoData();
     await seedDemo();
-  } else if (buildingCount === 0 || process.env.SEED_DEMO) {
+  } else if (buildingCount === 0) {
     await seedDemo();
   } else {
+    await renameSeedTowers(prisma);
     console.log(`Database already contains ${buildingCount} buildings. Use SEED_FORCE=1 to reseed.`);
   }
 

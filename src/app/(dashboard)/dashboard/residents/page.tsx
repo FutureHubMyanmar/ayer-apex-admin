@@ -209,7 +209,7 @@ export default function ResidentsPage() {
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Building</Text>}
                 placeholder="Building"
-                data={["Tower A", "Tower B", "Tower C"]}
+                data={Array.from(new Set<string>(elements.map((item) => item.building).filter((name) => name && name !== "-"))).sort()}
                 size="md"
                 radius="md"
                 clearable

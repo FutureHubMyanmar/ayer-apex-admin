@@ -1,3 +1,4 @@
+import { SITE_TOWER_CODES } from "../../site-towers";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -20,13 +21,15 @@ const UNPAID = ["Unpaid", "Overdue"];
  * The floors array carries a `buildingId` and `buildingName` extra field used by the
  * multi-building BlockBuilding renderer to group and offset towers side-by-side.
  */
-export const GET = handle(async () => {
+export const GET = handle(async (request: Request) => {
   const session = await requireSession();
   const ctx = await getFormatCtx();
   const today = dayjs().startOf("day");
 
+  const siteOnly = new URL(request.url).searchParams.get("site") === "towers";
   const buildings = await prisma.building.findMany({
-    orderBy: [{ name: "asc" }, { id: "asc" }],
+    where: siteOnly ? { code: { in: [...SITE_TOWER_CODES] } } : undefined,
+    orderBy: siteOnly ? { code: "asc" } : [{ name: "asc" }, { id: "asc" }],
     include: {
       modelFile: { select: { id: true, name: true } },
       floors: { orderBy: { level: "asc" } },
@@ -157,7 +160,7 @@ export const GET = handle(async () => {
     building: {
       id: "all",
       code: "ALL",
-      name: "All Buildings",
+      name: siteOnly ? "Tower C + Tower D" : "All Buildings",
       layoutCols: maxCols,
       layoutRows: maxRows,
       floorHeight: buildings[0]?.floorHeight ?? 3,

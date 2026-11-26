@@ -22,7 +22,7 @@ const L = {
   mm: {
     residents: "နေထိုင်သူများ", noResidents: "နေထိုင်သူ မရှိပါ", unpaid: "မပေးရသေးသော ငွေတောင်းခံလွှာများ", noUnpaid: "ပေးရန် ကျန်ငွေ မရှိပါ", total: "စုစုပေါင်း ကျန်ငွေ",
     maintenance: "ပြင်ဆင်ရန် တောင်းဆိုချက်များ", noMaintenance: "ဖွင့်ထားသော တောင်းဆိုချက် မရှိပါ", complaints: "တိုင်ကြားချက်များ", tours: "360° ဓာတ်ပုံများ",
-    details: "Unit အသေးစိတ်", newRequest: "ပြင်ဆင်ရန်", newInvoice: "ငွေတောင်းခံလွှာ", floor: "အထပ်",
+    details: "အခန်းအသေးစိတ်", newRequest: "ပြင်ဆင်ရန်", newInvoice: "ငွေတောင်းခံလွှာ", floor: "အထပ်",
     addResident: "နေထိုင်သူ ထည့်", editUnit: "Status ပြင်",
   },
 };

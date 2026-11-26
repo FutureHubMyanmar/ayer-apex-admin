@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,9 +11,11 @@ import {
 } from "@mantine/core";
 import { IconBuildingSkyscraper, IconFocus2, IconLayoutGrid, IconMaximize, IconSearch, IconView360, IconInfoCircle, IconCube } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
-import { useResourceItem, useResourceOptions } from "@/lib/client/use-resource";
+import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
+import { UnitHoverCard } from "@/components/three/unit-hover-card";
+import styles from "@/components/three/unit-inspection.module.css";
 import { UnitPanel } from "@/components/three/unit-panel";
 import { useStatusColors } from "@/components/three/status-colors";
 import { STATUS_COLORS, type Panorama, type SceneData } from "@/components/three/types";
@@ -25,6 +27,10 @@ const BuildingScene = dynamic(() => import("@/components/three/building-scene"),
   ssr: false,
   loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
 });
+const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
+  ssr: false,
+  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
+});
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
 const STATUSES = Object.keys(STATUS_COLORS);
@@ -32,12 +38,15 @@ const STATUSES = Object.keys(STATUS_COLORS);
 const T = {
   en: {
     title: "3D Building View",
-    subtitle: "Rotate 360° around the building to see which floors and units are occupied. Click a unit for residents, unpaid bills and maintenance.",
+    subtitle: "Select a unit to see its 3D interior. Click the interior to see residents, bills and maintenance beside it.",
+    showInfo: "Show unit information", back: "Back to building",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
     total: "Units", occupancy: "Occupancy", residents: "Residents", unpaidUnits: "Units with unpaid bills", maintenanceUnits: "Units with open maintenance",
-    noBuildings: "No buildings yet. Create a building, its floors and units first.", noFloors: "This building has no floors yet.",
+    loadFailed: "The 3D view couldn’t load its building data. Check the connection and try again.", retry: "Try again",
+    bothTowers: "Both towers",
+    noBuildings: "Tower C and Tower D could not be found.", noFloors: "This building has no floors yet.",
     legendOverdue: "Overdue bill", legendUnpaid: "Unpaid bill", legendMaint: "Open maintenance", legendComplaint: "Open complaint",
     buildingTours: "360° photos of this building",
     matched: (m: number, n: number) => `${m} of ${n} units matched to objects in the 3D model.`,
@@ -50,12 +59,15 @@ const T = {
   },
   mm: {
     title: "3D အဆောက်အအုံ မြင်ကွင်း",
-    subtitle: "အဆောက်အအုံကို 360° လှည့်ကြည့်ပြီး ဘယ်အထပ်၊ ဘယ်အခန်းမှာ လူနေလဲ ကြည့်ပါ။ အခန်းကို နှိပ်ရင် နေထိုင်သူ၊ မပေးရသေးသော ငွေနှင့် ပြင်ဆင်မှုများ ပြပါမည်။",
+    subtitle: "အခန်းကို နှိပ်ရင် ဘေးမှာ 3D အတွင်းပုံ ပေါ်လာပါမယ်။ အတွင်းပုံကို ထပ်နှိပ်ရင် နေထိုင်သူ၊ ကျန်ငွေနဲ့ ပြင်ဆင်မှု အချက်အလက်တွေကို တွဲကြည့်နိုင်ပါတယ်။",
+    showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
     total: "အခန်းများ", occupancy: "နေထိုင်မှုနှုန်း", residents: "နေထိုင်သူများ", unpaidUnits: "ငွေမပေးရသေးသော အခန်း", maintenanceUnits: "ပြင်ဆင်ရန်ရှိသော အခန်း",
-    noBuildings: "အဆောက်အအုံ မရှိသေးပါ။ အဆောက်အအုံ၊ အထပ်နှင့် အခန်းများကို အရင်ထည့်ပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
+    loadFailed: "3D မြင်ကွင်းအတွက် အဆောက်အအုံအချက်အလက်ကို ဖတ်မရပါ။ ချိတ်ဆက်မှု စစ်ပြီး ပြန်စမ်းပါ။", retry: "ပြန်စမ်းရန်",
+    bothTowers: "တာဝါနှစ်လုံးလုံး",
+    noBuildings: "Tower C နှင့် Tower D ကို ရှာမတွေ့ပါ။", noFloors: "ဤအဆောက်အအုံတွင် အထပ်များ မရှိသေးပါ။",
     legendOverdue: "ရက်လွန်ငွေ", legendUnpaid: "မပေးရသေးသောငွေ", legendMaint: "ပြင်ဆင်ရန်", legendComplaint: "တိုင်ကြားချက်",
     buildingTours: "ဤအဆောက်အအုံ၏ 360° ဓာတ်ပုံများ",
     matched: (m: number, n: number) => `အခန်း ${n} ခုအနက် ${m} ခုကို 3D model ထဲက object နှင့် ကိုက်ညီပါသည်။`,
@@ -83,17 +95,23 @@ function ThreeDView() {
   const { colors: STATUS_COLOR } = useStatusColors();
   const router = useRouter();
   const params = useSearchParams();
-  const buildings = useResourceOptions("buildings");
-  const buildingId = params.get("building") ?? "all";
-
-  const { data, isLoading } = useQuery({
-    queryKey: ["scene", buildingId],
-    queryFn: () =>
-      buildingId === "all"
-        ? api<SceneData>("/api/buildings/all/scene")
-        : api<SceneData>(`/api/buildings/${buildingId}/scene`),
-    enabled: true,
+  const site = useQuery({
+    queryKey: ["scene", "site-towers"],
+    queryFn: () => api<SceneData>("/api/buildings/all/scene?site=towers"),
   });
+  const requestedBuilding = params.get("building");
+  const buildingId = site.data?.buildings?.find((b) => b.id === requestedBuilding)?.id ?? "all";
+  const tower = useQuery({
+    queryKey: ["scene", buildingId],
+    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene`),
+    enabled: buildingId !== "all",
+  });
+  const { data, isLoading, isError, isFetching, refetch } = buildingId === "all" ? site : tower;
+  useEffect(() => {
+    if (site.isSuccess && requestedBuilding && requestedBuilding !== "all" && buildingId === "all") {
+      router.replace("/dashboard/3d-view");
+    }
+  }, [site.isSuccess, requestedBuilding, buildingId, router]);
 
   const [options, setOptions] = useState<SceneOptions>({
     mode: "blocks",
@@ -114,6 +132,14 @@ function ThreeDView() {
     building: { ...data.building, modelUrl: siteModel.modelUrl, modelFileName: siteModel.modelFileName, modelScale: siteModel.modelScale },
   } : data, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const recordsRef = useRef<HTMLElement>(null);
+  const [infoId, setInfoId] = useState<string | null>(null);
+  const selectUnit = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setHoveredId(null);
+    setInfoId(null);
+  }, []);
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
   const [panorama, setPanorama] = useState<Panorama | null>(null);
@@ -125,16 +151,17 @@ function ThreeDView() {
 
   // Reset per-building state when switching buildings
   useEffect(() => {
-    setSelectedId(null);
+    selectUnit(null);
     setMatch(null);
     setOptions((o) => ({ ...o, floorFilter: null }));
-  }, [buildingId]);
+  }, [buildingId, selectUnit]);
 
   // ?unit=<id> (e.g. from the dashboard card) opens that unit
   const unitParam = params.get("unit");
+  const linkedUnit = unitParam && data?.units.some((u) => u.id === unitParam) ? unitParam : null;
   useEffect(() => {
-    if (unitParam && data?.units.some((u) => u.id === unitParam)) setSelectedId(unitParam);
-  }, [unitParam, data]);
+    if (linkedUnit) selectUnit(linkedUnit);
+  }, [linkedUnit, selectUnit]);
 
   // Open in model mode when the building has an uploaded model (re-checked when the building changes or a model is added/removed)
   const hasModel = hasSceneModels(data);
@@ -152,13 +179,26 @@ function ThreeDView() {
   }, [search, data]);
 
   // A single search hit opens that unit
+  const searchHit = highlightIds?.size === 1 ? Array.from(highlightIds)[0] : null;
   useEffect(() => {
-    if (highlightIds?.size === 1) setSelectedId(Array.from(highlightIds)[0]);
-  }, [highlightIds]);
+    if (searchHit) selectUnit(searchHit);
+  }, [searchHit, selectUnit]);
 
   const selected = data?.units.find((u) => u.id === selectedId) ?? null;
+  const showInfo = !!selected && infoId === selected.id;
+  useEffect(() => {
+    const panel = recordsRef.current;
+    // On small screens the information follows the interior vertically.
+    if (showInfo && panel && getComputedStyle(panel.parentElement!).flexDirection === "column") {
+      panel.scrollIntoView({ block: "nearest" });
+    }
+  }, [showInfo]);
+  const hovered = hoveredId && hoveredId !== selectedId ? data?.units.find((u) => u.id === hoveredId
+    && (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status)) : null;
+  const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
+  const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
 
   return (
     <Stack gap="lg" p="md">
@@ -172,7 +212,7 @@ function ThreeDView() {
             w={220}
             leftSection={<IconBuildingSkyscraper size={16} />}
             placeholder={t.building}
-            data={[{ value: "all", label: "🏙 All Buildings" }, ...buildings]}
+            data={[{ value: "all", label: t.bothTowers }, ...buildingOptions]}
             value={buildingId}
             onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
             allowDeselect={false}
@@ -182,7 +222,12 @@ function ThreeDView() {
         </Group>
       </Group>
 
-      {buildings.length === 0 && !isLoading ? (
+      {!data && isError ? (
+        <Alert color="red" icon={<IconInfoCircle size={16} />}>
+          <Text size="sm">{t.loadFailed}</Text>
+          <Button mt="xs" size="xs" variant="light" loading={isFetching} onClick={() => void refetch()}>{t.retry}</Button>
+        </Alert>
+      ) : data?.building.id === "all" && data.buildings?.length === 0 ? (
         <Alert icon={<IconInfoCircle size={16} />} color="blue">
           {t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link>
         </Alert>
@@ -259,67 +304,83 @@ function ThreeDView() {
             </Alert>
           )}
 
-          <Box id="scene-box" pos="relative" h={{ base: 480, md: 640 }} bg="white" style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--mantine-color-gray-3)", display: "flex" }}>
-            {/* Scene area shrinks when the unit panel is docked beside it, so the panel never covers the building */}
-            <Box pos="relative" h="100%" miw={0} style={{ flex: 1 }}>
-            {isLoading || !data ? (
-              <Center h="100%"><Loader color="#014F86" /></Center>
-            ) : data.floors.length === 0 && !hasModel ? (
-              <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
-            ) : (
-              <BuildingScene
-                data={sceneData ?? data}
-                options={options}
-                selectedId={selectedId}
-                highlightIds={highlightIds}
-                onSelect={setSelectedId}
-                onModelMatch={onModelMatch}
-                resetKey={resetKey}
-              />
-            )}
+          <Box id="scene-box" className={styles.frame}>
+            <div className={styles.layout} data-stage={showInfo ? "info" : selected ? "interior" : "building"}>
+              <Box className={styles.overview} aria-hidden={showInfo} onPointerLeave={() => setHoveredId(null)}>
+                {isLoading || !data ? (
+                  <Center h="100%"><Loader color="#014F86" /></Center>
+                ) : data.floors.length === 0 && !hasModel ? (
+                  <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
+                ) : (
+                  <BuildingScene
+                    data={sceneData ?? data}
+                    options={options}
+                    selectedId={selectedId}
+                    highlightIds={highlightIds}
+                    onSelect={selectUnit}
+                    onUnitHover={setHoveredId}
+                    paused={showInfo}
+                    onModelMatch={onModelMatch}
+                    resetKey={resetKey}
+                  />
+                )}
 
-            <Group gap={6} pos="absolute" top={12} left={12}>
-              <Tooltip label={t.reset}><ActionIcon variant="white" color="dark" onClick={() => setResetKey((k) => k + 1)}><IconFocus2 size={18} /></ActionIcon></Tooltip>
-              <Tooltip label="Full screen"><ActionIcon variant="white" color="dark" onClick={() => document.getElementById("scene-box")?.requestFullscreen?.()}><IconMaximize size={18} /></ActionIcon></Tooltip>
-            </Group>
-
-            <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
-              <Group gap="sm">
-                {STATUSES.map((st) => <Legend key={st} color={STATUS_COLOR[st]} label={st} square />)}
-                <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs">{t.editColors}</Anchor>
-              </Group>
-              {options.showMarkers && (
-                <Group gap="sm" mt={4}>
-                  <Legend color="#e03131" label={t.legendOverdue} />
-                  <Legend color="#fab005" label={t.legendUnpaid} />
-                  <Legend color="#fd7e14" label={t.legendMaint} />
-                  <Legend color="#9c36b5" label={t.legendComplaint} />
+                <Group gap={6} pos="absolute" top={12} left={12}>
+                  <Tooltip label={t.reset}><ActionIcon variant="white" color="dark" onClick={() => setResetKey((k) => k + 1)}><IconFocus2 size={18} /></ActionIcon></Tooltip>
+                  <Tooltip label="Full screen"><ActionIcon variant="white" color="dark" onClick={() => document.getElementById("scene-box")?.requestFullscreen?.()}><IconMaximize size={18} /></ActionIcon></Tooltip>
                 </Group>
-              )}
-            </Paper>
-            </Box>
 
-            {selected && (
-              // Docked beside the scene on desktop; overlays it on small screens. z-index keeps it above 3D labels.
-              <Box
-                pos={{ base: "absolute", md: "relative" }}
-                top={0}
-                right={0}
-                h="100%"
-                w={{ base: "100%", xs: 360 }}
-                style={{ zIndex: 60, flexShrink: 0, borderLeft: "1px solid var(--mantine-color-gray-3)", display: "flex" }}
-              >
-                <UnitPanel
-                  unit={selected}
-                  floorName={floorName(selected.floorId)}
-                  lang={l}
-                  onClose={() => setSelectedId(null)}
-                  onOpenPanorama={setPanorama}
-                  onCreate={(resource, unitId) => setCreate({ resource, unitId })}
-                  onEditUnit={setEditUnitId}
-                />
+                <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
+                  <Group gap="sm">
+                    {STATUSES.map((st) => <Legend key={st} color={STATUS_COLOR[st]} label={st} square />)}
+                    <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs">{t.editColors}</Anchor>
+                  </Group>
+                  {options.showMarkers && (
+                    <Group gap="sm" mt={4}>
+                      <Legend color="#e03131" label={t.legendOverdue} />
+                      <Legend color="#fab005" label={t.legendUnpaid} />
+                      <Legend color="#fd7e14" label={t.legendMaint} />
+                      <Legend color="#9c36b5" label={t.legendComplaint} />
+                    </Group>
+                  )}
+                </Paper>
               </Box>
-            )}
+
+              {selected && (
+                <section className={styles.interior} aria-label={selected.unitNumber}>
+                  <Group p="xs" justify="space-between" gap="xs">
+                    <Text fw={700}>{selected.unitNumber} · {selected.type}</Text>
+                    <Button size="compact-xs" variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
+                  </Group>
+                  <div className={styles.viewer}>
+                    <UnitInteriorPreview key={selected.id} unit={selected} lang={l}
+                      modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
+                      onInspect={showInfo ? undefined : () => setInfoId(selected.id)} />
+                  </div>
+                  {!showInfo && (
+                    <Button m="xs" variant="light" onClick={() => setInfoId(selected.id)}>{t.showInfo}</Button>
+                  )}
+                </section>
+              )}
+              {!showInfo && hovered && (
+                <aside className={styles.summary}>
+                  <UnitHoverCard unit={hovered} lang={l} statusColor={STATUS_COLOR[hovered.status] ?? "#868e96"} />
+                </aside>
+              )}
+              {showInfo && selected && (
+                <aside ref={recordsRef} className={styles.records}>
+                  <UnitPanel
+                    unit={selected}
+                    floorName={floorName(selected.floorId)}
+                    lang={l}
+                    onClose={() => setInfoId(null)}
+                    onOpenPanorama={setPanorama}
+                    onCreate={(resource, unitId) => setCreate({ resource, unitId })}
+                    onEditUnit={setEditUnitId}
+                  />
+                </aside>
+              )}
+            </div>
           </Box>
 
           {data && data.building.panoramas.length > 0 && (
