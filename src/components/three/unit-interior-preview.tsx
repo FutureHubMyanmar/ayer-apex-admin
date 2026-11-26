@@ -14,6 +14,7 @@ import { UnitFloorPlan } from "./unit-floor-plan";
 type Props = {
   unit: Pick<SceneUnit, "type" | "bedrooms" | "bathrooms" | "isOffice" | "layout">;
   modelUrl?: string | null;
+  expanded: boolean;
   onInspect?: () => void;
   lang: "en" | "mm";
 };
@@ -77,7 +78,7 @@ function FurnishedInterior({ plan }: { plan: InteriorPlan }) {
   ));
 }
 
-export default function UnitInteriorPreview({ unit, modelUrl, lang, onInspect }: Props) {
+export default function UnitInteriorPreview({ unit, modelUrl, lang, expanded, onInspect }: Props) {
   const t = copy[lang];
   const plan = useMemo(() => createInteriorPlan(unit), [unit]);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -90,12 +91,13 @@ export default function UnitInteriorPreview({ unit, modelUrl, lang, onInspect }:
     event.stopPropagation();
     if (event.delta <= 5) onInspect?.();
   }
-  const sample = <Bounds fit clip observe margin={1.42}><FurnishedInterior plan={plan} /></Bounds>;
+  const margin = expanded ? 1.12 : 1.3;
+  const sample = <Bounds fit clip observe margin={margin}><FurnishedInterior plan={plan} /></Bounds>;
   return (
     <Box h="100%" w="100%" style={{ display: "flex", flexDirection: "column", background: "#f3f1eb", color: "#374948" }}>
       <PreviewBoundary fallback={floorPlan}>
         <Box style={{ flex: 1, minHeight: 0 }}>
-          <Canvas shadows={!activeModel} camera={{ position: [8, 13, 15], fov: 36 }} dpr={[1, 1.75]} frameloop="demand" style={{ touchAction: "none" }}>
+          <Canvas onPointerMissed={onInspect ? (event) => { if (event.type === "click") onInspect(); } : undefined} shadows={!activeModel} camera={{ position: [8, 13, 15], fov: 36 }} dpr={[1, 1.75]} frameloop="demand" style={{ touchAction: "none" }}>
             <hemisphereLight args={["#fffaf0", "#a49c8f", activeModel ? 1.8 : 1.25]} />
             <directionalLight position={[-5, 8, 5]} intensity={2.2} castShadow={!activeModel}
               shadow-mapSize-width={1024} shadow-mapSize-height={1024}
@@ -106,7 +108,7 @@ export default function UnitInteriorPreview({ unit, modelUrl, lang, onInspect }:
               {activeModel ? (
                 <PreviewBoundary key={activeModel} fallback={sample} onError={() => setFailedUrl(activeModel)}>
                   <Suspense fallback={<Html center><span role="status" style={{ fontSize: 13, whiteSpace: "nowrap" }}>{t.loading}</span></Html>}>
-                    <Bounds fit clip observe margin={1.42}><ApartmentModel url={activeModel} /></Bounds>
+                    <Bounds fit clip observe margin={margin}><ApartmentModel url={activeModel} /></Bounds>
                   </Suspense>
                 </PreviewBoundary>
               ) : sample}

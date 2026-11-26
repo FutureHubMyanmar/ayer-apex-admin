@@ -14,8 +14,6 @@ import { api } from "@/lib/client/api";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
-import { createInteriorPlan } from "@/components/three/unit-interior-plan";
-import { UnitFloorPlan } from "@/components/three/unit-floor-plan";
 import { UnitHoverCard } from "@/components/three/unit-hover-card";
 import styles from "@/components/three/unit-inspection.module.css";
 import { UnitPanel } from "@/components/three/unit-panel";
@@ -40,8 +38,8 @@ const STATUSES = Object.keys(STATUS_COLORS);
 const T = {
   en: {
     title: "3D Building View",
-    subtitle: "Hover over a unit to preview its floor plan. Select the unit to keep its summary open, or select the plan to enlarge it in 3D.",
-    samplePlan: "Illustrative layout", showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
+    subtitle: "Hover over a unit to explore its 3D floor plan. Click the plan to enlarge it in the unit panel.",
+    enlarge: "Enlarge", showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
@@ -61,8 +59,8 @@ const T = {
   },
   mm: {
     title: "3D အဆောက်အအုံ မြင်ကွင်း",
-    subtitle: "အခန်းပေါ် မောက်စ်တင်ရင် ကြမ်းခင်းပုံသေးကို မြင်ရပါမယ်။ အချက်အလက်တွေကို ဆက်ကြည့်ဖို့ အခန်းကို နှိပ်ပါ။ 3D အကြီးကြည့်ဖို့ ကြမ်းခင်းပုံကို နှိပ်ပါ။",
-    samplePlan: "အခန်းဖွဲ့စည်းပုံ နမူနာ", showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
+    subtitle: "အခန်းပေါ် မောက်စ်တင်ပြီး အချက်အလက်အောက်က 3D ပုံကို လှည့်ကြည့်နိုင်ပါတယ်။ ပုံကို နှိပ်ရင် အခန်းကတ်ထဲမှာပဲ ချဲ့ပြပါမယ်။",
+    enlarge: "ချဲ့ကြည့်ရန်", showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
@@ -147,7 +145,7 @@ function ThreeDView() {
     } else {
       // Give the pointer time to cross the gap between the unit and its preview.
       hoverTimeout.current = setTimeout(() => {
-        if (!summaryRef.current?.matches(":hover, :focus-within")) setHoveredId(null);
+        if (!summaryRef.current?.matches(":hover, :active, :focus-within")) setHoveredId(null);
       }, 600);
     }
   }, [cancelHoverDismiss]);
@@ -207,16 +205,16 @@ function ThreeDView() {
   const showInfo = stage === "info";
   useEffect(() => {
     const panel = recordsRef.current;
-    // On small screens the information follows the interior vertically.
+    // On small screens the unit panel sits below the building.
     if (showInfo && panel && getComputedStyle(panel.parentElement!).flexDirection === "column") {
       panel.scrollIntoView({ block: "nearest" });
     }
   }, [showInfo]);
   const hovered = hoveredId && hoveredId !== selectedId ? data?.units.find((u) => u.id === hoveredId
     && (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status)) : null;
-  const summaryUnit = stage === "summary" ? selected : stage === "building" ? hovered : null;
-  const thumbnailPlan = useMemo(() => summaryUnit ? createInteriorPlan(summaryUnit) : null, [summaryUnit]);
-  const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
+  const previewUnit = selected ?? hovered;
+  const expanded = stage === "interior";
+  const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === previewUnit?.buildingId) : data?.building;
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
   const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
@@ -327,7 +325,7 @@ function ThreeDView() {
 
           <Box id="scene-box" className={styles.frame}>
             <div className={styles.layout} data-stage={stage}>
-              <Box className={styles.overview} aria-hidden={stage === "interior" || showInfo} onPointerLeave={() => hoverUnit(null)}>
+              <Box className={styles.overview} onPointerLeave={() => hoverUnit(null)}>
                 {isLoading || !data ? (
                   <Center h="100%"><Loader color="#014F86" /></Center>
                 ) : data.floors.length === 0 && !hasModel ? (
@@ -340,7 +338,6 @@ function ThreeDView() {
                     highlightIds={highlightIds}
                     onSelect={selectUnit}
                     onUnitHover={hoverUnit}
-                    paused={stage === "interior" || showInfo}
                     onModelMatch={onModelMatch}
                     resetKey={resetKey}
                   />
@@ -367,37 +364,31 @@ function ThreeDView() {
                 </Paper>
               </Box>
 
-              {selected && (stage === "interior" || showInfo) && (
-                <section className={styles.interior} aria-label={selected.unitNumber}>
-                  <Group p="xs" justify="space-between" gap="xs">
-                    <Text fw={700}>Floor Plan · {selected.unitNumber}</Text>
-                    <Button size="compact-xs" variant="subtle" onClick={() => setUnitView("summary")}>{t.backToSummary}</Button>
-                  </Group>
-                  <div className={styles.viewer}>
-                    <UnitInteriorPreview key={selected.id} unit={selected} lang={l}
-                      modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
-                      onInspect={showInfo ? undefined : () => setUnitView("info")} />
-                  </div>
-                  {!showInfo && (
-                    <Button m="xs" variant="light" onClick={() => setUnitView("info")}>{t.showInfo}</Button>
-                  )}
-                </section>
-              )}
-              {summaryUnit && thumbnailPlan && (
-                <aside className={styles.summary} ref={summaryRef}
+              {previewUnit && !showInfo && (
+                <aside ref={summaryRef} className={styles.summary} aria-label={previewUnit.unitNumber}
                   onPointerEnter={cancelHoverDismiss} onPointerLeave={() => hoverUnit(null)}
                   onFocus={cancelHoverDismiss} onBlur={() => hoverUnit(null)}>
-                  <div className={styles.summaryDetails}>
-                    <UnitHoverCard unit={summaryUnit} lang={l} statusColor={STATUS_COLOR[summaryUnit.status] ?? "#868e96"} pinned={stage === "summary"} />
-                  </div>
-                  <button type="button" className={styles.planThumbnail} aria-label={`Floor Plan · ${summaryUnit.unitNumber}`}
-                    onClick={() => selectUnit(summaryUnit.id, "interior")}>
-                    <span className={styles.planDrawing}><UnitFloorPlan plan={thumbnailPlan} label={t.samplePlan} /></span>
-                    <span><strong>Floor Plan</strong><small>{t.samplePlan}</small></span>
-                  </button>
-                  {stage === "summary" && (
-                    <Button fullWidth mt="xs" variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
+                  {!expanded && (
+                    <div className={styles.summaryDetails}>
+                      <UnitHoverCard unit={previewUnit} lang={l} statusColor={STATUS_COLOR[previewUnit.status] ?? "#868e96"} pinned={!!selected} />
+                    </div>
                   )}
+                  <section className={styles.plan} aria-label={`Floor Plan · ${previewUnit.unitNumber}`}>
+                    <Group px="xs" py={4} gap="xs" justify="space-between">
+                      <Text size="sm" fw={700}>Floor Plan{expanded && ` · ${previewUnit.unitNumber}`}</Text>
+                      <Button size="compact-xs" variant="subtle" aria-expanded={expanded}
+                        onClick={() => expanded ? setUnitView("summary") : selectUnit(previewUnit.id, "interior")}>
+                        {expanded ? t.backToSummary : t.enlarge}
+                      </Button>
+                    </Group>
+                    <div className={styles.viewer}>
+                      <UnitInteriorPreview unit={previewUnit} lang={l} expanded={expanded}
+                        modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
+                        onInspect={expanded ? undefined : () => selectUnit(previewUnit.id, "interior")} />
+                    </div>
+                  </section>
+                  {expanded && <Button variant="light" onClick={() => setUnitView("info")}>{t.showInfo}</Button>}
+                  {selected && !expanded && <Button variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>}
                 </aside>
               )}
               {showInfo && selected && (

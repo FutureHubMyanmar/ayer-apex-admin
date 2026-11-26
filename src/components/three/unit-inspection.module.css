@@ -23,19 +23,12 @@
     align-self: start;
     max-height: 100%;
     pointer-events: none;
-    display: flex;
-    flex-direction: column;
     border: 0;
     background: transparent;
   }
 }
 
-.layout[data-stage="interior"] .interior {
-  grid-column: 1 / -1;
-  border: 0;
-}
-
-.overview, .interior, .summary, .records {
+.overview, .summary, .records {
   grid-row: 1;
   min-width: 0;
   min-height: 0;
@@ -48,27 +41,19 @@
   isolation: isolate;
 }
 
-.interior, .records, .summary {
+.summary, .records {
   grid-column: 2;
   border-inline-start: 1px solid var(--mantine-color-gray-3);
   background: white;
 }
 
-.interior {
-  display: flex;
-  flex-direction: column;
-}
-
-.viewer {
-  flex: 1;
-  min-height: 0;
-}
-
 .summary {
   z-index: 1;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
   padding: 0.5rem;
-  background: var(--mantine-color-gray-0);
+  overflow: auto;
 }
 
 .summaryDetails {
@@ -76,50 +61,26 @@
   overflow: auto;
 }
 
-.planThumbnail {
-  pointer-events: auto;
-  display: flex;
+.plan {
   flex: none;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  margin-top: 0.375rem;
-  padding: 0.375rem 0.625rem;
-  background: white;
-  color: #014f86;
+  display: flex;
+  flex-direction: column;
+  height: clamp(13rem, 26vh, 16rem);
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
   border: 1px solid var(--mantine-color-gray-3);
   border-radius: 8px;
-  text-align: start;
-  font: inherit;
-  cursor: pointer;
+  background: white;
 }
 
-.planThumbnail:hover, .planThumbnail:focus-visible {
-  border-color: #014f86;
+.viewer {
+  flex: 1;
+  min-height: 0;
 }
 
-.planThumbnail small {
-  display: block;
-  color: var(--mantine-color-dimmed);
-}
-
-.planDrawing {
-  width: 6.5rem;
-  height: 4rem;
-  background: #f3f1eb;
-  border-radius: 4px;
-}
-
-.layout[data-stage="interior"] .overview,
-.layout[data-stage="info"] .overview {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.layout[data-stage="info"] .interior {
-  grid-column: 1;
-  border: 0;
+.layout[data-stage="interior"] .plan {
+  flex: 1;
 }
 
 .frame:fullscreen .layout {
@@ -133,20 +94,17 @@
     height: auto;
   }
 
-  .overview, .interior {
+  .overview {
     flex: none;
     height: clamp(22rem, 58dvh, 31rem);
   }
 
-  .layout:not([data-stage="building"]) .overview {
-    display: none;
+  .layout[data-stage="interior"] .plan {
+    flex: none;
+    height: clamp(19rem, 46dvh, 26rem);
   }
 
-  .layout[data-stage="interior"] .interior {
-    height: clamp(23rem, 70dvh, 36rem);
-  }
-
-  .summary, .interior, .records {
+  .summary, .records {
     border-inline-start: 0;
   }
 
