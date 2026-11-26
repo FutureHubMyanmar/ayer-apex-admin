@@ -38,8 +38,8 @@ const STATUSES = Object.keys(STATUS_COLORS);
 const T = {
   en: {
     title: "3D Building View",
-    subtitle: "Select a unit to see its 3D interior. Click the interior to see residents, bills and maintenance beside it.",
-    showInfo: "Show unit information", back: "Back to building",
+    subtitle: "Select a unit to see its summary. Choose Floor Plan to view its 3D interior.",
+    showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
@@ -59,8 +59,8 @@ const T = {
   },
   mm: {
     title: "3D အဆောက်အအုံ မြင်ကွင်း",
-    subtitle: "အခန်းကို နှိပ်ရင် ဘေးမှာ 3D အတွင်းပုံ ပေါ်လာပါမယ်။ အတွင်းပုံကို ထပ်နှိပ်ရင် နေထိုင်သူ၊ ကျန်ငွေနဲ့ ပြင်ဆင်မှု အချက်အလက်တွေကို တွဲကြည့်နိုင်ပါတယ်။",
-    showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်",
+    subtitle: "အခန်းကို နှိပ်ပြီး အချက်အလက်တွေကို ကြည့်ပါ။ 3D အတွင်းပုံကို ကြည့်ဖို့ Floor Plan ကို နှိပ်ပါ။",
+    showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
@@ -135,11 +135,11 @@ function ThreeDView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const recordsRef = useRef<HTMLElement>(null);
-  const [infoId, setInfoId] = useState<string | null>(null);
+  const [unitView, setUnitView] = useState<"summary" | "interior" | "info">("summary");
   const selectUnit = useCallback((id: string | null) => {
     setSelectedId(id);
     setHoveredId(null);
-    setInfoId(null);
+    setUnitView("summary");
   }, []);
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
@@ -186,7 +186,8 @@ function ThreeDView() {
   }, [searchHit, selectUnit]);
 
   const selected = data?.units.find((u) => u.id === selectedId) ?? null;
-  const showInfo = !!selected && infoId === selected.id;
+  const stage = selected ? unitView : "building";
+  const showInfo = stage === "info";
   useEffect(() => {
     const panel = recordsRef.current;
     // On small screens the information follows the interior vertically.
@@ -196,6 +197,7 @@ function ThreeDView() {
   }, [showInfo]);
   const hovered = hoveredId && hoveredId !== selectedId ? data?.units.find((u) => u.id === hoveredId
     && (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status)) : null;
+  const summaryUnit = stage === "summary" ? selected : stage === "building" ? hovered : null;
   const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
@@ -306,7 +308,7 @@ function ThreeDView() {
           )}
 
           <Box id="scene-box" className={styles.frame}>
-            <div className={styles.layout} data-stage={showInfo ? "info" : selected ? "interior" : "building"}>
+            <div className={styles.layout} data-stage={stage}>
               <Box className={styles.overview} aria-hidden={showInfo} onPointerLeave={() => setHoveredId(null)}>
                 {isLoading || !data ? (
                   <Center h="100%"><Loader color="#014F86" /></Center>
@@ -347,25 +349,31 @@ function ThreeDView() {
                 </Paper>
               </Box>
 
-              {selected && (
+              {selected && (stage === "interior" || showInfo) && (
                 <section className={styles.interior} aria-label={selected.unitNumber}>
                   <Group p="xs" justify="space-between" gap="xs">
                     <Text fw={700}>{selected.unitNumber} · {selected.type}</Text>
-                    <Button size="compact-xs" variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
+                    <Button size="compact-xs" variant="subtle" onClick={() => setUnitView("summary")}>{t.backToSummary}</Button>
                   </Group>
                   <div className={styles.viewer}>
                     <UnitInteriorPreview key={selected.id} unit={selected} lang={l}
                       modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
-                      onInspect={showInfo ? undefined : () => setInfoId(selected.id)} />
+                      onInspect={showInfo ? undefined : () => setUnitView("info")} />
                   </div>
                   {!showInfo && (
-                    <Button m="xs" variant="light" onClick={() => setInfoId(selected.id)}>{t.showInfo}</Button>
+                    <Button m="xs" variant="light" onClick={() => setUnitView("info")}>{t.showInfo}</Button>
                   )}
                 </section>
               )}
-              {!showInfo && hovered && (
+              {summaryUnit && (
                 <aside className={styles.summary}>
-                  <UnitHoverCard unit={hovered} lang={l} statusColor={STATUS_COLOR[hovered.status] ?? "#868e96"} />
+                  <UnitHoverCard unit={summaryUnit} lang={l} statusColor={STATUS_COLOR[summaryUnit.status] ?? "#868e96"} pinned={stage === "summary"} />
+                  {stage === "summary" && (
+                    <Stack gap="xs" mt="sm">
+                      <Button onClick={() => setUnitView("interior")}>Floor Plan</Button>
+                      <Button variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>
+                    </Stack>
+                  )}
                 </aside>
               )}
               {showInfo && selected && (
@@ -374,7 +382,7 @@ function ThreeDView() {
                     unit={selected}
                     floorName={floorName(selected.floorId)}
                     lang={l}
-                    onClose={() => setInfoId(null)}
+                    onClose={() => setUnitView("interior")}
                     onOpenPanorama={setPanorama}
                     onCreate={(resource, unitId) => setCreate({ resource, unitId })}
                     onEditUnit={setEditUnitId}

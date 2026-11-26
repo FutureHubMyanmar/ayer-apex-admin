@@ -62,16 +62,17 @@ export function UnitHoverLabel({ unit, position, zIndexRange }: {
 }
 
 /** Rendered inside Html's independent root; receives all provider values as props. */
-export function UnitHoverCard({ unit, lang, statusColor }: {
+export function UnitHoverCard({ unit, lang, statusColor, pinned = false }: {
   unit: SceneUnit;
   lang: keyof typeof translations;
   statusColor: string;
+  pinned?: boolean;
 }) {
   const t = translations[lang];
   const usage = [unit.isServiceApartment && t.serviceApartment, unit.isOffice && t.office].filter(Boolean).join(" · ");
 
   return (
-    <div role="tooltip" aria-label={unit.unitNumber} style={{ background: "#fff", color: "#1f2937", borderRadius: 10, fontSize: 12, lineHeight: 1.5, boxShadow: "0 6px 24px rgba(0,0,0,.22)", overflow: "hidden", overflowWrap: "anywhere", whiteSpace: "normal" }}>
+    <div role={pinned ? "group" : "tooltip"} aria-label={unit.unitNumber} style={{ background: "#fff", color: "#1f2937", borderRadius: 10, fontSize: 12, lineHeight: 1.5, boxShadow: "0 6px 24px rgba(0,0,0,.22)", overflow: "hidden", overflowWrap: "anywhere", whiteSpace: "normal" }}>
       <div style={{ background: "#014F86", color: "white", padding: "8px 12px", display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
         <strong style={{ fontSize: 16 }}>{unit.unitNumber}</strong>
         <span style={{ borderRadius: 5, background: statusColor, padding: "2px 6px", fontSize: 11 }}>
@@ -103,7 +104,7 @@ export function UnitHoverCard({ unit, lang, statusColor }: {
           <Info label={t.tours}>{unit.panoramas.length}</Info>
         </dl>
       </div>
-      <div style={{ background: "#f1f5f9", padding: "5px 12px", color: "#64748b", fontSize: 11 }}>{t.details}</div>
+      {!pinned && <div style={{ background: "#f1f5f9", padding: "5px 12px", color: "#64748b", fontSize: 11 }}>{t.details}</div>}
     </div>
   );
 }
