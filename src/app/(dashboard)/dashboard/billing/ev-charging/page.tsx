@@ -18,7 +18,7 @@ const columns: { key: Key; label: string }[] = [
 ];
 
 export default function EvChargingBillsPage() {
-  const { data, isLoading, isError } = useQuery({ queryKey: ["ev-charging-demo"], queryFn: () => api<{ records: RecordRow[]; source: string }>("/api/ev-charging") });
+  const { data, isLoading, isError } = useQuery({ queryKey: ["ev-charging"], queryFn: () => api<{ records: RecordRow[] }>("/api/ev-charging") });
   const rows = data?.records ?? emptyRows;
   const [tab, setTab] = useState<string | null>("All");
   const [resident, setResident] = useState<string | null>(null);

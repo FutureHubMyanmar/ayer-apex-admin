@@ -24,6 +24,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:ev-demo": "tsx -r dotenv/config scripts/seed-ev-charging.ts",
     "db:setup": "prisma migrate deploy && prisma db seed",
     "electron:build": "next build && node scripts/copy-standalone.js",
     "electron:start": "electron .",

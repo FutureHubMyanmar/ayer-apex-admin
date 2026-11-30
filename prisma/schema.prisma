@@ -24,6 +24,21 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+model EvChargingBill {
+  id         String   @id @default(cuid())
+  chargingNo String   @unique
+  resident   Boolean
+  vehicleNo  String
+  chargerNo  String
+  startTime  DateTime
+  endTime    DateTime?
+  energy     Decimal  @db.Decimal(14, 3)
+  amount     Decimal  @db.Decimal(14, 2)
+  status     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
 model StoredFile {
   id        String     @id @default(cuid())
   name      String
