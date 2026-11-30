@@ -40,7 +40,7 @@ export default function DetailPage() {
         <Title order={2} c="#014F86">Invoice Details</Title>
         <Button 
           component={Link} 
-          href="../" 
+          href="/dashboard/billing/invoice" 
           variant="subtle" 
           leftSection={<IconChevronLeft size={16} />}
           color="gray"
@@ -207,7 +207,7 @@ export default function DetailPage() {
               </ThemeIcon>
               <Title order={3} mt="md">Invoice Not Found</Title>
               <Text c="dimmed" ta="center" maw={400}>The invoice you are looking for might have been removed or the ID is incorrect.</Text>
-              <Button component={Link} href="../" variant="light" color="gray" mt="md">Return to Invoices</Button>
+              <Button component={Link} href="/dashboard/billing/invoice" variant="light" color="gray" mt="md">Return to Invoices</Button>
             </Stack>
           </Paper>
         )}

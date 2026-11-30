@@ -29,7 +29,7 @@ export default function DetailPage() {
         </Stack>
         <Button 
           component={Link} 
-          href="../" 
+          href="/dashboard/master-setting/unit-types" 
           variant="subtle" 
           leftSection={<IconChevronLeft size={16} />}
           color="gray"

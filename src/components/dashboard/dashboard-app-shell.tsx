@@ -72,6 +72,7 @@ import {
 import { signOut } from "next-auth/react";
 import { Session } from "next-auth";
 import { usePathname } from "next/navigation";
+import { isSidebarPathActive } from "@/lib/sidebar-active";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -467,7 +468,7 @@ export function DashboardAppShell({
             label={t.dashboard}
             leftSection={<IconPalette size={20} />}
             className={classes.navLink}
-            active={pathname === "/dashboard"}
+            active={isSidebarPathActive(pathname, "/dashboard")}
           />
 
           <NavLink
@@ -485,7 +486,7 @@ export function DashboardAppShell({
               label={t.buildings}
               leftSection={<IconBuilding size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/buildings"}
+              active={isSidebarPathActive(pathname, "/dashboard/buildings")}
             />
             <NavLink
               component={Link}
@@ -493,7 +494,7 @@ export function DashboardAppShell({
               label={t.floors}
               leftSection={<IconDatabase size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/floors"}
+              active={isSidebarPathActive(pathname, "/dashboard/floors")}
             />
             <NavLink
               component={Link}
@@ -501,7 +502,7 @@ export function DashboardAppShell({
               label={t.units}
               leftSection={<IconHome size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/units"}
+              active={isSidebarPathActive(pathname, "/dashboard/units")}
             />
             <NavLink
               component={Link}
@@ -509,7 +510,7 @@ export function DashboardAppShell({
               label={t.facilities}
               leftSection={<IconBuilding size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/facilities"}
+              active={isSidebarPathActive(pathname, "/dashboard/facilities")}
             />
             <NavLink
               component={Link}
@@ -517,7 +518,7 @@ export function DashboardAppShell({
               label={lang === "mm" ? "3D မြင်ကွင်း" : "3D View"}
               leftSection={<IconCube size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/3d-view"}
+              active={isSidebarPathActive(pathname, "/dashboard/3d-view")}
             />
             <NavLink
               component={Link}
@@ -525,7 +526,7 @@ export function DashboardAppShell({
               label={lang === "mm" ? "3D Layout ပြင်ရန်" : "3D Layout Editor"}
               leftSection={<IconLayoutGrid size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/3d-view/editor"}
+              active={isSidebarPathActive(pathname, "/dashboard/3d-view/editor")}
             />
             <NavLink
               component={Link}
@@ -533,7 +534,7 @@ export function DashboardAppShell({
               label={lang === "mm" ? "360° ဓာတ်ပုံများ" : "360° Tours"}
               leftSection={<IconView360 size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/3d-view/tours"}
+              active={isSidebarPathActive(pathname, "/dashboard/3d-view/tours")}
             />
           </NavLink>
 
@@ -546,9 +547,9 @@ export function DashboardAppShell({
             onChange={setResidentOpened}
           >
             {overviewLink("residents")}
-            <NavLink component={Link} href="/dashboard/residents/directory" label="Resident List" leftSection={<IconAddressBook size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/directory"} />
-            <NavLink component={Link} href="/dashboard/residents/family" label={t.familyMembers} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/family"} />
-            <NavLink component={Link} href="/dashboard/residents/move-in-out" label={t.moveInOut} leftSection={<IconUserPlus size={18} />} className={classes.navLink} active={pathname === "/dashboard/residents/move-in-out"} />
+            <NavLink component={Link} href="/dashboard/residents/directory" label="Resident List" leftSection={<IconAddressBook size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/residents/directory")} />
+            <NavLink component={Link} href="/dashboard/residents/family" label={t.familyMembers} leftSection={<IconUsers size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/residents/family")} />
+            <NavLink component={Link} href="/dashboard/residents/move-in-out" label={t.moveInOut} leftSection={<IconUserPlus size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/residents/move-in-out")} />
           </NavLink>
 
           <NavLink
@@ -560,15 +561,15 @@ export function DashboardAppShell({
             onChange={setFinanceOpened}
           >
             {overviewLink("billing")}
-            <NavLink component={Link} href="/dashboard/billing/invoice" label={t.invoiceGeneration} leftSection={<IconFileInvoice size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/invoice"} />
-            <NavLink component={Link} href="/dashboard/billing/maintenance" label={t.maintenanceFees} leftSection={<IconTools size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/maintenance"} />
-            <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/utilities"} />
-            <NavLink component={Link} href="/dashboard/billing/ev-charging" label={t.evChargingBills} leftSection={<IconChargingPile size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/ev-charging"} />
-            <NavLink component={Link} href="/dashboard/billing/late-fees" label={t.lateFees} leftSection={<IconAlertTriangle size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/late-fees"} />
-            <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/payments"} />
-            <NavLink component={Link} href="/dashboard/billing/refunds" label={t.refunds} leftSection={<IconRotate2 size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/refunds"} />
-            <NavLink component={Link} href="/dashboard/billing/expenses" label={t.expenseTracking} leftSection={<IconReportMoney size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/expenses"} />
-            <NavLink component={Link} href="/dashboard/billing/reports" label={t.financialReports} leftSection={<IconChartPie size={18} />} className={classes.navLink} active={pathname === "/dashboard/billing/reports"} />
+            <NavLink component={Link} href="/dashboard/billing/invoice" label={t.invoiceGeneration} leftSection={<IconFileInvoice size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/invoice")} />
+            <NavLink component={Link} href="/dashboard/billing/maintenance" label={t.maintenanceFees} leftSection={<IconTools size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/maintenance")} />
+            <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/utilities")} />
+            <NavLink component={Link} href="/dashboard/billing/ev-charging" label={t.evChargingBills} leftSection={<IconChargingPile size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/ev-charging")} />
+            <NavLink component={Link} href="/dashboard/billing/late-fees" label={t.lateFees} leftSection={<IconAlertTriangle size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/late-fees")} />
+            <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/payments")} />
+            <NavLink component={Link} href="/dashboard/billing/refunds" label={t.refunds} leftSection={<IconRotate2 size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/refunds")} />
+            <NavLink component={Link} href="/dashboard/billing/expenses" label={t.expenseTracking} leftSection={<IconReportMoney size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/expenses")} />
+            <NavLink component={Link} href="/dashboard/billing/reports" label={t.financialReports} leftSection={<IconChartPie size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/reports")} />
           </NavLink>
 
           {canReadServices(session) && <NavLink
@@ -580,10 +581,10 @@ export function DashboardAppShell({
             onChange={setOperationsOpened}
           >
             {overviewLink("maintenance")}
-            <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance"} />
-            <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/orders"} />
-            {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/preventive"} />
-            <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={pathname === "/dashboard/maintenance/complaints"} /></>}
+            <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance")} />
+            <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/orders")} />
+            {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/preventive")} />
+            <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/complaints")} /></>}
           </NavLink>}
 
           {/* Parking Menu Hidden
@@ -595,9 +596,9 @@ export function DashboardAppShell({
             opened={parkingOpened}
             onChange={setParkingOpened}
           >
-            <NavLink component={Link} href="/dashboard/parking/slots" label={t.parkingSlots} leftSection={<IconParkingCircle size={18} />} className={classes.navLink} active={pathname === "/dashboard/parking/slots"} />
-            <NavLink component={Link} href="/dashboard/parking/registration" label={t.vehicleRegistration} leftSection={<IconId size={18} />} className={classes.navLink} active={pathname === "/dashboard/parking/registration"} />
-            <NavLink component={Link} href="/dashboard/parking/guest" label={t.guestParking} leftSection={<IconUserCheck size={18} />} className={classes.navLink} active={pathname === "/dashboard/parking/guest"} />
+            <NavLink component={Link} href="/dashboard/parking/slots" label={t.parkingSlots} leftSection={<IconParkingCircle size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/parking/slots")} />
+            <NavLink component={Link} href="/dashboard/parking/registration" label={t.vehicleRegistration} leftSection={<IconId size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/parking/registration")} />
+            <NavLink component={Link} href="/dashboard/parking/guest" label={t.guestParking} leftSection={<IconUserCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/parking/guest")} />
           </NavLink>
           */}
 
@@ -610,10 +611,10 @@ export function DashboardAppShell({
             onChange={setVisitorOpened}
           >
             {overviewLink("visitors")}
-            <NavLink component={Link} href="/dashboard/visitors/registration" label="Visitor Registration" leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/registration"} />
-            <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/delivery"} />
-            <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/approval"} />
-            <NavLink component={Link} href="/dashboard/visitors/history" label="History" leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={pathname === "/dashboard/visitors/history"} />
+            <NavLink component={Link} href="/dashboard/visitors/registration" label="Visitor Registration" leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
+            <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
+            <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/approval")} />
+            <NavLink component={Link} href="/dashboard/visitors/history" label="History" leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/history")} />
           </NavLink>
 
           <NavLink
@@ -625,10 +626,10 @@ export function DashboardAppShell({
             onChange={setAmenitiesOpened}
           >
             {overviewLink("amenities")}
-            <NavLink component={Link} href="/dashboard/amenities/gym" label={t.gymBooking} leftSection={<IconBarbell size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/gym"} />
-            <NavLink component={Link} href="/dashboard/amenities/pool" label={t.poolBooking} leftSection={<IconPool size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/pool"} />
-            <NavLink component={Link} href="/dashboard/amenities/meeting" label={t.meetingRoom} leftSection={<IconArmchair size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/meeting"} />
-            <NavLink component={Link} href="/dashboard/amenities/event" label={t.eventHall} leftSection={<IconGlassFull size={18} />} className={classes.navLink} active={pathname === "/dashboard/amenities/event"} />
+            <NavLink component={Link} href="/dashboard/amenities/gym" label={t.gymBooking} leftSection={<IconBarbell size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/gym")} />
+            <NavLink component={Link} href="/dashboard/amenities/pool" label={t.poolBooking} leftSection={<IconPool size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/pool")} />
+            <NavLink component={Link} href="/dashboard/amenities/meeting" label={t.meetingRoom} leftSection={<IconArmchair size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/meeting")} />
+            <NavLink component={Link} href="/dashboard/amenities/event" label={t.eventHall} leftSection={<IconGlassFull size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/event")} />
           </NavLink>
 
           <NavLink
@@ -640,10 +641,10 @@ export function DashboardAppShell({
             onChange={setCommunicationOpened}
           >
             {overviewLink("communication")}
-            <NavLink component={Link} href="/dashboard/announcements" label={t.announcements} leftSection={<IconSpeakerphone size={18} />} className={classes.navLink} active={pathname === "/dashboard/announcements"} />
-            <NavLink component={Link} href="/dashboard/communication/notices" label={t.notices} leftSection={<IconFileText size={18} />} className={classes.navLink} active={pathname === "/dashboard/communication/notices"} />
-            <NavLink component={Link} href="/dashboard/communication/broadcast" label={t.broadcast} leftSection={<IconMail size={18} />} className={classes.navLink} active={pathname === "/dashboard/communication/broadcast"} />
-            <NavLink component={Link} href="/dashboard/communication/feedback" label={t.feedback} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={pathname === "/dashboard/communication/feedback"} />
+            <NavLink component={Link} href="/dashboard/announcements" label={t.announcements} leftSection={<IconSpeakerphone size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/announcements")} />
+            <NavLink component={Link} href="/dashboard/communication/notices" label={t.notices} leftSection={<IconFileText size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/communication/notices")} />
+            <NavLink component={Link} href="/dashboard/communication/broadcast" label={t.broadcast} leftSection={<IconMail size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/communication/broadcast")} />
+            <NavLink component={Link} href="/dashboard/communication/feedback" label={t.feedback} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/communication/feedback")} />
           </NavLink>
 
           <NavLink
@@ -655,9 +656,9 @@ export function DashboardAppShell({
             onChange={setStaffOpened}
           >
             {overviewLink("staff")}
-            <NavLink component={Link} href="/dashboard/staff/list" label={t.staffList} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/list"} />
-            <NavLink component={Link} href="/dashboard/staff/attendance" label={t.attendance} leftSection={<IconClock size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/attendance"} />
-            <NavLink component={Link} href="/dashboard/staff/shift" label={t.shiftSchedule} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/shift"} />
+            <NavLink component={Link} href="/dashboard/staff/list" label={t.staffList} leftSection={<IconUsers size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/staff/list")} />
+            <NavLink component={Link} href="/dashboard/staff/attendance" label={t.attendance} leftSection={<IconClock size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/staff/attendance")} />
+            <NavLink component={Link} href="/dashboard/staff/shift" label={t.shiftSchedule} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/staff/shift")} />
           </NavLink>
 
           <NavLink
@@ -669,7 +670,7 @@ export function DashboardAppShell({
             onChange={setAdminOpened}
           >
             {overviewLink("documents")}
-            <NavLink component={Link} href="/dashboard/documents/list" label="Document List" leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={pathname === "/dashboard/documents/list"} />
+            <NavLink component={Link} href="/dashboard/documents/list" label="Document List" leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/documents/list")} />
           </NavLink>
 
           <NavLink
@@ -681,11 +682,11 @@ export function DashboardAppShell({
             onChange={setReportsOpened}
           >
             {overviewLink("reports")}
-            <NavLink component={Link} href="/dashboard/reports/payment" label={t.paymentReport} leftSection={<IconCash size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/payment"} />
-            <NavLink component={Link} href="/dashboard/reports/occupancy" label={t.occupancyReport} leftSection={<IconHome size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/occupancy"} />
-            <NavLink component={Link} href="/dashboard/reports/maintenance" label={t.maintenanceReport} leftSection={<IconTools size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/maintenance"} />
-            <NavLink component={Link} href="/dashboard/reports/visitor" label={t.visitorReport} leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/visitor"} />
-            <NavLink component={Link} href="/dashboard/reports/parking" label={t.parkingReport} leftSection={<IconCar size={18} />} className={classes.navLink} active={pathname === "/dashboard/reports/parking"} />
+            <NavLink component={Link} href="/dashboard/reports/payment" label={t.paymentReport} leftSection={<IconCash size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/payment")} />
+            <NavLink component={Link} href="/dashboard/reports/occupancy" label={t.occupancyReport} leftSection={<IconHome size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/occupancy")} />
+            <NavLink component={Link} href="/dashboard/reports/maintenance" label={t.maintenanceReport} leftSection={<IconTools size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/maintenance")} />
+            <NavLink component={Link} href="/dashboard/reports/visitor" label={t.visitorReport} leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/visitor")} />
+            <NavLink component={Link} href="/dashboard/reports/parking" label={t.parkingReport} leftSection={<IconCar size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/parking")} />
           </NavLink>
 
           <NavLink
@@ -703,15 +704,15 @@ export function DashboardAppShell({
               label={t.unitTypes}
               leftSection={<IconPalette size={18} />}
               className={classes.navLink}
-              active={pathname === "/dashboard/master-setting/unit-types"}
+              active={isSidebarPathActive(pathname, "/dashboard/master-setting/unit-types")}
             />
-            <NavLink component={Link} href="/dashboard/master-setting/payment-method" label="Payment Methods" leftSection={<IconCreditCard size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/payment-method"} />
-            <NavLink component={Link} href="/dashboard/master-setting/payment-type" label="Payment Types" leftSection={<IconCoin size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/payment-type"} />
-            <NavLink component={Link} href="/dashboard/master-setting/document-type" label="Document Types" leftSection={<IconFileText size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/document-type"} />
-            <NavLink component={Link} href="/dashboard/master-setting/staff-type" label="Staff Types" leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/staff-type"} />
-            <NavLink component={Link} href="/dashboard/master-setting/resident-type" label="Resident Types" leftSection={<IconUser size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/resident-type"} />
-            <NavLink component={Link} href="/dashboard/master-setting/utility-bills-type" label={t.utilityBillsType} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/utility-bills-type"} />
-            <NavLink component={Link} href="/dashboard/master-setting/request-type" label={t.requestType} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={pathname === "/dashboard/master-setting/request-type"} />
+            <NavLink component={Link} href="/dashboard/master-setting/payment-method" label="Payment Methods" leftSection={<IconCreditCard size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/payment-method")} />
+            <NavLink component={Link} href="/dashboard/master-setting/payment-type" label="Payment Types" leftSection={<IconCoin size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/payment-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/document-type" label="Document Types" leftSection={<IconFileText size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/document-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/staff-type" label="Staff Types" leftSection={<IconUsers size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/staff-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/resident-type" label="Resident Types" leftSection={<IconUser size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/resident-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/utility-bills-type" label={t.utilityBillsType} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/utility-bills-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/request-type" label={t.requestType} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/request-type")} />
           </NavLink>
 
           <NavLink
@@ -723,13 +724,13 @@ export function DashboardAppShell({
             onChange={setSettingsOpened}
           >
             {overviewLink("settings")}
-            <NavLink component={Link} href="/dashboard/settings" label={t.appearance} leftSection={<IconPalette size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings"} />
-            <NavLink component={Link} href="/dashboard/settings/company-profile" label={t.companyProfile} leftSection={<IconBuilding size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/company-profile"} />
-            <NavLink component={Link} href="/dashboard/settings/condo-info" label={t.condoInfo} leftSection={<IconBuildingSkyscraper size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/condo-info"} />
-            <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/currency-tax"} />
-            <NavLink component={Link} href="/dashboard/settings/notification-settings" label={t.notificationSettings} leftSection={<IconBell size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/notification-settings"} />
-            <NavLink component={Link} href="/dashboard/settings/backup" label={t.backup} leftSection={<IconDeviceFloppy size={18} />} className={classes.navLink} active={pathname === "/dashboard/settings/backup"} />
-            <NavLink component={Link} href="/dashboard/controllers" label={t.smartControllers || "Smart Controllers"} leftSection={<IconCpu size={18} />} className={classes.navLink} active={pathname.startsWith("/dashboard/controllers")} />
+            <NavLink component={Link} href="/dashboard/settings" label={t.appearance} leftSection={<IconPalette size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings")} />
+            <NavLink component={Link} href="/dashboard/settings/company-profile" label={t.companyProfile} leftSection={<IconBuilding size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/company-profile")} />
+            <NavLink component={Link} href="/dashboard/settings/condo-info" label={t.condoInfo} leftSection={<IconBuildingSkyscraper size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/condo-info")} />
+            <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/currency-tax")} />
+            <NavLink component={Link} href="/dashboard/settings/notification-settings" label={t.notificationSettings} leftSection={<IconBell size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/notification-settings")} />
+            <NavLink component={Link} href="/dashboard/settings/backup" label={t.backup} leftSection={<IconDeviceFloppy size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/backup")} />
+            <NavLink component={Link} href="/dashboard/controllers" label={t.smartControllers || "Smart Controllers"} leftSection={<IconCpu size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/controllers")} />
           </NavLink>
 
           <NavLink
@@ -741,9 +742,9 @@ export function DashboardAppShell({
             onChange={setUserManagementOpened}
           >
             {overviewLink("user-management")}
-            <NavLink component={Link} href="/dashboard/user-management/users" label={t.users} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/users"} />
-            <NavLink component={Link} href="/dashboard/user-management/roles" label={t.roles} leftSection={<IconLock size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/roles"} />
-            <NavLink component={Link} href="/dashboard/user-management/access-logs" label={t.accessLogs} leftSection={<IconEye size={18} />} className={classes.navLink} active={pathname === "/dashboard/user-management/access-logs"} />
+            <NavLink component={Link} href="/dashboard/user-management/users" label={t.users} leftSection={<IconUsers size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/user-management/users")} />
+            <NavLink component={Link} href="/dashboard/user-management/roles" label={t.roles} leftSection={<IconLock size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/user-management/roles")} />
+            <NavLink component={Link} href="/dashboard/user-management/access-logs" label={t.accessLogs} leftSection={<IconEye size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/user-management/access-logs")} />
           </NavLink>
         </Box>
       </AppShell.Navbar>

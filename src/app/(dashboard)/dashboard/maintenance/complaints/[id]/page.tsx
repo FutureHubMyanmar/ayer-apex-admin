@@ -106,7 +106,7 @@ export default function ComplaintDetailPage() {
           variant="subtle" 
           color="gray" 
           leftSection={<IconArrowLeft size={16} />}
-          onClick={() => router.back()}
+          onClick={() => router.push("/dashboard/maintenance/complaints")}
         >
           {t.back}
         </Button>

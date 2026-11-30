@@ -26,7 +26,7 @@ export default function DetailPage() {
       <Group justify="space-between">
         <Button 
           component={Link} 
-          href="../" 
+          href="/dashboard/facilities" 
           variant="subtle" 
           leftSection={<IconChevronLeft size={16} />}
           color="gray"
@@ -153,7 +153,7 @@ export default function DetailPage() {
               </ThemeIcon>
               <Title order={3} mt="md">Facility Not Found</Title>
               <Text c="dimmed" ta="center" maw={400}>The facility you are looking for might have been removed or the ID is incorrect.</Text>
-              <Button component={Link} href="../" variant="light" color="gray" mt="md">Return to Facilities</Button>
+              <Button component={Link} href="/dashboard/facilities" variant="light" color="gray" mt="md">Return to Facilities</Button>
             </Stack>
           </Paper>
         )}
