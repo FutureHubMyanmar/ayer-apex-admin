@@ -7,11 +7,50 @@ import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async () => {
+const listParams = z.object({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
+  resident: z.enum(["Yes", "No"]).optional(),
+  tab: z.enum(["Resident", "Visitor"]).optional(),
+  vehicle: z.string().trim().min(1).max(100).optional(),
+  charger: z.string().trim().min(1).max(100).optional(),
+  status: z.enum(["Charging", "Completed", "Cancelled"]).optional(),
+  sort: z.enum(["chargingNo", "resident", "vehicleNo", "chargerNo", "energy", "amount"]).optional(),
+  direction: z.enum(["asc", "desc"]).default("asc"),
+});
+
+export const GET = handle(async (request: Request) => {
   const session = await requireSession();
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "You do not have permission to access this resource");
-  const bills = await prisma.evChargingBill.findMany({ orderBy: { startTime: "desc" } });
-  return NextResponse.json({ records: bills.map((bill) => ({ ...bill, energy: Number(bill.energy), amount: Number(bill.amount) })) });
+  const searchParams = new URL(request.url).searchParams;
+  if (searchParams.get("metadata") === "1") {
+    const [residentCounts, vehicles, chargers] = await Promise.all([
+      prisma.evChargingBill.groupBy({ by: ["resident"], _count: { _all: true } }),
+      prisma.evChargingBill.groupBy({ by: ["vehicleNo"], orderBy: { vehicleNo: "asc" } }),
+      prisma.evChargingBill.groupBy({ by: ["chargerNo"], orderBy: { chargerNo: "asc" } }),
+    ]);
+    const resident = residentCounts.find((entry) => entry.resident)?._count._all ?? 0;
+    const visitor = residentCounts.find((entry) => !entry.resident)?._count._all ?? 0;
+    return NextResponse.json({ counts: { resident, visitor, all: resident + visitor }, vehicles: vehicles.map((v) => v.vehicleNo), chargers: chargers.map((v) => v.chargerNo) });
+  }
+  const params = listParams.parse(Object.fromEntries(searchParams));
+  const where = {
+    ...(params.resident ? { resident: params.resident === "Yes" } : {}),
+    ...(params.tab ? { AND: [{ resident: params.tab === "Resident" }] } : {}),
+    ...(params.vehicle ? { vehicleNo: params.vehicle } : {}),
+    ...(params.charger ? { chargerNo: params.charger } : {}),
+    ...(params.status ? { status: params.status } : {}),
+  };
+  const pageSize = 25;
+  const [bills, total] = await Promise.all([
+    prisma.evChargingBill.findMany({
+      where,
+      select: { id: true, chargingNo: true, resident: true, vehicleNo: true, chargerNo: true, energy: true, amount: true, status: true },
+      orderBy: params.sort ? [{ [params.sort]: params.direction }, { id: "asc" }] : [{ startTime: "desc" }, { id: "asc" }],
+      skip: (params.page - 1) * pageSize, take: pageSize,
+    }),
+    prisma.evChargingBill.count({ where }),
+  ]);
+  return NextResponse.json({ records: bills.map((bill) => ({ ...bill, energy: Number(bill.energy), amount: Number(bill.amount) })), total, pageSize });
 });
 
 const createBillSchema = z.object({
