@@ -21,6 +21,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(16rem, 24%, 18rem);
   grid-template-rows: minmax(0, 1fr);
+}
+
+.daylightBackdrop,
+.layout[data-stage="building"] {
   background:
     linear-gradient(180deg, transparent 59%, #e9ede6 100%),
     url("/exteriors/daylight-sky.jpg") center / cover,

@@ -14,6 +14,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { STATUS_COLORS, type SceneData } from "./types";
 import { useStatusColors } from "./status-colors";
 import type { SceneOptions } from "./building-scene";
+import styles from "./unit-inspection.module.css";
+
+const viewPath = "/dashboard/3d-view";
 
 const BuildingScene = dynamic(() => import("./building-scene"), {
   ssr: false,
@@ -35,7 +38,7 @@ const T = {
   },
 };
 
-/** Dashboard card: small auto-rotating 3D view of the site or a selected tower, loaded only once scrolled into view. */
+/** Dashboard 3D preview of the site or a selected tower, loaded when the card comes into view. */
 export function Building3DCard() {
   const { lang } = useTranslation();
   const t = T[lang === "mm" ? "mm" : "en"];
@@ -70,13 +73,14 @@ export function Building3DCard() {
   const options = useMemo<SceneOptions>(
     () => ({
       mode,
+      appearance: "daylight",
       floorFilter: null,
-      explode: 0.15,
+      explode: 0,
       visibleStatuses: Object.keys(STATUS_COLORS),
       showMarkers: false,
-      showLabels: false,
-      autoRotate: true,
-      ghostModel: true,
+      showLabels: true,
+      autoRotate: false,
+      ghostModel: false,
     }),
     [mode]
   );
@@ -88,7 +92,8 @@ export function Building3DCard() {
   }, [data]);
   const total = data?.units.length ?? 0;
   const occupied = counts.Occupied ?? 0;
-  const href = `/dashboard/3d-view?building=${buildingId}`;
+  const buildingQuery = buildingId === "all" ? "" : `building=${encodeURIComponent(buildingId)}`;
+  const href = buildingQuery ? `${viewPath}?${buildingQuery}` : viewPath;
 
   return (
     <Paper ref={ref} radius="md" style={{ border: "2px solid #dee2e6", overflow: "hidden", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)" }}>
@@ -125,21 +130,28 @@ export function Building3DCard() {
       ) : (
         <Grid gutter={0}>
           <Grid.Col span={{ base: 12, md: 8 }} miw={0}>
-            <Box h={360} pos="relative" bg="#eef3f8">
-              {!visible || !data || isLoading ? (
-                <Center h="100%"><Loader color="#014F86" /></Center>
-              ) : data.floors.length === 0 && !(mode === "model" && data.building.modelKind === "building") ? (
-                <Center h="100%"><Text c="dimmed" size="sm">{t.noFloors}</Text></Center>
-              ) : (
-                <BuildingScene
-                  data={data}
-                  options={options}
-                  selectedId={null}
-                  highlightIds={null}
-                  onSelect={(id) => id && router.push(`/dashboard/3d-view?building=${buildingId}&unit=${id}`)}
-                  resetKey={0}
-                />
-              )}
+            <Box h={{ base: 360, md: 440 }} pos="relative" className={styles.daylightBackdrop}>
+              <Box className={styles.overview} h="100%">
+                {!visible || !data || isLoading ? (
+                  <Center h="100%"><Loader color="#014F86" /></Center>
+                ) : data.floors.length === 0 && !(mode === "model" && data.building.modelKind === "building") ? (
+                  <Center h="100%"><Text c="dimmed" size="sm">{t.noFloors}</Text></Center>
+                ) : (
+                  <BuildingScene
+                    data={data}
+                    options={options}
+                    selectedId={null}
+                    highlightIds={null}
+                    onSelect={id => {
+                      if (!id) return;
+                      const query = new URLSearchParams(buildingQuery);
+                      query.set("unit", id);
+                      router.push(`${viewPath}?${query}`);
+                    }}
+                    resetKey={0}
+                  />
+                )}
+              </Box>
               {hasModel && (
                 <SegmentedControl
                   pos="absolute"
