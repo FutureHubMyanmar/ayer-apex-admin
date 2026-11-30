@@ -14,3 +14,10 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Shared padding and background for dashboard filter panels. */
+.dashboard-filter-panel {
+  padding: 6px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}

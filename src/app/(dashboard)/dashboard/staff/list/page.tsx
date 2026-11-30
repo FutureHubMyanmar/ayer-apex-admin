@@ -108,16 +108,35 @@ export default function EmployeeDirectoryPage() {
               rightSection={<Badge size="xs" variant="light">{count}</Badge>}>{name === "-" ? t.unassigned : name}</Tabs.Tab>)}
           </Tabs.List>
         </Tabs>
-        <Box bg="#f8f9fa" p="md" mb="md" style={{ borderRadius: 8 }}>
-          <SimpleGrid cols={{ base: 1, sm: 3 }}>
-            <TextInput label={t.search} placeholder={t.searchHint} leftSection={<IconSearch size={16} />} value={search}
-              onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
-            <Select label={t.department} placeholder={t.all} clearable value={department}
-              data={departments.map(value => ({ value, label: value === "-" ? t.unassigned : value }))}
-              onChange={value => { setDepartment(value); setPage(1); }} />
-            <Select label={t.status} placeholder={t.all} clearable value={status}
-              data={statuses.map(value => ({ value, label: statusLabels[value] ?? value }))}
-              onChange={value => { setStatus(value); setPage(1); }} />
+
+        <Box className="dashboard-filter-panel" mb="md">
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+            <TextInput
+              label="Search"
+              placeholder={t.searchPlaceholder}
+              leftSection={<IconSearch size={16} />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+            <Select
+              label="Department"
+              placeholder="Filter by department"
+              leftSection={<IconFilter size={16} />}
+              data={departments}
+              value={deptFilter}
+              onChange={setDeptFilter}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
+            <Select
+              label="Status"
+              placeholder="Filter by status"
+              leftSection={<IconFilter size={16} />}
+              data={["All", "Active", "On Leave", "Resigned"]}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              styles={{ input: { backgroundColor: 'white' } }}
+            />
           </SimpleGrid>
         </Box>
 

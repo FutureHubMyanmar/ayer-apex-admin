@@ -558,7 +558,7 @@ export default function DashboardPage() {
           <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
         </Group>
         
-        <Box mt="md" mb="xl" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+        <Box mt="md" mb="xl" className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.visitors.thName}</Text>}

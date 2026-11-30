@@ -34,7 +34,7 @@ export default function DetailPage() {
         <Title order={2} c="#014F86">Monthly Maintenance Fees Details</Title>
         <Button 
           component={Link} 
-          href="../" 
+          href="/dashboard/billing/maintenance" 
           variant="subtle" 
           leftSection={<IconChevronLeft size={16} />}
           color="gray"
@@ -201,7 +201,7 @@ export default function DetailPage() {
               </ThemeIcon>
               <Title order={3} mt="md">Record Not Found</Title>
               <Text c="dimmed" ta="center" maw={400}>The maintenance fee record you are looking for might have been removed or the ID is incorrect.</Text>
-              <Button component={Link} href="../" variant="light" color="gray" mt="md">Return to List</Button>
+              <Button component={Link} href="/dashboard/billing/maintenance" variant="light" color="gray" mt="md">Return to List</Button>
             </Stack>
           </Paper>
         )}

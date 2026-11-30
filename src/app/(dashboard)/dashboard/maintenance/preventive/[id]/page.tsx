@@ -122,7 +122,7 @@ export default function PreventiveDetailPage() {
           variant="subtle" 
           color="gray" 
           leftSection={<IconArrowLeft size={16} />}
-          onClick={() => router.back()}
+          onClick={() => router.push("/dashboard/maintenance/preventive")}
         >
           {t.back}
         </Button>
