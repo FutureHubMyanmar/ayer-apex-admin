@@ -137,7 +137,7 @@ export default function PaymentRecordsPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+        <Box mb="xl" className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>Invoice ID</Text>}

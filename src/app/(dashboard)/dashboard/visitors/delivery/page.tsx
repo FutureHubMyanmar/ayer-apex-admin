@@ -95,7 +95,7 @@ export default function DeliveryLogsPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+        <Box mb="xl" className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Delivery</Text>}

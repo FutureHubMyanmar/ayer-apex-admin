@@ -190,7 +190,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {/* Table Card */}
       <Paper p="md" radius="md" withBorder shadow="sm">
         {/* Filter Bar */}
-        <Box bg="#f8f9fa" p="md" mb="md" style={{ borderRadius: "8px" }}>
+        <Box className="dashboard-filter-panel" mb="md">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Task</Text>}

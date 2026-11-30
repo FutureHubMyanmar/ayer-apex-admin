@@ -102,7 +102,7 @@ export default function OccupancyReportPage() {
         </Group>
 
         <Collapse in={showFilters}>
-          <Box mt="md" mb="md" p="md" style={{ backgroundColor: '#f8f9fa', borderRadius: '8px' }}>
+          <Box mt="md" mb="md" className="dashboard-filter-panel">
             <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Status</Text>}
