@@ -2,19 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Box, Group, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
-import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react";
+import { ActionIcon, Badge, Box, Group, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
+import { IconChevronDown, IconChevronUp, IconEye, IconSelector } from "@tabler/icons-react";
+import Link from "next/link";
 import { api } from "@/lib/client/api";
-import { appDayjs } from "@/lib/date-time";
 
-type RecordRow = { chargingNo: string; resident: boolean; vehicleNo: string; chargerNo: string; startTime: string; endTime: string | null; energy: number; amount: number; status: string };
+type RecordRow = { id: string; chargingNo: string; resident: boolean; vehicleNo: string; chargerNo: string; startTime: string; endTime: string | null; energy: number; amount: number; status: string };
 const emptyRows: RecordRow[] = [];
 type Key = keyof RecordRow;
 const columns: { key: Key; label: string }[] = [
   { key: "chargingNo", label: "Charging No." }, { key: "resident", label: "Resident" },
   { key: "vehicleNo", label: "Vehicle No." }, { key: "chargerNo", label: "Charger No." },
-  { key: "startTime", label: "Start Time" }, { key: "endTime", label: "End Time" },
-  { key: "energy", label: "Energy Used (kWh)" }, { key: "amount", label: "Amount" }, { key: "status", label: "Status" },
+  { key: "energy", label: "Energy Used (kWh)" }, { key: "amount", label: "Amount" },
 ];
 
 export default function EvChargingBillsPage() {
@@ -41,7 +40,6 @@ export default function EvChargingBillsPage() {
     return sort.direction === "asc" ? comparison : -comparison;
   }), [rows, tab, resident, vehicle, charger, status, sort]);
   const toggleSort = (key: Key) => setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }));
-  const formatTime = (value: string | null) => value ? appDayjs(value).format("YYYY-MM-DD HH:mm") : "—";
 
   return <Stack gap="xl" p="md">
     <Stack gap={4}><Title order={2} c="#014F86">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack>
@@ -55,11 +53,12 @@ export default function EvChargingBillsPage() {
         <Select label={<Text fw={700} size="xs" mb={5}>Charger No.</Text>} placeholder="Select Charger" data={Array.from(new Set(rows.map((row) => row.chargerNo)))} value={charger} onChange={setCharger} size="sm" radius="md" searchable clearable styles={{ input: { backgroundColor: "#fff" } }} />
         <Select label={<Text fw={700} size="xs" mb={5}>Status</Text>} placeholder="Select Status" data={["Charging", "Completed", "Cancelled"]} value={status} onChange={setStatus} size="sm" radius="md" clearable styles={{ input: { backgroundColor: "#fff" } }} />
       </SimpleGrid></Box>
-      <Table.ScrollContainer minWidth={1100}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#014F86"><Table.Tr>
+      <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#014F86"><Table.Tr>
         {columns.map(({ key, label }) => <Table.Th key={key} c="white" fz="sm" style={{ whiteSpace: "nowrap" }} aria-sort={sort?.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><UnstyledButton onClick={() => toggleSort(key)} style={{ width: "100%", color: "inherit" }}><Group justify="space-between" gap="xs" wrap="nowrap"><span>{label}</span>{sort?.key === key ? sort.direction === "asc" ? <IconChevronUp size={14} /> : <IconChevronDown size={14} /> : <IconSelector size={14} color="#adb5bd" />}</Group></UnstyledButton></Table.Th>)}
+        <Table.Th c="white" fz="sm" ta="right">Actions</Table.Th>
       </Table.Tr></Table.Thead><Table.Tbody>
-        {filtered.map((row) => <Table.Tr key={row.chargingNo}><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{formatTime(row.startTime)}</Table.Td><Table.Td>{formatTime(row.endTime)}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td>{row.amount.toLocaleString()} MMK</Table.Td><Table.Td><Badge color={row.status === "Completed" ? "green" : row.status === "Charging" ? "blue" : "gray"} variant="light">{row.status}</Badge></Table.Td></Table.Tr>)}
-        {filtered.length === 0 && <Table.Tr><Table.Td colSpan={columns.length}><Text ta="center" c="dimmed" py="xl">{isLoading ? "Loading records..." : isError ? "Could not load EV charging records." : "No records found."}</Text></Table.Td></Table.Tr>}
+        {filtered.map((row) => <Table.Tr key={row.id}><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td>{row.amount.toLocaleString()} MMK</Table.Td><Table.Td ta="right"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon></Table.Td></Table.Tr>)}
+        {filtered.length === 0 && <Table.Tr><Table.Td colSpan={columns.length + 1}><Text ta="center" c="dimmed" py="xl">{isLoading ? "Loading records..." : isError ? "Could not load EV charging records." : "No records found."}</Text></Table.Td></Table.Tr>}
       </Table.Tbody></Table></Table.ScrollContainer>
       <Text size="sm" c="dimmed" mt="md">Showing {filtered.length} of {rows.length} records</Text>
     </Paper>
