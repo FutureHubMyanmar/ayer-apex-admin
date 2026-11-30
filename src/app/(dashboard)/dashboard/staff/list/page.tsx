@@ -6,7 +6,7 @@ import {
   ActionIcon, Alert, Badge, Box, Button, Group, Loader, Pagination, Paper, Select, SimpleGrid,
   Stack, Table, Tabs, Text, TextInput, Title, UnstyledButton,
 } from "@mantine/core";
-import { IconChevronDown, IconChevronLeft, IconChevronUp, IconEdit, IconEye, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronLeft, IconChevronUp, IconEdit, IconEye, IconFilter, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEmployeeAccess } from "@/components/staff/employee-access";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -112,29 +112,31 @@ export default function EmployeeDirectoryPage() {
         <Box className="dashboard-filter-panel" mb="md">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
-              label="Search"
-              placeholder={t.searchPlaceholder}
+              label={t.search}
+              placeholder={t.searchHint}
               leftSection={<IconSearch size={16} />}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              value={search}
+              onChange={event => { setSearch(event.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
-              label="Department"
-              placeholder="Filter by department"
+              label={t.department}
+              placeholder={t.all}
               leftSection={<IconFilter size={16} />}
-              data={departments}
-              value={deptFilter}
-              onChange={setDeptFilter}
+              clearable
+              data={departments.map(value => ({ value, label: value === "-" ? t.unassigned : value }))}
+              value={department}
+              onChange={value => { setDepartment(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
-              label="Status"
-              placeholder="Filter by status"
+              label={t.status}
+              placeholder={t.all}
               leftSection={<IconFilter size={16} />}
-              data={["All", "Active", "On Leave", "Resigned"]}
-              value={statusFilter}
-              onChange={setStatusFilter}
+              clearable
+              data={statuses.map(value => ({ value, label: statusLabels[value] ?? value }))}
+              value={status}
+              onChange={value => { setStatus(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
