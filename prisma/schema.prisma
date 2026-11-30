@@ -34,6 +34,7 @@ model EvChargingBill {
   endTime    DateTime?
   energy     Decimal  @db.Decimal(14, 3)
   amount     Decimal  @db.Decimal(14, 2)
+  paymentMethod String?
   status     String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

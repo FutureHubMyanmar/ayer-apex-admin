@@ -6,7 +6,7 @@ import { Alert, Button, Group, Modal, Select, SimpleGrid, Stack, TextInput } fro
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 
-const initial = { chargingNo: "", resident: "Yes", vehicleNo: "", chargerNo: "", startTime: "", endTime: "", energy: "", amount: "", status: "Completed" };
+const initial = { chargingNo: "", resident: "Yes", vehicleNo: "", chargerNo: "", startTime: "", endTime: "", energy: "", amount: "", paymentMethod: "AYA Pay", status: "Completed" };
 
 export function CreateEvChargingModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const [values, setValues] = useState(initial);
@@ -45,6 +45,7 @@ export function CreateEvChargingModal({ opened, onClose }: { opened: boolean; on
         <TextInput label="End Time (MMT)" type="datetime-local" value={values.endTime} onChange={(e) => set("endTime", e.currentTarget.value)} />
         <TextInput label="Energy Used (kWh)" type="number" min={0} max={99999999999.999} step="0.001" value={values.energy} onChange={(e) => set("energy", e.currentTarget.value)} required />
         <TextInput label="Amount (MMK)" type="number" min={0} max={999999999999.99} step="0.01" value={values.amount} onChange={(e) => set("amount", e.currentTarget.value)} required />
+        <Select label="Payment Method" placeholder="Select payment method" data={["AYA Pay", "Cash", "Banking"]} value={values.paymentMethod || null} onChange={(v) => set("paymentMethod", v ?? "AYA Pay")} allowDeselect={false} required />
         <Select label="Status" data={["Charging", "Completed", "Cancelled"]} value={values.status} onChange={(v) => set("status", v ?? "Completed")} allowDeselect={false} required />
       </SimpleGrid>
       <Group justify="flex-end" mt="md"><Button variant="default" onClick={close} disabled={mutation.isPending}>Cancel</Button><Button type="submit" color="#014F86" loading={mutation.isPending}>Save</Button></Group>

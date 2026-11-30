@@ -23,6 +23,7 @@ const createBillSchema = z.object({
   endTime: z.string().datetime({ offset: true }).nullable(),
   energy: z.number().finite().min(0).max(99999999999.999).multipleOf(0.001),
   amount: z.number().finite().min(0).max(999999999999.99).multipleOf(0.01),
+  paymentMethod: z.enum(["AYA Pay", "Cash", "Banking"]).default("AYA Pay"),
   status: z.enum(["Charging", "Completed", "Cancelled"]),
 }).refine((bill) => !bill.endTime || new Date(bill.endTime) >= new Date(bill.startTime), {
   message: "End time must be after start time", path: ["endTime"],
