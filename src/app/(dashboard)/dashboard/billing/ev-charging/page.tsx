@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ActionIcon, Badge, Box, Group, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
-import { IconChevronDown, IconChevronUp, IconEye, IconSelector } from "@tabler/icons-react";
+import { ActionIcon, Badge, Box, Button, Group, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
+import { IconChevronDown, IconChevronUp, IconEye, IconPlus, IconSelector } from "@tabler/icons-react";
 import Link from "next/link";
 import { api } from "@/lib/client/api";
+import { CreateEvChargingModal } from "./create-modal";
 
 type RecordRow = { id: string; chargingNo: string; resident: boolean; vehicleNo: string; chargerNo: string; startTime: string; endTime: string | null; energy: number; amount: number; status: string };
 const emptyRows: RecordRow[] = [];
@@ -17,6 +18,7 @@ const columns: { key: Key; label: string }[] = [
 ];
 
 export default function EvChargingBillsPage() {
+  const [creating, setCreating] = useState(false);
   const { data, isLoading, isError } = useQuery({ queryKey: ["ev-charging"], queryFn: () => api<{ records: RecordRow[] }>("/api/ev-charging") });
   const rows = data?.records ?? emptyRows;
   const [tab, setTab] = useState<string | null>("All");
@@ -42,7 +44,8 @@ export default function EvChargingBillsPage() {
   const toggleSort = (key: Key) => setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }));
 
   return <Stack gap="xl" p="md">
-    <Stack gap={4}><Title order={2} c="#014F86">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack>
+    <CreateEvChargingModal opened={creating} onClose={() => setCreating(false)} />
+    <Group justify="space-between"><Stack gap={4}><Title order={2} c="#014F86">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button onClick={() => setCreating(true)} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">Add New</Button></Group>
     <Paper p="md" radius="md" withBorder shadow="sm">
       <Tabs value={tab} onChange={setTab} mb="md" color="#014F86"><Tabs.List>
         {["All", "Resident", "Visitor"].map((item) => <Tabs.Tab key={item} value={item}><Group gap="xs"><span>{item}</span><Badge size="xs" color={tab === item ? "#014F86" : "gray"}>{isLoading || isError ? "—" : item === "All" ? rows.length : rows.filter((r) => r.resident === (item === "Resident")).length}</Badge></Group></Tabs.Tab>)}
