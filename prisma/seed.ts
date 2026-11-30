@@ -12,14 +12,66 @@ import dayjs from "dayjs";
 
 const prisma = new PrismaClient();
 
-async function code(prefix: string) {
+async function code(prefix: string, db: Prisma.TransactionClient = prisma) {
   const key = prefix.replace("{YEAR}", String(new Date().getFullYear()));
-  const c = await prisma.counter.upsert({
+  const c = await db.counter.upsert({
     where: { key },
     create: { key, value: 1 },
     update: { value: { increment: 1 } },
   });
   return `${key}-${String(c.value).padStart(3, "0")}`;
+}
+
+async function seedDesktopTowers() {
+  const towers = [
+    { letter: "A", color: "blue" },
+    { letter: "B", color: "violet" },
+  ];
+  const floorsPerTower = 20;
+  const columns = 5;
+  const rows = 2;
+  const unitsPerFloor = columns * rows;
+  const totalUnits = towers.length * floorsPerTower * unitsPerFloor;
+
+  const created = await prisma.$transaction(async (db) => {
+    // The complete property layout is committed together so startup can retry it safely.
+    if (await db.building.count()) return false;
+    const unitType = await db.unitType.findUniqueOrThrow({ where: { name: "1 Bedroom" } });
+    const counter = await db.counter.upsert({
+      where: { key: "UNT" },
+      create: { key: "UNT", value: totalUnits },
+      update: { value: { increment: totalUnits } },
+    });
+    let nextUnitCode = counter.value - totalUnits;
+    const units: Prisma.UnitCreateManyInput[] = [];
+
+    for (const { letter, color } of towers) {
+      const building = await db.building.create({
+        data: { code: await code("BLD", db), name: `Tower ${letter}`, color, layoutCols: columns, layoutRows: rows },
+      });
+      for (let level = 1; level <= floorsPerTower; level++) {
+        const floor = await db.floor.create({
+          data: { code: await code("FL", db), name: `Floor ${level}`, buildingId: building.id, level },
+        });
+        for (let index = 0; index < unitsPerFloor; index++) {
+          units.push({
+            code: `UNT-${String(++nextUnitCode).padStart(3, "0")}`,
+            unitNumber: `${letter}-${level}${String(index + 1).padStart(2, "0")}`,
+            buildingId: building.id,
+            floorId: floor.id,
+            unitTypeId: unitType.id,
+            size: unitType.size,
+            layoutX: index % columns,
+            layoutY: Math.floor(index / columns),
+          });
+        }
+      }
+    }
+    await db.unit.createMany({ data: units });
+    return true;
+  }, { isolationLevel: "Serializable", timeout: 60000 });
+
+  if (created) console.log(`Seeded Tower A and Tower B with ${totalUnits} available units.`);
 }
 
 /** Creates a lookup row by unique name unless it already exists. */
@@ -142,6 +194,198 @@ async function cleanDemoData() {
   console.log("Cleaned all demo tables.");
 }
 
+async function seedResidents(
+  db: Prisma.TransactionClient,
+  unitsMap: ReadonlyMap<string, { id: string; status: string }>,
+  requireAvailableUnits = false,
+) {
+  const owner = await db.residentType.findUniqueOrThrow({ where: { name: "Owner" } });
+  const tenant = await db.residentType.findUniqueOrThrow({ where: { name: "Tenant" } });
+  console.log("Creating residents & family members...");
+  const residentsData = [
+    { name: "U Aung Myint", unitNumber: "A-101", type: owner, phone: "+95 9 421 001 122", email: "aungmyint@gmail.com", nrc: "12/BAHANA(N)045123", monthsAgo: 16 },
+    { name: "Daw Su Su Hlaing", unitNumber: "A-102", type: tenant, phone: "+95 9 795 223 344", email: "susu.hlaing@yahoo.com", nrc: "12/KAMAYA(N)089234", monthsAgo: 8 },
+    { name: "U Kyaw Min Htet", unitNumber: "A-103", type: owner, phone: "+95 9 250 114 455", email: "kyawmin.htet@gmail.com", nrc: "12/LATHA(N)012987", monthsAgo: 14 },
+    { name: "Daw Khin Khin Aye", unitNumber: "A-201", type: tenant, phone: "+95 9 450 334 455", email: "khinkhinaye@gmail.com", nrc: "12/DAGANA(N)055678", monthsAgo: 5 },
+    { name: "Dr. Thant Zin Oo", unitNumber: "A-202", type: owner, phone: "+95 9 977 889 900", email: "dr.thantzin@outlook.com", nrc: "14/YAKANA(N)033445", monthsAgo: 24 },
+    { name: "Daw Hla Hla Win", unitNumber: "A-204", type: tenant, phone: "+95 9 788 112 233", email: "hlahlawin.mdy@gmail.com", nrc: "09/MAMANA(N)099887", monthsAgo: 3 },
+    { name: "U Zaw Lin Naing", unitNumber: "A-301", type: owner, phone: "+95 9 261 445 566", email: "zawlin.naing@gmail.com", nrc: "12/MAYAKA(N)077654", monthsAgo: 12 },
+    { name: "Daw May Thet Tun", unitNumber: "A-302", type: owner, phone: "+95 9 954 332 211", email: "maythettun@gmail.com", nrc: "12/SANCHA(N)044321", monthsAgo: 18 },
+    { name: "U Thein Han", unitNumber: "A-303", type: tenant, phone: "+95 9 448 667 788", email: "theinhan.ygn@gmail.com", nrc: "12/AHLANA(N)022119", monthsAgo: 2 },
+    { name: "U Myo Min Thu", unitNumber: "A-401", type: owner, phone: "+95 9 777 999 001", email: "myominthu@skyhaven.com", nrc: "12/BAHANA(N)001122", monthsAgo: 10 },
+    { name: "Daw Nilar Win", unitNumber: "B-101", type: tenant, phone: "+95 9 250 998 877", email: "nilarwin.mm@gmail.com", nrc: "12/OUKAMA(N)034567", monthsAgo: 1 },
+    { name: "U Min Kyaw Thu", unitNumber: "B-103", type: owner, phone: "+95 9 420 554 433", email: "minkyawthu@gmail.com", nrc: "12/KAMAYA(N)067890", monthsAgo: 20 },
+    { name: "Daw Yu Yu Maw", unitNumber: "B-201", type: owner, phone: "+95 9 799 443 322", email: "yuyumaw@outlook.com", nrc: "12/YAKANA(N)012345", monthsAgo: 7 },
+    { name: "U Soe Moe Aung", unitNumber: "B-202", type: tenant, phone: "+95 9 965 221 100", email: "soemoeaung@gmail.com", nrc: "07/THAYANA(N)088776", monthsAgo: 4 },
+    { name: "Daw Tin Tin Aye", unitNumber: "B-203", type: owner, phone: "+95 9 452 778 899", email: "tintinaye@gmail.com", nrc: "12/BAHANA(N)099112", monthsAgo: 15 },
+    { name: "U Aung Ko Lat", unitNumber: "B-301", type: owner, phone: "+95 9 988 334 455", email: "aungkolat@gmail.com", nrc: "12/DAGANA(N)044556", monthsAgo: 0 },
+  ];
+
+  const residentsMap = new Map<string, Awaited<ReturnType<typeof db.resident.create>>>();
+  if (requireAvailableUnits && residentsData.some(({ unitNumber }) => unitsMap.get(unitNumber)?.status !== "Available")) {
+    return residentsMap;
+  }
+  for (const r of residentsData) {
+    const unit = unitsMap.get(r.unitNumber);
+    const moveDate = dayjs().subtract(r.monthsAgo, "month").toDate();
+    const createdResident = await db.resident.create({
+      data: {
+        code: await code("RES", db),
+        name: r.name,
+        unitId: unit?.id,
+        residentTypeId: r.type.id,
+        phone: r.phone,
+        email: r.email,
+        nrc: r.nrc,
+        moveInDate: moveDate,
+        createdAt: moveDate,
+        status: "Active",
+      },
+    });
+    residentsMap.set(r.unitNumber, createdResident);
+  }
+
+  // Family members
+  const rA101 = residentsMap.get("A-101");
+  if (rA101) {
+    await db.familyMember.create({ data: { code: await code("FAM", db), name: "Daw Mya Mya Khin", relation: "Spouse", residentId: rA101.id, age: 46, phone: "+95 9 421 001 123" } });
+    await db.familyMember.create({ data: { code: await code("FAM", db), name: "Ma Thazin Aung", relation: "Daughter", residentId: rA101.id, age: 19 } });
+  }
+  const rA202 = residentsMap.get("A-202");
+  if (rA202) {
+    await db.familyMember.create({ data: { code: await code("FAM", db), name: "Dr. Khin Marlar", relation: "Spouse", residentId: rA202.id, age: 44, phone: "+95 9 977 889 901" } });
+    await db.familyMember.create({ data: { code: await code("FAM", db), name: "Mg Min Thant", relation: "Son", residentId: rA202.id, age: 14 } });
+  }
+  const rA401 = residentsMap.get("A-401");
+  if (rA401) {
+    await db.familyMember.create({ data: { code: await code("FAM", db), name: "Daw Ei Ei Phyu", relation: "Spouse", residentId: rA401.id, age: 39, phone: "+95 9 777 999 002" } });
+  }
+
+  return residentsMap;
+}
+
+async function seedMoveRequests(db: Prisma.TransactionClient, unitsMap: ReadonlyMap<string, { id: string }>) {
+  await db.moveRequest.create({
+    data: {
+      code: await code("MV", db),
+      type: "Move In",
+      residentName: "Ko Wai Yan",
+      phone: "+95 9 971 122 334",
+      unitId: unitsMap.get("A-402")?.id,
+      date: dayjs().add(5, "day").toDate(),
+      remark: "Scheduled freight elevator reservation required for furniture move",
+      status: "Pending",
+    },
+  });
+  await db.moveRequest.create({
+    data: {
+      code: await code("MV", db),
+      type: "Move In",
+      residentName: "Daw Nilar Win",
+      phone: "+95 9 250 998 877",
+      unitId: unitsMap.get("B-101")?.id,
+      date: dayjs().subtract(1, "month").toDate(),
+      remark: "Move-in inspection completed smoothly",
+      status: "Approved",
+    },
+  });
+  await db.moveRequest.create({
+    data: {
+      code: await code("MV", db),
+      type: "Move Out",
+      residentName: "Daw Cherry Myint",
+      phone: "+95 9 444 555 666",
+      unitId: unitsMap.get("B-102")?.id,
+      date: dayjs().subtract(14, "day").toDate(),
+      remark: "Deposit refund processed and keys handed back",
+      status: "Completed",
+    },
+  });
+}
+
+async function seedStaff(db: Prisma.TransactionClient) {
+  console.log("Creating staff...");
+  const managerType = await db.staffType.findFirst({ where: { name: "Manager" } });
+  const guardType = await db.staffType.findFirst({ where: { name: "Security Guard" } });
+  const frontDeskType = await db.staffType.findFirst({ where: { name: "Front Desk" } });
+  const cleanType = await db.staffType.findFirst({ where: { name: "Cleaning Staff" } });
+  const techType = await db.staffType.findFirst({ where: { name: "Technician" } });
+
+  const staffMembers = [
+    { name: "Daw Thinzar Nwe", email: "thinzar.nwe@skyhaven.com", phone: "+95 9 791 234 567", typeId: managerType?.id, position: "General Property Manager", department: "Management" },
+    { name: "U Min Thu", email: "minthu@skyhaven.com", phone: "+95 9 421 889 900", typeId: managerType?.id, position: "Operations Manager", department: "Operations" },
+    { name: "Daw May Phyo", email: "mayphyo@skyhaven.com", phone: "+95 9 977 123 456", typeId: frontDeskType?.id, position: "Front Desk Supervisor", department: "Customer Service" },
+    { name: "Ko Hein Min", email: "heinmin@skyhaven.com", phone: "+95 9 250 654 321", typeId: frontDeskType?.id, position: "Receptionist", department: "Customer Service" },
+    { name: "U Kyaw Soe", email: "kyawsoe@skyhaven.com", phone: "+95 9 788 998 877", typeId: guardType?.id, position: "Chief Security Officer", department: "Security" },
+    { name: "Ko Zaw Myo", email: "zawmyo@skyhaven.com", phone: "+95 9 450 112 233", typeId: guardType?.id, position: "Security Guard (Day Shift)", department: "Security" },
+    { name: "Daw Hnin Wai", email: "hninwai@skyhaven.com", phone: "+95 9 261 778 899", typeId: cleanType?.id, position: "Housekeeping Lead", department: "Housekeeping" },
+    { name: "U Tun Tun", email: "tuntun@skyhaven.com", phone: "+95 9 421 112 233", typeId: techType?.id, position: "Senior Electrician", department: "Maintenance" },
+  ];
+
+  for (const s of staffMembers) {
+    const emp = await db.staff.create({
+      data: {
+        code: await code("EMP", db),
+        name: s.name,
+        email: s.email,
+        phone: s.phone,
+        staffTypeId: s.typeId,
+        position: s.position,
+        department: s.department,
+        joinDate: dayjs().subtract(1, "year").toDate(),
+        status: "Active",
+      },
+    });
+    // Attendance for today
+    await db.attendance.create({
+      data: {
+        code: await code("AT", db),
+        staffId: emp.id,
+        date: dayjs().startOf("day").toDate(),
+        checkIn: "08:25",
+        status: "Present",
+      },
+    });
+    // Shift
+    await db.shift.create({
+      data: {
+        code: await code("SHF", db),
+        staffId: emp.id,
+        date: dayjs().startOf("day").toDate(),
+        startTime: "08:30",
+        endTime: "17:30",
+        status: "Scheduled",
+      },
+    });
+  }
+}
+
+async function seedDesktopPeople() {
+  const marker = "desktop-people-seed-v1";
+  await prisma.$transaction(async (db) => {
+    if (await db.setting.findUnique({ where: { key: marker } })) return;
+    const towers = await db.building.findMany({
+      orderBy: { name: "asc" },
+      select: { name: true, _count: { select: { units: true } } },
+    });
+    if (towers.length !== 2 || towers[0].name !== "Tower A" || towers[1].name !== "Tower B" ||
+        towers.some(tower => tower._count.units !== 200)) return;
+
+    if (!(await db.staff.count())) await seedStaff(db);
+    if (!(await db.resident.count())) {
+      const units = await db.unit.findMany({ select: { id: true, unitNumber: true, status: true } });
+      const unitsMap = new Map(units.map(unit => [unit.unitNumber, unit]));
+      const residents = await seedResidents(db, unitsMap, true);
+      if (residents.size) {
+        const occupiedUnits = [...residents.keys()].map(number => unitsMap.get(number)!.id);
+        await db.unit.updateMany({ where: { id: { in: occupiedUnits } }, data: { status: "Occupied" } });
+        if (!(await db.moveRequest.count())) await seedMoveRequests(db, unitsMap);
+      }
+    }
+    await db.setting.create({ data: { key: marker, value: true } });
+  }, { isolationLevel: "Serializable", timeout: 60000 });
+}
+
 async function seedDemo() {
   console.log("Seeding comprehensive demo data...");
 
@@ -151,8 +395,6 @@ async function seedDemo() {
       prisma.unitType.findUniqueOrThrow({ where: { name } })
     )
   );
-  const owner = await prisma.residentType.findUniqueOrThrow({ where: { name: "Owner" } });
-  const tenant = await prisma.residentType.findUniqueOrThrow({ where: { name: "Tenant" } });
   const kbzBank = await prisma.paymentMethod.findFirst({ where: { name: "KBZ Bank" } });
   const kbzPay = await prisma.paymentMethod.findFirst({ where: { name: "KBZPay" } });
   const cash = await prisma.paymentMethod.findFirst({ where: { name: "Cash" } });
@@ -296,101 +538,8 @@ async function seedDemo() {
     unitsMap.set(def.unitNumber, created);
   }
 
-  // 4. Residents
-  console.log("Creating residents & family members...");
-  const residentsData = [
-    { name: "U Aung Myint", unitNumber: "A-101", type: owner, phone: "+95 9 421 001 122", email: "aungmyint@gmail.com", nrc: "12/BAHANA(N)045123", monthsAgo: 16 },
-    { name: "Daw Su Su Hlaing", unitNumber: "A-102", type: tenant, phone: "+95 9 795 223 344", email: "susu.hlaing@yahoo.com", nrc: "12/KAMAYA(N)089234", monthsAgo: 8 },
-    { name: "U Kyaw Min Htet", unitNumber: "A-103", type: owner, phone: "+95 9 250 114 455", email: "kyawmin.htet@gmail.com", nrc: "12/LATHA(N)012987", monthsAgo: 14 },
-    { name: "Daw Khin Khin Aye", unitNumber: "A-201", type: tenant, phone: "+95 9 450 334 455", email: "khinkhinaye@gmail.com", nrc: "12/DAGANA(N)055678", monthsAgo: 5 },
-    { name: "Dr. Thant Zin Oo", unitNumber: "A-202", type: owner, phone: "+95 9 977 889 900", email: "dr.thantzin@outlook.com", nrc: "14/YAKANA(N)033445", monthsAgo: 24 },
-    { name: "Daw Hla Hla Win", unitNumber: "A-204", type: tenant, phone: "+95 9 788 112 233", email: "hlahlawin.mdy@gmail.com", nrc: "09/MAMANA(N)099887", monthsAgo: 3 },
-    { name: "U Zaw Lin Naing", unitNumber: "A-301", type: owner, phone: "+95 9 261 445 566", email: "zawlin.naing@gmail.com", nrc: "12/MAYAKA(N)077654", monthsAgo: 12 },
-    { name: "Daw May Thet Tun", unitNumber: "A-302", type: owner, phone: "+95 9 954 332 211", email: "maythettun@gmail.com", nrc: "12/SANCHA(N)044321", monthsAgo: 18 },
-    { name: "U Thein Han", unitNumber: "A-303", type: tenant, phone: "+95 9 448 667 788", email: "theinhan.ygn@gmail.com", nrc: "12/AHLANA(N)022119", monthsAgo: 2 },
-    { name: "U Myo Min Thu", unitNumber: "A-401", type: owner, phone: "+95 9 777 999 001", email: "myominthu@skyhaven.com", nrc: "12/BAHANA(N)001122", monthsAgo: 10 },
-    { name: "Daw Nilar Win", unitNumber: "B-101", type: tenant, phone: "+95 9 250 998 877", email: "nilarwin.mm@gmail.com", nrc: "12/OUKAMA(N)034567", monthsAgo: 1 },
-    { name: "U Min Kyaw Thu", unitNumber: "B-103", type: owner, phone: "+95 9 420 554 433", email: "minkyawthu@gmail.com", nrc: "12/KAMAYA(N)067890", monthsAgo: 20 },
-    { name: "Daw Yu Yu Maw", unitNumber: "B-201", type: owner, phone: "+95 9 799 443 322", email: "yuyumaw@outlook.com", nrc: "12/YAKANA(N)012345", monthsAgo: 7 },
-    { name: "U Soe Moe Aung", unitNumber: "B-202", type: tenant, phone: "+95 9 965 221 100", email: "soemoeaung@gmail.com", nrc: "07/THAYANA(N)088776", monthsAgo: 4 },
-    { name: "Daw Tin Tin Aye", unitNumber: "B-203", type: owner, phone: "+95 9 452 778 899", email: "tintinaye@gmail.com", nrc: "12/BAHANA(N)099112", monthsAgo: 15 },
-    { name: "U Aung Ko Lat", unitNumber: "B-301", type: owner, phone: "+95 9 988 334 455", email: "aungkolat@gmail.com", nrc: "12/DAGANA(N)044556", monthsAgo: 0 },
-  ];
-
-  const residentsMap = new Map<string, any>();
-  for (const r of residentsData) {
-    const unit = unitsMap.get(r.unitNumber);
-    const moveDate = dayjs().subtract(r.monthsAgo, "month").toDate();
-    const createdResident = await prisma.resident.create({
-      data: {
-        code: await code("RES"),
-        name: r.name,
-        unitId: unit?.id,
-        residentTypeId: r.type.id,
-        phone: r.phone,
-        email: r.email,
-        nrc: r.nrc,
-        moveInDate: moveDate,
-        createdAt: moveDate,
-        status: "Active",
-      },
-    });
-    residentsMap.set(r.unitNumber, createdResident);
-  }
-
-  // Family members
-  const rA101 = residentsMap.get("A-101");
-  if (rA101) {
-    await prisma.familyMember.create({ data: { code: await code("FAM"), name: "Daw Mya Mya Khin", relation: "Spouse", residentId: rA101.id, age: 46, phone: "+95 9 421 001 123" } });
-    await prisma.familyMember.create({ data: { code: await code("FAM"), name: "Ma Thazin Aung", relation: "Daughter", residentId: rA101.id, age: 19 } });
-  }
-  const rA202 = residentsMap.get("A-202");
-  if (rA202) {
-    await prisma.familyMember.create({ data: { code: await code("FAM"), name: "Dr. Khin Marlar", relation: "Spouse", residentId: rA202.id, age: 44, phone: "+95 9 977 889 901" } });
-    await prisma.familyMember.create({ data: { code: await code("FAM"), name: "Mg Min Thant", relation: "Son", residentId: rA202.id, age: 14 } });
-  }
-  const rA401 = residentsMap.get("A-401");
-  if (rA401) {
-    await prisma.familyMember.create({ data: { code: await code("FAM"), name: "Daw Ei Ei Phyu", relation: "Spouse", residentId: rA401.id, age: 39, phone: "+95 9 777 999 002" } });
-  }
-
-  // Move Requests
-  await prisma.moveRequest.create({
-    data: {
-      code: await code("MV"),
-      type: "Move In",
-      residentName: "Ko Wai Yan",
-      phone: "+95 9 971 122 334",
-      unitId: unitsMap.get("A-402")?.id,
-      date: dayjs().add(5, "day").toDate(),
-      remark: "Scheduled freight elevator reservation required for furniture move",
-      status: "Pending",
-    },
-  });
-  await prisma.moveRequest.create({
-    data: {
-      code: await code("MV"),
-      type: "Move In",
-      residentName: "Daw Nilar Win",
-      phone: "+95 9 250 998 877",
-      unitId: unitsMap.get("B-101")?.id,
-      date: dayjs().subtract(1, "month").toDate(),
-      remark: "Move-in inspection completed smoothly",
-      status: "Approved",
-    },
-  });
-  await prisma.moveRequest.create({
-    data: {
-      code: await code("MV"),
-      type: "Move Out",
-      residentName: "Daw Cherry Myint",
-      phone: "+95 9 444 555 666",
-      unitId: unitsMap.get("B-102")?.id,
-      date: dayjs().subtract(14, "day").toDate(),
-      remark: "Deposit refund processed and keys handed back",
-      status: "Completed",
-    },
-  });
+  const residentsMap = await seedResidents(prisma, unitsMap);
+  await seedMoveRequests(prisma, unitsMap);
 
   // 5. Parking Slots & Vehicles
   console.log("Creating parking slots and vehicles...");
@@ -850,61 +999,7 @@ async function seedDemo() {
     },
   });
 
-  // 9. Staff & Shifts & Attendance
-  console.log("Creating staff...");
-  const managerType = await prisma.staffType.findFirst({ where: { name: "Manager" } });
-  const guardType = await prisma.staffType.findFirst({ where: { name: "Security Guard" } });
-  const frontDeskType = await prisma.staffType.findFirst({ where: { name: "Front Desk" } });
-  const cleanType = await prisma.staffType.findFirst({ where: { name: "Cleaning Staff" } });
-  const techType = await prisma.staffType.findFirst({ where: { name: "Technician" } });
-
-  const staffMembers = [
-    { name: "Daw Thinzar Nwe", email: "thinzar.nwe@skyhaven.com", phone: "+95 9 791 234 567", typeId: managerType?.id, position: "General Property Manager", department: "Management" },
-    { name: "U Min Thu", email: "minthu@skyhaven.com", phone: "+95 9 421 889 900", typeId: managerType?.id, position: "Operations Manager", department: "Operations" },
-    { name: "Daw May Phyo", email: "mayphyo@skyhaven.com", phone: "+95 9 977 123 456", typeId: frontDeskType?.id, position: "Front Desk Supervisor", department: "Customer Service" },
-    { name: "Ko Hein Min", email: "heinmin@skyhaven.com", phone: "+95 9 250 654 321", typeId: frontDeskType?.id, position: "Receptionist", department: "Customer Service" },
-    { name: "U Kyaw Soe", email: "kyawsoe@skyhaven.com", phone: "+95 9 788 998 877", typeId: guardType?.id, position: "Chief Security Officer", department: "Security" },
-    { name: "Ko Zaw Myo", email: "zawmyo@skyhaven.com", phone: "+95 9 450 112 233", typeId: guardType?.id, position: "Security Guard (Day Shift)", department: "Security" },
-    { name: "Daw Hnin Wai", email: "hninwai@skyhaven.com", phone: "+95 9 261 778 899", typeId: cleanType?.id, position: "Housekeeping Lead", department: "Housekeeping" },
-    { name: "U Tun Tun", email: "tuntun@skyhaven.com", phone: "+95 9 421 112 233", typeId: techType?.id, position: "Senior Electrician", department: "Maintenance" },
-  ];
-
-  for (const s of staffMembers) {
-    const emp = await prisma.staff.create({
-      data: {
-        code: await code("EMP"),
-        name: s.name,
-        email: s.email,
-        phone: s.phone,
-        staffTypeId: s.typeId,
-        position: s.position,
-        department: s.department,
-        joinDate: dayjs().subtract(1, "year").toDate(),
-        status: "Active",
-      },
-    });
-    // Attendance for today
-    await prisma.attendance.create({
-      data: {
-        code: await code("AT"),
-        staffId: emp.id,
-        date: dayjs().startOf("day").toDate(),
-        checkIn: "08:25",
-        status: "Present",
-      },
-    });
-    // Shift
-    await prisma.shift.create({
-      data: {
-        code: await code("SHF"),
-        staffId: emp.id,
-        date: dayjs().startOf("day").toDate(),
-        startTime: "08:30",
-        endTime: "17:30",
-        status: "Scheduled",
-      },
-    });
-  }
+  await seedStaff(prisma);
 
   // 10. Announcements & Notices & Broadcasts & Feedback
   console.log("Creating announcements & communication...");
@@ -1257,7 +1352,18 @@ async function seedDemo() {
 }
 
 async function main() {
+  if (process.env.SEED_DESKTOP_PEOPLE_ONLY === "1") {
+    await seedDesktopPeople();
+    return;
+  }
+
   await seedReference();
+
+  if (process.env.SEED_DESKTOP_TOWERS === "1") {
+    await seedDesktopTowers();
+    await seedDesktopPeople();
+    return;
+  }
 
   // Production bootstrap needs lookups and an admin, without demo financial data.
   if (process.env.SEED_REFERENCE_ONLY === "1") {

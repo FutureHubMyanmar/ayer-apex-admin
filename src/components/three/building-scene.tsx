@@ -1,14 +1,17 @@
 "use client";
 
-import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Component, Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
+import { Button, Center, Stack, Text } from "@mantine/core";
 import * as THREE from "three";
+import { useTranslation } from "@/hooks/useTranslation";
+import { canvasEvents } from "./canvas-events";
+import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightSurface, applyDaylightFinishes, type InteriorVolume } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildTemplate, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
-import { UnitHoverLabel } from "./unit-hover-card";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
 
@@ -17,22 +20,23 @@ const CELL = 4;
 const GAP = 0.35;
 /** Clicks that move the pointer further than this (px) were drags to rotate, not selections */
 const CLICK_TOLERANCE = 5;
-const HoverDock = createContext<((id: string | null) => void) | undefined>(undefined);
 /**
  * drei's Html labels default to a huge z-index (~16 million), which puts them above
  * modals and the app header. Keep them below both (Mantine: header 100, modal 200).
  */
 const LABEL_Z: [number, number] = [50, 0];
 const LocalFloorLabels = createContext(false);
+const UnitHover = createContext<((id: string | null) => void) | undefined>(undefined);
 
 export type SceneOptions = {
   mode: "blocks" | "model";
+  appearance?: "daylight";
   floorFilter: string | null;
   explode: number;
   visibleStatuses: string[];
   showMarkers: boolean;
   showLabels: boolean;
-  showUnitHoverLabel?: boolean;
+  showHoverUnitNumber?: boolean;
   autoRotate: boolean;
   ghostModel: boolean;
 };
@@ -52,37 +56,155 @@ type Props = {
   selectedId: string | null;
   highlightIds: Set<string> | null;
   onSelect: (id: string | null) => void;
-  onModelMatch?: (m: ModelMatch) => void;
   onUnitHover?: (id: string | null) => void;
+  onModelMatch?: (m: ModelMatch) => void;
   paused?: boolean;
   resetKey: number;
 };
 
+const WEBGL_OPTIONS = { alpha: true, antialias: true, powerPreference: "high-performance" } as const;
+
+class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 export default function BuildingScene(props: Props) {
-  const { data, options } = props;
+  const { lang } = useTranslation();
+  const [attempt, setAttempt] = useState(0);
+  const fallback = (
+    <Center h="100%" p="md" bg="#eef3f8">
+      <Stack gap="xs" align="center">
+        <Text size="sm" c="#014f86" ta="center" role="status">
+          {lang === "mm" ? "3D မြင်ကွင်းကို လောလောဆယ် ဖွင့်မရပါ။" : "The 3D preview is unavailable."}
+        </Text>
+        <Button size="xs" color="#014f86" onClick={() => setAttempt((value) => value + 1)}>
+          {lang === "mm" ? "3D ပြန်ဖွင့်ရန်" : "Retry 3D preview"}
+        </Button>
+      </Stack>
+    </Center>
+  );
+
   return (
-    <Canvas frameloop={props.paused ? "never" : "always"} camera={{ position: [60, 45, 60], fov: 45, near: 0.1, far: 10000 }} dpr={[1, 2]} style={{ touchAction: "none" }}>
-      <color attach="background" args={["#eef3f8"]} />
+    <SceneBoundary key={attempt} fallback={fallback}>
+      <SceneCanvas {...props} fallback={fallback} />
+    </SceneBoundary>
+  );
+}
+
+function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
+  const { data, options } = props;
+  const daylight = options.appearance === "daylight";
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const checkedCanvas = useRef<HTMLCanvasElement | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const checkCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    if (!canvas || checkedCanvas.current === canvas) return;
+    checkedCanvas.current = canvas;
+    // Check the actual Canvas before Fiber configures it, without allocating a second context.
+    if (!canvas.getContext("webgl2", WEBGL_OPTIONS)) setUnavailable(true);
+  }, []);
+  const onContextLost = useCallback(() => setUnavailable(true), []);
+
+  if (unavailable) return fallback;
+  const buildings = (
+    <Bounds fit clip observe maxDuration={daylight ? 0.65 : 1} margin={options.showLabels ? 1.3 : 1.15}>
+      <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
+      {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
+    </Bounds>
+  );
+
+  return (
+    <Canvas ref={checkCanvas} events={canvasEvents} gl={WEBGL_OPTIONS} shadows={daylight}
+      frameloop={props.paused ? "never" : daylight && !options.autoRotate ? "demand" : "always"}
+      camera={{ position: daylight ? [42, 49, 100] : [60, 45, 60], fov: 45, near: 0.1, far: 10000 }}
+      dpr={daylight ? [1, 1.65] : [1, 2]} style={{ touchAction: "none" }}>
+      <BuildingFrame onContextLost={onContextLost} />
+      {!daylight && <color attach="background" args={["#eef3f8"]} />}
       <LocalEnvironment />
-      <hemisphereLight args={["#ffffff", "#b0bec5", 0.8]} />
-      <directionalLight position={[40, 80, 50]} intensity={1.3} />
-      <directionalLight position={[-50, 30, -40]} intensity={0.35} />
+      <hemisphereLight args={daylight ? ["#deefff", "#d2c5b2", 0.88] : ["#ffffff", "#b0bec5", 0.8]} />
+      <directionalLight ref={sun} position={daylight ? [-42, 85, 65] : [40, 80, 50]}
+        color={daylight ? "#fff4e5" : "#ffffff"} intensity={daylight ? 2.25 : 1.3}
+        castShadow={daylight && !options.ghostModel} shadow-autoUpdate={false}
+        shadow-mapSize-width={1024} shadow-mapSize-height={1024}
+        shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={65} shadow-camera-bottom={-55}
+        shadow-camera-near={0.2} shadow-camera-far={190} shadow-normalBias={0.08} />
+      <directionalLight position={daylight ? [50, 30, -40] : [-50, 30, -40]}
+        color={daylight ? "#d4e9ff" : "#ffffff"} intensity={0.35} />
       <OrbitControls makeDefault enableDamping autoRotate={options.autoRotate} autoRotateSpeed={0.8} maxPolarAngle={Math.PI / 2 - 0.02} />
-      <HoverDock.Provider value={props.onUnitHover}>
-        <Suspense fallback={<LoadingProgress />}>
-          {options.showLabels && data.building.id !== "all" && <LabelGutter />}
-          <Bounds fit clip observe margin={options.showLabels ? 1.3 : 1.15}>
-            <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
-            {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
-          </Bounds>
-        </Suspense>
-      </HoverDock.Provider>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.35, 0]}>
-        <circleGeometry args={[600, 64]} />
-        <meshStandardMaterial color="#dfe7ee" />
-      </mesh>
+      <UnitHover.Provider value={props.onUnitHover}><Suspense fallback={<LoadingProgress />}>
+        {options.showLabels && data.building.id !== "all" && <LabelGutter />}
+        {daylight ? (
+          <DaylightGlazing>
+            {buildings}
+            <RefreshSunShadow sun={sun} data={data} options={options} />
+          </DaylightGlazing>
+        ) : buildings}
+      </Suspense></UnitHover.Provider>
+      {daylight ? (
+        <>
+          <DaylightSurface />
+          <DaylightSurface width={110} depth={38} position={[6, -0.395, -3]} shadow />
+        </>
+      ) : (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.35, 0]}>
+          <circleGeometry args={[600, 64]} />
+          <meshStandardMaterial color="#dfe7ee" />
+        </mesh>
+      )}
     </Canvas>
   );
+}
+
+function RefreshSunShadow({ sun, data, options }: {
+  sun: RefObject<THREE.DirectionalLight>; data: SceneData; options: SceneOptions;
+}) {
+  const invalidate = useThree((state) => state.invalidate);
+  useLayoutEffect(() => {
+    const light = sun.current;
+    if (!light) return;
+    light.shadow.camera.updateProjectionMatrix();
+    // The building is static between layout changes, so orbiting needs no new shadow pass.
+    light.shadow.needsUpdate = true;
+    invalidate();
+    const frame = requestAnimationFrame(() => {
+      light.shadow.needsUpdate = true;
+      invalidate();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [sun, data, options, invalidate]);
+  return null;
+}
+
+function BuildingFrame({ onContextLost }: { onContextLost: () => void }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useLayoutEffect(() => {
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    return () => canvas.removeEventListener("webglcontextlost", onContextLost);
+  }, [canvas, onContextLost]);
+
+  // The drawing context can fail before the browser dispatches its context-loss event.
+  useFrame(({ gl, scene, camera }) => {
+    const context = gl.getContext();
+    if (context.isContextLost()) {
+      onContextLost();
+      return;
+    }
+    try {
+      gl.render(scene, camera);
+    } catch (error) {
+      if (!context.isContextLost()) throw error;
+      onContextLost();
+    }
+  }, 1);
+  return null;
 }
 
 /**
@@ -92,22 +214,46 @@ export default function BuildingScene(props: Props) {
 function LocalEnvironment() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env;
+    const room = new RoomEnvironment();
+    let env: THREE.WebGLRenderTarget;
+    try {
+      env = pmrem.fromScene(room, 0.04);
+    } catch (error) {
+      if (!gl.getContext().isContextLost()) throw error;
+      return;
+    } finally {
+      room.dispose();
+      pmrem.dispose();
+    }
+    scene.environment = env.texture;
+    invalidate();
     return () => {
       scene.environment = null;
       env.dispose();
-      pmrem.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, invalidate]);
   return null;
+}
+
+function subscribeToProgress(update: () => void) {
+  let subscribed = true;
+  // Three's loading manager can notify synchronously as another model starts
+  // loading during render. Deliver the progress update after that render.
+  const unsubscribe = useProgress.subscribe(() => queueMicrotask(() => {
+    if (subscribed) update();
+  }));
+  return () => {
+    subscribed = false;
+    unsubscribe();
+  };
 }
 
 /** Large models can take a while to download, so show how far along we are. */
 function LoadingProgress() {
-  const { progress, loaded, total } = useProgress();
+  const { progress, loaded, total } = useSyncExternalStore(subscribeToProgress, useProgress.getState);
   return (
     <Html center zIndexRange={LABEL_Z}>
       <div style={{ fontSize: 13, color: "#495057", background: "rgba(255,255,255,.9)", padding: "6px 12px", borderRadius: 6, whiteSpace: "nowrap" }}>
@@ -340,18 +486,24 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
   const x0 = (-maxW * CELL) / 2;
   const z0 = (-maxD * CELL) / 2;
   const unitH = fh * 0.82;
+  const daylight = options.appearance === "daylight" && !template;
+  const activeFloor = options.floorFilter ? floors.findIndex(({ floor }) => floor.id === options.floorFilter) : undefined;
 
   return (
     <group>
+      {daylight && floors.length > 0 && <DaylightFacade width={maxW * CELL} depth={maxD * CELL}
+        storeyHeight={fh} storeyCount={floors.length} spacing={options.explode} activeFloor={activeFloor} />}
       {floors.map(({ floor, units, layout }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
         const y = i * fh * (1 + options.explode);
         return (
           <group key={floor.id} position={[0, y, 0]}>
-            <mesh position={[0, -0.15, 0]}>
-              <boxGeometry args={[maxW * CELL + 1.2, 0.3, maxD * CELL + 1.2]} />
-              <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
-            </mesh>
+            {(!daylight || dim) && (
+              <mesh position={[0, -0.15, 0]}>
+                <boxGeometry args={[maxW * CELL + 1.2, 0.3, maxD * CELL + 1.2]} />
+                <meshStandardMaterial color="#ced4da" transparent opacity={dim ? 0.04 : 0.95} depthWrite={!dim} />
+              </mesh>
+            )}
             {!dim && options.showLabels && (
               <FloorLabel name={floor.name} index={i} count={floors.length} box={[[x0, 0, z0], [-x0, unitH, -z0]]} />
             )}
@@ -368,11 +520,12 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
                   selected={selectedId === u.id}
                   highlighted={!!highlightIds?.has(u.id)}
                   hovered={hoverId === u.id}
+                  showHoverUnitNumber={options.showHoverUnitNumber}
                   showMarkers={options.showMarkers}
-                  showUnitHoverLabel={options.showUnitHoverLabel}
                   onHover={setHoverId}
                   onSelect={onSelect}
                   template={template}
+                  daylight={daylight}
                 />
               );
             })}
@@ -391,12 +544,13 @@ function UnitBlock({
   selected,
   highlighted,
   hovered,
-  showUnitHoverLabel = true,
+  showHoverUnitNumber = true,
   showMarkers,
   onHover,
   onSelect,
   template,
   zone,
+  daylight = false,
 }: {
   unit: SceneUnit;
   position: [number, number, number];
@@ -405,17 +559,23 @@ function UnitBlock({
   selected: boolean;
   highlighted: boolean;
   hovered: boolean;
-  showUnitHoverLabel?: boolean;
+  showHoverUnitNumber?: boolean;
   showMarkers: boolean;
   onHover: (id: string | null) => void;
   onSelect: (id: string | null) => void;
   template?: Template;
   /** See-through outlined box drawn over a whole-building model */
   zone?: boolean;
+  daylight?: boolean;
 }) {
   const { color: statusColor } = useStatusColors();
-  const dockHover = useContext(HoverDock);
-  const emissive = selected ? "#ffd43b" : highlighted ? "#ffffff" : hovered ? "#ffffff" : "#000000";
+  const notifyHover = useContext(UnitHover);
+  const texture = useContext(DaylightGlazingTexture);
+  const status = statusColor(unit.status);
+  const lit = selected || highlighted || hovered;
+  const glazing = useMemo(() => new THREE.Color("#dce8f0").lerp(new THREE.Color(status), 0.17), [status]);
+  const zoneOpacity = daylight ? (lit ? 0.22 : 0) : selected ? 0.75 : lit ? 0.62 : 0.45;
+  const emissive = selected ? "#ffd43b" : lit ? daylight ? status : "#ffffff" : "#000000";
   const emissiveIntensity = selected ? 0.65 : highlighted ? 0.45 : hovered ? 0.25 : 0;
   const fitted = template ? fitTemplate(template, [size[0] - 0.3, size[2] - 0.3], size[1]) : null;
   // Height (from the group centre) of the visible top surface: the block's lid, or the apartment model's walls
@@ -429,8 +589,17 @@ function UnitBlock({
   const handlers = hidden
     ? { raycast: () => null }
     : {
-        onPointerOver: (e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onHover(unit.id), dockHover?.(unit.id), (document.body.style.cursor = "pointer")),
-        onPointerOut: () => (onHover(null), dockHover?.(null), (document.body.style.cursor = "auto")),
+        onPointerOver: (event: ThreeEvent<PointerEvent>) => {
+          event.stopPropagation();
+          onHover(unit.id);
+          notifyHover?.(unit.id);
+          document.body.style.cursor = "pointer";
+        },
+        onPointerOut: () => {
+          onHover(null);
+          notifyHover?.(null);
+          document.body.style.cursor = "auto";
+        },
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
           if (e.delta <= CLICK_TOLERANCE) onSelect(unit.id);
@@ -444,7 +613,7 @@ function UnitBlock({
         <group position={[0, -size[1] / 2, 0]}>
           <mesh position={[0, 0.06, 0]} {...handlers}>
             <boxGeometry args={[size[0], 0.12, size[2]]} />
-            <meshStandardMaterial color={statusColor(unit.status)} emissive={emissive} emissiveIntensity={emissiveIntensity} transparent opacity={hidden ? 0.06 : 0.95} depthWrite={!hidden} />
+            <meshStandardMaterial color={status} emissive={emissive} emissiveIntensity={emissiveIntensity} transparent opacity={hidden ? 0.06 : 0.95} depthWrite={!hidden} />
           </mesh>
           {!hidden && fitted && (
             // Stand the model on top of the 0.12 m plate, not inside it
@@ -460,18 +629,23 @@ function UnitBlock({
           )}
         </group>
       ) : (
-        <mesh {...handlers}>
+        <mesh {...handlers} receiveShadow={daylight && !zone && !hidden}>
           <boxGeometry args={size} />
           <meshStandardMaterial
-            color={statusColor(unit.status)}
+            color={daylight && !zone ? glazing : status}
+            map={daylight && !zone ? texture : null}
             emissive={emissive}
             emissiveIntensity={emissiveIntensity}
-            transparent
-            opacity={hidden ? (zone ? 0 : 0.06) : zone ? (selected ? 0.75 : hovered || highlighted ? 0.62 : 0.45) : 0.92}
+            transparent={zone || hidden || !daylight}
+            visible={!zone || !daylight || (!hidden && lit)}
+            opacity={hidden ? (zone ? 0 : 0.06) : zone ? zoneOpacity : daylight ? 1 : 0.92}
             depthWrite={!hidden && !zone}
-            roughness={0.55}
+            depthTest={!zone || !daylight}
+            roughness={daylight && !zone ? 0.28 : 0.55}
+            metalness={daylight && !zone ? 0.26 : 0}
           />
-          {zone && !hidden && <Edges color={selected ? "#ffd43b" : "#ffffff"} />}
+          {!hidden && (zone ? !daylight || lit : daylight && lit) &&
+            <Edges color={selected ? "#ffd43b" : "#ffffff"} depthTest={!zone || !daylight} />}
         </mesh>
       )}
       {!hidden && showMarkers &&
@@ -479,10 +653,20 @@ function UnitBlock({
           // Pins stand on the unit's front-left corner so they read as attached to it
           <MarkerPin key={i} color={c} position={[-size[0] / 2 + 0.3 + i * 0.34, top, size[2] / 2 - 0.3]} />
         ))}
-      {showUnitHoverLabel && !dockHover && !hidden && (hovered || selected) && (
-        <UnitHoverLabel unit={unit} position={[0, top + 0.9, 0]} zIndexRange={LABEL_Z} />
+      {!hidden && hovered && showHoverUnitNumber && (
+        <UnitNumberLabel unitNumber={unit.unitNumber} position={[0, top + 0.7, 0]} />
       )}
     </group>
+  );
+}
+
+function UnitNumberLabel({ unitNumber, position }: { unitNumber: string; position: [number, number, number] }) {
+  return (
+    <Html position={position} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+      <div role="tooltip" style={{ background: "#014F86", color: "white", padding: "4px 8px", borderRadius: 6, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+        {unitNumber}
+      </div>
+    </Html>
   );
 }
 
@@ -546,10 +730,12 @@ function TemplateInstance({
 function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
+  const glazing = useContext(DaylightGlazingTexture);
+  const invalidate = useThree((state) => state.invalidate);
   const { color: statusColor } = useStatusColors();
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const dockHover = useContext(HoverDock);
   const hoverAnchor = useRef<THREE.Group>(null);
+  const notifyHover = useContext(UnitHover);
   const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
   const matchedCount = matchedIds.size;
   const sourceScenes = useMemo(() => parts ?? [data], [parts, data]);
@@ -557,7 +743,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
   // Clone, hide floating light panels / stray leftovers, then ground and centre the model once per file
-  const { root, size, autoOverlay: modelOverlay } = useMemo(() => {
+  const { root, size, autoOverlay: modelOverlay, finishes } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     findStrayMeshes(scene).forEach((m) => (m.visible = false));
     const band = detectFloorBand(scene);
@@ -566,8 +752,19 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     scene.position.set(-center.x, -box.min.y, -center.z);
     const group = new THREE.Group();
     group.add(scene);
-    return { root: group, size: box.getSize(new THREE.Vector3()), autoOverlay: { ...DEFAULT_OVERLAY, ...band } };
-  }, [gltf]);
+    return {
+      root: group,
+      size: box.getSize(new THREE.Vector3()),
+      autoOverlay: { ...DEFAULT_OVERLAY, ...band },
+      finishes: glazing ? applyDaylightFinishes(scene, glazing) : null,
+    };
+  }, [gltf, glazing]);
+  useEffect(() => {
+    const dispose = finishes?.dispose;
+    return () => {
+      if (typeof dispose === "function") dispose();
+    };
+  }, [finishes]);
 
   const towerCount = parts ? sourceScenes.length : data.siteTower?.count ?? 1;
   const towerIndex = data.siteTower?.index ?? 0;
@@ -578,6 +775,8 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));
   const zones = zoneScenes.length > 0;
   const scale = modelScaleForScenes(scenes, size.y, autoOverlay);
+  const daylight = options.appearance === "daylight" && !options.ghostModel;
+  const furnished = finishes?.transparentFacades ?? false;
 
   // Tag meshes with the unit they belong to (the mesh or any ancestor named like a unit number)
   useEffect(() => {
@@ -612,43 +811,48 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       if (!mesh.isMesh) return;
       const unit = mesh.userData.unitId ? units.get(mesh.userData.unitId) : undefined;
       if (!unit) {
-        // Fade the rest of the building so unit objects / zones inside it stay visible
-        if (options.ghostModel && (matchedCount > 0 || zones)) {
+        const original = mesh.userData.originalMaterial;
+        // Furnished towers can clear the glazing while retaining their structural frame.
+        const clearGlass = furnished && original.name === "Architectural_Glass";
+        if (options.ghostModel && (matchedCount > 0 || zones) && (!furnished || clearGlass)) {
           if (!mesh.userData.ghostMaterial) {
-            const m = (Array.isArray(mesh.userData.originalMaterial) ? mesh.userData.originalMaterial[0] : mesh.userData.originalMaterial).clone();
+            const m = (Array.isArray(original) ? original[0] : original).clone();
             m.transparent = true;
             m.depthWrite = false;
             mesh.userData.ghostMaterial = m;
           }
-          mesh.userData.ghostMaterial.opacity = zones ? 0.28 : 0.18;
+          mesh.userData.ghostMaterial.opacity = clearGlass ? 0.13 : zones ? 0.28 : 0.18;
           mesh.material = mesh.userData.ghostMaterial;
         } else {
           mesh.material = mesh.userData.originalMaterial;
         }
         return;
       }
-      if (!mesh.userData.statusMaterial) mesh.userData.statusMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, transparent: true });
-      const m = mesh.userData.statusMaterial as THREE.MeshStandardMaterial;
       const hidden = (!!options.floorFilter && options.floorFilter !== unit.floorId) || !options.visibleStatuses.includes(unit.status);
       const selected = selectedId === unit.id;
       const lit = selected || highlightIds?.has(unit.id) || hoverId === unit.id;
+      mesh.userData.hidden = hidden;
+      if (daylight && !hidden && !lit) {
+        mesh.material = mesh.userData.originalMaterial;
+        return;
+      }
+      if (!mesh.userData.statusMaterial) mesh.userData.statusMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, transparent: true });
+      const m = mesh.userData.statusMaterial as THREE.MeshStandardMaterial;
       m.color.set(statusColor(unit.status));
       m.emissive.set(selected ? "#ffd43b" : lit ? "#ffffff" : "#000000");
       m.emissiveIntensity = selected ? 0.65 : lit ? 0.35 : 0;
       m.opacity = hidden ? 0.06 : 0.95;
       m.depthWrite = !hidden;
       mesh.material = m;
-      mesh.userData.hidden = hidden;
     });
-  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor]);
+    invalidate();
+  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, invalidate]);
 
   const unitAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     const id = e.object.userData.unitId as string | null;
     return id && !e.object.userData.hidden ? id : null;
   };
-
-  const showUnitHoverLabel = options.showUnitHoverLabel !== false && !dockHover;
-  const hoveredUnit = showUnitHoverLabel && data.units.find((unit) => unit.id === hoverId
+  const hoveredUnit = options.showHoverUnitNumber !== false && data.units.find((unit) => unit.id === hoverId
     && (!options.floorFilter || options.floorFilter === unit.floorId)
     && options.visibleStatuses.includes(unit.status));
 
@@ -660,14 +864,17 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         scale={scale}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           const id = unitAt(e);
-          if (id) e.stopPropagation();
-          if (id || hoverId) dockHover?.(id);
-          if (id && showUnitHoverLabel) hoverAnchor.current?.position.copy(e.point);
+          if (id) {
+            e.stopPropagation();
+            const anchor = hoverAnchor.current;
+            if (anchor?.parent) anchor.parent.worldToLocal(anchor.position.copy(e.point));
+          }
+          if (id !== hoverId) notifyHover?.(id);
           setHoverId(id);
           document.body.style.cursor = id ? "pointer" : "auto";
         }}
         onPointerOut={() => {
-          if (hoverId) dockHover?.(null);
+          if (hoverId) notifyHover?.(null);
           setHoverId(null);
           document.body.style.cursor = "auto";
         }}
@@ -678,10 +885,13 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           if (e.delta <= CLICK_TOLERANCE) onSelect(id);
         }}
       />
+      {finishes && finishes.balconies.length > 0 && <DaylightBalconies towers={finishes.balconies} scale={scale} />}
+      {finishes?.pools.map((bounds, i) => <DaylightPool key={i} bounds={bounds} scale={scale} />)}
       {zoneScenes.map((scene) => {
         const other = scenes.length === 2 ? scenes.find((tower) => tower !== scene) : undefined;
         return (
           <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale}
+            furnished={furnished}
             overlay={scene.building.modelOverlay ?? autoOverlay}
             otherTower={other && zoneFootprint(other.building.modelOverlay ?? autoOverlay, size.x * scale, size.z * scale)}
             selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
@@ -696,7 +906,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         );
       })}
       <group ref={hoverAnchor}>
-        {hoveredUnit && <UnitHoverLabel unit={hoveredUnit} position={[0, 0.9, 0]} zIndexRange={LABEL_Z} />}
+        {hoveredUnit && <UnitNumberLabel unitNumber={hoveredUnit.unitNumber} position={[0, 0.7, 0]} />}
       </group>
     </group>
   );
@@ -710,10 +920,13 @@ function UnitZones({
   scale,
   overlay,
   otherTower,
+  furnished,
   selectedId,
   highlightIds,
   onSelect,
-}: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & { size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint }) {
+}: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & {
+  size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint; furnished: boolean;
+}) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const { layoutCols: cols, layoutRows: rows } = data.building;
   const fh = zoneStoreyHeight(size.y, scale, overlay, data.floors.length);
@@ -722,51 +935,64 @@ function UnitZones({
 
   const floors = useMemo(
     () =>
-      data.floors.map((floor) => {
+      data.floors.map((floor, i) => {
         const units = data.units.filter((u) => u.floorId === floor.id);
         const layout = resolveFloorLayout(units, cols, rows);
         // Auto-placed units can spill past the last row; squeeze them into the footprint too
         const usedRows = Math.max(rows, ...Array.from(layout.values()).map((l) => l.y + l.d));
-        return { floor, units, layout, usedRows };
+        const y = base + i * fh;
+        const volumes = units.map((unit): InteriorVolume => {
+          const r = gridToFootprint(layout.get(unit.id)!, cols, usedRows, overlay.rotation);
+          const x0 = xMin + r.x0 * (xMax - xMin);
+          const x1 = xMin + r.x1 * (xMax - xMin);
+          const z0 = zMin + r.z0 * (zMax - zMin);
+          const z1 = zMin + r.z1 * (zMax - zMin);
+          const h = fh * 0.86;
+          return {
+            unit,
+            position: [(x0 + x1) / 2, y + fh * 0.07 + h / 2, (z0 + z1) / 2],
+            size: [Math.max(x1 - x0 - 0.15, 0.3), h, Math.max(z1 - z0 - 0.15, 0.3)],
+          };
+        });
+        return { floor, y, volumes };
       }),
-    [data, cols, rows]
+    [data, cols, rows, base, fh, overlay.rotation, xMin, xMax, zMin, zMax]
+  );
+  const rooms = useMemo(
+    () => furnished ? floors
+      .filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
+      .flatMap(({ volumes }) => volumes.filter(({ unit }) => options.visibleStatuses.includes(unit.status))) : [],
+    [floors, furnished, options.floorFilter, options.visibleStatuses],
   );
 
   return (
     <group>
-      {floors.map(({ floor, units, layout, usedRows }, i) => {
+      {rooms.length > 0 && <DaylightInteriors rooms={rooms} />}
+      {floors.map(({ floor, y, volumes }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
-        const y = base + i * fh;
         return (
           <group key={floor.id}>
             {!dim && options.showLabels && (
               <FloorLabel name={floor.name} index={i} count={floors.length} otherTower={otherTower} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
             )}
-            {units.map((u) => {
-              const r = gridToFootprint(layout.get(u.id)!, cols, usedRows, overlay.rotation);
-              const x0 = xMin + r.x0 * (xMax - xMin);
-              const x1 = xMin + r.x1 * (xMax - xMin);
-              const z0 = zMin + r.z0 * (zMax - zMin);
-              const z1 = zMin + r.z1 * (zMax - zMin);
-              const h = fh * 0.86;
-              return (
-                <UnitBlock
-                  key={u.id}
-                  zone
-                  unit={u}
-                  position={[(x0 + x1) / 2, y + fh * 0.07 + h / 2, (z0 + z1) / 2]}
-                  size={[Math.max(x1 - x0 - 0.15, 0.3), h, Math.max(z1 - z0 - 0.15, 0.3)]}
-                  hidden={dim || !options.visibleStatuses.includes(u.status)}
-                  selected={selectedId === u.id}
-                  highlighted={!!highlightIds?.has(u.id)}
-                  hovered={hoverId === u.id}
-                  showMarkers={options.showMarkers}
-                  showUnitHoverLabel={options.showUnitHoverLabel}
-                  onHover={setHoverId}
-                  onSelect={onSelect}
-                />
-              );
-            })}
+            {volumes.map(({ unit: u, position, size }) => (
+              <UnitBlock
+                key={u.id}
+                zone
+                daylight={options.appearance === "daylight" && (furnished || !options.ghostModel)}
+                unit={u}
+                position={position}
+                size={size}
+                hidden={dim || !options.visibleStatuses.includes(u.status)}
+                selected={selectedId === u.id}
+                highlighted={!!highlightIds?.has(u.id)}
+                hovered={hoverId === u.id}
+                showHoverUnitNumber={options.showHoverUnitNumber}
+                showMarkers={options.showMarkers}
+                onHover={setHoverId}
+                onSelect={onSelect}
+              />
+            ))}
           </group>
         );
       })}

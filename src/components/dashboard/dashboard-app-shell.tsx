@@ -194,8 +194,8 @@ export function DashboardAppShell({
       notices: "Notices",
       broadcast: "SMS / Email Broadcast",
       feedback: "Complaint Feedback",
-      staffManagement: "Staff",
-      staffList: "Staff List",
+      staffManagement: "Employee Management",
+      staffList: "Employee Directory",
       securityGuards: "Security Guards",
       cleaningStaff: "Cleaning Staff",
       attendance: "Attendance",
@@ -282,7 +282,7 @@ export function DashboardAppShell({
       notices: "အသိပေးချက်များ",
       broadcast: "SMS / အီးမေးလ် ပေးပို့ခြင်း",
       feedback: "တိုင်ကြားချက်တုံ့ပြန်မှု",
-      staffManagement: "ဝန်ထမ်း",
+      staffManagement: "ဝန်ထမ်းစီမံခန့်ခွဲမှု",
       staffPortal: "ဝန်ထမ်း Portal",
       staffList: "ဝန်ထမ်းစာရင်း",
       securityGuards: "လုံခြုံရေးဝန်ထမ်းများ",
@@ -651,7 +651,9 @@ export function DashboardAppShell({
             onChange={setStaffOpened}
           >
             {overviewLink("staff")}
-            <NavLink component={Link} href="/dashboard/staff/list" label={t.staffList} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/list"} />
+            {session?.user.active && session.user.permissions?.includes("staff") && (
+              <NavLink component={Link} href="/dashboard/staff/list" label={t.staffList} leftSection={<IconUsers size={18} />} className={classes.navLink} active={pathname.startsWith("/dashboard/staff/list")} />
+            )}
             <NavLink component={Link} href="/dashboard/staff/attendance" label={t.attendance} leftSection={<IconClock size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/attendance"} />
             <NavLink component={Link} href="/dashboard/staff/shift" label={t.shiftSchedule} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={pathname === "/dashboard/staff/shift"} />
           </NavLink>

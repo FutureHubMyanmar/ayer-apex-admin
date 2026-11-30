@@ -1,122 +1,412 @@
 .frame {
+  --explore-border: rgb(255 255 255 / 24%);
+  --explore-muted: color-mix(in srgb, white 87%, var(--sidebar-blue));
+  --explore-accent: color-mix(in srgb, white 80%, var(--sidebar-blue));
+  --explore-accent-hover: color-mix(in srgb, white 92%, var(--sidebar-blue));
   position: relative;
   container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--mantine-color-gray-3);
   border-radius: 12px;
-  background: white;
+  background: var(--sidebar-background);
 }
 
 .layout {
+  --scene-height: clamp(31rem, 70dvh, 46rem);
+  position: relative;
+  height: var(--scene-height);
+}
+
+.layout[data-stage="building"] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(16rem, 33%, 24rem);
+  grid-template-columns: minmax(0, 1fr) clamp(16rem, 24%, 18rem);
   grid-template-rows: minmax(0, 1fr);
-  height: clamp(30rem, 68vh, 42rem);
-}
-
-.layout[data-stage="building"] .overview {
-  grid-column: 1 / -1;
-}
-
-@container (width > 44rem) {
-  .layout[data-stage="building"] .summary {
-    align-self: start;
-    max-height: 100%;
-    pointer-events: none;
-    border: 0;
-    background: transparent;
-  }
-}
-
-.overview, .summary, .records {
-  grid-row: 1;
-  min-width: 0;
-  min-height: 0;
+  background:
+    linear-gradient(180deg, transparent 59%, #e9ede6 100%),
+    url("/exteriors/daylight-sky.jpg") center / cover,
+    #bedbf0;
 }
 
 .overview {
   position: relative;
-  grid-column: 1;
-  overflow: hidden;
   isolation: isolate;
-}
-
-.summary, .records {
-  grid-column: 2;
-  border-inline-start: 1px solid var(--mantine-color-gray-3);
-  background: white;
-}
-
-.summary {
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  padding: 0.5rem;
-  overflow: auto;
-}
-
-.summaryDetails {
-  min-height: 0;
-  overflow: auto;
-}
-
-.plan {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  height: clamp(13rem, 26vh, 16rem);
-  min-height: 0;
   overflow: hidden;
-  pointer-events: auto;
-  border: 1px solid var(--mantine-color-gray-3);
-  border-radius: 8px;
-  background: white;
-}
-
-.viewer {
-  flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
-.layout[data-stage="interior"] .plan {
+.exploreCard {
+  align-self: center;
+  min-width: 0;
+  max-height: calc(100% - 1.5rem);
+  margin: .75rem;
+  overflow: auto;
+  padding: 1rem;
+  color: white;
+  background: var(--sidebar-background);
+  border: 1px solid var(--explore-border);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+}
+
+.exploreCard header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  color: var(--explore-muted);
+  font-size: .75rem;
+}
+
+.exploreCard header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 5px;
+  color: inherit;
+  background: #ffffff10;
+  cursor: pointer;
+}
+
+.exploreCard header button:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.exploreCard h3, .explorerPanel h3, .photoFooter h3 {
+  margin: .4rem 0;
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  line-height: 1.12;
+}
+
+.exploreCard p {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin: .4rem 0;
+  font-size: .8rem;
+  color: var(--explore-muted);
+}
+
+.exploreCard i {
+  flex: none;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+}
+
+.exploreCard dl {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: .75rem 0;
+  padding-top: .7rem;
+  border-top: 1px solid var(--explore-border);
+  font-size: .8rem;
+}
+
+.exploreCard dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.exploreCard > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  padding: .6rem .625rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--explore-accent);
+  color: var(--sidebar-blue-dark);
+  font-size: .85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.exploreCard > button svg {
+  flex: none;
+}
+
+.exploreCard > button:hover {
+  background: var(--explore-accent-hover);
+}
+
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 23rem);
+  height: 100%;
+  color: white;
+}
+
+.planStage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.planControls {
+  padding: .75rem;
+}
+
+.secondaryButton {
+  --button-bg: var(--sidebar-blue-dark);
+  --button-hover: var(--sidebar-blue);
+  --button-bd: 1px solid var(--explore-border);
+}
+
+.primaryButton {
+  --button-bg: var(--explore-accent);
+  --button-hover: var(--explore-accent-hover);
+}
+
+.frame .primaryButton:enabled {
+  color: var(--sidebar-blue-dark);
+}
+
+.frame .viewSwitch {
+  --sc-color: var(--sidebar-blue);
+  --sc-shadow: none;
+  background: var(--sidebar-blue-dark);
+  box-shadow: inset 0 0 0 1px var(--explore-border);
+}
+
+.frame .viewSwitch .viewLabel {
+  color: white;
+}
+
+.planMedia {
   flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.planRoomLabel {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: .65rem;
+  inset-inline-start: .75rem;
+  max-width: calc(100% - 1.5rem);
+  padding: .3rem .65rem;
+  border: 1px solid var(--explore-border);
+  border-radius: 6px;
+  color: var(--sidebar-blue-dark);
+  background: var(--explore-accent);
+  font-size: .8rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.planBackdrop {
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(ellipse at 48% 46%, #3a424b 0%, #29323c 40%, #171e27 76%, #121820 100%);
+}
+
+.explorerPanel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 1.25rem;
+  border-inline-start: 1px solid var(--explore-border);
+  background: var(--sidebar-background);
+}
+
+.eyebrow, .muted {
+  color: var(--explore-muted);
+}
+
+.eyebrow {
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.unitStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .4rem;
+  margin: 1rem 0;
+}
+
+.unitStats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: .1rem;
+  padding: .5rem .2rem;
+  border: 1px solid var(--explore-border);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.unitStats dt {
+  font-size: .68rem;
+  color: var(--explore-muted);
+}
+
+.unitStats dd {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.roomList {
+  display: grid;
+  gap: .4rem;
+  margin: .55rem 0 1rem;
+}
+
+.roomList button, .photoRooms button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  padding: .5rem .65rem;
+  color: white;
+  background: var(--sidebar-blue-dark);
+  border: 1px solid var(--explore-border);
+  border-radius: 7px;
+  text-align: start;
+  font: inherit;
+  font-size: .78rem;
+  cursor: pointer;
+}
+
+.roomList button:hover, .photoRooms button:hover {
+  border-color: var(--explore-accent);
+}
+
+.roomList button svg {
+  flex: none;
+}
+
+.roomList button[aria-pressed="true"], .photoRooms button[aria-pressed="true"] {
+  background: var(--explore-accent);
+  border-color: var(--explore-accent);
+  color: var(--sidebar-blue-dark);
+  font-weight: 650;
+}
+
+.explorerActions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.photoStage {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  color: white;
+}
+
+.photoMedia {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoStage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sidebar-blue-dark) 65%, transparent),
+    transparent 24%,
+    transparent 56%,
+    var(--sidebar-blue-dark)
+  );
+}
+
+.photoTop, .photoFooter {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 1rem;
+  pointer-events: none;
+}
+
+.photoTop {
+  top: 0;
+}
+
+.photoFooter {
+  bottom: 0;
+  justify-content: space-between;
+  align-items: end;
+}
+
+.photoTop button, .photoRooms button {
+  pointer-events: auto;
+}
+
+.photoRooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  max-width: min(35rem, 100%);
+}
+
+.photoFooter h3 {
+  font-size: clamp(1.5rem, 4vw, 2.75rem);
+}
+
+.frame:fullscreen {
+  overflow-y: auto;
 }
 
 .frame:fullscreen .layout {
-  height: 100dvh;
+  --scene-height: 100dvh;
 }
 
-@container (max-width: 44rem) {
-  .layout {
-    display: flex;
-    flex-direction: column;
+@container (max-width: 56rem) {
+  .layout[data-stage="building"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--scene-height) auto;
     height: auto;
   }
 
-  .overview {
-    flex: none;
-    height: clamp(22rem, 58dvh, 31rem);
+  .frame:fullscreen .layout[data-stage="building"] {
+    --scene-height: clamp(22rem, 65dvh, 35rem);
   }
 
-  .layout[data-stage="interior"] .plan {
-    flex: none;
-    height: clamp(19rem, 46dvh, 26rem);
+  .exploreCard {
+    max-height: none;
+    margin-block-start: 0;
+  }
+}
+
+@container (max-width: 43rem) {
+  .layout[data-stage="plan"] {
+    height: auto;
   }
 
-  .summary, .records {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planStage {
+    height: clamp(22rem, 53dvh, 35rem);
+  }
+
+  .explorerPanel {
+    overflow: visible;
     border-inline-start: 0;
-  }
-
-  .summary, .records {
-    border-top: 1px solid var(--mantine-color-gray-3);
-  }
-
-  .records {
-    height: 27rem;
-  }
-
-  .frame:fullscreen {
-    overflow-y: auto;
+    border-top: 1px solid var(--explore-border);
   }
 }

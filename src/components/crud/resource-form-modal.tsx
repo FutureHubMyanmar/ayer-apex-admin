@@ -56,6 +56,7 @@ export function ResourceFormModal({
   onClose,
   row,
   overrides,
+  lockOverrides = false,
   onSaved,
 }: {
   resource: string;
@@ -64,6 +65,8 @@ export function ResourceFormModal({
   row?: ResourceRow | null;
   /** Values forced on create (e.g. pre-selected unit) */
   overrides?: Values;
+  /** Keep fields supplied by the parent record fixed when creating a related record. */
+  lockOverrides?: boolean;
   onSaved?: (row: ResourceRow) => void;
 }) {
   const config = forms[resource] ?? { title: resource, fields: [] };
@@ -90,7 +93,7 @@ export function ResourceFormModal({
   }, [opened, row?.id]);
 
   const submit = async (values: Values) => {
-    const payload = toPayload(config.fields, values, isEdit);
+    const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
     try {
       const saved = isEdit ? await update.mutateAsync({ id: row!.id, values: payload }) : await create.mutateAsync(payload);
       notifications.show({ color: "green", title: "Saved", message: `${config.title} ${saved.code ?? ""} saved.` });
@@ -156,7 +159,7 @@ export function ResourceFormModal({
       <form onSubmit={form.onSubmit(submit)}>
         <Grid>
           {config.fields
-            .filter((f) => !(f.createOnly && isEdit))
+            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
             .map((f) => (
               <Grid.Col key={f.name} span={{ base: 12, sm: f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6) }}>
                 {renderField(f)}

@@ -17,11 +17,11 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Legend,
   Area,
   AreaChart
 } from 'recharts';
+import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
 
 
 const COLORS = ['#014F86', '#FF6B6B', '#FFA94D', '#00AC79'];
@@ -105,7 +105,7 @@ export function DashboardCharts({
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
-            <ResponsiveContainer width="100%" height="100%">
+            <DashboardChartContainer>
               <BarChart data={financeData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
@@ -118,7 +118,7 @@ export function DashboardCharts({
                 <Bar dataKey="income" name={t.labels.income} fill="#014F86" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 <Bar dataKey="expense" name={t.labels.expense} fill={theme.colors.red[5]} radius={[4, 4, 0, 0]} maxBarSize={40} />
               </BarChart>
-            </ResponsiveContainer>
+            </DashboardChartContainer>
           </Box>
         </Paper>
       </Grid.Col>
@@ -137,7 +137,7 @@ export function DashboardCharts({
           </Box>
           <Box p="xl">
             <Box h={200} style={{ position: 'relative' }}>
-              <ResponsiveContainer width="100%" height="100%">
+              <DashboardChartContainer>
                 <PieChart>
                   <Pie
                     data={translatedBookingData}
@@ -157,7 +157,7 @@ export function DashboardCharts({
                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                   />
                 </PieChart>
-              </ResponsiveContainer>
+              </DashboardChartContainer>
               <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
                 <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>1.2K</Text>
                 <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>Total</Text>
@@ -211,7 +211,7 @@ export function DashboardCharts({
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
-            <ResponsiveContainer width="100%" height="100%">
+            <DashboardChartContainer>
               <BarChart data={billingData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
@@ -227,7 +227,7 @@ export function DashboardCharts({
                 <Bar dataKey="maintenance" name={t.labels.maintenance} stackId="1" fill="#FFA94D" maxBarSize={40} />
                 <Bar dataKey="other" name={t.labels.other} stackId="1" fill="#00AC79" maxBarSize={40} radius={[4, 4, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </DashboardChartContainer>
           </Box>
         </Paper>
       </Grid.Col>

@@ -46,7 +46,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { DashboardCharts } from "./DashboardCharts";
 import { Building3DCard } from "@/components/three/building-3d-card";
 import { useStatusColors } from "@/components/three/status-colors";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
+import { PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
+import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
 import Link from "next/link";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useQuery } from "@tanstack/react-query";
@@ -463,7 +464,7 @@ export default function DashboardPage() {
                 </Group>
               </Box>
               <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
-                <ResponsiveContainer width="100%" height="100%">
+                <DashboardChartContainer>
                   <BarChart data={monthlyExpenseData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
@@ -480,7 +481,7 @@ export default function DashboardPage() {
                     <Bar dataKey="marketing" name={t.expenses.categories.marketing} stackId="1" fill="#FFA94D" maxBarSize={40} />
                     <Bar dataKey="other" name={t.expenses.categories.other} stackId="1" fill="#7048E8" maxBarSize={40} radius={[4, 4, 0, 0]} />
                   </BarChart>
-                </ResponsiveContainer>
+                </DashboardChartContainer>
               </Box>
             </Paper>
           </Stack>
@@ -505,7 +506,7 @@ export default function DashboardPage() {
                     <Center h="100%"><Text size="sm" c="dimmed">{dash ? t.occupancy.noUnits : "…"}</Text></Center>
                   ) : (
                     <>
-                      <ResponsiveContainer width="100%" height="100%">
+                      <DashboardChartContainer>
                         <PieChart>
                           <Pie data={occupancyRows.filter((r) => r.value > 0)} cx="50%" cy="50%" innerRadius={70} outerRadius={90} paddingAngle={5} dataKey="value" stroke="none">
                             {occupancyRows.filter((r) => r.value > 0).map((entry) => (
@@ -517,7 +518,7 @@ export default function DashboardPage() {
                             itemStyle={{ fontWeight: 600, color: '#495057' }}
                           />
                         </PieChart>
-                      </ResponsiveContainer>
+                      </DashboardChartContainer>
                       <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
                         <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>{occupancyPct}%</Text>
                         <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>{t.occupancy.occupied}</Text>

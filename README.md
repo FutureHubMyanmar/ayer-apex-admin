@@ -168,13 +168,13 @@ Seed once with
 
 ## Desktop app (Electron)
 
-The desktop app also uses PostgreSQL. Before first launch:
+Install and launch Sky Haven Admin on Windows x64. The app starts its bundled
+PostgreSQL server on the PC, creates the database and reference data on first
+launch, and reuses the same local data on subsequent launches. The first-launch
+dialog points to the generated admin credentials in the app's user-data folder.
 
-1. Run `npm run db:setup` once against the database.
-2. Create `%APPDATA%\Sky Haven Admin\.env` (or a `.env` next to the installed `.exe`):
-
-   ```
-   DATABASE_URL="postgresql://postgres:password@localhost:5432/skyhaven"
-   ```
-
-A session secret is generated and stored automatically on first run.
+To use another PostgreSQL database, set `DATABASE_URL` in the app's user-data
+`.env` or in a `.env` next to the installed `.exe`. App startup initializes a
+missing or empty target when its credentials allow setup. Existing configured
+databases keep their own migration workflow. See the
+[Windows installer guide](Exe-Installation.md) for build and setup details.

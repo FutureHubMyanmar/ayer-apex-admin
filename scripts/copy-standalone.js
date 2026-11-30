@@ -34,4 +34,10 @@ copyDir(
 // public -> .next/standalone/public
 copyDir(path.join(root, "public"), path.join(standaloneDir, "public"));
 
+// Next traces root dotenv files for standalone output. The desktop launcher
+// loads runtime settings separately, so the installer must never ship these.
+for (const file of fs.readdirSync(standaloneDir)) {
+  if (/^\.env(?:\.|$)/i.test(file)) fs.unlinkSync(path.join(standaloneDir, file));
+}
+
 console.log("[copy-standalone] done.");

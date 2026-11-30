@@ -3,19 +3,21 @@
 import { Component, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Box, Text } from "@mantine/core";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { canvasEvents } from "./canvas-events";
 import { Bounds, Html, OrbitControls, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { findStrayMeshes } from "./template";
-import type { SceneUnit } from "./types";
-import { createInteriorPlan, type InteriorPlan } from "./unit-interior-plan";
+import type { InteriorPlan } from "./unit-interior-plan";
+import styles from "./unit-inspection.module.css";
 
 import { UnitFloorPlan } from "./unit-floor-plan";
 
 type Props = {
-  unit: Pick<SceneUnit, "type" | "bedrooms" | "bathrooms" | "isOffice" | "layout">;
+  plan: InteriorPlan;
   modelUrl?: string | null;
-  expanded: boolean;
-  onInspect?: () => void;
+  view: "2d" | "3d";
+  selectedRoom: string;
+  onSelectRoom: (id: string) => void;
   lang: "en" | "mm";
 };
 
@@ -78,48 +80,72 @@ function FurnishedInterior({ plan }: { plan: InteriorPlan }) {
   ));
 }
 
-export default function UnitInteriorPreview({ unit, modelUrl, lang, expanded, onInspect }: Props) {
+export default function UnitInteriorPreview({ plan, modelUrl, lang, view, selectedRoom, onSelectRoom }: Props) {
   const t = copy[lang];
-  const plan = useMemo(() => createInteriorPlan(unit), [unit]);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const activeModel = modelUrl && modelUrl !== failedUrl ? modelUrl : null;
   const floorPlan = <>
-    <UnitFloorPlan plan={plan} label={t.drawing} onInspect={onInspect} />
+    <UnitFloorPlan plan={plan} label={t.drawing} selectedRoom={selectedRoom} onSelectRoom={onSelectRoom} />
     <Text size="xs" ta="center" fw={600} p="xs">{t.drawing}</Text>
   </>;
-  function inspectHit(event: ThreeEvent<MouseEvent>) {
-    event.stopPropagation();
-    if (event.delta <= 5) onInspect?.();
-  }
-  const margin = expanded ? 1.12 : 1.3;
-  const sample = <Bounds fit clip observe margin={margin}><FurnishedInterior plan={plan} /></Bounds>;
+  const sample = <Bounds fit clip observe margin={1.16}>
+    <FurnishedInterior plan={plan} />
+    {plan.rooms.map(({ id, bounds }) => {
+      const selected = id === selectedRoom;
+      const halfW = bounds.width * 0.47;
+      const halfD = bounds.depth * 0.47;
+      const stroke = 0.055;
+      const edges = [
+        [0, -halfD, halfW * 2 + stroke, stroke],
+        [0, halfD, halfW * 2 + stroke, stroke],
+        [-halfW, 0, stroke, halfD * 2],
+        [halfW, 0, stroke, halfD * 2],
+      ];
+      return (
+        <mesh key={id} position={[
+          bounds.x + bounds.width / 2 - plan.width / 2, 1.76,
+          bounds.z + bounds.depth / 2 - plan.depth / 2,
+        ]} rotation={[-Math.PI / 2, 0, 0]} onClick={(event: ThreeEvent<MouseEvent>) => {
+          event.stopPropagation();
+          if (event.delta <= 5) onSelectRoom(id);
+        }}>
+          <planeGeometry args={[halfW * 2, halfD * 2]} />
+          <meshBasicMaterial color="#014f86" transparent opacity={selected ? 0.16 : 0} depthWrite={false} />
+          {selected && edges.map(([x, y, w, h], i) => (
+            <mesh key={i} position={[x, y, 0.01]} raycast={() => null}>
+              <planeGeometry args={[w, h]} />
+              <meshBasicMaterial color="#014f86" toneMapped={false} />
+            </mesh>
+          ))}
+        </mesh>
+      );
+    })}
+  </Bounds>;
   return (
-    <Box h="100%" w="100%" style={{ display: "flex", flexDirection: "column", background: "#f3f1eb", color: "#374948" }}>
-      <PreviewBoundary fallback={floorPlan}>
-        <Box style={{ flex: 1, minHeight: 0 }}>
-          <Canvas onPointerMissed={onInspect ? (event) => { if (event.type === "click") onInspect(); } : undefined} shadows={!activeModel} camera={{ position: [8, 13, 15], fov: 36 }} dpr={[1, 1.75]} frameloop="demand" style={{ touchAction: "none" }}>
+    <Box h="100%" w="100%" style={{ display: "flex", flexDirection: "column" }}>
+      {view === "2d" ? floorPlan : <PreviewBoundary fallback={floorPlan}>
+        <Box className={styles.planBackdrop}>
+          <Canvas events={canvasEvents} shadows={!activeModel} camera={{ position: [8, 13, 15], fov: 36 }} dpr={[1, 1.75]} frameloop="demand" style={{ touchAction: "none" }}>
             <hemisphereLight args={["#fffaf0", "#a49c8f", activeModel ? 1.8 : 1.25]} />
             <directionalLight position={[-5, 8, 5]} intensity={2.2} castShadow={!activeModel}
               shadow-mapSize-width={1024} shadow-mapSize-height={1024}
               shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9}
               shadow-camera-near={0.1} shadow-camera-far={30} shadow-bias={-0.00025} shadow-normalBias={0.018} />
             <OrbitControls makeDefault enableDamping enablePan={false} minDistance={1.5} maxPolarAngle={Math.PI * 0.49} />
-            <group onClick={onInspect ? inspectHit : undefined}>
               {activeModel ? (
                 <PreviewBoundary key={activeModel} fallback={sample} onError={() => setFailedUrl(activeModel)}>
                   <Suspense fallback={<Html center><span role="status" style={{ fontSize: 13, whiteSpace: "nowrap" }}>{t.loading}</span></Html>}>
-                    <Bounds fit clip observe margin={margin}><ApartmentModel url={activeModel} /></Bounds>
+                    <Bounds fit clip observe margin={1.16}><ApartmentModel url={activeModel} /></Bounds>
                   </Suspense>
                 </PreviewBoundary>
               ) : sample}
-            </group>
           </Canvas>
         </Box>
         <Box px="sm" pb="xs" ta="center" style={{ flexShrink: 0 }}>
           <Text size="xs" fw={600}>{activeModel ? t.template : t.illustration}</Text>
           <Text size="xs">{t.controls}</Text>
         </Box>
-      </PreviewBoundary>
+      </PreviewBoundary>}
     </Box>
   );
 }

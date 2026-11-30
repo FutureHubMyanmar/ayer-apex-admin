@@ -2,11 +2,7 @@
 // Starts the self-contained Next.js standalone server as a child process,
 // then opens a desktop window pointing at it.
 //
-// The app needs a PostgreSQL database. Configure it in a `.env` file placed in
-// either the app's user-data folder (%APPDATA%/Sky Haven Admin/.env) or next to
-// the installed .exe:
-//
-//   DATABASE_URL="postgresql://user:password@host:5432/skyhaven"
+// An optional DATABASE_URL uses configured PostgreSQL in place of bundled PostgreSQL.
 
 const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
 const crypto = require("crypto");
@@ -16,6 +12,7 @@ const os = require("os");
 const net = require("net");
 const http = require("http");
 const { spawn } = require("child_process");
+const { createLocalDatabase, prepareDatabase } = require("./database");
 process.env.TZ = "Asia/Yangon";
 
 // Simple file logger for diagnosing startup issues in the packaged app.
@@ -35,8 +32,12 @@ const standaloneDir = isDev
   ? path.join(__dirname, "..", ".next", "standalone")
   : path.join(process.resourcesPath, "standalone");
 const serverEntry = path.join(standaloneDir, "server.js");
+const databaseResources = isDev
+  ? path.join(__dirname, "..", "build", "desktop-database")
+  : path.join(process.resourcesPath, "desktop-database");
 
 let serverProcess = null;
+let localDatabase = null;
 
 /** Parses KEY=VALUE lines (quotes optional, # comments) from a .env file. */
 function readEnvFile(file) {
@@ -56,6 +57,7 @@ function loadConfig() {
   const candidates = [
     // Installs made while the app was named "Sky Heaven Admin" kept their config here
     path.join(app.getPath("appData"), "Sky Heaven Admin", ".env"),
+    path.join(app.getPath("appData"), "Sky Haven Admin", ".env"),
     path.join(path.dirname(process.execPath), ".env"),
     path.join(userData, ".env"),
   ];
@@ -160,24 +162,27 @@ function startServer(port, config) {
   log("startServer: execPath=", process.execPath);
   log("startServer: serverEntry=", serverEntry, "exists=", fs.existsSync(serverEntry));
   const outFd = fs.openSync(logFile, "a");
-  serverProcess = spawn(process.execPath, [serverEntry], {
-    cwd: standaloneDir,
-    env: {
-      ...process.env,
-      // Run the Electron binary as plain Node for the child process
-      ELECTRON_RUN_AS_NODE: "1",
-      NODE_ENV: "production",
-      TZ: "Asia/Yangon",
-      ...config.env,
-      PORT: String(port),
-      // Listen on the LAN too, so residents' phones can reach the mobile API
-      HOSTNAME: "0.0.0.0",
-      NEXTAUTH_URL: `http://127.0.0.1:${port}`,
-    },
-    // Pipe child output into our log file so packaged-app failures are visible.
-    stdio: ["ignore", outFd, outFd],
-    windowsHide: true,
-  });
+  try {
+    serverProcess = spawn(process.execPath, [serverEntry], {
+      cwd: standaloneDir,
+      env: {
+        ...process.env,
+        ...config.env,
+        // Run the Electron binary as plain Node for the child process.
+        ELECTRON_RUN_AS_NODE: "1",
+        NODE_ENV: "production",
+        TZ: "Asia/Yangon",
+        PORT: String(port),
+        // Listen on the LAN too, so residents' phones can reach the mobile API.
+        HOSTNAME: "0.0.0.0",
+        NEXTAUTH_URL: `http://127.0.0.1:${port}`,
+      },
+      stdio: ["ignore", outFd, outFd],
+      windowsHide: true,
+    });
+  } finally {
+    fs.closeSync(outFd);
+  }
 
   serverProcess.on("error", (err) => {
     log("server spawn error:", err && err.stack ? err.stack : String(err));
@@ -227,42 +232,60 @@ function createWindow(port) {
   });
 }
 
-app.whenReady().then(async () => {
+if (!app.requestSingleInstanceLock()) app.quit();
+else launch();
+
+function launch() {
+  app.on("second-instance", () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+  app.whenReady().then(start);
+}
+
+async function start() {
   try {
     log("app ready. isDev=", String(isDev), "standaloneDir=", standaloneDir);
     const config = loadConfig();
-    if (!config.env.DATABASE_URL && !process.env.DATABASE_URL) {
-      const envPath = path.join(config.userData, ".env");
-      dialog.showErrorBox(
-        "Database not configured",
-        `Sky Haven Admin needs a PostgreSQL database.\n\nCreate this file:\n${envPath}\n\nwith the line:\nDATABASE_URL="postgresql://user:password@localhost:5432/skyhaven"\n\nthen start the app again.`
-      );
-      app.quit();
-      return;
-    }
+    localDatabase = createLocalDatabase({ resources: databaseResources, userData: config.userData, log });
+    const credentialsFile = await prepareDatabase({
+      config, localDatabase, resources: databaseResources, standalone: standaloneDir, log,
+    });
     const port = await getPort(Number(config.env.PORT || process.env.PORT) || DEFAULT_PORT);
     log("port=", String(port), "mobile urls=", lanUrls(port).join(" "));
     startServer(port, config);
     await waitForServer(port);
     log("server is up, creating window");
     createWindow(port);
+    if (credentialsFile) {
+      mainWindow.once("ready-to-show", async () => {
+        const { response } = await dialog.showMessageBox(mainWindow, {
+          type: "info",
+          title: "First sign-in",
+          message: "Your database is ready.",
+          detail: `The first admin account's email and password are saved in:\n${credentialsFile}`,
+          buttons: ["Show credentials file", "Close"],
+          cancelId: 1,
+        });
+        if (response === 0) shell.showItemInFolder(credentialsFile);
+      });
+    }
   } catch (err) {
     log("Failed to start:", err && err.stack ? err.stack : String(err));
+    if (err.stderr) log(err.stderr.trim());
+    const pgLog = path.join(app.getPath("userData"), "postgres.log");
+    dialog.showErrorBox("Sky Haven Admin could not start", `Startup details are saved in:\n${logFile}\n\nLocal PostgreSQL log (if present):\n${pgLog}`);
     app.quit();
   }
-
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0 && mainWindow === null) {
-      // Window was closed but app still running (macOS behaviour)
-    }
-  });
-});
+}
 
 function cleanup() {
   if (serverProcess && !serverProcess.killed) {
     serverProcess.kill();
     serverProcess = null;
   }
+  localDatabase?.stop();
 }
 
 app.on("window-all-closed", () => {

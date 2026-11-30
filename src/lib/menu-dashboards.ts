@@ -114,10 +114,10 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     ],
   },
   staff: {
-    title: ["Staff Dashboard", "ဝန်ထမ်း ဒက်ရှ်ဘုတ်"],
-    description: ["Staff accounts, attendance records and shift schedules.", "ဝန်ထမ်းစာရင်း၊ တက်ရောက်မှုမှတ်တမ်းနှင့် အလှည့်ကျတာဝန်များ။"],
+    title: ["Employee Management", "ဝန်ထမ်းစီမံခန့်ခွဲမှု"],
+    description: ["Employee profiles, attendance records and shift schedules.", "ဝန်ထမ်းစာရင်း၊ တက်ရောက်မှုမှတ်တမ်းနှင့် အလှည့်ကျတာဝန်များ။"],
     sources: [
-      resource("staff", "Staff members", "ဝန်ထမ်းများ", "/dashboard/staff/list", { permission: "staff" }),
+      resource("staff", "Employee directory", "ဝန်ထမ်းစာရင်း", "/dashboard/staff/list", { permission: "staff" }),
       resource("attendance", "Attendance records", "တက်ရောက်မှုမှတ်တမ်းများ", "/dashboard/staff/attendance"),
       resource("shifts", "Shift schedules", "အလှည့်ကျတာဝန်များ", "/dashboard/staff/shift"),
     ],

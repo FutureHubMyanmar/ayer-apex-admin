@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
+import { canvasEvents } from "./canvas-events";
 import { Html, OrbitControls, useTexture } from "@react-three/drei";
 import { ActionIcon, Box, Group, Tooltip } from "@mantine/core";
 import { IconMaximize, IconRotate360, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
@@ -31,7 +32,7 @@ export default function PanoramaViewer({ url, height = 520 }: { url: string; hei
 
   return (
     <Box ref={container} pos="relative" h={height} style={{ borderRadius: 8, overflow: "hidden", background: "#111" }}>
-      <Canvas camera={{ position: [0, 0, 0.1], fov }} style={{ touchAction: "none" }}>
+      <Canvas events={canvasEvents} camera={{ position: [0, 0, 0.1], fov }} style={{ touchAction: "none" }}>
         <FovSync fov={fov} />
         <OrbitControls enableZoom={false} enablePan={false} rotateSpeed={-0.35} autoRotate={autoRotate} autoRotateSpeed={0.4} enableDamping />
         <Suspense fallback={<Html center><span style={{ color: "#fff", fontSize: 13 }}>Loading 360° photo…</span></Html>}>

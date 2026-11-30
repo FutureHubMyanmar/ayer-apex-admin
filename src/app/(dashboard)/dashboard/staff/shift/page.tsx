@@ -30,7 +30,7 @@ export default function ShiftSchedulePage() {
     en: {
       title: "Shift Schedule",
       subtitle: "Manage staff shift schedules and assignments.",
-      back: "Back to Staff Management",
+      back: "Back to Employee Management",
       comingSoon: "Shift schedule management is coming soon.",
     },
     mm: {
@@ -73,7 +73,7 @@ export default function ShiftSchedulePage() {
         <Group>
           <Button 
             component={Link} 
-            href="/dashboard/staff" 
+            href="/dashboard/overview/staff"
             variant="subtle" 
             leftSection={<IconChevronLeft size={16} />}
             color="gray"

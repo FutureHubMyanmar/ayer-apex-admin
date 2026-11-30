@@ -50,7 +50,7 @@ export const adminForms: Record<string, ResourceForm> = {
     ],
   },
   staff: {
-    title: "Staff",
+    title: "Employee",
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
       { name: "email", label: "Email", type: "email" },
@@ -60,7 +60,7 @@ export const adminForms: Record<string, ResourceForm> = {
       { name: "position", label: "Position / Role", type: "text" },
       { name: "department", label: "Department", type: "select", options: ["Management", "Security", "Maintenance", "Cleaning", "Front Desk", "Finance"] },
       { name: "joinDate", label: "Join Date", type: "date" },
-      { name: "status", label: "Status", type: "select", options: ["Active", "On Leave", "Inactive"], default: "Active" },
+      { name: "status", label: "Status", type: "select", options: ["Active", "On Leave", "Inactive", "Resigned"], default: "Active" },
     ],
   },
   attendance: {

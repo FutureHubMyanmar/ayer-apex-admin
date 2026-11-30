@@ -38,8 +38,8 @@ const PREVIEW: SceneOptions = {
   explode: 0.4,
   visibleStatuses: Object.keys(STATUS_COLORS),
   showMarkers: false,
-  showUnitHoverLabel: false,
   showLabels: true,
+  showHoverUnitNumber: false,
   autoRotate: true,
   ghostModel: true,
 };

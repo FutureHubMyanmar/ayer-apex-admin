@@ -8,7 +8,8 @@ import {
 } from "@mantine/core";
 import { IconEye, IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh } from "@tabler/icons-react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
+import { DashboardChartContainer } from "./dashboard-chart-container";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -193,7 +194,7 @@ export function MenuDashboardView({ menu, config, sources }: {
                 ) : !trend.some(item => item.value > 0) ? (
                   <Center h="100%"><Stack align="center" gap="xs"><IconChartBar size={36} color="var(--mantine-color-dimmed)" /><Text fw={600}>{summary?.total ? t.noRecent : t.empty}</Text><Text size="sm" c="dimmed" ta="center">{summary?.total ? t.noRecentHint : t.emptyHint}</Text></Stack></Center>
                 ) : (
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <DashboardChartContainer>
                     <BarChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--mantine-color-default-border)" />
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
@@ -201,7 +202,7 @@ export function MenuDashboardView({ menu, config, sources }: {
                       <Tooltip cursor={{ fill: "var(--mantine-color-blue-light)" }} />
                       <Bar dataKey="value" name={activityLabel} fill="#014F86" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
                     </BarChart>
-                  </ResponsiveContainer>
+                  </DashboardChartContainer>
                 )}
               </Box>
             </Paper>
@@ -212,7 +213,7 @@ export function MenuDashboardView({ menu, config, sources }: {
               <Text size="sm" c="dimmed">{t.stored}</Text>
               {!mounted || (!summary && detail.isPending) ? <Skeleton h={285} mt="md" /> : summary?.statuses.length ? <>
                 <Box h={200} role="img" aria-label={summary.statuses.map(item => `${statusLabel(item.name)} ${item.value}`).join(", ")}>
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <DashboardChartContainer>
                     <PieChart>
                       <Pie data={summary.statuses.map(item => ({ ...item, name: statusLabel(item.name) }))}
                         dataKey="value" nameKey="name" innerRadius={55} outerRadius={83} paddingAngle={2} isAnimationActive={false}>
@@ -220,7 +221,7 @@ export function MenuDashboardView({ menu, config, sources }: {
                       </Pie>
                       <Tooltip />
                     </PieChart>
-                  </ResponsiveContainer>
+                  </DashboardChartContainer>
                 </Box>
                 <Stack gap="sm">
                   {summary.statuses.map((item, index) => (

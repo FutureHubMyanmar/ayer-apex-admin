@@ -1,3 +1,9 @@
+:root {
+  --sidebar-blue-dark: #013a63;
+  --sidebar-blue: #014f86;
+  --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

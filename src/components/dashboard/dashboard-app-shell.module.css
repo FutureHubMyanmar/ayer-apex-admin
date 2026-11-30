@@ -5,7 +5,7 @@
 }
 
 .navbar {
-  background: linear-gradient(180deg, #013A63 0%, #014F86 100%);
+  background: var(--sidebar-background);
   border-right: none;
   display: flex;
   flex-direction: column;

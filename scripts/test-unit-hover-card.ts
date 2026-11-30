@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { UnitHoverCard } from "../src/components/three/unit-hover-card";
+import { UnitExploreCard } from "../src/components/three/unit-explore-card";
 import type { SceneUnit } from "../src/components/three/types";
 
 const unit: SceneUnit = {
@@ -18,20 +18,24 @@ const unit: SceneUnit = {
   flags: { unpaid: 1, overdue: true, maintenance: 0, urgent: false, complaints: 0 },
 };
 
-test("hover card renders in an independent React root without QueryClientProvider", () => {
-  const html = renderToStaticMarkup(createElement(UnitHoverCard, { unit, lang: "en", statusColor: "#123456" }));
-  assert.match(html, /role="tooltip"/);
-  for (const value of ["A-101", "Building A / Floor 1", "1,100 sqft", "Owner One", "Tenant Two", "$2,500.00", "Service Apartment", "#123456"]) {
-    assert.ok(html.includes(value), `Missing tooltip value: ${value}`);
+const actions = { onExplore() {}, onClose() {} };
+
+test("the hover preview offers Explore and shows only the unit overview", () => {
+  const html = renderToStaticMarkup(createElement(UnitExploreCard, { unit, lang: "en", statusColor: "#123456", ...actions }));
+  assert.match(html, /<aside aria-label="A-101"/);
+  for (const value of ["Explore 3D Floor Plan", "Building A · Floor 1", "1,100 sqft", "$2,500.00", "#123456"]) {
+    assert.ok(html.includes(value), `Missing preview value: ${value}`);
   }
+  assert.doesNotMatch(html, /Owner One|Tenant Two|091111111|\$100\.00/);
 });
 
-test("the independent root uses the supplied Burmese language and handles missing room data", () => {
-  const html = renderToStaticMarkup(createElement(UnitHoverCard, {
+test("the hover preview uses Burmese labels and omits unknown room area", () => {
+  const html = renderToStaticMarkup(createElement(UnitExploreCard, {
     unit: { ...unit, size: null, residents: [], isServiceApartment: false, isOffice: true },
-    lang: "mm", statusColor: "#654321",
+    lang: "mm", statusColor: "#654321", ...actions,
   }));
-  for (const value of ["အကျယ်အဝန်း", "မသတ်မှတ်ရသေးပါ", "လက်ရှိနေထိုင်သူ မရှိပါ", "ရုံးခန်း", "နေထိုင်လျက်ရှိ", "#654321"]) {
-    assert.ok(html.includes(value), `Missing translated tooltip value: ${value}`);
+  for (const value of ["3D ကြမ်းခင်းပုံ ကြည့်ရန်", "လစဉ်ကြေး", "အိပ်ခန်း", "ရေချိုးခန်း", "#654321"]) {
+    assert.ok(html.includes(value), `Missing translated preview value: ${value}`);
   }
+  assert.doesNotMatch(html, /sqft/);
 });

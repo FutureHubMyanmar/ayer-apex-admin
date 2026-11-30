@@ -1,11 +1,13 @@
-/** @type {import('next').NextConfig} */
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
+
 process.env.TZ = 'Asia/Yangon';
 
-const nextConfig = {
+/** @type {(phase: string) => import('next').NextConfig} */
+const nextConfig = (phase) => ({
   // Electron desktop packaging: produce a self-contained server in .next/standalone
   output: 'standalone',
-  // Allows an isolated production build check while the dev server is running.
-  distDir: process.env.NEXT_BUILD_DIR || '.next',
+  // Keep dev-server chunks separate from production and desktop build output.
+  distDir: process.env.NEXT_BUILD_DIR || (phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next'),
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -13,6 +15,6 @@ const nextConfig = {
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Math.max(1, Number.parseInt(process.env.NEXT_BUILD_CPUS, 10) || 1) } : {}),
     optimizePackageImports: ['@mantine/core', '@tabler/icons-react'],
   },
-};
+});
 
 export default nextConfig;

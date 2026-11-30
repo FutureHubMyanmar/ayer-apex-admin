@@ -30,7 +30,7 @@ export default function AttendancePage() {
     en: {
       title: "Attendance",
       subtitle: "Track staff attendance and working hours.",
-      back: "Back to Staff Management",
+      back: "Back to Employee Management",
       comingSoon: "Attendance tracking system is coming soon.",
     },
     mm: {
@@ -73,7 +73,7 @@ export default function AttendancePage() {
         <Group>
           <Button 
             component={Link} 
-            href="/dashboard/staff" 
+            href="/dashboard/overview/staff"
             variant="subtle" 
             leftSection={<IconChevronLeft size={16} />}
             color="gray"

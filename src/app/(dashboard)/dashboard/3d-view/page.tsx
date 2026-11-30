@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,7 +14,8 @@ import { api } from "@/lib/client/api";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
-import { UnitHoverCard } from "@/components/three/unit-hover-card";
+import { UnitExploreCard } from "@/components/three/unit-explore-card";
+import { UnitExplorer } from "@/components/three/unit-explorer";
 import styles from "@/components/three/unit-inspection.module.css";
 import { UnitPanel } from "@/components/three/unit-panel";
 import { useStatusColors } from "@/components/three/status-colors";
@@ -27,10 +28,6 @@ const BuildingScene = dynamic(() => import("@/components/three/building-scene"),
   ssr: false,
   loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
 });
-const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
-  ssr: false,
-  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
-});
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
 const STATUSES = Object.keys(STATUS_COLORS);
@@ -38,8 +35,8 @@ const STATUSES = Object.keys(STATUS_COLORS);
 const T = {
   en: {
     title: "3D Building View",
-    subtitle: "Hover over a unit to explore its 3D floor plan. Click the plan to enlarge it in the unit panel.",
-    enlarge: "Enlarge", showInfo: "Show unit information", back: "Back to building", backToSummary: "Back to unit summary",
+    subtitle: "Hover or tap a unit to explore its floor plan.",
+    showInfo: "Unit information",
     building: "Building", editor: "Layout Editor", tours: "360° Tours", blocks: "Blocks", model: "3D Model",
     floor: "Floor", allFloors: "All floors", explode: "Floor spacing", search: "Unit or resident…",
     markers: "Alert markers", labels: "Floor labels", rotate: "Auto rotate", ghost: "See-through model", reset: "Reset view", editColors: "Edit colours",
@@ -51,16 +48,16 @@ const T = {
     buildingTours: "360° photos of this building",
     matched: (m: number, n: number) => `${m} of ${n} units matched to objects in the 3D model.`,
     unmatchedHint: "Name objects in the model with their unit number (e.g. A-101) so they can be coloured and clicked. Unmatched:",
-    zonesTitle: "Units are shown as coloured zones on the model",
-    zonesHint: "The model has no objects named after units, so each unit from the Layout Editor grid is drawn as a see-through box on its floor. Click a box to see and edit the unit. If the boxes don't line up with the building, adjust them under \"Align unit zones\" in the Layout Editor.",
+    zonesTitle: "Unit zones on the model",
+    zonesHint: "Hover or tap the building to explore a unit. Turn on See-through model for a clearer view inside. Adjust unit positions under \"Align unit zones\" in the Layout Editor.",
     individualModels: "Individual building models", siteModel: "Site 3D model",
     siteModelHelp: "One model contains all towers. Units are assigned to separate tower areas; adjust each area in the Layout Editor.",
     noModel: "No 3D model uploaded. Upload a .glb file in the Layout Editor.",
   },
   mm: {
     title: "3D အဆောက်အအုံ မြင်ကွင်း",
-    subtitle: "အခန်းပေါ် မောက်စ်တင်ပြီး အချက်အလက်အောက်က 3D ပုံကို လှည့်ကြည့်နိုင်ပါတယ်။ ပုံကို နှိပ်ရင် အခန်းကတ်ထဲမှာပဲ ချဲ့ပြပါမယ်။",
-    enlarge: "ချဲ့ကြည့်ရန်", showInfo: "အခန်းအချက်အလက် ကြည့်ရန်", back: "အဆောက်အအုံသို့ ပြန်ရန်", backToSummary: "အခန်းအကျဉ်းချုပ်သို့ ပြန်ရန်",
+    subtitle: "ကြမ်းခင်းပုံကို ကြည့်ဖို့ အခန်းပေါ် မောက်စ်တင်ပါ သို့မဟုတ် နှိပ်ပါ။",
+    showInfo: "အခန်းအချက်အလက်",
     building: "အဆောက်အအုံ", editor: "Layout ပြင်ရန်", tours: "360° ဓာတ်ပုံများ", blocks: "အတုံးပုံစံ", model: "3D Model",
     floor: "အထပ်", allFloors: "အထပ်အားလုံး", explode: "အထပ်ခြားအကွာ", search: "အခန်း သို့မဟုတ် နေထိုင်သူ…",
     markers: "သတိပေး အမှတ်အသား", labels: "အထပ်အမည်", rotate: "အလိုအလျောက် လှည့်", ghost: "Model ကို ဖောက်မြင်", reset: "မူလမြင်ကွင်း", editColors: "အရောင် ပြင်ရန်",
@@ -72,8 +69,8 @@ const T = {
     buildingTours: "ဤအဆောက်အအုံ၏ 360° ဓာတ်ပုံများ",
     matched: (m: number, n: number) => `အခန်း ${n} ခုအနက် ${m} ခုကို 3D model ထဲက object နှင့် ကိုက်ညီပါသည်။`,
     unmatchedHint: "Model ထဲက object များကို အခန်းနံပါတ် (ဥပမာ A-101) ဖြင့် နာမည်ပေးထားပါ။ မကိုက်ညီသေးသော အခန်းများ:",
-    zonesTitle: "အခန်းများကို model ပေါ်တွင် အရောင်ဇုန်များအဖြစ် ပြထားပါသည်",
-    zonesHint: "Model ထဲတွင် အခန်းနံပါတ်ဖြင့် နာမည်ပေးထားသော object မရှိသဖြင့် Layout Editor grid ရှိ အခန်းတစ်ခုစီကို ၎င်း၏အထပ်တွင် ဖောက်မြင်အကွက်အဖြစ် ဆွဲထားပါသည်။ အကွက်ကို နှိပ်ပြီး အခန်းကို ကြည့်/ပြင်နိုင်ပါသည်။ အဆောက်အအုံနှင့် မကိုက်ပါက Layout Editor ရှိ \"Unit zone များ ချိန်ညှိရန်\" တွင် ပြင်ပါ။",
+    zonesTitle: "3D မော်ဒယ်ပေါ်ရှိ အခန်းအကွက်များ",
+    zonesHint: "အခန်းကြည့်ရန် အဆောက်အအုံပေါ် မောက်စ်တင်ပါ သို့မဟုတ် နှိပ်ပါ။ အတွင်းပိုင်း ပိုရှင်းအောင် ဖောက်မြင်စနစ်ကို ဖွင့်ပါ။ အခန်းနေရာကို Layout Editor တွင် ချိန်ညှိနိုင်ပါသည်။",
     individualModels: "အဆောက်အအုံအလိုက် 3D model", siteModel: "Site ၏ 3D model",
     siteModelHelp: "Model တစ်ခုတည်းထဲမှာ tower အားလုံးကိုပြပြီး unit များကို tower အလိုက် ခွဲပြပါသည်။ နေရာတစ်ခုစီကို Layout ပြင်ရန်တွင် ချိန်ညှိနိုင်ပါသည်။",
     noModel: "3D model မတင်ရသေးပါ။ Layout ပြင်ရန် စာမျက်နှာတွင် .glb ဖိုင် တင်ပါ။",
@@ -115,13 +112,15 @@ function ThreeDView() {
 
   const [options, setOptions] = useState<SceneOptions>({
     mode: "blocks",
+    appearance: "daylight",
     floorFilter: null,
-    explode: 0.15,
+    explode: 0,
     visibleStatuses: STATUSES,
     showMarkers: true,
     showLabels: true,
+    showHoverUnitNumber: false,
     autoRotate: false,
-    ghostModel: true,
+    ghostModel: false,
   });
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);
@@ -133,29 +132,24 @@ function ThreeDView() {
     building: { ...data.building, modelUrl: siteModel?.modelUrl ?? null, modelFileName: siteModel?.modelFileName ?? null, modelScale: siteModel?.modelScale ?? 1 },
   } : data, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const summaryRef = useRef<HTMLElement>(null);
-  const hoverTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cancelHoverDismiss = useCallback(() => clearTimeout(hoverTimeout.current), []);
-  useEffect(() => cancelHoverDismiss, [cancelHoverDismiss]);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const hoverUnit = useCallback((id: string | null) => {
-    cancelHoverDismiss();
-    if (id) {
-      setHoveredId(id);
-    } else {
-      // Give the pointer time to cross the gap between the unit and its preview.
-      hoverTimeout.current = setTimeout(() => {
-        if (!summaryRef.current?.matches(":hover, :active, :focus-within")) setHoveredId(null);
-      }, 600);
-    }
-  }, [cancelHoverDismiss]);
-  const recordsRef = useRef<HTMLElement>(null);
-  const [unitView, setUnitView] = useState<"summary" | "interior" | "info">("summary");
-  const selectUnit = useCallback((id: string | null, view: "summary" | "interior" = "summary") => {
-    setSelectedId(id);
-    setHoveredId(null);
-    setUnitView(view);
+    if (id) setHoveredId(id);
   }, []);
+  const selectUnit = useCallback((id: string | null) => {
+    setPinnedId(id);
+    setHoveredId(null);
+    setSelectedId(null);
+    setPhotoOpen(false);
+    setShowInfo(false);
+  }, []);
+  const exploreUnit = (id: string) => {
+    selectUnit(null);
+    setSelectedId(id);
+  };
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
   const [panorama, setPanorama] = useState<Panorama | null>(null);
@@ -194,27 +188,13 @@ function ThreeDView() {
     );
   }, [search, data]);
 
-  // A single search hit opens that unit
   const searchHit = highlightIds?.size === 1 ? Array.from(highlightIds)[0] : null;
-  useEffect(() => {
-    if (searchHit) selectUnit(searchHit);
-  }, [searchHit, selectUnit]);
 
   const selected = data?.units.find((u) => u.id === selectedId) ?? null;
-  const stage = selected ? unitView : "building";
-  const showInfo = stage === "info";
-  useEffect(() => {
-    const panel = recordsRef.current;
-    // On small screens the unit panel sits below the building.
-    if (showInfo && panel && getComputedStyle(panel.parentElement!).flexDirection === "column") {
-      panel.scrollIntoView({ block: "nearest" });
-    }
-  }, [showInfo]);
-  const hovered = hoveredId && hoveredId !== selectedId ? data?.units.find((u) => u.id === hoveredId
-    && (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status)) : null;
-  const previewUnit = selected ?? hovered;
-  const expanded = stage === "interior";
-  const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === previewUnit?.buildingId) : data?.building;
+  const preview = data?.units.find((u) => u.id === (pinnedId ?? hoveredId) &&
+    (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status));
+  const stage = !selected ? "building" : photoOpen ? "photo" : "plan";
+  const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
   const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
@@ -292,7 +272,11 @@ function ThreeDView() {
                 <Text size="sm" fw={500} mb={6}>{t.explode}</Text>
                 <Slider min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#014F86" />
               </Box>
-              <TextInput size="sm" w={200} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search} onChange={(e) => setSearch(e.currentTarget.value)} />
+              <TextInput size="sm" w={200} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing && searchHit) selectUnit(searchHit);
+                }} />
               <Chip.Group multiple value={options.visibleStatuses} onChange={(v) => set("visibleStatuses", v)}>
                 <Group gap={6}>
                   {STATUSES.map((st) => (
@@ -324,8 +308,16 @@ function ThreeDView() {
           )}
 
           <Box id="scene-box" className={styles.frame}>
-            <div className={styles.layout} data-stage={stage}>
-              <Box className={styles.overview} onPointerLeave={() => hoverUnit(null)}>
+            <div className={styles.layout} data-stage={stage} onPointerLeave={(event) => {
+              if (!event.currentTarget.contains(document.activeElement)) setHoveredId(null);
+            }}>
+              {selected ? (
+                <UnitExplorer key={selected.id} unit={selected} lang={l}
+                  modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
+                  photoOpen={photoOpen} onPhoto={() => setPhotoOpen(true)}
+                  onBackToPlan={() => setPhotoOpen(false)} onBackToTower={() => selectUnit(null)}
+                  onShowInfo={() => setShowInfo(true)} />
+              ) : <Box className={styles.overview}>
                 {isLoading || !data ? (
                   <Center h="100%"><Loader color="#014F86" /></Center>
                 ) : data.floors.length === 0 && !hasModel ? (
@@ -334,7 +326,7 @@ function ThreeDView() {
                   <BuildingScene
                     data={sceneData ?? data}
                     options={options}
-                    selectedId={selectedId}
+                    selectedId={pinnedId}
                     highlightIds={highlightIds}
                     onSelect={selectUnit}
                     onUnitHover={hoverUnit}
@@ -362,47 +354,10 @@ function ThreeDView() {
                     </Group>
                   )}
                 </Paper>
-              </Box>
-
-              {previewUnit && !showInfo && (
-                <aside ref={summaryRef} className={styles.summary} aria-label={previewUnit.unitNumber}
-                  onPointerEnter={cancelHoverDismiss} onPointerLeave={() => hoverUnit(null)}
-                  onFocus={cancelHoverDismiss} onBlur={() => hoverUnit(null)}>
-                  {!expanded && (
-                    <div className={styles.summaryDetails}>
-                      <UnitHoverCard unit={previewUnit} lang={l} statusColor={STATUS_COLOR[previewUnit.status] ?? "#868e96"} pinned={!!selected} />
-                    </div>
-                  )}
-                  <section className={styles.plan} aria-label={`Floor Plan · ${previewUnit.unitNumber}`}>
-                    <Group px="xs" py={4} gap="xs" justify="space-between">
-                      <Text size="sm" fw={700}>Floor Plan{expanded && ` · ${previewUnit.unitNumber}`}</Text>
-                      <Button size="compact-xs" variant="subtle" aria-expanded={expanded}
-                        onClick={() => expanded ? setUnitView("summary") : selectUnit(previewUnit.id, "interior")}>
-                        {expanded ? t.backToSummary : t.enlarge}
-                      </Button>
-                    </Group>
-                    <div className={styles.viewer}>
-                      <UnitInteriorPreview unit={previewUnit} lang={l} expanded={expanded}
-                        modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
-                        onInspect={expanded ? undefined : () => selectUnit(previewUnit.id, "interior")} />
-                    </div>
-                  </section>
-                  {expanded && <Button variant="light" onClick={() => setUnitView("info")}>{t.showInfo}</Button>}
-                  {selected && !expanded && <Button variant="subtle" onClick={() => selectUnit(null)}>{t.back}</Button>}
-                </aside>
-              )}
-              {showInfo && selected && (
-                <aside ref={recordsRef} className={styles.records}>
-                  <UnitPanel
-                    unit={selected}
-                    floorName={floorName(selected.floorId)}
-                    lang={l}
-                    onClose={() => setUnitView("interior")}
-                    onOpenPanorama={setPanorama}
-                    onCreate={(resource, unitId) => setCreate({ resource, unitId })}
-                    onEditUnit={setEditUnitId}
-                  />
-                </aside>
+              </Box>}
+              {!selected && preview && (
+                <UnitExploreCard className={styles.exploreCard} unit={preview} lang={l} statusColor={STATUS_COLOR[preview.status] ?? "#868e96"}
+                  onExplore={() => exploreUnit(preview.id)} onClose={() => selectUnit(null)} />
               )}
             </div>
           </Box>
@@ -424,6 +379,13 @@ function ThreeDView() {
         </>
       )}
 
+      <Modal opened={showInfo && !!selected} onClose={() => setShowInfo(false)} title={t.showInfo} size="lg" centered>
+        {selected && <Box h="65vh">
+          <UnitPanel unit={selected} floorName={floorName(selected.floorId)} lang={l}
+            onClose={() => setShowInfo(false)} onOpenPanorama={setPanorama}
+            onCreate={(resource, unitId) => setCreate({ resource, unitId })} onEditUnit={setEditUnitId} />
+        </Box>}
+      </Modal>
       <Modal opened={!!panorama} onClose={() => setPanorama(null)} title={panorama?.title} size="90%" centered>
         {panorama && <PanoramaViewer url={panorama.imageUrl} height="70vh" />}
       </Modal>

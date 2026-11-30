@@ -4,7 +4,8 @@ type Vector = [number, number, number];
 type Shape = "box" | "cylinder" | "shade" | "glass";
 type Part = { position: Vector; size: Vector; color: string; shape: Shape };
 type Room = { x: number; z: number; width: number; depth: number };
-export type InteriorPlan = { width: number; depth: number; parts: Part[] };
+export type InteriorRoom = { id: string; kind: "living" | "bedroom" | "bathroom" | "office"; number: number; bounds: Room };
+export type InteriorPlan = { width: number; depth: number; parts: Part[]; rooms: InteriorRoom[] };
 
 const wood = "#ad7952";
 const linen = "#f4eee2";
@@ -19,6 +20,7 @@ export function createInteriorPlan(unit: Pick<SceneUnit, "layout" | "bedrooms" |
   const width = 9 * Math.sqrt(aspect);
   const depth = 9 / Math.sqrt(aspect);
   const parts: Part[] = [];
+  const rooms: InteriorRoom[] = [];
   // All placements use the bottom, left and back edges in plan coordinates.
   function box(x: number, y: number, z: number, w: number, h: number, d: number, color: string, shape: Shape = "box") {
     parts.push({ position: [x + w / 2 - width / 2, y + h / 2, z + d / 2 - depth / 2], size: [w, h, d], color, shape });
@@ -59,17 +61,21 @@ export function createInteriorPlan(unit: Pick<SceneUnit, "layout" | "bedrooms" |
   // Limit the detail in a single illustrative cutaway for unusually large records.
   const bedrooms = office ? 0 : studio ? 1 : Math.min(6, Math.max(0, unit.bedrooms));
   const bathrooms = Math.min(4, Math.max(0, unit.bathrooms));
-  const privateRooms = Array.from({ length: bedrooms + bathrooms }, (_, i) => i < bedrooms ? "bedroom" : "bathroom");
+  const privateRooms = Array.from({ length: bedrooms + bathrooms }, (_, i) => ({
+    kind: i < bedrooms ? "bedroom" as const : "bathroom" as const,
+    number: i < bedrooms ? i + 1 : i - bedrooms + 1,
+  }));
   const rows = Math.ceil(privateRooms.length / 4);
   const privateDepth = rows === 0 ? 0 : depth * (rows > 1 ? 0.58 : office ? 0.29 : 0.47);
   for (let row = 0; row < rows; row++) {
-    const rooms = privateRooms.slice(row * 4, row * 4 + 4);
+    const rowRooms = privateRooms.slice(row * 4, row * 4 + 4);
     const rowWidth = office ? width * 0.44 : width;
     const roomWeight = (kind: string) => kind === "bedroom" ? 1.7 : 1;
-    const totalWeight = rooms.reduce((sum, kind) => sum + roomWeight(kind), 0);
+    const totalWeight = rowRooms.reduce((sum, { kind }) => sum + roomWeight(kind), 0);
     let x = 0;
-    rooms.forEach((kind) => {
+    rowRooms.forEach(({ kind, number }) => {
       const room = { x, z: row * privateDepth / rows, width: rowWidth * roomWeight(kind) / totalWeight, depth: privateDepth / rows };
+      rooms.push({ id: `${kind}-${number}`, kind, number, bounds: room });
       const piece = inRoom(room);
       if (kind === "bedroom") {
         piece(0.18, 0.04, 0.16, 0.6, 0.24, 0.65, wood);
@@ -97,7 +103,10 @@ export function createInteriorPlan(unit: Pick<SceneUnit, "layout" | "bedrooms" |
     });
   }
 
-  const common = inRoom({ x: 0.15, z: privateDepth + 0.12, width: width - 0.30, depth: depth - privateDepth - 0.30 });
+  const commonBounds = { x: 0.15, z: privateDepth + 0.12, width: width - 0.30, depth: depth - privateDepth - 0.30 };
+  const commonKind = office ? "office" : "living";
+  rooms.unshift({ id: commonKind, kind: commonKind, number: 1, bounds: commonBounds });
+  const common = inRoom(commonBounds);
   if (office) {
     for (const x of [0.12, 0.52]) {
       common(x + 0.04, 0.04, 0.38, 0.20, 0.56, 0.11, teal);
@@ -122,5 +131,5 @@ export function createInteriorPlan(unit: Pick<SceneUnit, "layout" | "bedrooms" |
     common(0.69, 0.57, 0.41, 0.20, 0.08, 0.24, wood);
     for (const z of [0.27, 0.69]) common(0.75, 0.04, z, 0.08, 0.36, 0.11, teal);
   }
-  return { width, depth, parts };
+  return { width, depth, parts, rooms };
 }

@@ -10,10 +10,11 @@ import { useTranslation } from "@/hooks/useTranslation";
 
 const translations = {
   en: {
-    title: "Staff & User Management",
-    subtitle: "Manage administrative access and property staff roles.",
-    addBtn: "Add Staff",
-    searchPlaceholder: "Search staff by name, email or role...",
+    title: "Dashboard user accounts",
+    subtitle: "Manage dashboard access and user roles.",
+    addBtn: "Add user account",
+    employees: "Employee Management",
+    searchPlaceholder: "Search accounts by name, email or role...",
     table: {
       user: "User",
       role: "Role",
@@ -31,9 +32,10 @@ const translations = {
     },
   },
   mm: {
-    title: "ဝန်ထမ်းနှင့် အသုံးပြုသူ စီမံခန့်ခွဲမှု",
-    subtitle: "စီမံခန့်ခွဲခွင့်နှင့် အိမ်ခြံမြေ ဝန်ထမ်းအဆင့်အတန်းများကို စီမံခန့်ခွဲပါ။",
-    addBtn: "ဝန်ထမ်းအသစ်ထည့်ရန်",
+    title: "ဒက်ရှ်ဘုတ် အသုံးပြုသူအကောင့်များ",
+    subtitle: "ဒက်ရှ်ဘုတ် ဝင်ရောက်ခွင့်နှင့် အသုံးပြုသူအဆင့်များကို စီမံပါ။",
+    addBtn: "အသုံးပြုသူအကောင့် ထည့်ရန်",
+    employees: "ဝန်ထမ်းစီမံခန့်ခွဲမှု",
     searchPlaceholder: "အမည်၊ အီးမေးလ် သို့မဟုတ် ရာထူးဖြင့် ရှာဖွေရန်...",
     table: {
       user: "အသုံးပြုသူ",
@@ -131,7 +133,10 @@ export default function StaffPage() {
           <Title order={2} c="#014F86">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+        <Group>
+          <Button component={Link} href="/dashboard/overview/staff" variant="light">{t.employees}</Button>
+          <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+        </Group>
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">

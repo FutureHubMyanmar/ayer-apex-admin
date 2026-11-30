@@ -1,231 +1,182 @@
 "use client";
 
-import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
-import { IconUsers, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
-import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import {
+  ActionIcon, Alert, Badge, Box, Button, Group, Loader, Pagination, Paper, Select, SimpleGrid,
+  Stack, Table, Tabs, Text, TextInput, Title, UnstyledButton,
+} from "@mantine/core";
+import { IconChevronDown, IconChevronLeft, IconChevronUp, IconEdit, IconEye, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
+import { useCrud } from "@/components/crud/use-crud";
+import { useEmployeeAccess } from "@/components/staff/employee-access";
+import { useTranslation } from "@/hooks/useTranslation";
 
-export default function StaffListPage() {
-  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [deptFilter, setDeptFilter] = useState<string | null>("All");
-  const [statusFilter, setStatusFilter] = useState<string | null>("All");
-  const [activePage, setPage] = useState(1);
-  const [activeTab, setActiveTab] = useState<string | null>("All");
-  const itemsPerPage = 5;
+const labels = {
+  en: {
+    back: "Employee dashboard", title: "Employee directory", add: "Add employee",
+    search: "Search employees", searchHint: "Name, employee ID, contact or position",
+    all: "All", unassigned: "Unassigned", department: "Department", status: "Status",
+    code: "Employee ID", name: "Name", staffType: "Employee type", role: "Position", joinDate: "Join date",
+    actions: "Actions", view: "View profile", edit: "Edit employee", remove: "Delete employee",
+    loading: "Loading employees…", error: "Could not load the employee directory.", retry: "Try again",
+    empty: "No employees have been added.", noMatches: "No employees match these filters.", clear: "Clear filters",
+    active: "Active", leave: "On leave", inactive: "Inactive", resigned: "Resigned",
+    range: (start: number, end: number, total: number) => `Showing ${start}–${end} of ${total} employees`,
+  },
+  mm: {
+    back: "ဝန်ထမ်း ဒက်ရှ်ဘုတ်", title: "ဝန်ထမ်းစာရင်း", add: "ဝန်ထမ်းထည့်ရန်",
+    search: "ဝန်ထမ်း ရှာရန်", searchHint: "အမည်၊ ဝန်ထမ်းအမှတ်၊ ဆက်သွယ်ရန် သို့မဟုတ် ရာထူး",
+    all: "အားလုံး", unassigned: "မသတ်မှတ်ရသေး", department: "ဌာန", status: "အခြေအနေ",
+    code: "ဝန်ထမ်းအမှတ်", name: "အမည်", staffType: "ဝန်ထမ်းအမျိုးအစား", role: "ရာထူး", joinDate: "အလုပ်ဝင်ရက်",
+    actions: "လုပ်ဆောင်ချက်များ", view: "ကိုယ်ရေးဖိုင် ကြည့်ရန်", edit: "ဝန်ထမ်းအချက်အလက် ပြင်ရန်", remove: "ဝန်ထမ်း ဖျက်ရန်",
+    loading: "ဝန်ထမ်းစာရင်း ရယူနေသည်…", error: "ဝန်ထမ်းစာရင်းကို ရယူ၍ မရပါ။", retry: "ပြန်လည်ကြိုးစားရန်",
+    empty: "ဝန်ထမ်း မထည့်ရသေးပါ။", noMatches: "ရွေးထားသည့် စံနှုန်းများနှင့် ကိုက်ညီသော ဝန်ထမ်း မရှိပါ။", clear: "စစ်ထုတ်ချက်များ ဖယ်ရှားရန်",
+    active: "အလုပ်လုပ်ဆဲ", leave: "ခွင့်ယူထား", inactive: "ရပ်နားထား", resigned: "အလုပ်ထွက်ထား",
+    range: (start: number, end: number, total: number) => `ဝန်ထမ်း ${total} ဦးအနက် ${start} မှ ${end} အထိ`,
+  },
+};
 
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
+const columns = ["code", "name", "staffType", "role", "dept", "joinDate", "status"] as const;
+type SortKey = typeof columns[number];
+const pageSize = 5;
 
+export default function EmployeeDirectoryPage() {
   const { lang } = useTranslation();
-
-  const t = {
-    en: {
-      title: "Staff List",
-      subtitle: "Manage all property staff members, security guards, cleaning staff, and their roles.",
-      searchPlaceholder: "Search staff...",
-      addNew: "Add New",
-      columns: {
-        id: "ID",
-        name: "Name",
-        email: "Email",
-        staffType: "Staff Type",
-        role: "Role",
-        dept: "Department",
-        joinDate: "Join Date",
-        status: "Status",
-        actions: "Actions",
-      }
-    },
-    mm: {
-      title: "ဝန်ထမ်းစာရင်း",
-      subtitle: "အိမ်ခြံမြေဝန်ထမ်းအားလုံး၊ လုံခြုံရေး၊ သန့်ရှင်းရေးနှင့် ၎င်းတို့၏ အခန်းကဏ္ဍများကို စီမံခန့်ခွဲပါ။",
-      searchPlaceholder: "ရှာဖွေရန်...",
-      addNew: "အသစ်ထည့်ရန်",
-      columns: {
-        id: "အမှတ်စဉ်",
-        name: "အမည်",
-        email: "အီးမေးလ်",
-        staffType: "ဝန်ထမ်းအမျိုးအစား",
-        role: "ရာထူး",
-        dept: "ဌာန",
-        joinDate: "စတင်ဝင်ရောက်သည့်နေ့",
-        status: "အခြေအနေ",
-        actions: "လုပ်ဆောင်ချက်များ",
-      }
-    },
-  }[lang === "mm" ? "mm" : "en"];
-
+  const t = labels[lang];
   const crud = useCrud("staff");
-  const mockData = crud.rows;
+  const { canManage } = useEmployeeAccess();
+  const [search, setSearch] = useState("");
+  const [department, setDepartment] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [type, setType] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({ key: "name", ascending: true });
 
-  const staffTypes = ["All", ...Array.from(new Set(mockData.map(item => item.staffType)))];
-  const departments = ["All", ...Array.from(new Set(mockData.map(item => item.dept)))];
-
-  const filteredData = mockData.filter(item => {
-    const matchesTab = activeTab === "All" || item.staffType === activeTab;
-    const matchesSearch = 
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDept = deptFilter === "All" || item.dept === deptFilter;
-    const matchesStatus = statusFilter === "All" || item.status === statusFilter;
-
-    return matchesTab && matchesSearch && matchesDept && matchesStatus;
+  const typeCounts = new Map<string, number>();
+  for (const employee of crud.rows) {
+    typeCounts.set(employee.staffType, (typeCounts.get(employee.staffType) ?? 0) + 1);
+  }
+  const departments = Array.from(new Set<string>(crud.rows.map(employee => employee.dept))).sort();
+  const statuses = Array.from(new Set<string>(["Active", "On Leave", "Inactive", ...crud.rows.map(employee => employee.status)]));
+  const statusLabels: Record<string, string> = { Active: t.active, "On Leave": t.leave, Inactive: t.inactive, Resigned: t.resigned };
+  const typeColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
+  const query = search.trim().toLowerCase();
+  const filtered = crud.rows.filter(employee => {
+    if (type !== null && employee.staffType !== type) return false;
+    if (department && employee.dept !== department) return false;
+    if (status && employee.status !== status) return false;
+    return !query || [employee.code, employee.name, employee.email, employee.phone, employee.role, employee.dept]
+      .some(value => String(value ?? "").toLowerCase().includes(query));
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
+  const collator = new Intl.Collator(lang === "mm" ? "my" : "en", { numeric: true, sensitivity: "base" });
+  filtered.sort((left, right) => {
+    const order = collator.compare(String(left[sort.key] ?? ""), String(right[sort.key] ?? ""));
+    return sort.ascending ? order : -order;
   });
+  const pages = Math.ceil(filtered.length / pageSize);
+  const currentPage = Math.min(page, Math.max(1, pages));
+  const offset = (currentPage - 1) * pageSize;
 
-  const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
-    const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
-    return (
-      <Table.Th c="white">
-        <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '8px' }}>
-          <Text fw={600} size="sm">{children}</Text>
-          <Icon size={14} stroke={1.5} style={{ color: sorted ? '#014F86' : 'gray' }} />
-        </UnstyledButton>
-      </Table.Th>
-    );
-  };
-
-  const getStaffTypeColor = (type: string) => {
-    switch (type) {
-      case 'Security Guard': return 'red';
-      case 'Cleaning Staff': return 'teal';
-      case 'Technician': return 'orange';
-      case 'Manager': return 'grape';
-      default: return 'blue';
-    }
-  };
+  function clearFilters() {
+    setType(null);
+    setDepartment(null);
+    setStatus(null);
+    setSearch("");
+    setPage(1);
+  }
 
   return (
-    <Stack gap="xl" p="md">
-      {crud.modal}
+    <Stack gap="lg" p="md">
+      {canManage && crud.modal}
+      <Button component={Link} href="/dashboard/overview/staff" variant="subtle" size="compact-sm"
+        w="fit-content" leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>
       <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
-          {t.addNew}
-        </Button>
+        <Title order={2} c="#014F86">{t.title}</Title>
+        {canManage && <Button color="#014F86" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
       </Group>
-
+      {crud.error && <Alert color="red" title={t.error}>
+        <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
+      </Alert>}
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
-          <Tabs.List>
-            {staffTypes.map(type => {
-              const count = type === "All" ? mockData.length : mockData.filter(i => i.staffType === type).length;
-              return (
-                <Tabs.Tab key={type} value={type}>
-                  <Group gap="xs">
-                    <span>{type}</span>
-                    <Badge size="xs" variant="filled" color={activeTab === type ? "#014F86" : "gray"}>{count}</Badge>
-                  </Group>
-                </Tabs.Tab>
-              );
-            })}
+        <Tabs value={type === null ? "all" : `type:${type}`} onChange={value => {
+          setType(value?.startsWith("type:") ? value.slice(5) : null);
+          setPage(1);
+        }} color="#014F86" mb="md">
+          <Tabs.List aria-label={t.staffType}>
+            <Tabs.Tab value="all" rightSection={<Badge size="xs" variant="light">{crud.rows.length}</Badge>}>{t.all}</Tabs.Tab>
+            {Array.from(typeCounts, ([name, count]) => <Tabs.Tab key={name} value={`type:${name}`}
+              rightSection={<Badge size="xs" variant="light">{count}</Badge>}>{name === "-" ? t.unassigned : name}</Tabs.Tab>)}
           </Tabs.List>
         </Tabs>
-
-        <Box bg="#f8f9fa" p="md" mb="md" style={{ borderRadius: '8px' }}>
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-            <TextInput
-              label="Search"
-              placeholder={t.searchPlaceholder}
-              leftSection={<IconSearch size={16} />}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label="Department"
-              placeholder="Filter by department"
-              leftSection={<IconFilter size={16} />}
-              data={departments}
-              value={deptFilter}
-              onChange={setDeptFilter}
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label="Status"
-              placeholder="Filter by status"
-              leftSection={<IconFilter size={16} />}
-              data={["All", "Active", "On Leave", "Resigned"]}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
+        <Box bg="#f8f9fa" p="md" mb="md" style={{ borderRadius: 8 }}>
+          <SimpleGrid cols={{ base: 1, sm: 3 }}>
+            <TextInput label={t.search} placeholder={t.searchHint} leftSection={<IconSearch size={16} />} value={search}
+              onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
+            <Select label={t.department} placeholder={t.all} clearable value={department}
+              data={departments.map(value => ({ value, label: value === "-" ? t.unassigned : value }))}
+              onChange={value => { setDepartment(value); setPage(1); }} />
+            <Select label={t.status} placeholder={t.all} clearable value={status}
+              data={statuses.map(value => ({ value, label: statusLabels[value] ?? value }))}
+              onChange={value => { setStatus(value); setPage(1); }} />
           </SimpleGrid>
         </Box>
 
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Th sorted={sortConfig?.key === 'code'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('code')}>{t.columns.id}</Th>
-              <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
-              <Th sorted={sortConfig?.key === 'staffType'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('staffType')}>{t.columns.staffType}</Th>
-              <Th sorted={sortConfig?.key === 'role'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('role')}>{t.columns.role}</Th>
-              <Th sorted={sortConfig?.key === 'dept'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('dept')}>{t.columns.dept}</Th>
-              <Th sorted={sortConfig?.key === 'joinDate'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('joinDate')}>{t.columns.joinDate}</Th>
-              <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.columns.status}</Th>
-              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.columns.actions}</Text></Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
-                <Table.Td>
-                  <Stack gap={0}>
-                    <Text size="sm" fw={500}>{item.name}</Text>
-                    <Text size="xs" c="dimmed">{item.email}</Text>
-                  </Stack>
-                </Table.Td>
-                <Table.Td>
-                  <Badge color={getStaffTypeColor(item.staffType)} variant="light">
-                    {item.staffType}
-                  </Badge>
-                </Table.Td>
-                <Table.Td><Text size="sm">{item.role}</Text></Table.Td>
-                <Table.Td><Text size="sm">{item.dept}</Text></Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" c="dimmed">{item.joinDate}</Text></Table.Td>
-                <Table.Td>
-                  <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
-                    {item.status}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={8}>
-                    <ActionIcon variant="light" color="blue" size="sm" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
+        <Table.ScrollContainer minWidth={800}>
+          <Table verticalSpacing="md" highlightOnHover>
+            <Table.Thead bg="#014F86">
+              <Table.Tr>
+                {columns.map(key => {
+                  const selected = sort.key === key;
+                  const Icon = !selected ? IconSelector : sort.ascending ? IconChevronUp : IconChevronDown;
+                  return <Table.Th key={key} c="white" aria-sort={selected ? sort.ascending ? "ascending" : "descending" : "none"}>
+                    <UnstyledButton onClick={() => {
+                      setSort({ key, ascending: selected ? !sort.ascending : true });
+                      setPage(1);
+                    }}>
+                      <Group gap={4} wrap="nowrap"><Text fw={600} size="sm">{key === "dept" ? t.department : t[key]}</Text><Icon size={14} /></Group>
+                    </UnstyledButton>
+                  </Table.Th>;
+                })}
+                <Table.Th c="white">{t.actions}</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {filtered.slice(offset, offset + pageSize).map(employee => {
+                const href = `/dashboard/staff/list/${encodeURIComponent(employee.id)}`;
+                return <Table.Tr key={employee.id}>
+                  <Table.Td>{employee.code}</Table.Td>
+                  <Table.Td>
+                    <Text component={Link} href={href} fw={600} c="#014F86" size="sm">{employee.name}</Text>
+                    {employee.email !== "-" && <Text c="dimmed" size="xs">{employee.email}</Text>}
+                  </Table.Td>
+                  <Table.Td><Badge variant="light" color={typeColors[employee.staffType] ?? "blue"}>{employee.staffType === "-" ? t.unassigned : employee.staffType}</Badge></Table.Td>
+                  <Table.Td>{employee.role}</Table.Td>
+                  <Table.Td>{employee.dept}</Table.Td>
+                  <Table.Td style={{ whiteSpace: "nowrap" }}>{employee.joinDate}</Table.Td>
+                  <Table.Td><Badge variant="light" color={employee.status === "Active" ? "green" : "gray"}>{statusLabels[employee.status] ?? employee.status}</Badge></Table.Td>
+                  <Table.Td>
+                    <Group gap={6} wrap="nowrap">
+                      <ActionIcon component={Link} href={href} variant="light" aria-label={t.view} title={t.view}><IconEye size={16} /></ActionIcon>
+                      {canManage && <>
+                        <ActionIcon variant="light" color="orange" aria-label={t.edit} title={t.edit} onClick={() => crud.openEdit(employee)}><IconEdit size={16} /></ActionIcon>
+                        <ActionIcon variant="light" color="red" aria-label={t.remove} title={t.remove} onClick={() => crud.confirmDelete(employee)}><IconTrash size={16} /></ActionIcon>
+                      </>}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>;
+              })}
+            </Table.Tbody>
+          </Table>
         </Table.ScrollContainer>
-
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">Showing {Math.min((activePage - 1) * itemsPerPage + 1, sortedData.length)} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>
-          <Pagination value={activePage} onChange={setPage} total={Math.ceil(sortedData.length / itemsPerPage)} color="#014F86" radius="md" />
-        </Group>
+        {crud.isLoading && <Group justify="center" p="md" role="status"><Loader size="sm" /><Text>{t.loading}</Text></Group>}
+        {!crud.isLoading && !crud.error && !filtered.length && <Stack align="center" py="md" gap="xs">
+          <Text c="dimmed">{crud.rows.length ? t.noMatches : t.empty}</Text>
+          {!!crud.rows.length && <Button variant="subtle" onClick={clearFilters}>{t.clear}</Button>}
+        </Stack>}
+        {!!filtered.length && <Group justify="space-between" mt="md">
+          <Text size="sm" c="dimmed">{t.range(offset + 1, Math.min(offset + pageSize, filtered.length), filtered.length)}</Text>
+          {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="#014F86" radius="md" />}
+        </Group>}
       </Paper>
     </Stack>
   );
