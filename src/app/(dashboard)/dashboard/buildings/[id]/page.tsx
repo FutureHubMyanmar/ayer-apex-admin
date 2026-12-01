@@ -5,13 +5,13 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
+  Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
-  IconBuildingSkyscraper, IconLayoutBoardSplit, 
+import {
+  IconChevronLeft, IconDownload,
+  IconBuildingSkyscraper, IconLayoutBoardSplit,
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -41,10 +41,10 @@ export default function BuildingDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/buildings" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/buildings"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -58,10 +58,10 @@ export default function BuildingDetailPage() {
             Overview and statistics for {item.name}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
           <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#014F86" leftSection={<IconCube size={16} />}>3D View</Button>
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print</Button>
+
           <Button variant="filled" color="blue" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
@@ -76,11 +76,11 @@ export default function BuildingDetailPage() {
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <IconBuildingSkyscraper size={80} color="var(--mantine-color-blue-6)" />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >
@@ -151,9 +151,9 @@ export default function BuildingDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>
                 This building is equipped with modern security systems and high-speed elevators. Regular maintenance is scheduled quarterly to ensure optimal functionality of all utilities.
               </Text>
-              
+
               <Divider my="md" color="gray.2" />
-              
+
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Last inspection: 2 weeks ago</Text>
               </Group>

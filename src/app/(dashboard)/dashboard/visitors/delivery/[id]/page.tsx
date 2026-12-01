@@ -5,12 +5,12 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
+  Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
+import {
+  IconChevronLeft, IconDownload,
   IconTruck, IconUser, IconCalendar, IconBuildingSkyscraper,
   IconBox, IconPhone, IconClock
 } from "@tabler/icons-react";
@@ -41,10 +41,10 @@ export default function DeliveryLogsDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/visitors/delivery" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/visitors/delivery"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -58,9 +58,9 @@ export default function DeliveryLogsDetailPage() {
             Detailed information for delivery {item.code}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print Log</Button>
+
           <Button variant="filled" color="orange" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download PDF</Button>
         </Group>
       </Group>
@@ -75,11 +75,11 @@ export default function DeliveryLogsDetailPage() {
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <IconTruck size={80} color="var(--mantine-color-orange-6)" />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >

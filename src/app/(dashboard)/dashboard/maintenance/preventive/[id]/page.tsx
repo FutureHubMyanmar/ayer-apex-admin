@@ -3,29 +3,28 @@
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams, useRouter } from "next/navigation";
-import { 
-  Title, 
-  Text, 
-  Stack, 
-  Paper, 
-  Group, 
-  Button, 
-  Badge, 
-  Grid, 
-  Divider, 
-  ThemeIcon, 
+import {
+  Title,
+  Text,
+  Stack,
+  Paper,
+  Group,
+  Button,
+  Badge,
+  Grid,
+  Divider,
+  ThemeIcon,
   ActionIcon,
   Timeline,
   Box,
   List
 } from "@mantine/core";
-import { 
-  IconArrowLeft, 
-  IconPrinter, 
-  IconCalendarStats, 
-  IconTools, 
-  IconMapPin, 
-  IconCalendar, 
+import {
+  IconArrowLeft,
+  IconCalendarStats,
+  IconTools,
+  IconMapPin,
+  IconCalendar,
   IconClock,
   IconCheck,
   IconAlertCircle,
@@ -118,16 +117,13 @@ export default function PreventiveDetailPage() {
   return (
     <Stack gap="xl" p="md">
       <Group justify="space-between">
-        <Button 
-          variant="subtle" 
-          color="gray" 
+        <Button
+          variant="subtle"
+          color="gray"
           leftSection={<IconArrowLeft size={16} />}
           onClick={() => router.push("/dashboard/maintenance/preventive")}
         >
           {t.back}
-        </Button>
-        <Button variant="light" color="cyan" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>
-          {t.print}
         </Button>
       </Group>
 
@@ -202,8 +198,8 @@ export default function PreventiveDetailPage() {
               <Title order={4} mb="xl">Maintenance History</Title>
               <Timeline active={2} bulletSize={24} lineWidth={2}>
                 {task.history.map((item: any, index: number) => (
-                  <Timeline.Item 
-                    key={index} 
+                  <Timeline.Item
+                    key={index}
                     bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
                     title={item.title}
                   >

@@ -9,7 +9,7 @@ import { api } from "@/lib/client/api";
 import Link from "next/link";
 import { useState } from "react";
 import {   Title, Paper, Table, Group, Button, Badge, Stack, Text, ActionIcon, ThemeIcon, TextInput , Pagination , UnstyledButton, Center } from "@mantine/core";
-import {  IconDownload, IconPrinter, IconFileInvoice, IconSearch, IconEye , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import {  IconDownload, IconFileInvoice, IconSearch, IconEye , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -119,7 +119,7 @@ export default function BillingPage() {
   const { lang, mounted } = useTranslation();
   const t = translations[lang];
 
-  
+
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
@@ -148,7 +148,7 @@ export default function BillingPage() {
         <Group gap={4} justify="flex-end">
           <ActionIcon component={Link} href={`/dashboard/billing/invoice/${element.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           <ActionIcon component="a" href={`/dashboard/billing/invoice/${element.id}?print=1`} target="_blank" variant="subtle" color="blue"><IconDownload size={16} /></ActionIcon>
-          <ActionIcon component="a" href={`/dashboard/billing/invoice/${element.id}?print=1`} target="_blank" variant="subtle" color="gray"><IconPrinter size={16} /></ActionIcon>
+
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -246,7 +246,7 @@ export default function BillingPage() {
           </Text>
           <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
-      
+
       </Paper>
     </Stack>
   );

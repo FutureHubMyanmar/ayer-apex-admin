@@ -4,7 +4,7 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { BillingActions } from "@/components/crud/billing-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, Badge, Box, Grid, SimpleGrid, Card, Table } from "@mantine/core";
-import { IconChevronLeft, IconInfoCircle, IconDownload, IconPrinter, IconReceipt, IconBuildingSkyscraper, IconUser, IconCalendarEvent, IconCreditCard, IconFileDescription } from "@tabler/icons-react";
+import { IconChevronLeft, IconInfoCircle, IconDownload, IconReceipt, IconBuildingSkyscraper, IconUser, IconCalendarEvent, IconCreditCard, IconFileDescription } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -52,10 +52,10 @@ export default function DetailPage() {
     <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
       <Group justify="space-between" align="center">
         <Title order={2} c="#014F86">Refund Details</Title>
-        <Button 
-          component={Link} 
-          href="/dashboard/billing/refunds" 
-          variant="subtle" 
+        <Button
+          component={Link}
+          href="/dashboard/billing/refunds"
+          variant="subtle"
           leftSection={<IconChevronLeft size={16} />}
           color="gray"
           px={0}
@@ -76,11 +76,11 @@ export default function DetailPage() {
                 </Title>
                 <Text c="dimmed" mt="sm" fw={500}>Reference: <Text component="span" fw={600} c="dark">{item.code}</Text></Text>
               </Box>
-              <Badge 
-                color={getStatusColor(item.status)} 
-                size="xl" 
-                radius="sm" 
-                variant="light" 
+              <Badge
+                color={getStatusColor(item.status)}
+                size="xl"
+                radius="sm"
+                variant="light"
                 style={{ textTransform: 'uppercase', letterSpacing: 1 }}
               >
                 {item.status || 'Processed'}
@@ -138,7 +138,7 @@ export default function DetailPage() {
               <Card shadow="sm" padding="xl" radius="xl" withBorder style={{ position: 'sticky', top: 20 }}>
                 <Text size="sm" c="dimmed" tt="uppercase" fw={700} lts={1} mb="xs">Actions & Summary</Text>
                 <Title order={3} mb="xl">Details</Title>
-                
+
                 <Stack gap="sm" mb="xl">
                   <Group justify="space-between">
                     <Text c="dimmed" size="sm">Subtotal</Text>
@@ -159,9 +159,6 @@ export default function DetailPage() {
                   <BillingActions resource="refunds" id={id} item={item} />
                   <Button fullWidth variant="light" size="md" radius="md" color="gray" leftSection={<IconDownload size={18} />} onClick={() => window.print()}>
                     Download PDF
-                  </Button>
-                  <Button fullWidth variant="subtle" size="md" radius="md" color="gray" leftSection={<IconPrinter size={18} />} onClick={() => window.print()}>
-                    Print Document
                   </Button>
                 </Stack>
               </Card>

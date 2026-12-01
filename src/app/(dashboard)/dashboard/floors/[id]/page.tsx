@@ -4,13 +4,13 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
+  Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
-  IconLayoutBoardSplit, IconBuildingSkyscraper, 
+import {
+  IconChevronLeft, IconDownload,
+  IconLayoutBoardSplit, IconBuildingSkyscraper,
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -38,10 +38,10 @@ export default function FloorDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/floors" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/floors"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -55,9 +55,9 @@ export default function FloorDetailPage() {
             Information and capacity for {item.floor}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print</Button>
+
           <Button variant="filled" color="indigo" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
@@ -72,11 +72,11 @@ export default function FloorDetailPage() {
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <IconLayoutBoardSplit size={80} color="var(--mantine-color-indigo-6)" />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >
@@ -144,9 +144,9 @@ export default function FloorDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>
                 This floor features shared access to high-speed elevators, fire exits, and a central trash disposal chute. Hallway cleaning is scheduled daily at 8:00 AM.
               </Text>
-              
+
               <Divider my="md" color="gray.2" />
-              
+
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Last inspected: 1 month ago</Text>
               </Group>

@@ -5,12 +5,12 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
+  Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
+import {
+  IconChevronLeft, IconDownload,
   IconIdBadge, IconUser, IconCalendar, IconBuildingSkyscraper,
   IconShieldCheck, IconPhone, IconCar
 } from "@tabler/icons-react";
@@ -42,10 +42,10 @@ export default function VisitorRegistrationDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/visitors/registration" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/visitors/registration"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -59,9 +59,9 @@ export default function VisitorRegistrationDetailPage() {
             Detailed information for pass {item.code}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print Pass</Button>
+
           <Button variant="filled" color="indigo" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download PDF</Button>
         </Group>
       </Group>
@@ -76,11 +76,11 @@ export default function VisitorRegistrationDetailPage() {
                 <Box p="md" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <QRCodeSVG value={JSON.stringify({ id: item.id, visitor: item.visitor, type: item.type, status: item.status })} size={180} />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >

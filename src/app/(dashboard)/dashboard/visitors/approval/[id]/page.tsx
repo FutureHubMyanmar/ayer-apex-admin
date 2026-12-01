@@ -5,12 +5,12 @@ import { useRecordActions } from "@/components/crud/record-actions";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
-  Grid, Divider, Box, ThemeIcon, ActionIcon 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
+  Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
+import {
+  IconChevronLeft, IconDownload,
   IconShieldCheck, IconUser, IconBuildingSkyscraper,
   IconClock, IconDoorEnter, IconFileDescription
 } from "@tabler/icons-react";
@@ -41,10 +41,10 @@ export default function VisitorApprovalDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/visitors/approval" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/visitors/approval"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -58,9 +58,9 @@ export default function VisitorApprovalDetailPage() {
             Review access request {item.code}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print</Button>
+
           <Button variant="filled" color="teal" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download PDF</Button>
         </Group>
       </Group>
@@ -75,11 +75,11 @@ export default function VisitorApprovalDetailPage() {
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <IconShieldCheck size={80} color="var(--mantine-color-teal-6)" />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >
@@ -175,7 +175,7 @@ export default function VisitorApprovalDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>{item.notes}</Text>
 
               <Divider my="md" color="gray.2" />
-              
+
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Security Officer on Duty: {item.securityOfficer}</Text>
               </Group>

@@ -7,32 +7,31 @@ import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams, useRouter } from "next/navigation";
-import { 
-  Title, 
-  Text, 
-  Stack, 
-  Paper, 
-  Group, 
-  Button, 
-  Badge, 
-  Grid, 
-  Divider, 
-  ThemeIcon, 
+import {
+  Title,
+  Text,
+  Stack,
+  Paper,
+  Group,
+  Button,
+  Badge,
+  Grid,
+  Divider,
+  ThemeIcon,
   ActionIcon,
-  Timeline, 
-  Avatar, 
+  Timeline,
+  Avatar,
   Box,
   Select,
   Loader
 } from "@mantine/core";
-import { 
-  IconArrowLeft, 
-  IconPrinter, 
-  IconUser, 
-  IconHome, 
-  IconClock, 
-  IconCheck, 
-  IconMessage, 
+import {
+  IconArrowLeft,
+  IconUser,
+  IconHome,
+  IconClock,
+  IconCheck,
+  IconMessage,
   IconAlertCircle,
   IconExternalLink,
   IconPlus
@@ -164,17 +163,14 @@ export default function TaskDetailPage() {
         onSaved={saved => { if (saved.id !== task.id) router.push(`/dashboard/maintenance/orders/${saved.id}`); }}
       />}
       <Group justify="space-between">
-        <Button 
-          variant="subtle" 
-          color="gray" 
+        <Button
+          variant="subtle"
+          color="gray"
           leftSection={<IconArrowLeft size={16} />}
           component={Link}
           href="/dashboard/maintenance/orders"
         >
           {t.back}
-        </Button>
-        <Button variant="light" color="blue" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>
-          {t.print}
         </Button>
       </Group>
 
@@ -226,11 +222,11 @@ export default function TaskDetailPage() {
                 {task.requestId && (
                   <Grid.Col span={6}>
                     <Text size="sm" fw={600} c="dimmed">{t.relatedRequest}</Text>
-                    <Text 
-                      component={Link} 
-                      href={`/dashboard/maintenance/${task.requestId}`} 
-                      c="blue" 
-                      fw={600} 
+                    <Text
+                      component={Link}
+                      href={`/dashboard/maintenance/${task.requestId}`}
+                      c="blue"
+                      fw={600}
                       td="underline"
                     >
                       {task.requestCode || request?.code || task.requestId}
@@ -240,11 +236,11 @@ export default function TaskDetailPage() {
                 {task.followUpOfId && (
                   <Grid.Col span={6}>
                     <Text size="sm" fw={600} c="dimmed">{t.followUp}</Text>
-                    <Text 
-                      component={Link} 
-                      href={`/dashboard/maintenance/orders/${task.followUpOfId}`} 
-                      c="grape" 
-                      fw={600} 
+                    <Text
+                      component={Link}
+                      href={`/dashboard/maintenance/orders/${task.followUpOfId}`}
+                      c="grape"
+                      fw={600}
                       td="underline"
                     >
                       {task.followUpCode || task.followUpOfId}
@@ -281,10 +277,10 @@ export default function TaskDetailPage() {
               <Paper p="xl" radius="md" withBorder shadow="sm">
                 <Group justify="space-between" mb="md">
                   <Title order={4} c="#014F86">{t.relatedRequest}</Title>
-                  <Button 
-                    component={Link} 
+                  <Button
+                    component={Link}
                     href={`/dashboard/maintenance/${request.id}`}
-                    variant="light" 
+                    variant="light"
                     size="xs"
                     rightSection={<IconExternalLink size={14} />}
                   >
@@ -324,7 +320,7 @@ export default function TaskDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.timeline}</Title>
               <Timeline active={task.status === "Completed" ? 3 : task.status === "In Progress" ? 1 : 0} bulletSize={24} lineWidth={2}>
-                <Timeline.Item 
+                <Timeline.Item
                   bullet={<IconCheck size={12} />}
                   title={lang === "mm" ? "လုပ်ငန်း စတင်ဖန်တီးခဲ့သည်" : "Task Created"}
                 >
@@ -332,7 +328,7 @@ export default function TaskDetailPage() {
                   <Text size="xs" c="dimmed" mt={4}>{task.createdAt || task.date}</Text>
                 </Timeline.Item>
 
-                <Timeline.Item 
+                <Timeline.Item
                   bullet={task.assignedTo ? <IconUser size={12} /> : <IconClock size={12} />}
                   title={task.assignedTo ? (lang === "mm" ? "ဝန်ထမ်းတာဝန်ပေးအပ်ပြီး" : `Assigned to ${task.assignedTo}`) : (lang === "mm" ? "တာဝန်ပေးအပ်ရန် စောင့်ဆိုင်းဆဲ" : "Awaiting Staff Assignment")}
                 >
@@ -341,12 +337,12 @@ export default function TaskDetailPage() {
                   </Text>
                 </Timeline.Item>
 
-                <Timeline.Item 
+                <Timeline.Item
                   bullet={task.status === "Completed" ? <IconCheck size={12} /> : task.status === "In Progress" ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
                   title={`${lang === "mm" ? "လက်ရှိအခြေအနေ" : "Current Status"}: ${task.status}`}
                 >
                   <Text size="sm" mt={4}>
-                    {task.status === "Completed" 
+                    {task.status === "Completed"
                       ? (lang === "mm" ? "လုပ်ငန်းတာဝန် အောင်မြင်စွာ ပြီးစီးပါပြီ" : "Task has been completed successfully")
                       : task.status === "In Progress"
                       ? (lang === "mm" ? "ဝန်ထမ်းမှ စတင်လုပ်ဆောင်နေပါသည်" : "Work is currently in progress")
@@ -379,11 +375,11 @@ export default function TaskDetailPage() {
                     </Box>
                   </Group>
                   {request.residentPhone && request.residentPhone !== "-" && (
-                    <ContactButton 
-                      variant="light" 
-                      fullWidth 
-                      mt="xl" 
-                      leftSection={<IconMessage size={16} />} 
+                    <ContactButton
+                      variant="light"
+                      fullWidth
+                      mt="xl"
+                      leftSection={<IconMessage size={16} />}
                       phone={request.residentPhone}
                     >
                       {lang === "mm" ? "နေထိုင်သူထံ ဆက်သွယ်ရန်" : "Contact Resident"}
@@ -423,20 +419,20 @@ export default function TaskDetailPage() {
                     />
                   </div>
                   {task.requestId && (
-                    <Button 
-                      component={Link} 
-                      href={`/dashboard/maintenance/${task.requestId}`} 
-                      fullWidth 
+                    <Button
+                      component={Link}
+                      href={`/dashboard/maintenance/${task.requestId}`}
+                      fullWidth
                       variant="light"
                       color="blue"
                     >
                       {t.viewRequest}
                     </Button>
                   )}
-                  <Button 
-                    component={Link} 
-                    href="/dashboard/maintenance/orders" 
-                    fullWidth 
+                  <Button
+                    component={Link}
+                    href="/dashboard/maintenance/orders"
+                    fullWidth
                     variant="default"
                   >
                     {t.back}

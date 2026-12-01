@@ -9,17 +9,17 @@ import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams, useRouter } from "next/navigation";
-import { 
-  Title, 
-  Text, 
-  Stack, 
-  Paper, 
-  Group, 
-  Button, 
-  Badge, 
-  Grid, 
-  Divider, 
-  ThemeIcon, 
+import {
+  Title,
+  Text,
+  Stack,
+  Paper,
+  Group,
+  Button,
+  Badge,
+  Grid,
+  Divider,
+  ThemeIcon,
   ActionIcon,
   Timeline,
   Card,
@@ -27,16 +27,15 @@ import {
   Box,
   Table
 } from "@mantine/core";
-import { 
-  IconArrowLeft, 
-  IconPrinter, 
-  IconTool, 
-  IconUser, 
-  IconHome, 
-  IconCalendar, 
-  IconClock, 
-  IconCheck, 
-  IconMessage, 
+import {
+  IconArrowLeft,
+  IconTool,
+  IconUser,
+  IconHome,
+  IconCalendar,
+  IconClock,
+  IconCheck,
+  IconMessage,
   IconAlertCircle,
   IconEye,
   IconExternalLink,
@@ -148,16 +147,13 @@ export default function MaintenanceDetailPage() {
     <Stack gap="xl">
       {creatingTask && <TaskEditor request={found} onClose={() => setCreatingTask(false)} />}
       <Group justify="space-between">
-        <Button 
-          variant="subtle" 
-          color="gray" 
+        <Button
+          variant="subtle"
+          color="gray"
           leftSection={<IconArrowLeft size={16} />}
           onClick={() => router.push("/dashboard/maintenance")}
         >
           {t.back}
-        </Button>
-        <Button variant="light" color="blue" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>
-          {t.print}
         </Button>
       </Group>
 
@@ -222,11 +218,11 @@ export default function MaintenanceDetailPage() {
                     {lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task"}
                   </Button>}
                 {canManage && (
-                  <Button 
-                    component={Link} 
-                    href="/dashboard/maintenance/orders" 
-                    variant="subtle" 
-                    size="xs" 
+                  <Button
+                    component={Link}
+                    href="/dashboard/maintenance/orders"
+                    variant="subtle"
+                    size="xs"
                     rightSection={<IconExternalLink size={14} />}
                   >
                     {t.manageInTasks}
@@ -237,8 +233,8 @@ export default function MaintenanceDetailPage() {
 
               {tasks.length === 0 ? (
                 <Text size="sm" c="dimmed" py="md" ta="center">
-                  {request.approvedAt 
-                    ? (lang === "mm" ? "တာဝန်ပေးအပ်ထားသော လုပ်ငန်း မရှိသေးပါ။" : "No service tasks created yet.") 
+                  {request.approvedAt
+                    ? (lang === "mm" ? "တာဝန်ပေးအပ်ထားသော လုပ်ငန်း မရှိသေးပါ။" : "No service tasks created yet.")
                     : (lang === "mm" ? "တာဝန်များ ဖန်တီးရန် တောင်းဆိုချက်ကို အတည်ပြုပါ။" : "Approve this request to generate service tasks.")}
                 </Text>
               ) : (
@@ -288,10 +284,10 @@ export default function MaintenanceDetailPage() {
                             </Badge>
                           </Table.Td>
                           <Table.Td ta="right">
-                            <ActionIcon 
-                              variant="subtle" 
-                              color="gray" 
-                              component={Link} 
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              component={Link}
                               href={`/dashboard/maintenance/orders/${taskItem.id}`}
                               title={lang === "mm" ? "အသေးစိတ် ကြည့်ရန်" : "View task details"}
                             >
@@ -311,8 +307,8 @@ export default function MaintenanceDetailPage() {
               <Title order={4} mb="xl">{t.timeline}</Title>
               <Timeline active={3} bulletSize={24} lineWidth={2}>
                 {request.history.map((item: any, index: number) => (
-                  <Timeline.Item 
-                    key={index} 
+                  <Timeline.Item
+                    key={index}
                     bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
                     title={item.title}
                   >

@@ -3,30 +3,29 @@
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams, useRouter } from "next/navigation";
-import { 
-  Title, 
-  Text, 
-  Stack, 
-  Paper, 
-  Group, 
-  Button, 
-  Badge, 
-  Grid, 
-  Divider, 
-  ThemeIcon, 
+import {
+  Title,
+  Text,
+  Stack,
+  Paper,
+  Group,
+  Button,
+  Badge,
+  Grid,
+  Divider,
+  ThemeIcon,
   ActionIcon,
   Timeline,
   Avatar,
   Box,
   Textarea
 } from "@mantine/core";
-import { 
-  IconArrowLeft, 
-  IconPrinter, 
-  IconMessageExclamation, 
-  IconUser, 
-  IconHome, 
-  IconCalendar, 
+import {
+  IconArrowLeft,
+  IconMessageExclamation,
+  IconUser,
+  IconHome,
+  IconCalendar,
   IconClock,
   IconCheck,
   IconMessage,
@@ -102,16 +101,13 @@ export default function ComplaintDetailPage() {
   return (
     <Stack gap="xl" p="md">
       <Group justify="space-between">
-        <Button 
-          variant="subtle" 
-          color="gray" 
+        <Button
+          variant="subtle"
+          color="gray"
           leftSection={<IconArrowLeft size={16} />}
           onClick={() => router.push("/dashboard/maintenance/complaints")}
         >
           {t.back}
-        </Button>
-        <Button variant="light" color="red" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>
-          {t.print}
         </Button>
       </Group>
 
@@ -155,7 +151,7 @@ export default function ComplaintDetailPage() {
 
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Title order={4} mb="xl">{t.feedback}</Title>
-              <Textarea 
+              <Textarea
                 placeholder="Type your response to the resident here..."
                 label="Management Response"
                 description={complaint.respondedAt ? `Last saved ${complaint.respondedAt}` : undefined}
@@ -203,8 +199,8 @@ export default function ComplaintDetailPage() {
               <Title order={4} mb="xl">{t.timeline}</Title>
               <Timeline active={2} bulletSize={24} lineWidth={2}>
                 {complaint.history.map((item: any, index: number) => (
-                  <Timeline.Item 
-                    key={index} 
+                  <Timeline.Item
+                    key={index}
                     bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
                     title={item.title}
                   >

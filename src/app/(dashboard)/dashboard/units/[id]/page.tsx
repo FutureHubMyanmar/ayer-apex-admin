@@ -6,12 +6,12 @@ import { DetailLoader } from "@/components/crud/detail-loader";
 import { useCrud } from "@/components/crud/use-crud";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useParams } from "next/navigation";
-import { 
-  Title, Text, Stack, Paper, Group, Badge, Button, 
+import {
+  Title, Text, Stack, Paper, Group, Badge, Button,
   Grid, Divider, Box, ActionIcon
 } from "@mantine/core";
-import { 
-  IconChevronLeft, IconPrinter, IconDownload, 
+import {
+  IconChevronLeft, IconDownload,
   IconHome, IconUser, IconLayoutBoardSplit
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -49,10 +49,10 @@ export default function UnitDetailPage() {
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
           <Group gap="sm">
-            <ActionIcon 
-              component={Link} 
-              href="/dashboard/units" 
-              variant="subtle" 
+            <ActionIcon
+              component={Link}
+              href="/dashboard/units"
+              variant="subtle"
               color="gray"
               radius="xl"
             >
@@ -66,9 +66,9 @@ export default function UnitDetailPage() {
             {[item.building, item.floorName, item.unitNumber].filter((value) => value && value !== "-").join(" · ")}
           </Text>
         </Stack>
-        
+
         <Group gap="sm">
-          <Button variant="default" leftSection={<IconPrinter size={16} />} onClick={() => window.print()}>Print</Button>
+
           <Button variant="filled" color="teal" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
@@ -83,11 +83,11 @@ export default function UnitDetailPage() {
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                   <IconHome size={80} color="var(--mantine-color-teal-6)" />
                 </Box>
-                
+
                 <Stack gap={4} align="center">
-                  <Badge 
-                    size="lg" 
-                    variant="filled" 
+                  <Badge
+                    size="lg"
+                    variant="filled"
                     color={getStatusColor(item.status)}
                     style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
                   >
@@ -163,9 +163,9 @@ export default function UnitDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>
                 This unit features an open-concept living area, modern kitchen appliances, and large windows with ample natural light. Utilities are metered separately.
               </Text>
-              
+
               <Divider my="md" color="gray.2" />
-              
+
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Move-in date: {item.moveInDate}</Text>
               </Group>
