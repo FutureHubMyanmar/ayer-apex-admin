@@ -107,8 +107,8 @@ export default function FamilyMemberDetailPage() {
           <Divider my="lg" />
 
           <Group justify="flex-end">
-            <EditRecordButton resource="family-members" row={item} variant="light" color="blue">Edit Member</EditRecordButton>
-            <Button variant="light" color="red" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the family members?`, success: "Family member removed", redirect: "/dashboard/residents/family" })}>Remove Member</Button>
+            <EditRecordButton resource="family-members" row={item} variant="light" color="blue" radius="md">Edit Member</EditRecordButton>
+            <Button variant="light" color="red" radius="md" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the family members?`, success: "Family member removed", redirect: "/dashboard/residents/family" })}>Remove Member</Button>
           </Group>
         </Paper>
       ) : (

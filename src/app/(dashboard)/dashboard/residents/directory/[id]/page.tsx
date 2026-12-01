@@ -115,8 +115,8 @@ export default function ResidentDetailPage() {
           <Divider my="lg" />
 
           <Group justify="flex-end">
-            <EditRecordButton resource="residents" row={item} variant="light" color="blue">Edit Resident</EditRecordButton>
-            <Button variant="light" color="red" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
+            <EditRecordButton resource="residents" row={item} variant="light" color="blue" radius="md">Edit Resident</EditRecordButton>
+            <Button variant="light" color="red" radius="md" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
           </Group>
         </Paper>
       ) : (

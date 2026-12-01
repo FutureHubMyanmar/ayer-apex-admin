@@ -112,12 +112,12 @@ export default function MoveInOutDetailPage() {
           <Group justify="flex-end">
             {item.status === 'Pending' && (
               <>
-                <Button variant="outline" color="red" loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this move request?" })}>Reject</Button>
-                <Button variant="filled" color="blue" loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button>
+                <Button variant="light" color="red" radius="md" loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this move request?" })}>Reject</Button>
+                <Button variant="light" color="blue" radius="md" loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button>
               </>
             )}
             {item.status === 'Approved' && (
-              <Button variant="filled" color="green" loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>
+              <Button variant="light" color="green" radius="md" loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>
             )}
           </Group>
         </Paper>
