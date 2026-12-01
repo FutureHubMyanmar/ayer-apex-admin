@@ -25,6 +25,7 @@ import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-
 
 
 const COLORS = ['#014F86', '#FF6B6B', '#FFA94D', '#00AC79'];
+const BILLING_KEYS = ['utilities', 'bills', 'maintenance', 'other'] as const;
 
 type ChartRow = Record<string, string | number>;
 
@@ -222,10 +223,14 @@ export function DashboardCharts({
                   cursor={{ fill: 'transparent' }}
                 />
                 <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                <Bar dataKey="utilities" name={t.labels.utilities} stackId="1" fill="#014F86" maxBarSize={40} />
-                <Bar dataKey="bills" name={t.labels.bills} stackId="1" fill="#FF6B6B" maxBarSize={40} />
-                <Bar dataKey="maintenance" name={t.labels.maintenance} stackId="1" fill="#FFA94D" maxBarSize={40} />
-                <Bar dataKey="other" name={t.labels.other} stackId="1" fill="#00AC79" maxBarSize={40} radius={[4, 4, 0, 0]} />
+                {BILLING_KEYS.map((key, index) => (
+                  <Bar key={key} dataKey={key} name={t.labels[key]} stackId="1" fill={COLORS[index]} maxBarSize={40}>
+                    {billingData.map((row, rowIndex) => {
+                      const isTop = Number(row[key]) > 0 && BILLING_KEYS.slice(index + 1).every(next => !(Number(row[next]) > 0));
+                      return <Cell key={rowIndex} {...({ radius: isTop ? [4, 4, 0, 0] : [0, 0, 0, 0] } as Record<string, unknown>)} />;
+                    })}
+                  </Bar>
+                ))}
               </BarChart>
             </DashboardChartContainer>
           </Box>
