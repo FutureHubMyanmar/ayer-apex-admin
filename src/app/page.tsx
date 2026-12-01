@@ -182,7 +182,7 @@ export default function HomePage() {
                 w={scrolled ? 66 : 84}
                 fit="contain"
               />
-              <Title order={3} size="h4" fw={700} c={scrolled ? "#014F86" : "white"}>
+              <Title order={3} size="h4" fw={700} className={!scrolled ? classes.navTitleOnHero : undefined}>
                 Sky Haven
               </Title>
             </Group>

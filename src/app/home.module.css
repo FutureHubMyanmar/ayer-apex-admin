@@ -143,3 +143,7 @@
   .featureCard, .amenityImage { transition: none !important; }
   .featureCard:hover { transform: none; }
 }
+.navTitleOnHero {
+  color: white !important;
+}
+
