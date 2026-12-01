@@ -37,7 +37,7 @@ export const masterResources: Record<string, ResourceDef> = {
       type: r.type,
       account: r.account ?? "-",
       status: r.status,
-      logo: r.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(r.name)}&background=014F86&color=fff`,
+      logo: r.logo || null,
     }),
   },
 

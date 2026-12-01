@@ -42,7 +42,7 @@ export default function DetailPage() {
             {/* Minimalist Hero Section */}
             <Paper radius="md" style={{ overflow: 'hidden', position: 'relative', height: 'clamp(180px, 24vw, 260px)' }}>
               <Image 
-                src={item.image || "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=2070&auto=format&fit=crop"} 
+                src={item.image || "/images/photo-1545324418-cc1a3fa10c00.jpg"}
                 alt={item.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />

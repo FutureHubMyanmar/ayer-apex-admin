@@ -98,7 +98,7 @@ export default function PaymentMethodPage() {
   const rows = sortedData.map((method) => (
     <Table.Tr key={method.id}>
       <Table.Td>
-        <Avatar src={method.logo} alt={method.name} radius="xl" size="sm" />
+        <Avatar src={method.logo} alt={method.name} radius="xl" size="sm" color="blue">{method.name?.trim().charAt(0).toUpperCase()}</Avatar>
       </Table.Td>
       <Table.Td>
         <Group gap="sm">

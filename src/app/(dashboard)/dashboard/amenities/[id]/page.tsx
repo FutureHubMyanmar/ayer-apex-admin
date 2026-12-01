@@ -104,7 +104,7 @@ export default function AmenityDetailPage() {
   if (!found) return <Text ta="center" c="dimmed" py={80}>Amenity not found.</Text>;
   const data: any = {
     ...found,
-    image: found.image || "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=2070&auto=format&fit=crop",
+    image: found.image || "/images/photo-1545324418-cc1a3fa10c00.jpg",
   };
 
   return (
@@ -153,7 +153,7 @@ export default function AmenityDetailPage() {
             h="100%" 
             w="100%"
             alt={data.title}
-            fallbackSrc="https://placehold.co/1200x500?text=Amenity+Image"
+            fallbackSrc="/images/photo-1545324418-cc1a3fa10c00.jpg"
             style={{ objectFit: 'cover' }}
           />
           <Box 

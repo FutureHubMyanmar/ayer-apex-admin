@@ -39,25 +39,25 @@ const amenities = [
   {
     title: "Property & Unit Management", mmTitle: "အိမ်ရာနှင့် အခန်းစီမံခန့်ခွဲရေး",
     description: landingContent.en.modules[0].description, mmDescription: landingContent.mm.modules[0].description,
-    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=1200&auto=format&fit=crop",
+    image: "/images/photo-1600210492486-724fe5c67fb0.jpg",
   },
   {
     title: "Office & Company Tenancy", mmTitle: "ရုံးခန်းနှင့် ကုမ္ပဏီငှားရမ်းမှု",
     description: "Manage office tenancy, company relationships and agreed recurring charges.",
     mmDescription: "ရုံးခန်းငှားရမ်းမှု၊ ကုမ္ပဏီဆက်နွယ်ချက်နှင့် သဘောတူထားသော ပုံမှန်ကျသင့်ငွေများကို စီမံခြင်း။",
-    image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=800&q=80",
+    image: "/images/photo-1486406146926-c627a92ad1ab.jpg",
   },
   {
     title: "Facility Reservations", mmTitle: "နေရာနှင့် အဆောက်အအုံ Booking",
     description: "Availability calendars, time slots, prices, deposits and approvals for meeting rooms, ballrooms and approved facilities.",
     mmDescription: "အစည်းအဝေးခန်း၊ ballroom နှင့် ခွင့်ပြုထားသော နေရာများအတွက် ပြက္ခဒိန်၊ အချိန်၊ ဈေးနှုန်း၊ စပေါ်ငွေနှင့် အတည်ပြုမှု။",
-    image: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?q=80&w=1200&auto=format&fit=crop",
+    image: "/images/photo-1519567241046-7f570eee3ce6.jpg",
   },
   {
     title: "Customer Services", mmTitle: "သုံးစွဲသူ ဝန်ဆောင်မှုများ",
     description: "Visitor invitations, service requests, notices, bookings and billing through the Consumer App.",
     mmDescription: "Consumer App မှ ဧည့်သည်ဖိတ်ကြားမှု၊ ဝန်ဆောင်မှုတောင်းဆိုမှု၊ ကြေညာချက်၊ booking နှင့် ငွေတောင်းခံမှုများ။",
-    image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1200&auto=format&fit=crop",
+    image: "/images/photo-1441986300917-64674bd600d8.jpg",
   },
   {
     title: "Serviced Accommodation", mmTitle: "ဝန်ဆောင်မှုပါ တိုက်ခန်းနှင့် တည်းခိုမှု",
@@ -67,7 +67,7 @@ const amenities = [
   {
     title: "Maintenance & Housekeeping", mmTitle: "ပြုပြင်ထိန်းသိမ်းရေးနှင့် သန့်ရှင်းရေး",
     description: landingContent.en.modules[3].description, mmDescription: landingContent.mm.modules[3].description,
-    image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=800&q=80",
+    image: "/images/photo-1534438327276-14e5300c3a48.jpg",
   },
 ];
 
@@ -115,22 +115,22 @@ export default function HomePage() {
 
   const heroSlides = [
     {
-      image: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?q=80&w=2070&auto=format&fit=crop",
+      image: "/images/photo-1519567241046-7f570eee3ce6.jpg",
       title: t.hero.title,
       subtitle: t.hero.subtitle
     },
     {
-      image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop",
+      image: "/images/photo-1486406146926-c627a92ad1ab.jpg",
       title: lang === 'mm' ? "အိမ်ရာနှင့် ဧည့်ဝတ်ဝန်ဆောင်မှု စီမံခန့်ခွဲရေး" : "Property & Hospitality Management",
       subtitle: solution.capabilitiesDescription
     },
     {
-      image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=2070&auto=format&fit=crop",
+      image: "/images/photo-1576013551627-0cc20b96c2a7.jpg",
       title: lang === 'mm' ? "စမတ်အခန်း ထိန်းချုပ်မှု" : "Authorised Smart-Room Control",
       subtitle: solution.modules[5].description
     },
     {
-      image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop",
+      image: "/images/photo-1534438327276-14e5300c3a48.jpg",
       title: lang === 'mm' ? "ချိတ်ဆက်ထားသော ဝန်ဆောင်မှုအဖွဲ့များ" : "Connected Customer & Service Teams",
       subtitle: solution.workflowsDescription
     }
