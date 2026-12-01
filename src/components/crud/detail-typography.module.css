@@ -1,0 +1,30 @@
+﻿.detail :global(.mantine-Title-root) {
+  font-size: var(--mantine-font-size-md) !important;
+  font-weight: 600 !important;
+}
+
+.detail :global(h1.mantine-Title-root),
+.detail :global(h2.mantine-Title-root) {
+  font-size: var(--mantine-h3-font-size) !important;
+}
+
+.detail :global(.mantine-Text-root) {
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 500 !important;
+}
+
+.detail :global(.mantine-Text-root[data-dimmed]),
+.detail :global(.mantine-Text-root[style*="--text-color: var(--mantine-color-dimmed)"]) {
+  font-weight: 400 !important;
+}
+
+.detail :global(.mantine-Text-root[style*="text-transform: uppercase"]) {
+  font-size: var(--mantine-font-size-xs) !important;
+  font-weight: 600 !important;
+}
+
+.detail :global(.mantine-Text-root[style*="font-weight: 600"]),
+.detail :global(.mantine-Text-root[style*="font-weight: 700"]),
+.detail :global(.mantine-Text-root[style*="font-weight: 800"]) {
+  font-weight: 600 !important;
+}

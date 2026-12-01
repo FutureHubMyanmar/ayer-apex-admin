@@ -10,7 +10,7 @@ import {
   Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
 import {
-  IconChevronLeft, IconDownload,
+  IconChevronLeft,
   IconShieldCheck, IconUser, IconBuildingSkyscraper,
   IconClock, IconDoorEnter, IconFileDescription
 } from "@tabler/icons-react";
@@ -61,7 +61,6 @@ export default function VisitorApprovalDetailPage() {
 
         <Group gap="sm">
 
-          <Button variant="filled" color="teal" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download PDF</Button>
         </Group>
       </Group>
 

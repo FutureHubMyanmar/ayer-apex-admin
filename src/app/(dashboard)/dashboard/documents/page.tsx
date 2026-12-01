@@ -4,7 +4,7 @@ import { useCrud } from "@/components/crud/use-crud";
 import Link from "next/link";
 import { useState } from "react";
 import {   Title, Paper, Table, Group, Button, TextInput, Stack, ActionIcon, Text, ThemeIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
-import {  IconPlus, IconSearch, IconFileText, IconDownload, IconTrash, IconEye, IconEdit, IconFileTypePdf, IconFileTypeXls , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import {  IconPlus, IconSearch, IconFileText, IconTrash, IconEye, IconEdit, IconFileTypePdf, IconFileTypeXls , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -113,7 +113,6 @@ export default function DocumentsPage() {
       <Table.Td>
         <Group gap={4} justify="flex-end">
           <ActionIcon component="a" href={element.fileUrl ?? undefined} target="_blank" disabled={!element.fileUrl} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-          <ActionIcon component="a" href={element.fileUrl ? `${element.fileUrl}?download=1` : undefined} disabled={!element.fileUrl} variant="subtle" color="blue"><IconDownload size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>

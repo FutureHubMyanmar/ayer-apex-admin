@@ -9,7 +9,7 @@ import {
   Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
 import {
-  IconChevronLeft, IconDownload,
+  IconChevronLeft,
   IconLayoutBoardSplit, IconBuildingSkyscraper,
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
@@ -58,7 +58,6 @@ export default function FloorDetailPage() {
 
         <Group gap="sm">
 
-          <Button variant="filled" color="indigo" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
-import { IconChevronLeft, IconDeviceFloppy, IconDownload, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
+import { IconChevronLeft, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,16 +81,6 @@ export default function BackupPage() {
       </Group>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-        <Paper p="xl" radius="md" withBorder shadow="sm">
-          <Group mb="md">
-            <ThemeIcon size="lg" variant="light" color="blue" radius="md"><IconDownload size={20} /></ThemeIcon>
-            <Text fw={700}>{t.download}</Text>
-          </Group>
-          <Text size="sm" c="dimmed" mb="lg">{t.downloadDesc}</Text>
-          <Button component="a" href="/api/backup" color="#014F86" leftSection={<IconDeviceFloppy size={16} />}>
-            {t.download}
-          </Button>
-        </Paper>
         <Paper p="xl" radius="md" withBorder shadow="sm">
           <Group mb="md">
             <ThemeIcon size="lg" variant="light" color="red" radius="md"><IconUpload size={20} /></ThemeIcon>

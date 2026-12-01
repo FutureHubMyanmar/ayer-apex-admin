@@ -11,7 +11,7 @@ import {
   Grid, Divider, Box, ActionIcon
 } from "@mantine/core";
 import {
-  IconChevronLeft, IconDownload,
+  IconChevronLeft,
   IconHome, IconUser, IconLayoutBoardSplit
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -69,7 +69,6 @@ export default function UnitDetailPage() {
 
         <Group gap="sm">
 
-          <Button variant="filled" color="teal" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
 

@@ -4,7 +4,7 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { BillingActions } from "@/components/crud/billing-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, Badge, Box, Grid, SimpleGrid, Card, Table } from "@mantine/core";
-import { IconChevronLeft, IconInfoCircle, IconDownload, IconReceipt, IconBuildingSkyscraper, IconUser, IconCalendarEvent, IconCreditCard, IconFileDescription } from "@tabler/icons-react";
+import { IconChevronLeft, IconInfoCircle, IconReceipt, IconBuildingSkyscraper, IconUser, IconCalendarEvent, IconCreditCard, IconFileDescription } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -157,9 +157,6 @@ export default function DetailPage() {
 
                 <Stack gap="md">
                   <BillingActions resource="refunds" id={id} item={item} />
-                  <Button fullWidth variant="light" size="md" radius="md" color="gray" leftSection={<IconDownload size={18} />} onClick={() => window.print()}>
-                    Download PDF
-                  </Button>
                 </Stack>
               </Card>
             </Grid.Col>

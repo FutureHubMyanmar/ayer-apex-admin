@@ -40,7 +40,7 @@ export default function DetailPage() {
         {item ? (
           <Stack gap="xl">
             {/* Minimalist Hero Section */}
-            <Paper radius="xl" style={{ overflow: 'hidden', position: 'relative', height: 400, boxShadow: '0 20px 40px rgba(0,0,0,0.08)' }}>
+            <Paper radius="md" style={{ overflow: 'hidden', position: 'relative', height: 'clamp(180px, 24vw, 260px)' }}>
               <Image 
                 src={item.image || "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=2070&auto=format&fit=crop"} 
                 alt={item.name}
@@ -59,7 +59,7 @@ export default function DetailPage() {
                   bottom: 0, 
                   left: 0, 
                   right: 0, 
-                  padding: '40px'
+                  padding: '24px'
                 }}
               >
                 <Badge color={item.color || 'blue'} size="lg" radius="sm" variant="filled" mb="md" style={{ textTransform: 'uppercase', letterSpacing: 1 }}>
@@ -132,7 +132,7 @@ export default function DetailPage() {
               </Grid.Col>
 
               <Grid.Col span={{ base: 12, md: 4 }}>
-                <Card shadow="sm" padding="xl" radius="xl" withBorder style={{ position: 'sticky', top: 20 }}>
+                <Card shadow="sm" padding="xl" radius="md" withBorder style={{ position: 'sticky', top: 20 }}>
                   <Text size="sm" c="dimmed" tt="uppercase" fw={700} lts={1} mb="xs">Ready to use?</Text>
                   <Title order={3} mb="md">Reserve a spot</Title>
                   <Text size="sm" c="dimmed" mb="xl">

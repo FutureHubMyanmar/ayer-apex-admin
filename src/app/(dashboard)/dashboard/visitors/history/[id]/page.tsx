@@ -10,7 +10,7 @@ import {
   Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
 import {
-  IconChevronLeft, IconDownload,
+  IconChevronLeft,
   IconDoorEnter, IconUser, IconBuildingSkyscraper,
   IconClock, IconIdBadge
 } from "@tabler/icons-react";
@@ -60,7 +60,6 @@ export default function VisitorHistoryDetailPage() {
 
         <Group gap="sm">
 
-          <Button variant="filled" color="blue" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Export PDF</Button>
         </Group>
       </Group>
 

@@ -10,7 +10,7 @@ import {
   Grid, Divider, Box, ThemeIcon, ActionIcon
 } from "@mantine/core";
 import {
-  IconChevronLeft, IconDownload,
+  IconChevronLeft,
   IconBuildingSkyscraper, IconLayoutBoardSplit,
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
@@ -62,7 +62,6 @@ export default function BuildingDetailPage() {
         <Group gap="sm">
           <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#014F86" leftSection={<IconCube size={16} />}>3D View</Button>
 
-          <Button variant="filled" color="blue" leftSection={<IconDownload size={16} />} onClick={() => window.print()}>Download Report</Button>
         </Group>
       </Group>
 
