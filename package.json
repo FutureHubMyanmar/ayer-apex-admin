@@ -25,6 +25,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:seed:ev-demo": "tsx -r dotenv/config scripts/seed-ev-charging.ts",
+    "db:seed:preventive-demo": "node -r dotenv/config scripts/seed-preventive-demo.cjs",
     "db:setup": "prisma migrate deploy && prisma db seed",
     "electron:build": "next build && node scripts/copy-standalone.js && node scripts/copy-desktop-database.js",
     "electron:start": "electron .",

@@ -106,6 +106,7 @@ the route checks and successful checkout confirmations over HTTP.
 | `npm run build`      | Production build                                    |
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`)          |
 | `npm run db:seed`    | Seed reference data (safe to run repeatedly)        |
+| `npm run db:seed:preventive-demo` | Add nine sample Preventive Schedule tasks using the current Myanmar week and the next. Existing sample tasks are kept. |
 | `npm run db:setup`   | Both of the above                                   |
 | `npm run dist`       | Build the Windows desktop installer (Electron)      |
 
