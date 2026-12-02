@@ -182,6 +182,7 @@ export async function sendPushToResident(opts: ResidentPushOptions): Promise<boo
         priority: "high",
         notification: {
           sound: "default",
+          channelId: "service_tasks_v2",
           priority: "max",
           defaultSound: true,
           defaultVibrateTimings: true,

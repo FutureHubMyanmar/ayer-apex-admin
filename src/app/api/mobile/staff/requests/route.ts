@@ -155,14 +155,23 @@ export const PATCH = handle(async (req: Request) => {
       },
     });
 
+    const isCompleted = updated.status === "Completed";
+    const pushTitle = isCompleted
+      ? "Service Request Completed"
+      : `Request Update (${updated.status})`;
+    const pushBody = isCompleted
+      ? `${updated.code}: ${updated.task} has been completed.`
+      : `${updated.code}: ${updated.task} is now ${updated.status}`;
+
     const residents = reqRecord?.unit?.residents ?? [];
     for (const r of residents) {
       sendPushToResident({
         residentId: r.id,
-        title: `Request Update (${updated.status})`,
-        body: `${updated.code}: ${updated.task} is now ${updated.status}`,
+        title: pushTitle,
+        body: pushBody,
         data: {
           type: "REQUEST_STATUS_UPDATED",
+          recipientRole: "resident",
           requestId: updated.requestId,
           workOrderId: updated.id,
           status: updated.status,
