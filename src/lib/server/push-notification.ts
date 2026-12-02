@@ -134,3 +134,71 @@ export async function sendPushToStaff(opts: PushOptions): Promise<boolean> {
     return false;
   }
 }
+
+export async function getResidentFcmToken(residentId: string): Promise<string | null> {
+  try {
+    const row = await prisma.setting.findUnique({
+      where: { key: `resident_fcm_${residentId}` },
+    });
+    if (!row || typeof row.value !== "object" || !row.value) return null;
+    const val = row.value as Record<string, unknown>;
+    return typeof val.token === "string" && val.token ? val.token : null;
+  } catch (e) {
+    console.error("[PushNotification] Error fetching FCM token for resident", residentId, e);
+    return null;
+  }
+}
+
+export interface ResidentPushOptions {
+  residentId: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+}
+
+export async function sendPushToResident(opts: ResidentPushOptions): Promise<boolean> {
+  const token = await getResidentFcmToken(opts.residentId);
+  if (!token) {
+    console.log(`[PushNotification] Resident ${opts.residentId} has no registered FCM device token`);
+    return false;
+  }
+
+  const ready = initFirebaseAdmin();
+  if (!ready || !app) {
+    console.warn("[PushNotification] Push skipped - Firebase Admin credentials not loaded");
+    return false;
+  }
+
+  try {
+    const messaging = getMessaging(app);
+    const response = await messaging.send({
+      token,
+      notification: {
+        title: opts.title,
+        body: opts.body,
+      },
+      data: opts.data || {},
+      android: {
+        priority: "high",
+        notification: {
+          sound: "default",
+          priority: "max",
+          defaultSound: true,
+          defaultVibrateTimings: true,
+          visibility: "public",
+          notificationCount: 1,
+        },
+      },
+    });
+    console.log(`[PushNotification] Sent push to resident ${opts.residentId} (${response})`);
+    return true;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`[PushNotification] Error sending to resident ${opts.residentId}:`, msg);
+    // If token expired/unregistered, remove it
+    if (msg.includes("registration-token-not-registered") || msg.includes("invalid-registration-token")) {
+      await prisma.setting.delete({ where: { key: `resident_fcm_${opts.residentId}` } }).catch(() => {});
+    }
+    return false;
+  }
+}

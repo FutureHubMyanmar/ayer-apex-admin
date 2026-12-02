@@ -7,6 +7,7 @@ import { d, dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
 import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
+import { sendPushToResident } from "@/lib/server/push-notification";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,35 @@ export const PATCH = handle(async (req: Request) => {
     }
     return task;
   });
+
+  if (updated.requestId) {
+    const reqRecord = await prisma.maintenanceRequest.findUnique({
+      where: { id: updated.requestId },
+      include: {
+        unit: {
+          include: {
+            residents: { where: { status: "Active" }, select: { id: true } },
+          },
+        },
+      },
+    });
+
+    const residents = reqRecord?.unit?.residents ?? [];
+    for (const r of residents) {
+      sendPushToResident({
+        residentId: r.id,
+        title: `Request Update (${updated.status})`,
+        body: `${updated.code}: ${updated.task} is now ${updated.status}`,
+        data: {
+          type: "REQUEST_STATUS_UPDATED",
+          requestId: updated.requestId,
+          workOrderId: updated.id,
+          status: updated.status,
+        },
+      }).catch((err) => console.error("[PushNotification] Resident push failed:", err));
+    }
+  }
+
   return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
 });
 
