@@ -10,6 +10,7 @@ import { IconEye, IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh }
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardChartContainer } from "./dashboard-chart-container";
+import { ElectricityGauges, electricitySummaryQueryKey } from "./electricity-gauges";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -101,7 +102,11 @@ export function MenuDashboardView({ menu, config, sources }: {
   const summary = detail.data ?? summaries[focusIndex]?.data;
   const busy = summaries.some(query => query.isFetching) || detail.isFetching;
   const lastFetched = summaries.reduce((latest, query) => Math.max(latest, query.dataUpdatedAt), 0);
-  const refresh = () => client.invalidateQueries({ queryKey: ["menu-summary"] });
+  const showElectricity = menu === "billing" && sources.some(source => source.id === "utility-bills");
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: ["menu-summary"] }),
+    ...(showElectricity ? [client.invalidateQueries({ queryKey: electricitySummaryQueryKey })] : []),
+  ]);
   const activityLabel = summary?.activity === "updated" ? t.updated : summary?.activity === "logged" ? t.logged : t.created;
   const monthText = (data: DashboardSummary) =>
     data.activity === "updated" ? t.updatedMonth : data.activity === "logged" ? t.loggedMonth : t.createdMonth;
@@ -132,6 +137,8 @@ export function MenuDashboardView({ menu, config, sources }: {
           {t.updatedAt}: {dayjs(lastFetched).format("DD MMM YYYY, HH:mm")} MMT
         </Text>}
       </Paper>
+
+      {showElectricity && <ElectricityGauges language={lang} linkToRecords />}
 
       {!sources.length ? <Alert color="orange">{t.noAccess}</Alert> : <>
         {summaries.some(query => query.isError) && <Alert color="orange" title={t.failed}>

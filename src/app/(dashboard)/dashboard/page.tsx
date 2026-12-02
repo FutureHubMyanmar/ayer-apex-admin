@@ -48,6 +48,7 @@ import { Building3DCard } from "@/components/three/building-3d-card";
 import { useStatusColors } from "@/components/three/status-colors";
 import { PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
+import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import Link from "next/link";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useQuery } from "@tanstack/react-query";
@@ -444,6 +445,8 @@ export default function DashboardPage() {
       <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="lg">
         {cards}
       </SimpleGrid>
+
+      <ElectricityGauges language={lang} linkToRecords />
 
       <DashboardCharts billingData={dash?.billingData} financeData={dash?.financeData} bookingData={dash?.invoiceStatus} />
 

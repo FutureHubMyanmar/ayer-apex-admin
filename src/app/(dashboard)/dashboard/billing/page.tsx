@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useQueryClient } from "@tanstack/react-query";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -162,6 +163,8 @@ export default function BillingPage() {
         </Stack>
         <Button color="#014F86" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
       </Group>
+
+      <ElectricityGauges language={lang} linkToRecords />
 
       <Paper p="md" radius="md" withBorder shadow="sm">
         <TextInput

@@ -1,247 +1,262 @@
 "use client";
 
-import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
-import {  IconCalendarStats, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
-import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import {
+  ActionIcon, Alert, Box, Button, Center, Grid, Group, Loader, Paper, Select,
+  SegmentedControl, Stack, Text, TextInput, ThemeIcon, Title,
+} from "@mantine/core";
+import {
+  IconCalendar, IconCalendarStats, IconChevronLeft, IconEdit, IconEye, IconFilter, IconList, IconMapPin,
+  IconPlus, IconSearch, IconTimeline, IconTrash,
+} from "@tabler/icons-react";
+import { useCrud } from "@/components/crud/use-crud";
+import { useTranslation } from "@/hooks/useTranslation";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { appDayjs, toPickerDate } from "@/lib/date-time";
+import { ScheduleList } from "./schedule-list";
+import { ScheduleCalendar } from "./schedule-calendar";
+import { ScheduleTimeline } from "./schedule-timeline";
+import styles from "./schedule.module.css";
+
+const STATUS_COLORS: Record<string, string> = {
+  Scheduled: "blue",
+  Upcoming: "cyan",
+  Overdue: "red",
+  Completed: "green",
+  Cancelled: "gray",
+};
+
+const translations = {
+  en: {
+    title: "Preventive Schedule",
+    subtitle: "Plan and schedule regular maintenance for property facilities.",
+    back: "Back to Maintenance",
+    add: "Add New",
+    search: "Search Equipment",
+    searchPlaceholder: "Search by ID or equipment",
+    location: "Location",
+    locationPlaceholder: "All locations",
+    status: "Status",
+    statusPlaceholder: "All statuses",
+    viewMode: "Schedule view",
+    calendarView: "Calendar",
+    timelineView: "Timeline",
+    listView: "List",
+    calendar: "Preventive maintenance calendar",
+    today: "Today",
+    month: "Calendar month",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    taskCount: (count: number) => `${count} ${count === 1 ? "task" : "tasks"}`,
+    more: (count: number) => `+${count} more`,
+    emptyDay: "No tasks due on this day.",
+    emptyMonth: "No matching tasks this month.",
+    jump: (month: string) => `View ${month}`,
+    loadError: "Could not load preventive maintenance tasks.",
+    retry: "Retry",
+    view: "View",
+    edit: "Edit",
+    delete: "Delete",
+    timeline: {
+      title: "Preventive maintenance timeline",
+      date: "Choose timeline date",
+      previous: "Previous week",
+      next: "Next week",
+      equipment: "Equipment & Location",
+      empty: "No matching tasks this week.",
+    },
+    list: {
+      code: "PM ID",
+      equipment: "Equipment & Location",
+      frequency: "Frequency",
+      nextDue: "Next Due Date",
+      status: "Status",
+      actions: "Actions",
+      empty: "No matching tasks.",
+      showing: (first: number, last: number, total: number) => `Showing ${first}–${last} of ${total} tasks`,
+    },
+  },
+  mm: {
+    title: "ကြိုတင်ထိန်းသိမ်းမှုအချိန်ဇယား",
+    subtitle: "အဆောက်အဦးအသုံးအဆောင်များအတွက် ပုံမှန်ပြုပြင်ထိန်းသိမ်းမှုများကို စီစဉ်ပြီး အချိန်ဇယားဆွဲပါ။",
+    back: "ပြုပြင်ထိန်းသိမ်းမှုသို့ ပြန်ရန်",
+    add: "အသစ်ထည့်ရန်",
+    search: "စက်ကိရိယာ ရှာရန်",
+    searchPlaceholder: "ID သို့မဟုတ် စက်ကိရိယာအမည်",
+    location: "တည်နေရာ",
+    locationPlaceholder: "အားလုံး",
+    status: "အခြေအနေ",
+    statusPlaceholder: "အားလုံး",
+    viewMode: "အချိန်ဇယား ပြသပုံ",
+    calendarView: "ပြက္ခဒိန်",
+    timelineView: "အချိန်တန်း",
+    listView: "စာရင်း",
+    calendar: "ကြိုတင်ထိန်းသိမ်းမှု ပြက္ခဒိန်",
+    today: "ယနေ့",
+    month: "ပြက္ခဒိန်လ",
+    previousMonth: "ယခင်လ",
+    nextMonth: "နောက်လ",
+    taskCount: (count: number) => `လုပ်ငန်း ${count} ခု`,
+    more: (count: number) => `နောက်ထပ် ${count} ခု`,
+    emptyDay: "ဒီရက်အတွက် လုပ်ငန်းမရှိပါ။",
+    emptyMonth: "ဒီလအတွက် ကိုက်ညီသည့် လုပ်ငန်းမရှိပါ။",
+    jump: (month: string) => `${month} ကို ကြည့်ရန်`,
+    loadError: "ကြိုတင်ထိန်းသိမ်းမှု လုပ်ငန်းများကို ဖွင့်၍မရပါ။",
+    retry: "ပြန်ကြိုးစားရန်",
+    view: "ကြည့်ရန်",
+    edit: "ပြင်ရန်",
+    delete: "ဖျက်ရန်",
+    timeline: {
+      title: "ကြိုတင်ထိန်းသိမ်းမှု အချိန်တန်း",
+      date: "အချိန်တန်းအတွက် ရက်ရွေးရန်",
+      previous: "ယခင်အပတ်",
+      next: "နောက်အပတ်",
+      equipment: "စက်ကိရိယာနှင့် တည်နေရာ",
+      empty: "ဒီအပတ်အတွက် ကိုက်ညီသည့် လုပ်ငန်းမရှိပါ။",
+    },
+    list: {
+      code: "PM ID",
+      equipment: "စက်ကိရိယာနှင့် တည်နေရာ",
+      frequency: "ကြိမ်နှုန်း",
+      nextDue: "နောက်တစ်ကြိမ် ဆောင်ရွက်ရမည့်ရက်",
+      status: "အခြေအနေ",
+      actions: "လုပ်ဆောင်ချက်များ",
+      empty: "ကိုက်ညီသည့် လုပ်ငန်းမရှိပါ။",
+      showing: (first: number, last: number, total: number) => `လုပ်ငန်း ${total} ခုအနက် ${first}–${last} ခု`,
+    },
+  },
+};
+
+const taskHref = (task: ResourceRow) => `/dashboard/maintenance/preventive/${task.id}`;
 
 export default function PreventiveMaintenancePage() {
   const crud = useCrud("preventive-tasks");
-  const mockData = crud.rows;
-  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  const { lang } = useTranslation();
+  const t = translations[lang === "mm" ? "mm" : "en"];
+  const locale = lang === "mm" ? "my" : "en";
+  const today = appDayjs().format("YYYY-MM-DD");
+  const [view, setView] = useState("calendar");
+  const [listPage, setListPage] = useState(1);
+  const [selectedDay, setSelectedDay] = useState(today);
   const [locationFilter, setLocationFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
+  const locations = Array.from(new Set<string>(crud.rows.map((task) => task.location))).sort();
+  const statuses = Array.from(new Set<string>([...Object.keys(STATUS_COLORS), ...crud.rows.map((task) => task.status)]));
+  const search = searchQuery.trim().toLowerCase();
+  const filteredTasks = crud.rows.filter((task) => (
+    (!locationFilter || task.location === locationFilter) &&
+    (!statusFilter || task.status === statusFilter) &&
+    (task.equipment.toLowerCase().includes(search) || task.code?.toLowerCase().includes(search))
+  ));
 
-  
-
-  const [activePage, setPage] = useState(1);
-  const itemsPerPage = 5;
-
-  const { lang, mounted } = useTranslation();
-
-  
-
-  const t = {
-    en: {
-      title: "Schedule Preventive Maintenance",
-      subtitle: "Plan and schedule regular maintenance for property facilities.",
-      back: "Back to Maintenance",
-      comingSoon: "Preventive maintenance scheduling is coming soon.",
-    },
-    mm: {
-      title: "ကြိုတင်ထိန်းသိမ်းမှုအချိန်ဇယား",
-      subtitle: "အဆောက်အဦးအသုံးအဆောင်များအတွက် ပုံမှန်ပြုပြင်ထိန်းသိမ်းမှုများကို စီစဉ်ပြီး အချိန်ဇယားဆွဲပါ။",
-      back: "ပြုပြင်ထိန်းသိမ်းမှုစာမျက်နှာသို့ ပြန်သွားရန်",
-      comingSoon: "ကြိုတင်ထိန်းသိမ်းမှုစီစဉ်ခြင်းစနစ်အား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
-    },
-  }[lang === "mm" ? "mm" : "en"];
-
-
-  const locations = Array.from(new Set(mockData.map(e => e.location)));
-
-  const filteredData = mockData.filter(item => {
-    const matchesLocation = !locationFilter || item.location === locationFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      item.equipment.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesLocation && matchesStatus && matchesSearch;
-  });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const taskActions = (task: ResourceRow, includeView = true) => (
+    <Group gap={4} justify="flex-end" wrap="nowrap">
+      {includeView && <ActionIcon component={Link} href={taskHref(task)} variant="subtle" color="gray" aria-label={`${t.view} ${task.equipment}`}><IconEye size={16} /></ActionIcon>}
+      <ActionIcon variant="subtle" color="blue" aria-label={`${t.edit} ${task.equipment}`} onClick={() => crud.openEdit(task)}><IconEdit size={16} /></ActionIcon>
+      <ActionIcon variant="subtle" color="red" aria-label={`${t.delete} ${task.equipment}`} onClick={() => crud.confirmDelete(task)}><IconTrash size={16} /></ActionIcon>
+    </Group>
+  );
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack gap="lg" p={{ base: "sm", sm: "md" }} className={styles.schedulePage}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
+      <Paper component="header" withBorder radius="lg" className={styles.pageHeader}>
+        <Group justify="space-between" gap="lg">
+          <Group gap="md" wrap="nowrap" className={styles.pageHeading}>
+            <ThemeIcon radius="md" size={48} variant="gradient" gradient={{ from: "#014f86", to: "#117e86", deg: 140 }} className={styles.pageIcon}>
+              <IconCalendarStats size={26} stroke={1.65} aria-hidden="true" />
+            </ThemeIcon>
+            <Stack gap={3}>
+              <Title order={2} className={styles.pageTitle}>{t.title}</Title>
+              <Text c="dimmed" size="sm">{t.subtitle}</Text>
+            </Stack>
+          </Group>
+          <Group gap="xs">
+            <Button component={Link} href="/dashboard/maintenance" variant="default" radius="md" leftSection={<IconChevronLeft size={16} />}>
+              {t.back}
+            </Button>
+            <Button color="#014F86" radius="md" className={styles.primaryAction} leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
+              {t.add}
+            </Button>
+          </Group>
+        </Group>
+      </Paper>
+
+      <Paper p={{ base: "sm", sm: "lg" }} radius="lg" withBorder className={styles.schedulePanel}>
+        <Stack gap="md">
+          <Group className={styles.viewBar}>
+            <SegmentedControl
+              role="radiogroup"
+              aria-label={t.viewMode}
+              value={view}
+              onChange={setView}
+              radius="md"
+              classNames={{ root: styles.viewSwitch, indicator: styles.viewIndicator, label: styles.viewLabel }}
+              data={[
+                { value: "calendar", label: <Group justify="center" gap={6} wrap="nowrap"><IconCalendar size={16} aria-hidden="true" />{t.calendarView}</Group> },
+                { value: "timeline", label: <Group justify="center" gap={6} wrap="nowrap"><IconTimeline size={16} aria-hidden="true" />{t.timelineView}</Group> },
+                { value: "list", label: <Group justify="center" gap={6} wrap="nowrap"><IconList size={16} aria-hidden="true" />{t.listView}</Group> },
+              ]}
+            />
+          </Group>
+
+          <Box className={styles.filterPanel}>
+            <Grid gutter={{ base: "xs", sm: "md" }}>
+              <Grid.Col span={{ base: 12, sm: 6 }}>
+                <TextInput radius="md" label={t.search} placeholder={t.searchPlaceholder} leftSection={<IconSearch size={16} aria-hidden="true" />} value={searchQuery} onChange={(event) => { setSearchQuery(event.currentTarget.value); setListPage(1); }} />
+              </Grid.Col>
+              <Grid.Col span={{ base: 6, sm: 3 }}>
+                <Select radius="md" label={t.location} placeholder={t.locationPlaceholder} leftSection={<IconMapPin size={16} aria-hidden="true" />} data={locations} value={locationFilter} onChange={(value) => { setLocationFilter(value); setListPage(1); }} clearable searchable />
+              </Grid.Col>
+              <Grid.Col span={{ base: 6, sm: 3 }}>
+                <Select radius="md" label={t.status} placeholder={t.statusPlaceholder} leftSection={<IconFilter size={16} aria-hidden="true" />} data={statuses} value={statusFilter} onChange={(value) => { setStatusFilter(value); setListPage(1); }} clearable />
+              </Grid.Col>
+            </Grid>
+          </Box>
+
+          {crud.isLoading ? (
+            <Center mih={240}><Loader /></Center>
+          ) : crud.error ? (
+            <Alert color="red" title={t.loadError}>
+              <Button variant="light" color="red" size="xs" onClick={() => void crud.refetch()}>{t.retry}</Button>
+            </Alert>
+          ) : (
+            <>
+              {view === "calendar" && (
+                <ScheduleCalendar
+                  tasks={filteredTasks}
+                  today={today}
+                  selectedDay={selectedDay}
+                  onSelectDay={setSelectedDay}
+                  locale={locale}
+                  labels={t}
+                  statusColors={STATUS_COLORS}
+                  taskHref={taskHref}
+                  renderActions={taskActions}
+                />
+              )}
+              {view === "timeline" && (
+                <ScheduleTimeline
+                  tasks={filteredTasks}
+                  today={today}
+                  selectedDay={selectedDay}
+                  onSelectDay={setSelectedDay}
+                  locale={locale}
+                  labels={{ ...t.timeline, today: t.today, jump: t.jump }}
+                  statusColors={STATUS_COLORS}
+                  taskHref={taskHref}
+                  renderActions={(task) => taskActions(task, false)}
+                />
+              )}
+              <Box display={view === "list" ? undefined : "none"}>
+                <ScheduleList tasks={filteredTasks} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
+              </Box>
+            </>
+          )}
         </Stack>
-        <Group gap="sm">
-          <Button 
-            component={Link} 
-            href="/dashboard/maintenance" 
-            variant="subtle" 
-            leftSection={<IconChevronLeft size={16} />}
-            color="gray"
-          >
-            {t.back}
-          </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
-            Add New
-          </Button>
-        </Group>
-      </Group>
-
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" className="dashboard-filter-panel">
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-            <TextInput
-              label={<Text fw={700} size="xs" mb={5}>Search Equipment</Text>}
-              placeholder="Search by ID or Equipment"
-              leftSection={<IconSearch size={16} />}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label={<Text fw={700} size="xs" mb={5}>Location</Text>}
-              placeholder="Select Location"
-              data={locations}
-              value={locationFilter}
-              onChange={setLocationFilter}
-              clearable
-              searchable
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label={<Text fw={700} size="xs" mb={5}>Status</Text>}
-              placeholder="Select Status"
-              data={['Scheduled', 'Upcoming', 'Overdue']}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              clearable
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-          </SimpleGrid>
-        </Box>
-
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>PM ID</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('equipment')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Equipment & Location</span>
-                    <Center>
-                      {sortConfig?.key === 'equipment' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('location')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Frequency</span>
-                    <Center>
-                      {sortConfig?.key === 'location' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('frequency')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Next Due Date</span>
-                    <Center>
-                      {sortConfig?.key === 'frequency' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700}>{item.code}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="sm">
-                    <ThemeIcon size="md" variant="light" color="cyan" radius="md">
-                      <IconCalendarStats size={18} />
-                    </ThemeIcon>
-                    <Stack gap={0}>
-                      <Text size="sm" fw={500}>{item.equipment}</Text>
-                      <Text size="xs" c="dimmed">{item.location}</Text>
-                    </Stack>
-                  </Group>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{item.frequency}</Text>
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={item.status === 'Overdue' ? 700 : 400} c={item.status === 'Overdue' ? 'red' : 'dark'}>{item.nextDue}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={item.status === 'Scheduled' ? 'blue' : item.status === 'Upcoming' ? 'cyan' : 'red'} fw={700}>
-                    {item.status}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={4} justify="flex-end">
-                    <ActionIcon 
-                      variant="subtle" 
-                      color="gray" 
-                      component={Link} 
-                      href={`/dashboard/maintenance/preventive/${item.id}`}
-                    >
-                      <IconEye size={16} />
-                    </ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
-          </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
       </Paper>
     </Stack>
   );

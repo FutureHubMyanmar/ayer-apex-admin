@@ -1,11 +1,13 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconDroplet, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import { DEMO_UTILITY_BILL_PREFIX, type UtilityBillScope } from "@/lib/utility-bills";
 
 export default function UtilityBillsPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -14,6 +16,7 @@ export default function UtilityBillsPage() {
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const itemsPerPage = 5;
 
   const handleSort = (key: string) => {
@@ -25,12 +28,23 @@ export default function UtilityBillsPage() {
   };
 
   const crud = useCrud("utility-bills");
-  const mockData = crud.rows;
+  const sampleBills = crud.rows.filter((bill) => bill.code?.startsWith(DEMO_UTILITY_BILL_PREFIX));
+  const scope = preferredScope ?? (sampleBills.length ? "sample" : "all");
+  const scopedRows = scope === "sample" ? sampleBills : crud.rows;
 
-  const utilityTypes = Array.from(new Set(mockData.map(e => e.type)));
-  const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
+  const changeScope = (nextScope: UtilityBillScope) => {
+    setPreferredScope(nextScope);
+    setActiveTab("All");
+    setTypeFilter(null);
+    setUnitFilter(null);
+    setStatusFilter(null);
+    setPage(1);
+  };
 
-  const filteredData = mockData.filter(item => {
+  const utilityTypes = Array.from(new Set(scopedRows.map(e => e.type)));
+  const unitNumbers = Array.from(new Set(scopedRows.map(e => e.unit)));
+
+  const filteredData = scopedRows.filter(item => {
     const matchesTab = activeTab === "All" || item.type === activeTab;
     const matchesType = !typeFilter || item.type === typeFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
@@ -41,8 +55,8 @@ export default function UtilityBillsPage() {
   const sortedData = [...filteredData].sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
+    const aValue = key === "amount" ? Number(a._raw?.amount ?? 0) : a[key];
+    const bValue = key === "amount" ? Number(b._raw?.amount ?? 0) : b[key];
     if (aValue < bValue) return direction === 'asc' ? -1 : 1;
     if (aValue > bValue) return direction === 'asc' ? 1 : -1;
     return 0;
@@ -54,11 +68,13 @@ export default function UtilityBillsPage() {
     en: {
       title: "Utility Bills",
       subtitle: "Manage water, electricity, and other utility billings.",
+      reading: "Meter Reading",
       comingSoon: "Utility billing management is coming soon.",
     },
     mm: {
       title: "ယူတီလီတီဘေလ်များ",
       subtitle: "ရေ၊ မီးနှင့် အခြားယူတီလီတီဘေလ်များကို စီမံခန့်ခွဲပါ။",
+      reading: "မီတာဖတ်ချက်",
       comingSoon: "ယူတီလီတီဘေလ်စီမံခန့်ခွဲမှုအား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
     },
   }[lang === "mm" ? "mm" : "en"];
@@ -73,17 +89,18 @@ export default function UtilityBillsPage() {
           <Title order={2} c="#014F86">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+        <Button onClick={() => { if (scope === "sample") changeScope("all"); crud.openCreate(); }} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
           Add New
         </Button>
       </Group>
 
-      
+      <ElectricityGauges language={lang} selection={{ scope: crud.isLoading ? null : scope, onChange: changeScope }} />
+
       <Paper p="md" radius="md" withBorder shadow="sm">
         <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
           <Tabs.List>
             {tabsUtilityTypes.map(type => {
-              const count = type === "All" ? mockData.length : mockData.filter(i => i.type === type).length;
+              const count = type === "All" ? scopedRows.length : scopedRows.filter(i => i.type === type).length;
               return (
                 <Tabs.Tab key={type} value={type}>
                   <Group gap="xs">
@@ -135,7 +152,7 @@ export default function UtilityBillsPage() {
           </SimpleGrid>
         </Box>
 
-        <Table.ScrollContainer minWidth={760}>
+        <Table.ScrollContainer minWidth={860}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -167,12 +184,13 @@ export default function UtilityBillsPage() {
                   </Group>
                 </UnstyledButton>
               </Table.Th>
+              <Table.Th fw={700} fz="sm" c="white">{t.reading}</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('unit')} style={{ width: '100%', color: 'inherit' }}>
+                <UnstyledButton onClick={() => handleSort('amount')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
                     <span>Amount</span>
                     <Center>
-                      {sortConfig?.key === 'unit' ? (
+                      {sortConfig?.key === 'amount' ? (
                         sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
                       ) : (
                         <IconSelector size={14} color="gray" />
@@ -182,11 +200,11 @@ export default function UtilityBillsPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('amount')} style={{ width: '100%', color: 'inherit' }}>
+                <UnstyledButton onClick={() => handleSort('month')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
                     <span>Month / Due Date</span>
                     <Center>
-                      {sortConfig?.key === 'amount' ? (
+                      {sortConfig?.key === 'month' ? (
                         sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
                       ) : (
                         <IconSelector size={14} color="gray" />
@@ -216,6 +234,7 @@ export default function UtilityBillsPage() {
                     </Stack>
                   </Group>
                 </Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.reading}</Text></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="cyan.7">{item.amount}</Text>
                 </Table.Td>

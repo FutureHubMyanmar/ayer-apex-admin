@@ -1,0 +1,102 @@
+.panel {
+  background: light-dark(#f6f9fc, #1b2530);
+  border-color: light-dark(#dae6f0, #354759);
+}
+
+.panel .title {
+  color: light-dark(#123b59, #b8ddf8) !important;
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.card {
+  min-width: 0;
+  border-color: light-dark(#dae6f0, #354759);
+}
+
+.cardHeading {
+  align-self: stretch;
+}
+
+.instrument {
+  width: min(100%, 13rem);
+  padding-top: 0.5rem;
+  min-height: 8.5rem;
+}
+
+.dial {
+  position: relative;
+  aspect-ratio: 2;
+}
+
+.arcClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.arc {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 270deg,
+    #349668 0deg 20deg, transparent 20deg 22.5deg,
+    #5ba65f 22.5deg 42.5deg, transparent 42.5deg 45deg,
+    #93ad51 45deg 65deg, transparent 65deg 67.5deg,
+    #c4aa49 67.5deg 87.5deg, transparent 87.5deg 90deg,
+    #e0a440 90deg 110deg, transparent 110deg 112.5deg,
+    #ea9441 112.5deg 132.5deg, transparent 132.5deg 135deg,
+    #e47843 135deg 155deg, transparent 155deg 157.5deg,
+    #d75d50 157.5deg 180deg, transparent 180deg);
+  mask-image: radial-gradient(circle closest-side, transparent 76%, #000 77% 99%, transparent 100%);
+}
+
+.arc[data-empty] {
+  background: var(--mantine-color-default-border);
+}
+
+.needle {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  width: 0.55rem;
+  height: 84%;
+  transform-origin: center bottom;
+  background: light-dark(#153850, #c4e3f8);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.pin {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
+  width: 0.85rem;
+  height: 0.85rem;
+  transform: translate(-50%, 50%);
+  border: 3px solid light-dark(#153850, #c4e3f8);
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.3rem;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  color: light-dark(#123b59, #b8ddf8);
+  font-size: clamp(1.15rem, 2.4vw, 1.6rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  min-height: 2.2em;
+}

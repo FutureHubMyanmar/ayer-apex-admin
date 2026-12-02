@@ -1,0 +1,370 @@
+.schedulePage {
+  --schedule-accent: light-dark(#014f86, #9bccf0);
+  --schedule-surface: light-dark(#f3f7fb, #202c38);
+  --schedule-border: light-dark(#dbe6f0, #384756);
+  --schedule-inset: light-dark(#edf5fc, #203748);
+  min-width: 0;
+}
+
+.pageHeader {
+  padding: clamp(1rem, 2.25vw, 1.65rem);
+  border-color: var(--schedule-border);
+  background: radial-gradient(ellipse at 100% 0%, var(--schedule-inset), transparent 64%), var(--mantine-color-body);
+}
+
+.pageHeading {
+  min-width: 0;
+}
+
+.pageIcon {
+  flex-shrink: 0;
+  box-shadow: 0 5px 12px light-dark(#014f8629, #0004);
+}
+
+.pageTitle {
+  color: var(--schedule-accent);
+  font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.primaryAction {
+  box-shadow: 0 3px 9px light-dark(#014f862b, #0004);
+}
+
+.schedulePanel {
+  min-width: 0;
+  border-color: var(--schedule-border);
+  box-shadow: 0 6px 24px light-dark(#0f31460a, #0003);
+}
+
+.viewBar {
+  padding-bottom: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--schedule-border);
+}
+
+.viewSwitch {
+  background: var(--schedule-surface);
+}
+
+.viewIndicator {
+  background: var(--mantine-color-body);
+  box-shadow: 0 1px 5px light-dark(#14374d24, #0005);
+}
+
+.viewLabel {
+  padding-inline: 0.85rem;
+  font-weight: 650;
+}
+
+.viewLabel[data-active] {
+  color: var(--schedule-accent);
+}
+
+.filterPanel {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--schedule-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--schedule-surface);
+}
+
+.filterPanel :global(.mantine-InputWrapper-label) {
+  margin-bottom: 3px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+}
+
+.periodToolbar {
+  padding-block: 2px;
+}
+
+.emptyState {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px dashed var(--schedule-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--schedule-surface);
+}
+
+.calendarFrame {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--schedule-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.calendar th {
+  background: var(--schedule-surface);
+  color: var(--schedule-accent);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.calendar .day,
+.calendar .outsideDay {
+  height: 6.5rem;
+  padding: 4px;
+  vertical-align: top;
+}
+
+.outsideDay {
+  background: var(--schedule-surface);
+}
+
+.calendar .day[data-selected] {
+  background: var(--schedule-inset);
+}
+
+.dayButton {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.dayButton:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.dayNumber {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.dayButton[aria-current="date"] .dayNumber {
+  background: var(--mantine-color-blue-filled);
+  color: var(--mantine-color-white);
+}
+
+.dayCount {
+  display: none;
+}
+
+.events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.event {
+  overflow: hidden;
+  padding: 3px 6px;
+  border-inline-start: 3px solid;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event:hover,
+.more:hover {
+  text-decoration: underline;
+}
+
+.more {
+  padding-inline: 4px;
+  color: var(--mantine-color-blue-light-color);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  justify-self: start;
+}
+
+.agenda {
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--schedule-border);
+  scroll-margin-top: 5rem;
+}
+
+.agenda .agendaTitle {
+  color: var(--schedule-accent) !important;
+}
+
+.agendaCard {
+  border-color: var(--schedule-border);
+}
+
+.taskInfo {
+  flex: 1 1 13rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.timelineScroll {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--schedule-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.timeline {
+  min-width: 54rem;
+}
+
+.timeline .timelineResource {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  width: 11rem;
+  background: var(--mantine-color-body);
+  box-shadow: 1px 0 var(--schedule-border);
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.timelineResourceText {
+  min-width: 0;
+}
+
+.timeline thead th {
+  background: var(--schedule-surface);
+  color: var(--schedule-accent);
+}
+
+.timeline .timelineDate {
+  padding: 4px;
+}
+
+.timelineDateButton {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 4px;
+  border-radius: var(--mantine-radius-sm);
+  text-align: center;
+}
+
+.timelineDateButton:hover,
+.timelineDateButton[aria-current="date"] {
+  background: var(--schedule-inset);
+}
+
+.timeline .timelineDate[data-selected],
+.timeline .timelineCell[data-selected] {
+  background: var(--schedule-inset);
+}
+
+.timeline .timelineDate[data-selected] {
+  box-shadow: inset 0 -2px var(--mantine-color-blue-5);
+}
+
+.timeline .timelineCell {
+  height: 4.5rem;
+  padding: 5px;
+  vertical-align: top;
+}
+
+.timelineTask {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-inline-start: 3px solid;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.timelineTask + .timelineTask {
+  margin-top: 4px;
+}
+
+.timelineLink {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.timelineLink:hover {
+  text-decoration: underline;
+}
+
+.timelineCode {
+  font-variant-numeric: tabular-nums;
+}
+
+.listFrame {
+  border: 1px solid var(--schedule-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.scheduleList thead {
+  background: var(--schedule-surface);
+  color: var(--schedule-accent);
+}
+
+.scheduleList th {
+  font-size: var(--mantine-font-size-sm);
+}
+
+.rowCode {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 36em) {
+  .pageHeader {
+    padding: var(--mantine-spacing-sm);
+  }
+
+  .pageIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .viewSwitch {
+    width: 100%;
+  }
+
+  .viewLabel {
+    padding-inline: 0.5rem;
+  }
+
+  .filterPanel {
+    padding: var(--mantine-spacing-xs);
+  }
+
+  .timeline .timelineResource {
+    width: 7.75rem;
+  }
+}
+
+@container (max-width: 36rem) {
+  .calendar th {
+    padding-inline: 0;
+  }
+
+  .calendar .day,
+  .calendar .outsideDay {
+    height: 3.25rem;
+    padding: 2px;
+  }
+
+  .dayButton {
+    min-height: 3rem;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .dayCount {
+    display: grid;
+    place-items: center;
+    min-width: 1rem;
+    padding-inline: 3px;
+    border-radius: var(--mantine-radius-xl);
+    background: var(--mantine-color-blue-light);
+    color: var(--mantine-color-blue-light-color);
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+
+  .events {
+    display: none;
+  }
+}
