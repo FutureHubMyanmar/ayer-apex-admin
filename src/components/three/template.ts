@@ -1,6 +1,27 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+export function createTranslucentMaterials(opacity: number) {
+  const copies = new Map<THREE.Material, THREE.Material>();
+
+  function translucent(original: THREE.Material) {
+    const cached = copies.get(original);
+    if (cached) return cached;
+
+    const material = original.clone();
+    material.transparent = true;
+    material.opacity = Math.min(original.opacity, opacity);
+    material.depthWrite = false;
+    copies.set(original, material);
+    return material;
+  }
+
+  return {
+    forMesh: (material: THREE.Material | THREE.Material[]) => Array.isArray(material) ? material.map(translucent) : translucent(material),
+    dispose: () => copies.forEach((material) => material.dispose()),
+  };
+}
+
 /**
  * Turns an imported apartment model into a lightweight template that can be
  * repeated in every unit:

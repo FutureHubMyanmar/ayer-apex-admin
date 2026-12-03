@@ -2,7 +2,7 @@ import { createContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 
 import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { createInteriorPlan } from "./unit-interior-plan";
+import { createInteriorPlan, INTERIOR_WALL_COLOR } from "./unit-interior-plan";
 import type { SceneUnit } from "./types";
 
 export const DaylightGlazingTexture = createContext<THREE.Texture | null>(null);
@@ -140,7 +140,7 @@ const finishes = {
   interior: { color: "#ffffff", roughness: 0.88, emissive: "#614a3b", emissiveIntensity: 0.23 },
 };
 
-function FacadeParts({ boxes, finish }: { boxes: Box[]; finish: keyof typeof finishes }) {
+function FacadeParts({ boxes, finish, opacity }: { boxes: Box[]; finish: keyof typeof finishes; opacity?: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const instances = mesh.current;
@@ -164,7 +164,7 @@ function FacadeParts({ boxes, finish }: { boxes: Box[]; finish: keyof typeof fin
     <instancedMesh ref={mesh} args={[undefined, undefined, boxes.length]} raycast={skipRaycast}
       castShadow={finish === "concrete" || finish === "stone"} receiveShadow>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial {...finishes[finish]} />
+      <meshStandardMaterial {...finishes[finish]} {...(opacity !== undefined && opacity < 1 ? { opacity, transparent: true, depthWrite: false } : {})} />
     </instancedMesh>
   );
 }
@@ -224,29 +224,34 @@ export function DaylightBalconies({ towers, scale }: {
 
 export type InteriorVolume = { unit: SceneUnit; position: Point; size: Point };
 
-export function DaylightInteriors({ rooms }: { rooms: InteriorVolume[] }) {
-  const boxes = useMemo(() => {
-    const geometry: Box[] = [];
+export function DaylightInteriors({ rooms, wallOpacity = 1 }: { rooms: InteriorVolume[]; wallOpacity?: number }) {
+  const { partitions, details } = useMemo(() => {
+    const partitions: Box[] = [];
+    const details: Box[] = [];
     for (const { unit, position: [x, y, z], size: [w, h, d] } of rooms) {
       const floor = y - h / 2;
       const plan = createInteriorPlan(unit);
       const sx = w * 0.82 / plan.width;
       const sz = d * 0.84 / plan.depth;
       const sy = h / 2.6;
-      geometry.push(
-        { position: [x, floor + 0.026, z], size: [w * 0.98, 0.05, d * 0.98], color: "#b59675" },
+      details.push({ position: [x, floor + 0.026, z], size: [w * 0.98, 0.05, d * 0.98], color: "#b59675" });
+      partitions.push(
         { position: [x, floor + h * 0.42, z - d * 0.14], size: [w * 0.65, h * 0.84, 0.10], color: "#b4a493" },
         { position: [x - w * 0.41, floor + h * 0.38, z], size: [0.10, h * 0.76, d * 0.61], color: "#b4a493" },
       );
       for (const { position: [px, py, pz], size: [pw, ph, pd], color, shape } of plan.parts) {
         if (shape !== "box" || py < 0.09 || ph < 0.07 || pw * pd < 0.16) continue;
-        geometry.push({ position: [x + px * sx, floor + py * sy, z + pz * sz],
+        const boxes = color === INTERIOR_WALL_COLOR ? partitions : details;
+        boxes.push({ position: [x + px * sx, floor + py * sy, z + pz * sz],
           size: [pw * sx, ph * sy, pd * sz], color });
       }
     }
-    return geometry;
+    return { partitions, details };
   }, [rooms]);
-  return <FacadeParts boxes={boxes} finish="interior" />;
+  return <>
+    <FacadeParts boxes={details} finish="interior" />
+    <FacadeParts boxes={partitions} finish="interior" opacity={wallOpacity} />
+  </>;
 }
 
 const poolVertex = /* glsl */ `

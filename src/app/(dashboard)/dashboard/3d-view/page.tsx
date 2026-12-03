@@ -49,7 +49,7 @@ const T = {
     matched: (m: number, n: number) => `${m} of ${n} units matched to objects in the 3D model.`,
     unmatchedHint: "Name objects in the model with their unit number (e.g. A-101) so they can be coloured and clicked. Unmatched:",
     zonesTitle: "Unit zones on the model",
-    zonesHint: "Hover or tap the building to explore a unit. Turn on See-through model for a clearer view inside. Adjust unit positions under \"Align unit zones\" in the Layout Editor.",
+    zonesHint: "Rooms without matching model objects use their saved unit layouts. Hover or tap a room to explore it, or adjust its position in the Layout Editor.",
     individualModels: "Individual building models", siteModel: "Site 3D model",
     siteModelHelp: "One model contains all towers. Units are assigned to separate tower areas; adjust each area in the Layout Editor.",
     noModel: "No 3D model uploaded. Upload a .glb file in the Layout Editor.",
@@ -70,7 +70,7 @@ const T = {
     matched: (m: number, n: number) => `အခန်း ${n} ခုအနက် ${m} ခုကို 3D model ထဲက object နှင့် ကိုက်ညီပါသည်။`,
     unmatchedHint: "Model ထဲက object များကို အခန်းနံပါတ် (ဥပမာ A-101) ဖြင့် နာမည်ပေးထားပါ။ မကိုက်ညီသေးသော အခန်းများ:",
     zonesTitle: "3D မော်ဒယ်ပေါ်ရှိ အခန်းအကွက်များ",
-    zonesHint: "အခန်းကြည့်ရန် အဆောက်အအုံပေါ် မောက်စ်တင်ပါ သို့မဟုတ် နှိပ်ပါ။ အတွင်းပိုင်း ပိုရှင်းအောင် ဖောက်မြင်စနစ်ကို ဖွင့်ပါ။ အခန်းနေရာကို Layout Editor တွင် ချိန်ညှိနိုင်ပါသည်။",
+    zonesHint: "Model ထဲက object နဲ့ မကိုက်တဲ့ အခန်းတွေကို သိမ်းထားတဲ့ အခန်း layout နဲ့ ပြထားပါတယ်။ အခန်းပေါ် မောက်စ်တင်ပါ သို့မဟုတ် နှိပ်ပါ။ အခန်းနေရာကို Layout Editor မှာ ချိန်ညှိနိုင်ပါတယ်။",
     individualModels: "အဆောက်အအုံအလိုက် 3D model", siteModel: "Site ၏ 3D model",
     siteModelHelp: "Model တစ်ခုတည်းထဲမှာ tower အားလုံးကိုပြပြီး unit များကို tower အလိုက် ခွဲပြပါသည်။ နေရာတစ်ခုစီကို Layout ပြင်ရန်တွင် ချိန်ညှိနိုင်ပါသည်။",
     noModel: "3D model မတင်ရသေးပါ။ Layout ပြင်ရန် စာမျက်နှာတွင် .glb ဖိုင် တင်ပါ။",
@@ -120,7 +120,7 @@ function ThreeDView() {
     showLabels: true,
     showHoverUnitNumber: false,
     autoRotate: false,
-    ghostModel: false,
+    ghostModel: true,
   });
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);
@@ -289,9 +289,7 @@ function ThreeDView() {
               <Switch size="xs" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
               <Switch size="xs" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
               <Switch size="xs" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
-              {options.mode === "model" && data?.building.modelKind !== "unit" && (
-                <Switch size="xs" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
-              )}
+              <Switch size="xs" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
             </Group>
           </Paper>
 

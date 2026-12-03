@@ -10,7 +10,7 @@ import { canvasEvents } from "./canvas-events";
 import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightSurface, applyDaylightFinishes, type InteriorVolume } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildTemplate, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
+import { buildTemplate, createTranslucentMaterials, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
@@ -18,6 +18,7 @@ import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFoot
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
 const GAP = 0.35;
+const INTERIOR_OPACITY = 0.82;
 /** Clicks that move the pointer further than this (px) were drags to rotate, not selections */
 const CLICK_TOLERANCE = 5;
 /**
@@ -44,7 +45,7 @@ export type SceneOptions = {
 export type ModelMatch = {
   matched: number;
   unmatchedUnits: string[];
-  /** True when units are drawn as zones over the model (no objects named after units) */
+  /** True when unmatched units are drawn using their floor layouts. */
   zones: boolean;
   /** Floor band detected from object names, used when the building has no saved overlay */
   autoOverlay: Overlay;
@@ -488,14 +489,31 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
   const unitH = fh * 0.82;
   const daylight = options.appearance === "daylight" && !template;
   const activeFloor = options.floorFilter ? floors.findIndex(({ floor }) => floor.id === options.floorFilter) : undefined;
+  const volumes = useMemo(() => floors.map(({ floor, units, layout }, i) => ({
+    floor,
+    y: i * fh * (1 + options.explode),
+    units: units.map((unit): InteriorVolume => {
+      const l = layout.get(unit.id)!;
+      return {
+        unit,
+        position: [x0 + (l.x + l.w / 2) * CELL, unitH / 2, z0 + (l.y + l.d / 2) * CELL],
+        size: [Math.max(l.w * CELL - GAP, 0.5), unitH, Math.max(l.d * CELL - GAP, 0.5)],
+      };
+    }),
+  })), [floors, fh, options.explode, x0, z0, unitH]);
+  const rooms = useMemo(() => options.ghostModel && !template ? volumes
+    .filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
+    .flatMap(({ y, units }) => units.filter(({ unit }) => options.visibleStatuses.includes(unit.status))
+      .map(({ unit, size, position: [x, localY, z] }): InteriorVolume => ({ unit, size, position: [x, localY + y, z] }))) : [],
+  [options.ghostModel, template, volumes, options.floorFilter, options.visibleStatuses]);
 
   return (
     <group>
       {daylight && floors.length > 0 && <DaylightFacade width={maxW * CELL} depth={maxD * CELL}
         storeyHeight={fh} storeyCount={floors.length} spacing={options.explode} activeFloor={activeFloor} />}
-      {floors.map(({ floor, units, layout }, i) => {
+      {rooms.length > 0 && <DaylightInteriors rooms={rooms} wallOpacity={INTERIOR_OPACITY} />}
+      {volumes.map(({ floor, units, y }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
-        const y = i * fh * (1 + options.explode);
         return (
           <group key={floor.id} position={[0, y, 0]}>
             {(!daylight || dim) && (
@@ -507,15 +525,14 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
             {!dim && options.showLabels && (
               <FloorLabel name={floor.name} index={i} count={floors.length} box={[[x0, 0, z0], [-x0, unitH, -z0]]} />
             )}
-            {units.map((u) => {
-              const l = layout.get(u.id)!;
+            {units.map(({ unit: u, position, size }) => {
               const hidden = dim || !options.visibleStatuses.includes(u.status);
               return (
                 <UnitBlock
                   key={u.id}
                   unit={u}
-                  position={[x0 + (l.x + l.w / 2) * CELL, unitH / 2, z0 + (l.y + l.d / 2) * CELL]}
-                  size={[Math.max(l.w * CELL - GAP, 0.5), unitH, Math.max(l.d * CELL - GAP, 0.5)]}
+                  position={position}
+                  size={size}
                   hidden={hidden}
                   selected={selectedId === u.id}
                   highlighted={!!highlightIds?.has(u.id)}
@@ -526,6 +543,7 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
                   onSelect={onSelect}
                   template={template}
                   daylight={daylight}
+                  seeThrough={options.ghostModel}
                 />
               );
             })}
@@ -551,6 +569,7 @@ function UnitBlock({
   template,
   zone,
   daylight = false,
+  seeThrough = false,
 }: {
   unit: SceneUnit;
   position: [number, number, number];
@@ -567,6 +586,7 @@ function UnitBlock({
   /** See-through outlined box drawn over a whole-building model */
   zone?: boolean;
   daylight?: boolean;
+  seeThrough?: boolean;
 }) {
   const { color: statusColor } = useStatusColors();
   const notifyHover = useContext(UnitHover);
@@ -575,6 +595,7 @@ function UnitBlock({
   const lit = selected || highlighted || hovered;
   const glazing = useMemo(() => new THREE.Color("#dce8f0").lerp(new THREE.Color(status), 0.17), [status]);
   const zoneOpacity = daylight ? (lit ? 0.22 : 0) : selected ? 0.75 : lit ? 0.62 : 0.45;
+  const opacity = hidden ? (zone ? 0 : 0.06) : seeThrough ? (lit ? 0.28 : 0.12) : zone ? zoneOpacity : daylight ? 1 : 0.92;
   const emissive = selected ? "#ffd43b" : lit ? daylight ? status : "#ffffff" : "#000000";
   const emissiveIntensity = selected ? 0.65 : highlighted ? 0.45 : hovered ? 0.25 : 0;
   const fitted = template ? fitTemplate(template, [size[0] - 0.3, size[2] - 0.3], size[1]) : null;
@@ -636,16 +657,16 @@ function UnitBlock({
             map={daylight && !zone ? texture : null}
             emissive={emissive}
             emissiveIntensity={emissiveIntensity}
-            transparent={zone || hidden || !daylight}
-            visible={!zone || !daylight || (!hidden && lit)}
-            opacity={hidden ? (zone ? 0 : 0.06) : zone ? zoneOpacity : daylight ? 1 : 0.92}
-            depthWrite={!hidden && !zone}
-            depthTest={!zone || !daylight}
+            transparent={seeThrough || zone || hidden || !daylight}
+            visible={seeThrough || !zone || !daylight || (!hidden && lit)}
+            opacity={opacity}
+            depthWrite={!seeThrough && !hidden && !zone}
+            depthTest={seeThrough || !zone || !daylight}
             roughness={daylight && !zone ? 0.28 : 0.55}
             metalness={daylight && !zone ? 0.26 : 0}
           />
-          {!hidden && (zone ? !daylight || lit : daylight && lit) &&
-            <Edges color={selected ? "#ffd43b" : "#ffffff"} depthTest={!zone || !daylight} />}
+          {!hidden && (seeThrough ? lit : zone ? !daylight || lit : daylight && lit) &&
+            <Edges color={selected ? "#ffd43b" : "#ffffff"} depthTest={seeThrough || !zone || !daylight} />}
         </mesh>
       )}
       {!hidden && showMarkers &&
@@ -693,7 +714,17 @@ function MarkerPin({ color, position }: { color: string; position: [number, numb
 function TemplatedBuilding(props: Props & { url: string }) {
   const gltf = useGLTF(props.url, "/draco/");
   const template = useMemo<Template>(() => buildTemplate(gltf.scene), [gltf]);
-  return <BlockBuilding {...props} template={template} />;
+  const translucent = useMemo(() => {
+    const materials = createTranslucentMaterials(INTERIOR_OPACITY);
+    const object = template.object.clone(true);
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) mesh.material = materials.forMesh(mesh.material);
+    });
+    return { template: { ...template, object }, dispose: materials.dispose };
+  }, [template]);
+  useEffect(() => translucent.dispose, [translucent]);
+  return <BlockBuilding {...props} template={props.options.ghostModel ? translucent.template : template} />;
 }
 
 /** Scale (and whether to turn it 90°) so the apartment model fits a unit's footprint and storey height. */
@@ -743,7 +774,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
   // Clone, hide floating light panels / stray leftovers, then ground and centre the model once per file
-  const { root, size, autoOverlay: modelOverlay, finishes } = useMemo(() => {
+  const { root, size, autoOverlay: modelOverlay, finishes, translucent } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     findStrayMeshes(scene).forEach((m) => (m.visible = false));
     const band = detectFloorBand(scene);
@@ -757,14 +788,21 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       size: box.getSize(new THREE.Vector3()),
       autoOverlay: { ...DEFAULT_OVERLAY, ...band },
       finishes: glazing ? applyDaylightFinishes(scene, glazing) : null,
+      translucent: {
+        shell: createTranslucentMaterials(0.32),
+        glass: createTranslucentMaterials(0.18),
+        room: createTranslucentMaterials(INTERIOR_OPACITY),
+      },
     };
   }, [gltf, glazing]);
   useEffect(() => {
-    const dispose = finishes?.dispose;
     return () => {
-      if (typeof dispose === "function") dispose();
+      finishes?.dispose();
+      translucent.shell.dispose();
+      translucent.glass.dispose();
+      translucent.room.dispose();
     };
-  }, [finishes]);
+  }, [finishes, translucent]);
 
   const towerCount = parts ? sourceScenes.length : data.siteTower?.count ?? 1;
   const towerIndex = data.siteTower?.index ?? 0;
@@ -772,10 +810,10 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const autoOverlay = useMemo(() => parts ? modelOverlay : autoTowerOverlay(modelOverlay, towerIndex, towerCount, towerRegions), [parts, modelOverlay, towerIndex, towerCount, towerRegions]);
   const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [sourceScenes, autoOverlay, towerRegions]);
   // Each building owns its own footprint, even when two towers share one GLB.
-  const zoneScenes = scenes.filter((scene) => scene.units.length > 0 && !scene.units.some((u) => matchedIds.has(u.id)));
+  const zoneScenes = scenes.filter((scene) => scene.units.some((u) => u.floorId && !matchedIds.has(u.id)));
   const zones = zoneScenes.length > 0;
   const scale = modelScaleForScenes(scenes, size.y, autoOverlay);
-  const daylight = options.appearance === "daylight" && !options.ghostModel;
+  const daylight = options.appearance === "daylight";
   const furnished = finishes?.transparentFacades ?? false;
 
   // Tag meshes with the unit they belong to (the mesh or any ancestor named like a unit number)
@@ -792,13 +830,13 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       }
       if (!mesh.userData.originalMaterial) mesh.userData.originalMaterial = mesh.material;
       mesh.userData.unitId = unit?.id ?? null;
-      if (unit) found.add(unit.id);
+      if (unit && mesh.visible) found.add(unit.id);
     });
     setMatchedIds(found);
     onModelMatch?.({
       matched: found.size,
       unmatchedUnits: data.units.filter((u) => !found.has(u.id)).map((u) => u.unitNumber),
-      zones: scenes.some((scene) => scene.units.length > 0 && !scene.units.some((u) => found.has(u.id))),
+      zones: scenes.some((scene) => scene.units.some((u) => u.floorId && !found.has(u.id))),
       autoOverlay,
     });
   }, [root, byName, data.units, onModelMatch, autoOverlay, scenes]);
@@ -810,21 +848,14 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       const unit = mesh.userData.unitId ? units.get(mesh.userData.unitId) : undefined;
+      const original = mesh.userData.originalMaterial as THREE.Material | THREE.Material[];
       if (!unit) {
-        const original = mesh.userData.originalMaterial;
         // Furnished towers can clear the glazing while retaining their structural frame.
-        const clearGlass = furnished && original.name === "Architectural_Glass";
+        const clearGlass = furnished && (Array.isArray(original) ? original : [original]).some((material) => material.name === "Architectural_Glass");
         if (options.ghostModel && (matchedCount > 0 || zones) && (!furnished || clearGlass)) {
-          if (!mesh.userData.ghostMaterial) {
-            const m = (Array.isArray(original) ? original[0] : original).clone();
-            m.transparent = true;
-            m.depthWrite = false;
-            mesh.userData.ghostMaterial = m;
-          }
-          mesh.userData.ghostMaterial.opacity = clearGlass ? 0.13 : zones ? 0.28 : 0.18;
-          mesh.material = mesh.userData.ghostMaterial;
+          mesh.material = (clearGlass ? translucent.glass : translucent.shell).forMesh(original);
         } else {
-          mesh.material = mesh.userData.originalMaterial;
+          mesh.material = original;
         }
         return;
       }
@@ -833,7 +864,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       const lit = selected || highlightIds?.has(unit.id) || hoverId === unit.id;
       mesh.userData.hidden = hidden;
       if (daylight && !hidden && !lit) {
-        mesh.material = mesh.userData.originalMaterial;
+        mesh.material = options.ghostModel ? translucent.room.forMesh(original) : original;
         return;
       }
       if (!mesh.userData.statusMaterial) mesh.userData.statusMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, transparent: true });
@@ -841,16 +872,16 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       m.color.set(statusColor(unit.status));
       m.emissive.set(selected ? "#ffd43b" : lit ? "#ffffff" : "#000000");
       m.emissiveIntensity = selected ? 0.65 : lit ? 0.35 : 0;
-      m.opacity = hidden ? 0.06 : 0.95;
-      m.depthWrite = !hidden;
+      m.opacity = hidden ? 0.06 : options.ghostModel ? INTERIOR_OPACITY : 0.95;
+      m.depthWrite = !hidden && !options.ghostModel;
       mesh.material = m;
     });
     invalidate();
-  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, invalidate]);
+  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, translucent, invalidate]);
 
   const unitAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     const id = e.object.userData.unitId as string | null;
-    return id && !e.object.userData.hidden ? id : null;
+    return id && e.object.visible && !e.object.userData.hidden ? id : null;
   };
   const hoveredUnit = options.showHoverUnitNumber !== false && data.units.find((unit) => unit.id === hoverId
     && (!options.floorFilter || options.floorFilter === unit.floorId)
@@ -892,6 +923,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         return (
           <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale}
             furnished={furnished}
+            matchedIds={matchedIds}
             overlay={scene.building.modelOverlay ?? autoOverlay}
             otherTower={other && zoneFootprint(other.building.modelOverlay ?? autoOverlay, size.x * scale, size.z * scale)}
             selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
@@ -921,11 +953,12 @@ function UnitZones({
   overlay,
   otherTower,
   furnished,
+  matchedIds,
   selectedId,
   highlightIds,
   onSelect,
 }: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & {
-  size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint; furnished: boolean;
+  size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint; furnished: boolean; matchedIds: Set<string>;
 }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const { layoutCols: cols, layoutRows: rows } = data.building;
@@ -941,7 +974,7 @@ function UnitZones({
         // Auto-placed units can spill past the last row; squeeze them into the footprint too
         const usedRows = Math.max(rows, ...Array.from(layout.values()).map((l) => l.y + l.d));
         const y = base + i * fh;
-        const volumes = units.map((unit): InteriorVolume => {
+        const volumes = units.filter((unit) => !matchedIds.has(unit.id)).map((unit): InteriorVolume => {
           const r = gridToFootprint(layout.get(unit.id)!, cols, usedRows, overlay.rotation);
           const x0 = xMin + r.x0 * (xMax - xMin);
           const x1 = xMin + r.x1 * (xMax - xMin);
@@ -956,18 +989,18 @@ function UnitZones({
         });
         return { floor, y, volumes };
       }),
-    [data, cols, rows, base, fh, overlay.rotation, xMin, xMax, zMin, zMax]
+    [data, cols, rows, base, fh, overlay.rotation, xMin, xMax, zMin, zMax, matchedIds]
   );
   const rooms = useMemo(
-    () => furnished ? floors
+    () => furnished || options.ghostModel ? floors
       .filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
       .flatMap(({ volumes }) => volumes.filter(({ unit }) => options.visibleStatuses.includes(unit.status))) : [],
-    [floors, furnished, options.floorFilter, options.visibleStatuses],
+    [floors, furnished, options.ghostModel, options.floorFilter, options.visibleStatuses],
   );
 
   return (
     <group>
-      {rooms.length > 0 && <DaylightInteriors rooms={rooms} />}
+      {rooms.length > 0 && <DaylightInteriors rooms={rooms} wallOpacity={options.ghostModel ? INTERIOR_OPACITY : 1} />}
       {floors.map(({ floor, y, volumes }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
         return (
@@ -980,6 +1013,7 @@ function UnitZones({
                 key={u.id}
                 zone
                 daylight={options.appearance === "daylight" && (furnished || !options.ghostModel)}
+                seeThrough={options.ghostModel}
                 unit={u}
                 position={position}
                 size={size}

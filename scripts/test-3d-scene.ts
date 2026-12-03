@@ -3,9 +3,36 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { propertyResources } from "../src/lib/server/resources/property";
-import { detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
+import { createTranslucentMaterials, detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
+
+test("see-through materials keep each model finish and leave its originals intact", () => {
+  const wall = new THREE.MeshStandardMaterial({ color: "#ede4d4" });
+  const glass = new THREE.MeshStandardMaterial({ color: "#92afbf", transparent: true, opacity: 0.4 });
+  const materials = createTranslucentMaterials(0.82);
+  try {
+    const result = materials.forMesh([wall, glass]);
+    assert.ok(Array.isArray(result));
+    const [fadedWall, fadedGlass] = result as THREE.MeshStandardMaterial[];
+    assert.notEqual(fadedWall, wall);
+    assert.notEqual(fadedGlass, glass);
+    assert.equal(fadedWall.color.getHex(), wall.color.getHex());
+    assert.equal(fadedGlass.color.getHex(), glass.color.getHex());
+    assert.equal(fadedWall.opacity, 0.82);
+    assert.equal(fadedGlass.opacity, 0.4);
+    assert.equal(fadedWall.depthWrite, false);
+    assert.equal(fadedWall.transparent, true);
+    assert.equal(materials.forMesh(wall), fadedWall);
+    assert.equal(wall.opacity, 1);
+    assert.equal(wall.transparent, false);
+    assert.equal(wall.depthWrite, true);
+  } finally {
+    materials.dispose();
+    wall.dispose();
+    glass.dispose();
+  }
+});
 
 function scene(id: string, modelUrl: string | null = "/api/files/twin-tower"): SceneData {
   const floor = { id: id + "-floor", buildingId: id, name: "Floor 1", level: 1, type: "Residential" };
