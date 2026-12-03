@@ -1,12 +1,13 @@
 "use client";
 
-import { Component, Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
+import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
 import { Button, Center, Stack, Text } from "@mantine/core";
 import * as THREE from "three";
 import { useTranslation } from "@/hooks/useTranslation";
 import { canvasEvents } from "./canvas-events";
+import { SceneBoundary } from "./scene-boundary";
 import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightSurface, applyDaylightFinishes, type InteriorVolume } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -63,18 +64,6 @@ type Props = {
 };
 
 const WEBGL_OPTIONS = { alpha: true, antialias: true, powerPreference: "high-performance" } as const;
-
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
-}
 
 export default function BuildingScene(props: Props) {
   const { lang } = useTranslation();
