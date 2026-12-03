@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionIcon, Button, FileInput, Group, NumberInput, Stack, Text, TextInput, Anchor } from "@mantine/core";
+import { ActionIcon, Button, FileInput, Grid, Group, NumberInput, Stack, Text, TextInput, Anchor } from "@mantine/core";
 import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { Select } from "@mantine/core";
 import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
@@ -49,14 +49,12 @@ export function LineItemsEditor({
     <Stack gap="xs">
       <Text size="sm" fw={500}>Line Items</Text>
       {items.map((it, i) => (
-        <Group key={i} gap="xs" wrap="nowrap" align="flex-start">
-          <TextInput placeholder="Description" style={{ flex: 1 }} value={it.description} onChange={(e) => set(i, { description: e.currentTarget.value })} />
-          <NumberInput placeholder="Qty" w={80} min={1} value={it.quantity} onChange={(v) => set(i, { quantity: v })} />
-          <NumberInput placeholder="Price" w={130} min={0} decimalScale={2} thousandSeparator="," value={it.unitPrice} onChange={(v) => set(i, { unitPrice: v })} />
-          <ActionIcon variant="subtle" color="red" mt={6} onClick={() => onChange(items.filter((_, idx) => idx !== i))} aria-label="Remove item">
-            <IconTrash size={16} />
-          </ActionIcon>
-        </Group>
+        <Grid key={i} gutter="xs" align="center">
+          <Grid.Col span={{ base: 12, xs: 5 }}><TextInput aria-label={`Item ${i + 1} description`} placeholder="Description" value={it.description} onChange={(e) => set(i, { description: e.currentTarget.value })} /></Grid.Col>
+          <Grid.Col span={{ base: 4, xs: 2 }}><NumberInput aria-label={`Item ${i + 1} quantity`} placeholder="Qty" min={1} value={it.quantity} onChange={(v) => set(i, { quantity: v })} /></Grid.Col>
+          <Grid.Col span={{ base: 6, xs: 4 }}><NumberInput aria-label={`Item ${i + 1} price`} placeholder="Price" min={0} decimalScale={2} thousandSeparator="," value={it.unitPrice} onChange={(v) => set(i, { unitPrice: v })} /></Grid.Col>
+          <Grid.Col span={{ base: 2, xs: 1 }}><ActionIcon variant="subtle" color="red" onClick={() => onChange(items.filter((_, idx) => idx !== i))} aria-label={`Remove item ${i + 1}`}><IconTrash size={16} /></ActionIcon></Grid.Col>
+        </Grid>
       ))}
       <Group justify="space-between">
         <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => onChange([...items, { description: "", quantity: 1, unitPrice: 0 }])}>

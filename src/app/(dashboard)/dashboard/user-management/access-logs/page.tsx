@@ -82,7 +82,7 @@ export default function AccessLogsPage() {
             leftSection={<IconSearch size={16} />}
             size="md"
             radius="md"
-            w={250}
+            w={{ base: "100%", sm: 250 }}
           />
           <Button
             variant="outline"

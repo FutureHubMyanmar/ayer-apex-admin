@@ -231,7 +231,7 @@ export default function AmenitiesPage() {
             <TextInput
               placeholder={t.searchPlaceholder}
               leftSection={<IconSearch size={18} color="var(--mantine-color-blue-6)" />}
-              style={{ width: 300 }}
+              w={{ base: "100%", sm: 300 }}
               radius="md"
               size="md"
             />

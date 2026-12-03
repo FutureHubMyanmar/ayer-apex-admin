@@ -49,7 +49,7 @@ export default function ToursPage() {
       </Group>
 
       <Group>
-        <TextInput w={260} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <TextInput w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Select w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
       </Group>
 
