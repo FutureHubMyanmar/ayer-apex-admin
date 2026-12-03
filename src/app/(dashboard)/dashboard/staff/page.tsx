@@ -146,7 +146,7 @@ export default function StaffPage() {
             leftSection={<IconSearch size={16} />}
             size="md"
             radius="md"
-            w={300}
+            w={{ base: "100%", sm: 300 }}
           />
           <ActionIcon 
             variant={showFilters ? "filled" : "outline"} 

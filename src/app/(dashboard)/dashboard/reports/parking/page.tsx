@@ -81,7 +81,7 @@ export default function ParkingReportPage() {
             leftSection={<IconSearch size={16} />}
             size="md"
             radius="md"
-            w={250}
+            w={{ base: "100%", sm: 250 }}
           />
           <Button leftSection={<IconDownload size={16} />} color="#014F86" radius="md" onClick={() => downloadCsv("parking-report.csv", mockData)}>
             Export CSV

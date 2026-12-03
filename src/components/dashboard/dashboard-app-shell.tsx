@@ -97,7 +97,7 @@ function NavClock() {
   if (!time) return null;
 
   return (
-    <Group gap="xs" visibleFrom="sm" mr="sm">
+    <Group gap="xs" visibleFrom="md" mr="sm">
       <IconClock size={20} color="black" />
       <Text size="md" fw={600} c="black">
         {time.toLocaleDateString('en-US', { timeZone: APP_TIME_ZONE, weekday: 'short', month: 'short', day: 'numeric' })}{' | '}
@@ -415,11 +415,11 @@ export function DashboardAppShell({
         breakpoint: "sm",
         collapsed: { mobile: !mobileOpened, desktop: !desktopOpened }
       }}
-      padding="md"
+      padding={{ base: "xs", sm: "md" }}
     >
       <AppShell.Header className={classes.header}>
-        <Group h="100%" px="md" justify="space-between">
-          <Group gap="xs">
+        <Group h="100%" px={{ base: "xs", sm: "md" }} justify="space-between" wrap="nowrap" gap="xs">
+          <Group gap="xs" wrap="nowrap">
             <Image src="/sky-haven-skyline.png" alt="Sky Haven logo" h={52} w={82} fit="contain" />
             <Text fw={700} size="lg" c="#014F86" visibleFrom="sm">
               Sky Haven CMS
@@ -427,7 +427,7 @@ export function DashboardAppShell({
             <Burger hiddenFrom="sm" opened={mobileOpened} onClick={toggleMobile} size="sm" color="#014F86" ml="xs" aria-label={mobileOpened ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpened} aria-controls="dashboard-navigation" />
             <Burger visibleFrom="sm" opened={!desktopOpened} onClick={toggleDesktop} size="sm" color="#014F86" ml="xs" aria-label={desktopOpened ? "Collapse navigation" : "Expand navigation"} aria-expanded={desktopOpened} aria-controls="dashboard-navigation" />
           </Group>
-          <Group gap="sm">
+          <Group gap="xs" wrap="nowrap">
             <NavClock />
             <Menu shadow="md" width={150}>
               <Menu.Target>

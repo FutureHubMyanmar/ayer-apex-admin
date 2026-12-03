@@ -255,7 +255,7 @@ function ThreeDView() {
                 color="#014F86"
               />
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
-                <Select w={260} size="sm" label={t.siteModel}
+                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel}
                   data={[{ value: "individual", label: t.individualModels }, ...siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))]}
                   value={siteModel?.id ?? "individual"} onChange={setSiteModelId} allowDeselect={false} />
               )}

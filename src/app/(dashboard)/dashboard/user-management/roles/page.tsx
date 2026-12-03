@@ -80,7 +80,7 @@ export default function RolesPage() {
             leftSection={<IconSearch size={16} />}
             size="md"
             radius="md"
-            w={250}
+            w={{ base: "100%", sm: 250 }}
           />
           <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
             Create Role
