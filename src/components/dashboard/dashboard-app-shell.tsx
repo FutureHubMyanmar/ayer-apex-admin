@@ -130,7 +130,8 @@ export function DashboardAppShell({
   const [settingsOpened, setSettingsOpened] = useState(false);
   const [masterSettingOpened, setMasterSettingOpened] = useState(false);
   const { lang, setLang, mounted } = useTranslation();
-  const [opened, { toggle }] = useDisclosure(true);
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure(false);
+  const [desktopOpened, { toggle: toggleDesktop }] = useDisclosure(true);
 
   const languages = {
     en: { label: "English" },
@@ -323,6 +324,7 @@ export function DashboardAppShell({
 
   useEffect(() => {
     if (!pathname) return;
+    closeMobile();
 
     const overview = pathname.startsWith("/dashboard/overview/") ? pathname.split("/")[3] : null;
     const openOverview: Record<string, (value: boolean) => void> = {
@@ -383,7 +385,7 @@ export function DashboardAppShell({
     if (pathname.includes("/dashboard/settings") || pathname.includes("/dashboard/controllers")) {
       setSettingsOpened(true);
     }
-  }, [pathname]);
+  }, [pathname, closeMobile]);
 
   const overviewLink = (menu: string) => (
     <NavLink component={Link} href={`/dashboard/overview/${menu}`} label={t.dashboard}
@@ -397,7 +399,7 @@ export function DashboardAppShell({
       navbar={{ 
         width: 250, 
         breakpoint: "sm",
-        collapsed: { mobile: !opened, desktop: !opened }
+        collapsed: { mobile: !mobileOpened, desktop: !desktopOpened }
       }}
       padding="md"
     >
@@ -408,7 +410,28 @@ export function DashboardAppShell({
             <Text fw={700} size="lg" c="#014F86" visibleFrom="sm">
               Sky Haven CMS
             </Text>
-            <Burger opened={!opened} onClick={toggle} size="sm" color="#014F86" ml="xs" />
+            <Burger
+              hiddenFrom="sm"
+              opened={mobileOpened}
+              onClick={toggleMobile}
+              aria-expanded={mobileOpened}
+              aria-controls="dashboard-navigation"
+              aria-label={safeLang === "mm" ? "မီနူး ဖွင့်ရန်/ပိတ်ရန်" : "Toggle navigation"}
+              size="sm"
+              color="#014F86"
+              ml="xs"
+            />
+            <Burger
+              visibleFrom="sm"
+              opened={!desktopOpened}
+              onClick={toggleDesktop}
+              aria-expanded={desktopOpened}
+              aria-controls="dashboard-navigation"
+              aria-label={safeLang === "mm" ? "မီနူး ဖွင့်ရန်/ပိတ်ရန်" : "Toggle navigation"}
+              size="sm"
+              color="#014F86"
+              ml="xs"
+            />
           </Group>
           <Group gap="sm">
             <NavClock />
@@ -460,7 +483,7 @@ export function DashboardAppShell({
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar className={classes.navbar}>
+      <AppShell.Navbar id="dashboard-navigation" className={classes.navbar} data-mobile-closed={!mobileOpened || undefined}>
         <Box className={classes.navbarLinks}>
           <NavLink
             component={Link}

@@ -1,14 +1,23 @@
 import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth";
 import { Box, Paper, Text, Center, Image } from "@mantine/core";
 import { AuthForm } from "@/components/auth/auth-form";
+import { DASHBOARD_NETWORK_HEADER, trustedDashboardAccount } from "@/lib/server/trusted-dashboard-network";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const session = await getServerSession(authOptions);
 
   if (session?.user.active) {
     redirect("/dashboard");
+  }
+
+  let passwordSignInHref: string | undefined;
+  if (searchParams.account !== "1" && trustedDashboardAccount(headers().get(DASHBOARD_NETWORK_HEADER))) {
+    const params = new URLSearchParams({ account: "1" });
+    if (typeof searchParams.callbackUrl === "string") params.set("callbackUrl", searchParams.callbackUrl);
+    passwordSignInHref = `/login?${params}`;
   }
 
   return (
@@ -28,7 +37,7 @@ export default async function LoginPage() {
         <Text ta="center" c="dimmed" size="sm" mb={30}>
           Smart Solution Management Portal
         </Text>
-        <AuthForm />
+        <AuthForm passwordSignInHref={passwordSignInHref} />
       </Paper>
     </Box>
   );

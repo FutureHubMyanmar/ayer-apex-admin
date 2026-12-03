@@ -32,6 +32,20 @@
   overflow-y: auto;
 }
 
+@media (width < $mantine-breakpoint-sm) {
+  .navbar {
+    --app-shell-navbar-width: min(14rem, 76vw);
+  }
+
+  .navbar[data-mobile-closed] {
+    visibility: hidden;
+  }
+
+  .navbarLinks {
+    padding: 12px 8px;
+  }
+}
+
 .navLink {
   color: rgba(255, 255, 255, 0.9);
   border-radius: 10px;

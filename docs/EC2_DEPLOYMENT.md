@@ -160,6 +160,7 @@ the app and proxy. Seeding explicitly skips demo buildings, residents and bills.
 Seeding an existing administrator does not reset their password.
 
 Open `SITE_ADDRESS` and sign in with the credentials from `.env.ec2`.
+
 If using a domain, DNS must already point to this server and 80/443 must be
 reachable for automatic certificates. Certificate provisioning can take a little
 longer than container startup.
@@ -175,6 +176,18 @@ It returns no database details. If deployment fails, inspect `db`/`app`/`proxy`
 logs and rerun after fixing the reported error.
 
 Use the same public URL as the mobile app's configured API base URL.
+
+### One-click dashboard sign-in
+
+To offer **Sign in** without typing credentials, set these optional values in `.env.ec2`.
+
+- `DASHBOARD_QUICK_LOGIN_IP` is the fixed public egress IP of your private office network, as seen directly by Caddy. Use an exact IPv4 address with `/32` or an exact IPv6 address with `/128`.
+- `DASHBOARD_QUICK_LOGIN_EMAIL` is an existing active account with the role you want to use from that network. Anyone on the configured network can sign in to this account.
+- `DASHBOARD_QUICK_LOGIN_PROXY_KEY` is a separate secret generated with `openssl rand -hex 32`.
+
+Deploy the updated app and recreate the Caddy service to apply the environment. On the office network, open the HTTPS login page and select **Sign in**. Other networks get the regular login form. Use **Sign in with email and password** to select a different account from the office network.
+
+Caddy is the public entry point for the internal app service. It checks the direct source IP and overwrites or removes the internal sign-in header. [Caddy request matchers](https://caddyserver.com/docs/caddyfile/matchers#remote_ip) and [reverse proxy headers](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers).
 
 ## 5. Issue and verify the HTTPS certificate
 

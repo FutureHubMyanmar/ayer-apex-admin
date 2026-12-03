@@ -1,79 +1,97 @@
 "use client";
 
-import { useForm } from "@mantine/form";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { TextInput, PasswordInput, Button, Stack, Text, Anchor, Alert } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import Link from "next/link";
 
-export function AuthForm() {
+export function AuthForm({ passwordSignInHref }: { passwordSignInHref?: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const form = useForm({
-    initialValues: {
-      email: "",
-      password: "",
-    },
-    validate: {
-      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : "Enter a valid email"),
-      password: (v) => (v ? null : "Password is required"),
-    },
-  });
-
-  const handleSubmit = async (values: typeof form.values) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const credentials = new FormData(event.currentTarget);
     setLoading(true);
     setError(null);
-    const result = await signIn("credentials", {
-      email: values.email,
-      password: values.password,
-      redirect: false,
-    });
-    setLoading(false);
 
-    if (result?.ok) {
-      // Return to the page that sent us to /login (only same-site dashboard paths)
-      const callback = new URLSearchParams(window.location.search).get("callbackUrl");
-      router.push(callback?.startsWith("/dashboard") ? callback : "/dashboard");
-      router.refresh();
-    } else {
-      setError("Invalid email or password, or the account is not active yet.");
+    try {
+      const signInValues = passwordSignInHref
+        ? { trustedNetwork: "true" }
+        : { email: credentials.get("email"), password: credentials.get("password") };
+      const result = await signIn("credentials", {
+        ...signInValues,
+        redirect: false,
+      });
+
+      if (result?.ok && !result.error) {
+        const callback = new URLSearchParams(window.location.search).get("callbackUrl");
+        router.push(callback?.startsWith("/dashboard") ? callback : "/dashboard");
+        router.refresh();
+      } else {
+        setError(passwordSignInHref
+          ? "Could not sign in on this network. Try signing in with your email and password."
+          : "Invalid email or password, or the account is not active yet.");
+      }
+    } catch {
+      setError("Could not sign in. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <>
-      <form onSubmit={form.onSubmit(handleSubmit)}>
+      <form method="post" onSubmit={handleSubmit}>
         <Stack>
           {error && (
             <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light">
               {error}
             </Alert>
           )}
-          <TextInput
-            label="Email"
-            placeholder="your@email.com"
-            {...form.getInputProps("email")}
-          />
-          <PasswordInput
-            label="Password"
-            placeholder="Your password"
-            {...form.getInputProps("password")}
-          />
+          {!passwordSignInHref && (
+            <>
+              <TextInput
+                id="login-email"
+                label="Email"
+                type="email"
+                name="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="your@email.com"
+                required
+              />
+              <PasswordInput
+                id="login-password"
+                label="Password"
+                name="password"
+                autoComplete="current-password"
+                placeholder="Your password"
+                required
+              />
+            </>
+          )}
           <Button type="submit" fullWidth mt="sm" color="#014F86" loading={loading}>
             Sign in
           </Button>
         </Stack>
       </form>
-
-
       <Text c="dimmed" size="sm" ta="center" mt="md">
-        Don&apos;t have an account?{" "}
-        <Anchor component={Link} href="/register" size="sm" fw={500} c="#014F86">
-          Register
-        </Anchor>
+        {passwordSignInHref ? (
+          <Anchor component={Link} href={passwordSignInHref} size="sm" c="#014F86">
+            Sign in with email and password
+          </Anchor>
+        ) : (
+          <>
+            Don&apos;t have an account?{" "}
+            <Anchor component={Link} href="/register" size="sm" fw={500} c="#014F86">
+              Register
+            </Anchor>
+          </>
+        )}
       </Text>
     </>
   );
