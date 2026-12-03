@@ -121,6 +121,7 @@ function ThreeDView() {
     showHoverUnitNumber: false,
     autoRotate: false,
     ghostModel: true,
+    showStatusGlazing: true,
   });
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);

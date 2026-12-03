@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { propertyResources } from "../src/lib/server/resources/property";
 import { createTranslucentMaterials, detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
-import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, statusGlazing, towerFootprint, zoneStoreyHeight, type InteriorVolume } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
 
 test("see-through materials keep each model finish and leave its originals intact", () => {
@@ -60,6 +60,24 @@ function combined(...scenes: SceneData[]): SceneData {
   return { building: { ...scenes[0].building, id: "all", modelUrl: null }, buildings: scenes.map((s) => s.building),
     floors: scenes.flatMap((s) => s.floors), units: scenes.flatMap((s) => s.units), summary: {} };
 }
+
+test("status-coloured glazing follows the perimeter and leaves filtered bays empty", () => {
+  const rooms: InteriorVolume[] = [];
+  for (const x of [-4, 0, 4]) {
+    for (const z of [-4, 0, 4]) {
+      const status = z === 4 ? "Available" : x === 0 && z === 0 ? "Reserved" : "Occupied";
+      const unit = { ...scene(`${x}:${z}`).units[0], status };
+      rooms.push({ unit, position: [x, 1.5, z], size: [4, 3, 4] });
+    }
+  }
+  const panes = statusGlazing(rooms, ["Available", "Occupied", "Reserved"]);
+  assert.equal(panes.length, 12);
+  assert.ok(panes.every((pane) => pane.status !== "Reserved"));
+  const front = panes.filter((pane) => pane.rotation === 0);
+  assert.equal(front.length, 3);
+  assert.ok(front.every((pane) => pane.status === "Available" && pane.position[2] > 6));
+  assert.deepEqual(statusGlazing(rooms, ["Occupied"]), panes.filter((pane) => pane.status === "Occupied"));
+});
 
 test("All Buildings enables model mode when any constituent building has a model", () => {
   assert.equal(hasSceneModels(combined(scene("A", null), scene("B"))), true);

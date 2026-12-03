@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { createInteriorPlan, INTERIOR_WALL_COLOR } from "./unit-interior-plan";
 import { useStatusColors } from "./status-colors";
-import type { SceneUnit } from "./types";
+import { statusGlazing, type InteriorVolume } from "./scene-layout";
 
 export const DaylightGlazingTexture = createContext<THREE.Texture | null>(null);
 
@@ -227,7 +227,40 @@ export function DaylightBalconies({ towers, scale }: {
   </group>;
 }
 
-export type InteriorVolume = { unit: SceneUnit; position: Point; size: Point };
+export function DaylightStatusGlazing({ floors, visibleStatuses }: { floors: InteriorVolume[][]; visibleStatuses: string[] }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const { color: statusColor } = useStatusColors();
+  const panes = useMemo(() => floors.flatMap((rooms) => statusGlazing(rooms, visibleStatuses)), [floors, visibleStatuses]);
+
+  useLayoutEffect(() => {
+    const instances = mesh.current;
+    if (!instances) return;
+    const transform = new THREE.Object3D();
+    const tint = new THREE.Color();
+    panes.forEach(({ position, width, height, rotation, status }, index) => {
+      transform.position.set(...position);
+      transform.rotation.set(0, rotation, 0);
+      transform.scale.set(width, height, 1);
+      transform.updateMatrix();
+      instances.setMatrixAt(index, transform.matrix);
+      instances.setColorAt(index, tint.set(statusColor(status)));
+    });
+    instances.instanceMatrix.needsUpdate = true;
+    if (instances.instanceColor) instances.instanceColor.needsUpdate = true;
+    instances.computeBoundingSphere();
+    invalidate();
+  }, [panes, statusColor, invalidate]);
+
+  if (!panes.length) return null;
+
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, panes.length]} raycast={skipRaycast} renderOrder={1}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial transparent opacity={0.56} depthWrite={false} toneMapped={false} />
+    </instancedMesh>
+  );
+}
 
 export function DaylightInteriors({ rooms, wallOpacity = 1 }: { rooms: InteriorVolume[]; wallOpacity?: number }) {
   const { color: statusColor } = useStatusColors();

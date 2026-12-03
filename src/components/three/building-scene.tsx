@@ -7,13 +7,13 @@ import { Button, Center, Stack, Text } from "@mantine/core";
 import * as THREE from "three";
 import { useTranslation } from "@/hooks/useTranslation";
 import { canvasEvents } from "./canvas-events";
-import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightSurface, applyDaylightFinishes, type InteriorVolume } from "./daylight-facade";
+import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightStatusGlazing, DaylightSurface, applyDaylightFinishes } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildTemplate, createTranslucentMaterials, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
-import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type SceneGroup } from "./scene-layout";
+import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type InteriorVolume, type SceneGroup } from "./scene-layout";
 
 /** Size of one floor-plan grid cell in metres */
 const CELL = 4;
@@ -40,6 +40,7 @@ export type SceneOptions = {
   showHoverUnitNumber?: boolean;
   autoRotate: boolean;
   ghostModel: boolean;
+  showStatusGlazing?: boolean;
 };
 
 export type ModelMatch = {
@@ -501,17 +502,22 @@ function BlockBuilding({ data, options, selectedId, highlightIds, onSelect, temp
       };
     }),
   })), [floors, fh, options.explode, x0, z0, unitH]);
-  const rooms = useMemo(() => options.ghostModel && !template ? volumes
+  const seeThroughFloors = useMemo(() => options.ghostModel ? volumes
     .filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
-    .flatMap(({ y, units }) => units.filter(({ unit }) => options.visibleStatuses.includes(unit.status))
+    .map(({ y, units }) => units
       .map(({ unit, size, position: [x, localY, z] }): InteriorVolume => ({ unit, size, position: [x, localY + y, z] }))) : [],
-  [options.ghostModel, template, volumes, options.floorFilter, options.visibleStatuses]);
+  [options.ghostModel, volumes, options.floorFilter]);
+  const rooms = useMemo(() => template ? [] : seeThroughFloors.flat()
+    .filter(({ unit }) => options.visibleStatuses.includes(unit.status)), [template, seeThroughFloors, options.visibleStatuses]);
 
   return (
     <group>
       {daylight && floors.length > 0 && <DaylightFacade width={maxW * CELL} depth={maxD * CELL}
         storeyHeight={fh} storeyCount={floors.length} spacing={options.explode} activeFloor={activeFloor} />}
       {rooms.length > 0 && <DaylightInteriors rooms={rooms} wallOpacity={INTERIOR_OPACITY} />}
+      {options.ghostModel && options.showStatusGlazing && (
+        <DaylightStatusGlazing floors={seeThroughFloors} visibleStatuses={options.visibleStatuses} />
+      )}
       {volumes.map(({ floor, units, y }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
         return (
@@ -811,6 +817,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [sourceScenes, autoOverlay, towerRegions]);
   // Each building owns its own footprint, even when two towers share one GLB.
   const zoneScenes = scenes.filter((scene) => scene.units.some((u) => u.floorId && !matchedIds.has(u.id)));
+  const showStatusGlazing = options.ghostModel && options.showStatusGlazing;
   const zones = zoneScenes.length > 0;
   const scale = modelScaleForScenes(scenes, size.y, autoOverlay);
   const daylight = options.appearance === "daylight";
@@ -918,12 +925,13 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       />
       {finishes && finishes.balconies.length > 0 && <DaylightBalconies towers={finishes.balconies} scale={scale} />}
       {finishes?.pools.map((bounds, i) => <DaylightPool key={i} bounds={bounds} scale={scale} />)}
-      {zoneScenes.map((scene) => {
+      {(showStatusGlazing ? scenes : zoneScenes).map((scene) => {
         const other = scenes.length === 2 ? scenes.find((tower) => tower !== scene) : undefined;
         return (
           <UnitZones key={scene.building.id} data={scene} options={options} size={size} scale={scale}
             furnished={furnished}
             matchedIds={matchedIds}
+            showFloorLabels={zoneScenes.includes(scene)}
             overlay={scene.building.modelOverlay ?? autoOverlay}
             otherTower={other && zoneFootprint(other.building.modelOverlay ?? autoOverlay, size.x * scale, size.z * scale)}
             selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
@@ -954,11 +962,12 @@ function UnitZones({
   otherTower,
   furnished,
   matchedIds,
+  showFloorLabels,
   selectedId,
   highlightIds,
   onSelect,
 }: Pick<Props, "data" | "options" | "selectedId" | "highlightIds" | "onSelect"> & {
-  size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint; furnished: boolean; matchedIds: Set<string>;
+  size: THREE.Vector3; scale: number; overlay: Overlay; otherTower?: ZoneFootprint; furnished: boolean; matchedIds: Set<string>; showFloorLabels: boolean;
 }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const { layoutCols: cols, layoutRows: rows } = data.building;
@@ -974,7 +983,7 @@ function UnitZones({
         // Auto-placed units can spill past the last row; squeeze them into the footprint too
         const usedRows = Math.max(rows, ...Array.from(layout.values()).map((l) => l.y + l.d));
         const y = base + i * fh;
-        const volumes = units.filter((unit) => !matchedIds.has(unit.id)).map((unit): InteriorVolume => {
+        const volumes = units.map((unit): InteriorVolume => {
           const r = gridToFootprint(layout.get(unit.id)!, cols, usedRows, overlay.rotation);
           const x0 = xMin + r.x0 * (xMax - xMin);
           const x1 = xMin + r.x1 * (xMax - xMin);
@@ -989,26 +998,30 @@ function UnitZones({
         });
         return { floor, y, volumes };
       }),
-    [data, cols, rows, base, fh, overlay.rotation, xMin, xMax, zMin, zMax, matchedIds]
+    [data, cols, rows, base, fh, overlay.rotation, xMin, xMax, zMin, zMax]
   );
+  const visibleFloors = useMemo(() => floors.filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
+    .map(({ volumes }) => volumes), [floors, options.floorFilter]);
   const rooms = useMemo(
-    () => furnished || options.ghostModel ? floors
-      .filter(({ floor }) => !options.floorFilter || options.floorFilter === floor.id)
-      .flatMap(({ volumes }) => volumes.filter(({ unit }) => options.visibleStatuses.includes(unit.status))) : [],
-    [floors, furnished, options.ghostModel, options.floorFilter, options.visibleStatuses],
+    () => furnished || options.ghostModel ? visibleFloors.flat()
+      .filter(({ unit }) => !matchedIds.has(unit.id) && options.visibleStatuses.includes(unit.status)) : [],
+    [visibleFloors, furnished, matchedIds, options.ghostModel, options.visibleStatuses],
   );
 
   return (
     <group>
       {rooms.length > 0 && <DaylightInteriors rooms={rooms} wallOpacity={options.ghostModel ? INTERIOR_OPACITY : 1} />}
+      {options.ghostModel && options.showStatusGlazing && (
+        <DaylightStatusGlazing floors={visibleFloors} visibleStatuses={options.visibleStatuses} />
+      )}
       {floors.map(({ floor, y, volumes }, i) => {
         const dim = !!options.floorFilter && options.floorFilter !== floor.id;
         return (
           <group key={floor.id}>
-            {!dim && options.showLabels && (
+            {!dim && showFloorLabels && options.showLabels && (
               <FloorLabel name={floor.name} index={i} count={floors.length} otherTower={otherTower} box={[[xMin, y, zMin], [xMax, y + fh, zMax]]} />
             )}
-            {volumes.map(({ unit: u, position, size }) => (
+            {volumes.filter(({ unit }) => !matchedIds.has(unit.id)).map(({ unit: u, position, size }) => (
               <UnitBlock
                 key={u.id}
                 zone
