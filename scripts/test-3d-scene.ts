@@ -24,6 +24,12 @@ test("see-through materials keep each model finish and leave its originals intac
     assert.equal(fadedWall.depthWrite, false);
     assert.equal(fadedWall.transparent, true);
     assert.equal(materials.forMesh(wall), fadedWall);
+    const occupied = materials.forMesh(wall, "#e8cd00") as THREE.MeshStandardMaterial;
+    const available = materials.forMesh(wall, "#16893a") as THREE.MeshStandardMaterial;
+    assert.notEqual(occupied.color.getHex(), available.color.getHex());
+    assert.notEqual(occupied.color.getHex(), fadedWall.color.getHex());
+    assert.equal(occupied.opacity, fadedWall.opacity);
+    assert.equal(materials.forMesh(wall, "#e8cd00"), occupied);
     assert.equal(wall.opacity, 1);
     assert.equal(wall.transparent, false);
     assert.equal(wall.depthWrite, true);

@@ -864,7 +864,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       const lit = selected || highlightIds?.has(unit.id) || hoverId === unit.id;
       mesh.userData.hidden = hidden;
       if (daylight && !hidden && !lit) {
-        mesh.material = options.ghostModel ? translucent.room.forMesh(original) : original;
+        mesh.material = options.ghostModel ? translucent.room.forMesh(original, statusColor(unit.status)) : original;
         return;
       }
       if (!mesh.userData.statusMaterial) mesh.userData.statusMaterial = new THREE.MeshStandardMaterial({ roughness: 0.55, transparent: true });

@@ -3,6 +3,7 @@ import { useTexture } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { createInteriorPlan, INTERIOR_WALL_COLOR } from "./unit-interior-plan";
+import { useStatusColors } from "./status-colors";
 import type { SceneUnit } from "./types";
 
 export const DaylightGlazingTexture = createContext<THREE.Texture | null>(null);
@@ -140,8 +141,9 @@ const finishes = {
   interior: { color: "#ffffff", roughness: 0.88, emissive: "#614a3b", emissiveIntensity: 0.23 },
 };
 
-function FacadeParts({ boxes, finish, opacity }: { boxes: Box[]; finish: keyof typeof finishes; opacity?: number }) {
+function FacadeParts({ boxes, finish, opacity }: { boxes: Box[]; finish: keyof typeof finishes | "unitStatus"; opacity?: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => {
     const instances = mesh.current;
     if (!instances) return;
@@ -156,7 +158,8 @@ function FacadeParts({ boxes, finish, opacity }: { boxes: Box[]; finish: keyof t
     if (instances.instanceColor) instances.instanceColor.needsUpdate = true;
     instances.computeBoundingBox();
     instances.computeBoundingSphere();
-  }, [boxes]);
+    invalidate();
+  }, [boxes, invalidate]);
 
   if (!boxes.length) return null;
 
@@ -164,7 +167,9 @@ function FacadeParts({ boxes, finish, opacity }: { boxes: Box[]; finish: keyof t
     <instancedMesh ref={mesh} args={[undefined, undefined, boxes.length]} raycast={skipRaycast}
       castShadow={finish === "concrete" || finish === "stone"} receiveShadow>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial {...finishes[finish]} {...(opacity !== undefined && opacity < 1 ? { opacity, transparent: true, depthWrite: false } : {})} />
+      {finish === "unitStatus" ? <meshBasicMaterial toneMapped={false} /> : (
+        <meshStandardMaterial {...finishes[finish]} {...(opacity !== undefined && opacity < 1 ? { opacity, transparent: true, depthWrite: false } : {})} />
+      )}
     </instancedMesh>
   );
 }
@@ -225,16 +230,24 @@ export function DaylightBalconies({ towers, scale }: {
 export type InteriorVolume = { unit: SceneUnit; position: Point; size: Point };
 
 export function DaylightInteriors({ rooms, wallOpacity = 1 }: { rooms: InteriorVolume[]; wallOpacity?: number }) {
-  const { partitions, details } = useMemo(() => {
+  const { color: statusColor } = useStatusColors();
+  const { partitions, details, statusFloors } = useMemo(() => {
     const partitions: Box[] = [];
     const details: Box[] = [];
+    const statusFloors: Box[] = [];
     for (const { unit, position: [x, y, z], size: [w, h, d] } of rooms) {
       const floor = y - h / 2;
       const plan = createInteriorPlan(unit);
       const sx = w * 0.82 / plan.width;
       const sz = d * 0.84 / plan.depth;
       const sy = h / 2.6;
-      details.push({ position: [x, floor + 0.026, z], size: [w * 0.98, 0.05, d * 0.98], color: "#b59675" });
+      // Keep the top below the furnishings and give the exposed edge enough height to read from street level.
+      const floorThickness = Math.min(0.28, h * 0.105);
+      statusFloors.push({
+        position: [x, floor + Math.min(0.13, h * 0.05) - floorThickness / 2, z],
+        size: [w * 0.98, floorThickness, d * 0.98],
+        color: statusColor(unit.status),
+      });
       partitions.push(
         { position: [x, floor + h * 0.42, z - d * 0.14], size: [w * 0.65, h * 0.84, 0.10], color: "#b4a493" },
         { position: [x - w * 0.41, floor + h * 0.38, z], size: [0.10, h * 0.76, d * 0.61], color: "#b4a493" },
@@ -246,9 +259,10 @@ export function DaylightInteriors({ rooms, wallOpacity = 1 }: { rooms: InteriorV
           size: [pw * sx, ph * sy, pd * sz], color });
       }
     }
-    return { partitions, details };
-  }, [rooms]);
+    return { partitions, details, statusFloors };
+  }, [rooms, statusColor]);
   return <>
+    <FacadeParts boxes={statusFloors} finish="unitStatus" />
     <FacadeParts boxes={details} finish="interior" />
     <FacadeParts boxes={partitions} finish="interior" opacity={wallOpacity} />
   </>;
