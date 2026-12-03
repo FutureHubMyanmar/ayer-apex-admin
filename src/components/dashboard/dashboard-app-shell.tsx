@@ -1,7 +1,7 @@
 "use client";
 
-import { AppShell, Group, NavLink, Text, Button, Menu, Box, Image, Stack, Avatar, Divider, Burger } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import { AppShell, Group, NavLink, Text, Button, Menu, Box, Image, Stack, Avatar, Divider, Burger, FocusTrap } from "@mantine/core";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import {
   IconCube,
   IconLayoutGrid,
@@ -68,6 +68,7 @@ import {
   IconDeviceFloppy,
   IconCpu,
   IconSpeakerphone,
+  IconX,
 } from "@tabler/icons-react";
 import { signOut } from "next-auth/react";
 import { Session } from "next-auth";
@@ -130,7 +131,22 @@ export function DashboardAppShell({
   const [settingsOpened, setSettingsOpened] = useState(false);
   const [masterSettingOpened, setMasterSettingOpened] = useState(false);
   const { lang, setLang, mounted } = useTranslation();
-  const [opened, { toggle }] = useDisclosure(true);
+  const [desktopOpened, { toggle: toggleDesktop }] = useDisclosure(true);
+  const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure(false);
+  const isMobile = useMediaQuery('(max-width: 47.99em)');
+
+  useEffect(() => {
+    closeMobile();
+  }, [pathname, closeMobile]);
+
+  useEffect(() => {
+    if (!mobileOpened || !isMobile) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMobile();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [mobileOpened, isMobile, closeMobile]);
 
   const languages = {
     en: { label: "English" },
@@ -397,7 +413,7 @@ export function DashboardAppShell({
       navbar={{ 
         width: 250, 
         breakpoint: "sm",
-        collapsed: { mobile: !opened, desktop: !opened }
+        collapsed: { mobile: !mobileOpened, desktop: !desktopOpened }
       }}
       padding="md"
     >
@@ -408,7 +424,8 @@ export function DashboardAppShell({
             <Text fw={700} size="lg" c="#014F86" visibleFrom="sm">
               Sky Haven CMS
             </Text>
-            <Burger opened={!opened} onClick={toggle} size="sm" color="#014F86" ml="xs" />
+            <Burger hiddenFrom="sm" opened={mobileOpened} onClick={toggleMobile} size="sm" color="#014F86" ml="xs" aria-label={mobileOpened ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpened} aria-controls="dashboard-navigation" />
+            <Burger visibleFrom="sm" opened={!desktopOpened} onClick={toggleDesktop} size="sm" color="#014F86" ml="xs" aria-label={desktopOpened ? "Collapse navigation" : "Expand navigation"} aria-expanded={desktopOpened} aria-controls="dashboard-navigation" />
           </Group>
           <Group gap="sm">
             <NavClock />
@@ -460,8 +477,16 @@ export function DashboardAppShell({
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar className={classes.navbar}>
-        <Box className={classes.navbarLinks}>
+      {mobileOpened && <button type="button" className={classes.mobileBackdrop} aria-label="Close navigation" onClick={closeMobile} />}
+      <AppShell.Navbar id="dashboard-navigation" className={classes.navbar} data-mobile-open={mobileOpened}>
+        <FocusTrap active={Boolean(isMobile && mobileOpened)}>
+        <Box className={classes.navbarLinks} onClick={(event) => {
+          if (isMobile && event.target instanceof Element && event.target.closest('a[href]')) closeMobile();
+        }}>
+          <Box className={classes.mobileDrawerHeader}>
+            <Image src="/sky-haven-logo-transparent.png" alt="Sky Haven" h={52} w={90} fit="contain" />
+            <Button variant="subtle" className={classes.mobileClose} onClick={closeMobile} aria-label="Close navigation"><IconX size={22} /></Button>
+          </Box>
           <NavLink
             component={Link}
             href="/dashboard"
@@ -747,6 +772,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/user-management/access-logs" label={t.accessLogs} leftSection={<IconEye size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/user-management/access-logs")} />
           </NavLink>
         </Box>
+        </FocusTrap>
       </AppShell.Navbar>
 
       <AppShell.Main className={classes.main}>{children}</AppShell.Main>
