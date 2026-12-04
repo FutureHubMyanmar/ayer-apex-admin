@@ -8,7 +8,7 @@ import { notifications } from "@mantine/notifications";
 import { forms, type Field } from "@/lib/client/fields";
 import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
 import { ApiError } from "@/lib/client/api";
-import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
+import { emptyLineItem, FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect, withLineItemDefaults, type LineItem } from "./field-inputs";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 
 type Values = Record<string, any>;
@@ -35,7 +35,7 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
     else if (f.type === "number" || f.type === "money") values[f.name] = v ?? "";
     else values[f.name] = v ?? (f.type === "select" || f.type === "relation" || f.type === "file" ? null : "");
   }
-  if (!row && fields.some((f) => f.type === "items")) values.items = [{ description: "", quantity: 1, unitPrice: 0 }];
+  if (!row && fields.some((f) => f.type === "items")) values.items = [{ ...emptyLineItem }];
   return { ...values, ...overrides };
 }
 
@@ -50,7 +50,7 @@ function toPayload(fields: Field[], values: Values, isEdit: boolean) {
     if (f.type === "password" && !v) {
       if (isEdit) continue;
     }
-    if (f.type === "items") v = (v ?? []).filter((i: any) => i.description);
+    if (f.type === "items") v = (v ?? []).filter((item: LineItem) => item.description).map(withLineItemDefaults);
     out[f.name] = v === "" && f.type !== "text" && f.type !== "textarea" ? null : v;
   }
   return out;

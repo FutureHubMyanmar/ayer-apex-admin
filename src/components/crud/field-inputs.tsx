@@ -9,6 +9,15 @@ import { api } from "@/lib/client/api";
 import { staffAssignmentOptions } from "@/lib/client/staff-assignment";
 
 export type LineItem = { description: string; quantity: number | string; unitPrice: number | string };
+export const emptyLineItem: LineItem = { description: "", quantity: "", unitPrice: "" };
+
+export function withLineItemDefaults(item: LineItem): LineItem {
+  return {
+    ...item,
+    quantity: item.quantity === "" ? 1 : item.quantity,
+    unitPrice: item.unitPrice === "" ? 0 : item.unitPrice,
+  };
+}
 
 export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
   const options = useResourceOptions(resource);
@@ -43,7 +52,10 @@ export function LineItemsEditor({
 }) {
   const items = value ?? [];
   const set = (i: number, patch: Partial<LineItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
-  const total = items.reduce((s, it) => s + Number(it.quantity || 0) * Number(it.unitPrice || 0), 0);
+  const total = items.reduce((sum, item) => {
+    const { quantity, unitPrice } = withLineItemDefaults(item);
+    return sum + Number(quantity) * Number(unitPrice);
+  }, 0);
 
   return (
     <Stack gap="xs">
@@ -57,7 +69,7 @@ export function LineItemsEditor({
         </Grid>
       ))}
       <Group justify="space-between">
-        <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => onChange([...items, { description: "", quantity: 1, unitPrice: 0 }])}>
+        <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => onChange([...items, { ...emptyLineItem }])}>
           Add item
         </Button>
         <Text size="sm" fw={700}>Total: {total.toLocaleString("en-US", { minimumFractionDigits: 2 })}</Text>

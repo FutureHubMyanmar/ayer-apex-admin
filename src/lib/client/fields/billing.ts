@@ -47,9 +47,9 @@ export const billingForms: Record<string, ResourceForm> = {
     fields: [
       { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
       { name: "residentId", label: "Resident (defaults to unit's resident)", type: "relation", resource: "residents", placeholder: "Select resident" },
-      { name: "issueDate", label: "Issue Date", type: "date", required: true, span: 4 },
-      { name: "dueDate", label: "Due Date", type: "date", required: true, span: 4 },
-      { name: "status", label: "Status", type: "select", options: BILL_STATUS, default: "Unpaid", span: 4 },
+      { name: "issueDate", label: "Issue Date", type: "date", required: true, default: null, span: 4 },
+      { name: "dueDate", label: "Due Date", type: "date", required: true, default: null, span: 4 },
+      { name: "status", label: "Status", type: "select", options: BILL_STATUS, span: 4 },
       { name: "items", label: "Line Items", type: "items", span: 12 },
       { name: "note", label: "Note", type: "textarea", span: 12 },
     ],
