@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { createInteriorPlan, INTERIOR_WALL_COLOR } from "./unit-interior-plan";
 import { useStatusColors } from "./status-colors";
 import { statusGlazing, type InteriorVolume } from "./scene-layout";
+import { curtainWallSides } from "./template";
 
 export const DaylightGlazingTexture = createContext<THREE.Texture | null>(null);
 
@@ -98,9 +99,14 @@ export function applyDaylightFinishes(root: THREE.Object3D, glazing: THREE.Textu
     }
     mesh.material = material;
 
+    if (!curtain) return;
+    // The imported podium glass ends at the same plane as the market deck slab.
+    const sideGeometry = /facade|curtain.?wall/i.test(mesh.name) ? curtainWallSides(mesh.geometry) : null;
+    const needsUV = !mesh.geometry.hasAttribute("uv");
+    if (!sideGeometry && !needsUV) return;
+    const geometry = sideGeometry ?? mesh.geometry.clone();
     // Wrap the unwrapped curtain walls on all four vertical faces.
-    if (curtain && !mesh.geometry.hasAttribute("uv")) {
-      const geometry = mesh.geometry.clone();
+    if (needsUV) {
       const position = geometry.getAttribute("position");
       const normal = geometry.getAttribute("normal");
       const uv = new Float32Array(position.count * 2);
@@ -110,9 +116,9 @@ export function applyDaylightFinishes(root: THREE.Object3D, glazing: THREE.Textu
         uv[i * 2 + 1] = (position.getY(i) - (name === "Architectural_Glass" ? 10.5 : 10.8)) / 3.5;
       }
       geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-      mesh.geometry = geometry;
-      geometries.push(geometry);
     }
+    mesh.geometry = geometry;
+    geometries.push(geometry);
   });
 
   return {

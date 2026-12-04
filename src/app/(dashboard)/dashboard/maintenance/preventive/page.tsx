@@ -15,9 +15,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { appDayjs, toPickerDate } from "@/lib/date-time";
 import { ScheduleList } from "./schedule-list";
-import { ScheduleCalendar } from "./schedule-calendar";
+import { MonthCalendar } from "@/components/dashboard/month-calendar";
 import { ScheduleTimeline } from "./schedule-timeline";
-import styles from "./schedule.module.css";
+import styles from "@/components/dashboard/schedule.module.css";
 
 const STATUS_COLORS: Record<string, string> = {
   Scheduled: "blue",
@@ -226,16 +226,20 @@ export default function PreventiveMaintenancePage() {
           ) : (
             <>
               {view === "calendar" && (
-                <ScheduleCalendar
-                  tasks={filteredTasks}
+                <MonthCalendar
+                  events={filteredTasks.map((task) => ({
+                    id: task.id, date: task.nextDue, title: task.equipment, status: task.status, href: taskHref(task), task,
+                    description: [task.code, task.location, task.frequency].filter(Boolean).join(" · "),
+                    tooltip: `${task.equipment} · ${task.location} · ${task.status}`,
+                  }))}
                   today={today}
                   selectedDay={selectedDay}
                   onSelectDay={setSelectedDay}
                   locale={locale}
-                  labels={t}
+                  labels={{ ...t, eventCount: t.taskCount }}
                   statusColors={STATUS_COLORS}
-                  taskHref={taskHref}
-                  renderActions={taskActions}
+                  agendaId="preventive-day-tasks"
+                  renderActions={({ task }) => taskActions(task)}
                 />
               )}
               {view === "timeline" && (

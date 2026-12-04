@@ -3,9 +3,19 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { propertyResources } from "../src/lib/server/resources/property";
-import { createTranslucentMaterials, detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
+import { createTranslucentMaterials, curtainWallSides, detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, statusGlazing, towerFootprint, zoneStoreyHeight, type InteriorVolume } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
+
+test("the curtain wall keeps its sides and leaves the podium deck plane to the slab", () => {
+  const closed = new THREE.BoxGeometry(92, 10.5, 52);
+  const sides = curtainWallSides(closed);
+  assert.equal(closed.index?.count, 36);
+  assert.equal(sides?.index?.count, 24);
+  assert.ok(sides?.hasAttribute("uv"));
+  sides?.dispose();
+  closed.dispose();
+});
 
 test("see-through materials keep each model finish and leave its originals intact", () => {
   const wall = new THREE.MeshStandardMaterial({ color: "#ede4d4" });

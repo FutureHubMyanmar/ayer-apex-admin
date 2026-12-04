@@ -8,7 +8,7 @@ import { IconCalendar, IconChevronLeft, IconChevronRight, IconTool } from "@tabl
 import "dayjs/locale/my";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { APP_TIME_ZONE, appDayjs, fromPickerDate, toPickerDate } from "@/lib/date-time";
-import styles from "./schedule.module.css";
+import styles from "@/components/dashboard/schedule.module.css";
 
 type TimelineLabels = Record<"title" | "date" | "previous" | "next" | "today" | "equipment" | "empty", string> & {
   jump: (date: string) => string;

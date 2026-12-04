@@ -1,0 +1,33 @@
+:global(.mantine-Modal-header).header {
+  min-height: 52px;
+  background: #064f68;
+  color: white;
+}
+
+.header .title {
+  color: inherit;
+  font-weight: 700;
+}
+
+.header .close {
+  color: inherit;
+}
+
+.header .close:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.header + .body {
+  padding-top: var(--mb-padding, var(--mantine-spacing-md));
+}
+
+@media (min-width: 48em) and (any-pointer: fine) {
+  :global(.mantine-Modal-root:not([data-full-screen])) .header {
+    cursor: grab;
+    user-select: none;
+  }
+
+  .header[data-dragging] {
+    cursor: grabbing;
+  }
+}

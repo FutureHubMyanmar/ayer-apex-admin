@@ -6,29 +6,30 @@ import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Table, Text, Unsty
 import { MonthPickerInput } from "@mantine/dates";
 import { IconCalendar, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import "dayjs/locale/my";
-import type { ResourceRow } from "@/lib/client/use-resource";
 import { APP_TIME_ZONE, appDayjs, fromPickerDate, toPickerDate } from "@/lib/date-time";
 import styles from "./schedule.module.css";
 
 type CalendarLabels = Record<"calendar" | "today" | "month" | "previousMonth" | "nextMonth" | "emptyDay" | "emptyMonth", string> & {
-  taskCount: (count: number) => string;
+  eventCount: (count: number) => string;
   more: (count: number) => string;
   jump: (month: string) => string;
 };
 
-const TASKS_PER_CELL = 2;
+type CalendarEvent = { id: string; date: string; title: string; description: string; tooltip?: string; status: string; href?: string };
+const EVENTS_PER_CELL = 2;
 const dateKey = (date: ReturnType<typeof appDayjs>) => date.format("YYYY-MM-DD");
 
-export function ScheduleCalendar({ tasks, today, selectedDay, onSelectDay, locale, labels: t, statusColors, taskHref, renderActions }: {
-  tasks: ResourceRow[];
+export function MonthCalendar<T extends CalendarEvent>({ events, today, selectedDay, onSelectDay, locale, labels: t, statusColors, renderActions, renderDetails, agendaId }: {
+  events: T[];
   today: string;
   selectedDay: string;
   onSelectDay: (date: string) => void;
   locale: string;
   labels: CalendarLabels;
   statusColors: Record<string, string>;
-  taskHref: (task: ResourceRow) => string;
-  renderActions: (task: ResourceRow) => ReactNode;
+  agendaId: string;
+  renderActions?: (event: T) => ReactNode;
+  renderDetails?: (event: T) => ReactNode;
 }) {
   const selectedDate = appDayjs(selectedDay);
   const month = selectedDate.startOf("month");
@@ -39,22 +40,21 @@ export function ScheduleCalendar({ tasks, today, selectedDay, onSelectDay, local
   const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: APP_TIME_ZONE });
   const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: APP_TIME_ZONE });
 
-  // The resource already serializes Next Due as a Myanmar calendar date.
-  const byDay = new Map<string, ResourceRow[]>();
-  for (const task of tasks) {
-    const sameDay = byDay.get(task.nextDue) ?? [];
-    sameDay.push(task);
-    byDay.set(task.nextDue, sameDay);
+  const byDay = new Map<string, T[]>();
+  for (const event of events) {
+    const sameDay = byDay.get(event.date) ?? [];
+    sameDay.push(event);
+    byDay.set(event.date, sameDay);
   }
 
-  const taskDays = Array.from(byDay.keys()).sort();
-  const hasMonthTasks = taskDays.some((day) => day.startsWith(monthKey));
-  const otherTaskDay = taskDays.find((day) => day.slice(0, 7) > monthKey) ?? taskDays.at(-1);
-  const selectedTasks = byDay.get(selectedDay) ?? [];
+  const eventDays = Array.from(byDay.keys()).sort();
+  const hasMonthEvents = eventDays.some((day) => day.startsWith(monthKey));
+  const otherEventDay = eventDays.find((day) => day.slice(0, 7) > monthKey) ?? eventDays.at(-1);
+  const selectedEvents = byDay.get(selectedDay) ?? [];
 
   const showMonth = (date: ReturnType<typeof appDayjs>) => {
     const key = date.format("YYYY-MM");
-    onSelectDay(taskDays.find((day) => day.startsWith(key)) ?? dateKey(date.startOf("month")));
+    onSelectDay(eventDays.find((day) => day.startsWith(key)) ?? dateKey(date.startOf("month")));
   };
 
   return (
@@ -98,7 +98,7 @@ export function ScheduleCalendar({ tasks, today, selectedDay, onSelectDay, local
                   const date = firstWeekday.add(week * 7 + column, "day");
                   const key = dateKey(date);
                   if (!date.isSame(month, "month")) return <Table.Td key={key} className={styles.outsideDay} />;
-                  const tasks = byDay.get(key) ?? [];
+                  const dayEvents = byDay.get(key) ?? [];
                   return (
                     <Table.Td key={key} className={styles.day} data-selected={selectedDay === key || undefined}>
                       <UnstyledButton
@@ -106,34 +106,29 @@ export function ScheduleCalendar({ tasks, today, selectedDay, onSelectDay, local
                         onClick={() => onSelectDay(key)}
                         aria-current={key === today ? "date" : undefined}
                         aria-pressed={selectedDay === key}
-                        aria-label={`${dateFormatter.format(date.toDate())}, ${t.taskCount(tasks.length)}`}
+                        aria-label={`${dateFormatter.format(date.toDate())}, ${t.eventCount(dayEvents.length)}`}
                       >
                         <span className={styles.dayNumber}>{date.date()}</span>
-                        {tasks.length > 0 && <span className={styles.dayCount}>{tasks.length}</span>}
+                        {dayEvents.length > 0 && <span className={styles.dayCount}>{dayEvents.length}</span>}
                       </UnstyledButton>
                       <div className={styles.events}>
-                        {tasks.slice(0, TASKS_PER_CELL).map((task) => {
-                          const color = statusColors[task.status] ?? "gray";
-                          return (
-                            <UnstyledButton
-                              key={task.id}
-                              component={Link}
-                              href={taskHref(task)}
-                              prefetch={false}
-                              className={styles.event}
-                              title={`${task.equipment} · ${task.location} · ${task.status}`}
-                              style={{
-                                backgroundColor: `var(--mantine-color-${color}-light)`,
-                                borderInlineStartColor: `var(--mantine-color-${color}-filled)`,
-                              }}
-                            >
-                              {task.equipment}
-                            </UnstyledButton>
-                          );
+                        {dayEvents.slice(0, EVENTS_PER_CELL).map((event) => {
+                          const color = statusColors[event.status] ?? "gray";
+                          const props = {
+                            className: styles.event,
+                            title: event.tooltip ?? `${event.title} · ${event.status}`,
+                            style: {
+                              backgroundColor: `var(--mantine-color-${color}-light)`,
+                              borderInlineStartColor: `var(--mantine-color-${color}-filled)`,
+                            },
+                          };
+                          return event.href
+                            ? <UnstyledButton key={event.id} component={Link} href={event.href} prefetch={false} {...props}>{event.title}</UnstyledButton>
+                            : <UnstyledButton key={event.id} component="a" href={`#${agendaId}`} onClick={() => onSelectDay(key)} {...props}>{event.title}</UnstyledButton>;
                         })}
-                        {tasks.length > TASKS_PER_CELL && (
-                          <UnstyledButton component="a" href="#preventive-day-tasks" className={styles.more} onClick={() => onSelectDay(key)}>
-                            {t.more(tasks.length - TASKS_PER_CELL)}
+                        {dayEvents.length > EVENTS_PER_CELL && (
+                          <UnstyledButton component="a" href={`#${agendaId}`} className={styles.more} onClick={() => onSelectDay(key)}>
+                            {t.more(dayEvents.length - EVENTS_PER_CELL)}
                           </UnstyledButton>
                         )}
                       </div>
@@ -146,33 +141,34 @@ export function ScheduleCalendar({ tasks, today, selectedDay, onSelectDay, local
         </Table>
       </Box>
 
-      {!hasMonthTasks && (
+      {!hasMonthEvents && (
         <Group justify="space-between" gap="xs" className={styles.emptyState}>
           <Text size="sm" c="dimmed">{t.emptyMonth}</Text>
-          {otherTaskDay && (
-            <Button variant="light" size="xs" onClick={() => onSelectDay(otherTaskDay)}>
-              {t.jump(appDayjs(otherTaskDay).locale(locale).format("MMMM YYYY"))}
+          {otherEventDay && (
+            <Button variant="light" size="xs" onClick={() => onSelectDay(otherEventDay)}>
+              {t.jump(appDayjs(otherEventDay).locale(locale).format("MMMM YYYY"))}
             </Button>
           )}
         </Group>
       )}
 
-      <Stack id="preventive-day-tasks" gap="sm" className={styles.agenda} tabIndex={-1}>
+      <Stack id={agendaId} gap="sm" className={styles.agenda} tabIndex={-1}>
         <Group gap="xs" aria-live="polite">
           <Text component="h3" fw={700} className={styles.agendaTitle}>{dateFormatter.format(selectedDate.toDate())}</Text>
-          <Text size="sm" c="dimmed">{t.taskCount(selectedTasks.length)}</Text>
+          <Text size="sm" c="dimmed">{t.eventCount(selectedEvents.length)}</Text>
         </Group>
-        {selectedTasks.length === 0 && hasMonthTasks && <Text size="sm" c="dimmed">{t.emptyDay}</Text>}
-        {selectedTasks.map((task) => (
-          <Paper key={task.id} p="sm" radius="md" withBorder className={styles.agendaCard}>
+        {selectedEvents.length === 0 && hasMonthEvents && <Text size="sm" c="dimmed">{t.emptyDay}</Text>}
+        {selectedEvents.map((event) => (
+          <Paper key={event.id} p="sm" radius="md" withBorder className={styles.agendaCard}>
             <Group justify="space-between" gap="xs">
               <Stack gap={2} className={styles.taskInfo}>
-                <Text component={Link} href={taskHref(task)} size="sm" fw={700}>{task.equipment}</Text>
-                <Text size="xs" c="dimmed">{[task.code, task.location, task.frequency].filter(Boolean).join(" · ")}</Text>
+                {event.href ? <Text component={Link} href={event.href} size="sm" fw={700}>{event.title}</Text> : <Text size="sm" fw={700}>{event.title}</Text>}
+                <Text size="xs" c="dimmed">{event.description}</Text>
+                {renderDetails?.(event)}
               </Stack>
               <Group gap="xs" wrap="wrap">
-                <Badge variant="light" color={statusColors[task.status] ?? "gray"}>{task.status}</Badge>
-                {renderActions(task)}
+                <Badge variant="light" color={statusColors[event.status] ?? "gray"}>{event.status}</Badge>
+                {renderActions?.(event)}
               </Group>
             </Group>
           </Paper>

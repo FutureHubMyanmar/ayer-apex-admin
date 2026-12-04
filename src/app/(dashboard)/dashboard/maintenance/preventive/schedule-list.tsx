@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Badge, Group, Pagination, Stack, Table, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react";
 import type { ResourceRow } from "@/lib/client/use-resource";
-import styles from "./schedule.module.css";
+import styles from "@/components/dashboard/schedule.module.css";
 
 type SortKey = "code" | "equipment" | "frequency" | "nextDue";
 type Labels = Record<SortKey | "status" | "actions" | "empty", string> & {

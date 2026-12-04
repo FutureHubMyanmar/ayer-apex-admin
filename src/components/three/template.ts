@@ -30,6 +30,31 @@ export function createTranslucentMaterials(opacity: number) {
   };
 }
 
+/** Keep the upright curtain wall and let the building's slabs form its ceiling and floor. */
+export function curtainWallSides(source: THREE.BufferGeometry) {
+  const positions = source.getAttribute("position");
+  if (!positions) return null;
+  const index = source.index;
+  const count = index?.count ?? positions.count;
+  const kept: number[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i + 2 < count; i += 3) {
+    const ai = index?.getX(i) ?? i;
+    const bi = index?.getX(i + 1) ?? i + 1;
+    const ci = index?.getX(i + 2) ?? i + 2;
+    a.fromBufferAttribute(positions, ai);
+    b.fromBufferAttribute(positions, bi).sub(a);
+    c.fromBufferAttribute(positions, ci).sub(a);
+    const normal = b.cross(c).normalize();
+    if (Math.abs(normal.y) < 0.999) kept.push(ai, bi, ci);
+  }
+  if (kept.length === 0 || kept.length === count) return null;
+  const geometry = source.clone().setIndex(kept);
+  geometry.clearGroups();
+  geometry.setDrawRange(0, kept.length);
+  return geometry;
+}
+
 /**
  * Turns an imported apartment model into a lightweight template that can be
  * repeated in every unit:
