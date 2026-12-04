@@ -76,7 +76,7 @@ export default function AccessLogsPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="md">
+        <Group justify="space-between" className="dashboard-filter-panel">
           <TextInput
             placeholder="Search logs..."
             leftSection={<IconSearch size={16} />}

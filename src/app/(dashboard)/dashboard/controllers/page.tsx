@@ -647,19 +647,16 @@ export default function ControllersPage() {
         </Paper>
       </SimpleGrid>
 
-      {/* ── Search Bar ───────────────────────────────────────────────────────── */}
-      <Paper p="sm" radius="md" withBorder shadow="xs" bg="white">
-        <TextInput
-          placeholder="Search by controller name, IP address, or condo room number..."
-          leftSection={<IconSearch size={16} />}
-          value={search}
-          onChange={(e) => setSearch(e.currentTarget.value)}
-          radius="md"
-        />
-      </Paper>
-
-      {/* ── Controllers Table ────────────────────────────────────────────────── */}
-      <Paper radius="md" withBorder shadow="xs" bg="white" style={{ overflow: "hidden" }}>
+      <Paper p="md" radius="md" withBorder shadow="xs" bg="white" style={{ overflow: "hidden" }}>
+        <div className="dashboard-filter-panel">
+          <TextInput
+            placeholder="Search by controller name, IP address, or condo room number..."
+            leftSection={<IconSearch size={16} />}
+            value={search}
+            onChange={(e) => setSearch(e.currentTarget.value)}
+            radius="md"
+          />
+        </div>
         {loading ? (
           <Center p={50}>
             <Loader size="lg" color="blue" />

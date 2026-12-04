@@ -14,7 +14,7 @@ import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 type Values = Record<string, any>;
 
 const formBreakpoints = { xs: "24em", sm: "32em", md: "34em", lg: "50em", xl: "62em" };
-const wideFormResources = new Set(["residents", "preventive-tasks", "invoices"]);
+const wideFormResources = new Set(["residents", "preventive-tasks", "invoices", "visitor-passes"]);
 
 const isDateField = (f: Field) => f.type === "date" || f.type === "datetime";
 
@@ -102,6 +102,10 @@ export function ResourceFormModal({
 
   const submit = async (values: Values) => {
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
+    if (!isEdit && resource === "visitor-passes") {
+      if (payload.type === null) delete payload.type;
+      if (payload.status === null) delete payload.status;
+    }
     try {
       const saved = isEdit ? await update.mutateAsync({ id: row!.id, values: payload }) : await create.mutateAsync(payload);
       notifications.show({ color: "green", title: "Saved", message: `${config.title} ${saved.code ?? ""} saved.` });

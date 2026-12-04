@@ -75,7 +75,7 @@ export default function VisitorReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="md">
+        <Group justify="space-between" className="dashboard-filter-panel">
           <TextInput
             placeholder="Search..."
             leftSection={<IconSearch size={16} />}

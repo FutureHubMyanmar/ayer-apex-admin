@@ -132,12 +132,13 @@ export default function DocumentsPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <TextInput
-          placeholder={t.searchPlaceholder}
-          leftSection={<IconSearch size={16} />}
-          mb="xl"
-          size="md"
-        />
+        <div className="dashboard-filter-panel">
+          <TextInput
+            placeholder={t.searchPlaceholder}
+            leftSection={<IconSearch size={16} />}
+            size="md"
+          />
+        </div>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
