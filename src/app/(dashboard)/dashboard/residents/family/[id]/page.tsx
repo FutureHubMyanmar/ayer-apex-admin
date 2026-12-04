@@ -4,7 +4,7 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
+import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
 import { IconChevronLeft, IconUsers, IconUser, IconHome, IconCalendarEvent, IconId } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -19,6 +19,7 @@ export default function FamilyMemberDetailPage() {
   const { data: found, isLoading } = useResourceItem("family-members", id);
   const { update, remove, busy } = useRecordActions("family-members", id);
   const item: any = found;
+  const unitId = item?.unitId as string | null | undefined;
   if (isLoading) return <DetailLoader />;
 
   const getStatusColor = (status: string) => {
@@ -84,7 +85,9 @@ export default function FamilyMemberDetailPage() {
                 <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
                 <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={1}>Assigned Unit</Text>
               </Group>
-              <Text size="md" fw={500} ml={34}>{item.unit}</Text>
+              {unitId ? (
+                <Anchor component={Link} href={`/dashboard/units/${encodeURIComponent(unitId)}`} fw={500} ml={34}>{item.unit}</Anchor>
+              ) : <Text size="md" fw={500} ml={34}>—</Text>}
             </Box>
 
             <Box>

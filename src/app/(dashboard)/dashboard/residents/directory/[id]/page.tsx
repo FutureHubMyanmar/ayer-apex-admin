@@ -1,24 +1,26 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
-import { useResourceItem } from "@/lib/client/use-resource";
+import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
-import { IconChevronLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconAddressBook } from "@tabler/icons-react";
+import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
+import { IconChevronLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconBuilding } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 
 export default function ResidentDetailPage() {
-  const { lang, mounted } = useTranslation();
+  const { mounted } = useTranslation();
   const params = useParams();
   const id = params.id as string;
 
-  const { data: found, isLoading } = useResourceItem("residents", id);
-  const { update, remove, busy } = useRecordActions("residents", id);
-  const item: any = found;
+  const { data: item, isLoading } = useResourceItem("residents", id);
+  const family = useResourceList("family-members", { residentId: id }, !!item);
+  const { remove, busy } = useRecordActions("residents", id);
+  const unitId = item?._raw.unitId as string | null | undefined;
+  const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : null;
   if (isLoading) return <DetailLoader />;
 
   const getStatusColor = (status: string) => {
@@ -71,7 +73,7 @@ export default function ResidentDetailPage() {
               <Text c="dimmed" size="sm">ID: {item.code}</Text>
               <Group gap="sm" mt={4}>
                 <Badge color={getTypeColor(item.residentType)} variant="dot">{item.residentType}</Badge>
-                <Badge color="gray" variant="outline" leftSection={<IconHome size={12} />}>{item.unit}</Badge>
+                {unitHref && <Badge component={Link} href={unitHref} color="blue" variant="outline" leftSection={<IconHome size={12} />}>{item.unit}</Badge>}
               </Group>
             </Stack>
           </Group>
@@ -108,11 +110,45 @@ export default function ResidentDetailPage() {
                 <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
                 <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={1}>Assigned Unit</Text>
               </Group>
-              <Text size="md" fw={500} ml={34}>{item.unit}</Text>
+              {unitHref ? (
+                <Anchor component={Link} href={unitHref} size="md" fw={500} ml={34} underline="always">{item.unit}</Anchor>
+              ) : <Text size="md" fw={500} ml={34}>—</Text>}
+            </Box>
+
+            <Box>
+              <Group gap="sm" mb={4}>
+                <ThemeIcon variant="light" color="blue" size="sm"><IconBuilding size={14} /></ThemeIcon>
+                <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={1}>Tower</Text>
+              </Group>
+              <Text size="md" fw={500} ml={34}>{item.building}</Text>
             </Box>
           </SimpleGrid>
 
           <Divider my="lg" />
+
+          <Stack gap="sm" mb="lg">
+            <Title order={4}>Family Members</Title>
+            {family.isLoading ? <Text size="sm" c="dimmed">Loading family members…</Text>
+              : family.isError ? <Text size="sm" c="red">Unable to load family members.</Text>
+              : family.rows.length === 0 ? <Text size="sm" c="dimmed">No family members recorded.</Text>
+              : (
+                <Box component="ul" m={0} p={0} style={{ listStyle: "none" }}>
+                  {family.rows.map((member) => (
+                    <Box component="li" key={member.id} py="xs" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
+                      <Group justify="space-between" gap="xs">
+                        <div>
+                          <Anchor component={Link} href={`/dashboard/residents/family/${encodeURIComponent(member.id)}`} fw={600}>
+                            {member.name}
+                          </Anchor>
+                          <Text size="sm" c="dimmed">{member.relation}{typeof member.age === "number" ? ` · ${member.age} years old` : ""}</Text>
+                        </div>
+                        <Badge variant="light" color={getStatusColor(member.status)}>{member.status}</Badge>
+                      </Group>
+                    </Box>
+                  ))}
+                </Box>
+              )}
+          </Stack>
 
           <Group justify="flex-end">
             <EditRecordButton resource="residents" row={item} variant="light" color="blue" radius="md">Edit Resident</EditRecordButton>

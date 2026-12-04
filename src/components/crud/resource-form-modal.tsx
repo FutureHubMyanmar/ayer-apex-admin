@@ -57,6 +57,7 @@ export function ResourceFormModal({
   row,
   overrides,
   lockOverrides = false,
+  titleContext,
   onSaved,
 }: {
   resource: string;
@@ -67,6 +68,7 @@ export function ResourceFormModal({
   overrides?: Values;
   /** Keep fields supplied by the parent record fixed when creating a related record. */
   lockOverrides?: boolean;
+  titleContext?: string;
   onSaved?: (row: ResourceRow) => void;
 }) {
   const config = forms[resource] ?? { title: resource, fields: [] };
@@ -124,8 +126,12 @@ export function ResourceFormModal({
         return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} description="Myanmar Time (MMT)" />;
       case "time":
         return <TimeInput {...props} />;
-      case "select":
-        return <Select data={f.options ?? []} searchable clearable={!f.required} {...props} />;
+      case "select": {
+        const options = f.options ?? [];
+        const bookedRoom = resource === "meeting-bookings" && f.name === "room" ? row?._raw.room : null;
+        const choices = bookedRoom && !options.includes(bookedRoom) ? [...options, bookedRoom] : options;
+        return <Select data={choices} searchable clearable={!f.required} {...props} />;
+      }
       case "relation":
         if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") return <StaffAssignmentSelect {...props} />;
         return <RelationSelect resource={f.resource!} {...props} />;
@@ -155,7 +161,7 @@ export function ResourceFormModal({
   if (!config.fields.length) return null;
 
   return (
-    <Modal opened={opened} onClose={onClose} title={`${isEdit ? "Edit" : "Add"} ${config.title}${row?.code ? ` · ${row.code}` : ""}`} size="lg" radius="md">
+    <Modal opened={opened} onClose={onClose} title={[`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")} size="lg" radius="md">
       <form onSubmit={form.onSubmit(submit)}>
         <Grid>
           {config.fields

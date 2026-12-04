@@ -34,7 +34,11 @@ export const residentResources: Record<string, ResourceDef> = {
       revokeApp: z.coerce.boolean().optional(),
     }),
     hidden: ["appPassword"],
-    include: { unit: { include: { building: true } }, residentType: true, _count: { select: { family: true } } },
+    include: {
+      unit: { include: { building: true, floor: { select: { building: { select: { name: true } } } } } },
+      residentType: true,
+      _count: { select: { family: true } },
+    },
     orderBy: { name: "asc" },
     label: (r) => (r.unit ? `${r.name} (${r.unit.unitNumber})` : r.name),
     toData: async (input) => {
@@ -47,7 +51,7 @@ export const residentResources: Record<string, ResourceDef> = {
       code: r.code,
       name: r.name,
       unit: r.unit?.unitNumber ?? "-",
-      building: r.unit?.building?.name ?? "-",
+      building: r.unit?.building?.name ?? r.unit?.floor?.building?.name ?? "-",
       phone: r.phone ?? "-",
       email: r.email ?? "-",
       nrc: r.nrc ?? "-",
@@ -71,7 +75,7 @@ export const residentResources: Record<string, ResourceDef> = {
     model: "familyMember",
     prefix: "FAM",
     schema: z.object({ name: str, relation: str, residentId: str, age: optInt, phone: optStr, status: str.default("Active") }),
-    include: { resident: { include: { unit: true } } },
+    include: { resident: { select: { name: true, unitId: true, unit: { select: { unitNumber: true } } } } },
     orderBy: { name: "asc" },
     label: (r) => r.name,
     serialize: (r) => ({
@@ -79,6 +83,7 @@ export const residentResources: Record<string, ResourceDef> = {
       name: r.name,
       relation: r.relation,
       primaryResident: r.resident?.name ?? "-",
+      unitId: r.resident?.unitId ?? null,
       unit: r.resident?.unit?.unitNumber ?? "-",
       age: r.age ?? "-",
       phone: r.phone ?? "-",

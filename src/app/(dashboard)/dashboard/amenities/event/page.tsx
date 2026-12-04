@@ -1,6 +1,7 @@
 "use client";
 
 import { useCrud } from "@/components/crud/use-crud";
+import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconGlassFull, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
@@ -70,6 +71,7 @@ export default function EventHallPage() {
   return (
     <Stack gap="xl" p="md">
       {crud.modal}
+      <BookingFromLink resource="event-bookings" />
       <Group justify="space-between">
         <Stack gap={4}>
           <Title order={2} c="#014F86">{t.title}</Title>
