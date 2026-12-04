@@ -2,7 +2,7 @@
 export const landingContent = {
   en: {
     nav: ["Platform", "Capabilities", "Workflows", "Integrations"],
-    signIn: "Sign in", eyebrow: "SKY HAVEN SMART SOLUTION",
+    signIn: "Login", eyebrow: "SKY HAVEN SMART SOLUTION",
     heroBadge: "Smart Property & Hospitality",
     heroCarousel: {
       label: "Hero photos",
@@ -24,6 +24,8 @@ export const landingContent = {
     overview: "PLATFORM OVERVIEW", connected: "One shared operational workflow",
     shared: "Shared records · Authorised access · Status updates",
     platformTitle: "Four components, working together",
+    commercialIntro: "Experience smarter property management in action",
+    commercialIntroDescription: "Watch how Sky Haven PMS unites resident services, hospitality bookings, real-time team workflows, and smart-room controls—delivering seamless daily experiences for every property.",
     platformDescription: "Bring daily operations and customer services together across a web portal, two mobile applications and central application services.",
     components: [
       { title: "Management Web Portal", audience: "Management · Reception · Finance · Security", description: "Manage units, people, reservations, approvals, service tasks, invoices, communication and operational reports." },
@@ -90,6 +92,8 @@ export const landingContent = {
     overview: "စနစ်အကျဉ်းချုပ်", connected: "တစ်ဆက်တည်း ချိတ်ဆက်ထားသော လုပ်ငန်းစဉ်",
     shared: "အချက်အလက်မျှဝေမှု · လုပ်ပိုင်ခွင့် · အခြေအနေအသိပေးမှု",
     platformTitle: "အတူတကွ အလုပ်လုပ်သော အစိတ်အပိုင်း လေးခု",
+    commercialIntro: "စမတ်ကျတဲ့ အိမ်ရာစီမံခန့်ခွဲမှုကို လက်တွေ့ကြည့်ရှုခံစားပါ",
+    commercialIntroDescription: "နေထိုင်သူဝန်ဆောင်မှု၊ ဧည့်သည်ကြိုဆိုမှု၊ ဝန်ဆောင်မှုအဖွဲ့ ချိတ်ဆက်လုပ်ဆောင်မှုနဲ့ စမတ်အခန်းထိန်းချုပ်မှုတွေကို Sky Haven PMS တစ်ခုတည်းမှာ ဘယ်လိုချောမွေ့စွာ ပေါင်းစည်းထားသလဲ ကြည့်ရှုလိုက်ပါ။",
     platformDescription: "နေ့စဉ်လုပ်ငန်းများနှင့် သုံးစွဲသူဝန်ဆောင်မှုကို web portal၊ mobile application နှစ်ခုနှင့် ဗဟိုစနစ်တို့မှ ချိတ်ဆက်ပေးသည်။",
     components: [
       { title: "စီမံခန့်ခွဲရေး Web Portal", audience: "စီမံခန့်ခွဲရေး · ဧည့်ကြို · ဘဏ္ဍာရေး · လုံခြုံရေး", description: "အခန်း၊ လူပုဂ္ဂိုလ်၊ ကြိုတင်မှာယူမှု၊ ခွင့်ပြုချက်၊ ဝန်ဆောင်မှုအလုပ်၊ ငွေတောင်းခံလွှာ၊ ဆက်သွယ်ရေးနှင့် အစီရင်ခံစာများကို စီမံနိုင်သည်။" },

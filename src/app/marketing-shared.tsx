@@ -2,6 +2,7 @@
 
 import {
   IconBuildingCommunity,
+  IconArrowUp,
   IconCalendarCheck,
   IconCreditCard,
   IconDeviceRemote,
@@ -20,6 +21,37 @@ import { condoContent, condoImages, hospitalitySpaces } from "@/lib/condo-home-c
 import styles from "./home.module.css";
 
 export type CondoCopy = typeof condoContent.en;
+
+export function ScrollToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const update = () => setVisible(window.scrollY > window.innerHeight * 0.5);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  return (
+    <button
+      type="button"
+      className={styles.scrollToTop}
+      data-visible={visible}
+      aria-label="Scroll to top"
+      tabIndex={visible ? 0 : -1}
+      onClick={() => window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      })}
+    >
+      <IconArrowUp aria-hidden="true" size={20} />
+    </button>
+  );
+}
 
 const capabilityIcons = [
   ["property", IconBuildingCommunity],
@@ -90,18 +122,33 @@ export function useImageSelection() {
 
 type MarketingLink = { href: string; label: string };
 
-export function MarketingHeader({ home, links, action, navigationId }: {
+export function MarketingHeader({ home, links, action, login, navigationId }: {
   home: MarketingLink;
   links: readonly MarketingLink[];
   action: MarketingLink;
+  login?: MarketingLink;
   navigationId: string;
 }) {
-  const { lang, setLang } = useTranslation();
+  const { lang } = useTranslation();
   const copy = condoContent[lang];
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [headerRevealed, setHeaderRevealed] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const compactNav = window.matchMedia("(max-width: 65em), (max-width: 86em) and (hover: none) and (pointer: coarse)");
+    const close = () => setMenuOpen(false);
+    compactNav.addEventListener("change", close);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.getElementById(navigationId)?.querySelector("a")?.focus({ preventScroll: true });
+    return () => {
+      compactNav.removeEventListener("change", close);
+      document.body.style.overflow = overflow;
+    };
+  }, [menuOpen, navigationId]);
 
   useEffect(() => {
     let lastScrollY = Math.max(0, window.scrollY);
@@ -130,6 +177,9 @@ export function MarketingHeader({ home, links, action, navigationId }: {
       data-scrolled={scrolled}
       data-revealed={headerRevealed}
       data-menu-open={menuOpen}
+      onBlur={(event) => {
+        if (menuOpen && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && menuOpen) {
           setMenuOpen(false);
@@ -147,24 +197,38 @@ export function MarketingHeader({ home, links, action, navigationId }: {
             loading="eager"
           />
         </a>
-        <nav id={navigationId} className={styles.nav} data-open={menuOpen} aria-label={copy.navLabel}>
-          {links.map(({ href, label }) => href.startsWith("#") ? (
-            <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>
-          ) : (
-            <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>
-          ))}
-        </nav>
+        <div className={styles.navLayer}>
+          <div className={styles.navBackdrop} aria-hidden="true" onClick={() => {
+            setMenuOpen(false);
+            menuButtonRef.current?.focus();
+          }} />
+          <nav id={navigationId} className={styles.nav} data-open={menuOpen} aria-label={copy.navLabel}>
+            <div className={styles.drawerHeader}>
+              <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
+                <Image src={scrolled ? "/sky-haven-blue-gradient.png" : "/sky-haven-logo-transparent.png"} alt="" width={108} height={72} />
+              </a>
+              <button type="button" className={styles.drawerClose} aria-label="Close navigation" onClick={() => {
+                setMenuOpen(false);
+                menuButtonRef.current?.focus();
+              }}>
+                <IconX aria-hidden="true" />
+              </button>
+            </div>
+            {links.map(({ href, label }) => href.startsWith("#") ? (
+              <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>
+            ) : (
+              <Link key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</Link>
+            ))}
+            {login && <a className={styles.drawerEnquire} href={action.href} onClick={() => setMenuOpen(false)}>{action.label}</a>}
+            <div className={styles.drawerActions}>
+              {login && <Link className={`${styles.button} ${styles.outline}`} href={login.href} onClick={() => setMenuOpen(false)}>{login.label}</Link>}
+              {!login && <a className={styles.button} href={action.href} onClick={() => setMenuOpen(false)}>{action.label}</a>}
+            </div>
+          </nav>
+        </div>
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.language}
-            lang={lang === "mm" ? "en" : "my"}
-            aria-label={lang === "mm" ? "Switch to English" : "မြန်မာဘာသာသို့ ပြောင်းရန်"}
-            onClick={() => setLang(lang === "mm" ? "en" : "mm")}
-          >
-            {lang === "mm" ? "EN" : "မြန်မာ"}
-          </button>
-          <a className={`${styles.button} ${styles.outline}`} href={action.href} onClick={() => setMenuOpen(false)}>{action.label}</a>
+          {login && <Link className={styles.headerLogin} href={login.href} onClick={() => setMenuOpen(false)}>{login.label}</Link>}
+          <a className={`${styles.button} ${styles.outline} ${login ? styles.enquireButton : ""}`} href={action.href} onClick={() => setMenuOpen(false)}>{action.label}</a>
           <button
             ref={menuButtonRef}
             type="button"
@@ -254,6 +318,59 @@ export function useMarketingMotion() {
         heading.style.removeProperty("--section-background-offset");
         heading.style.removeProperty("--section-content-offset");
       });
+    };
+  }, []);
+
+  useEffect(() => {
+    const images = mainRef.current?.querySelectorAll<HTMLElement>("[data-image-parallax]");
+    if (!images?.length) return;
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    function updateImages() {
+      frame = 0;
+      const viewportHeight = window.innerHeight;
+      if (!viewportHeight) return;
+      images?.forEach((image) => {
+        const bounds = image.getBoundingClientRect();
+        if (bounds.bottom < 0 || bounds.top > viewportHeight || !bounds.height) return;
+        const isHero = image.hasAttribute("data-hero-intro");
+        const position = isHero
+          ? -bounds.top / bounds.height
+          : (viewportHeight / 2 - (bounds.top + bounds.height / 2)) / ((viewportHeight + bounds.height) / 2);
+        const progress = Math.max(isHero ? 0 : -1, Math.min(1, position));
+        const travel = Math.min(bounds.height * (isHero ? 0.04 : 0.06), 72);
+        image.style.setProperty("--image-parallax-offset", `${(progress * travel).toFixed(2)}px`);
+      });
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = window.requestAnimationFrame(updateImages);
+    }
+
+    function syncMotion() {
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      if (motion.matches) {
+        images?.forEach((image) => image.style.removeProperty("--image-parallax-offset"));
+        return;
+      }
+      window.addEventListener("scroll", scheduleUpdate, { passive: true });
+      window.addEventListener("resize", scheduleUpdate);
+      scheduleUpdate();
+    }
+
+    syncMotion();
+    motion.addEventListener("change", syncMotion);
+    return () => {
+      motion.removeEventListener("change", syncMotion);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      window.cancelAnimationFrame(frame);
+      images.forEach((image) => image.style.removeProperty("--image-parallax-offset"));
     };
   }, []);
 

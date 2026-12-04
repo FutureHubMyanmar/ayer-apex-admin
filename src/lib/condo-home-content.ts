@@ -9,10 +9,10 @@ export const condoImages = {
   pool: "/serviced-apartment-pool.png",
 };
 
-export const enquiryEmail = "inquiry@futurehubmyanmar.com";
+export const enquiryEmail = "inquiry@skyhaven.com";
 export const officePhone = "+959950502777";
-export const officeAddress = "No. 839, Kyaw Thu 23rd Street, Ward 9, South Okkalapa, Yangon, Myanmar";
-export const officeDirections = "https://www.google.com/maps/search/?api=1&query=Future+Hub+Myanmar+South+Okkalapa+Yangon";
+export const officeAddress = "459 Pyay Road, Kamayut Township, Yangon 11041, Myanmar";
+export const officeDirections = "https://www.google.com/maps/search/?api=1&query=459+Pyay+Road%2C+Kamayut+Township%2C+Yangon+11041%2C+Myanmar";
 
 const plot07 = { plot: "07", type: 0, floor: 1, area: 51, externalArea: 9, orientation: "southWest", price: "$403,000", reserved: false } as const;
 const plot12 = { plot: "12", type: 1, floor: 1, area: 71, externalArea: 12, orientation: "southWest", price: null, reserved: true } as const;
@@ -75,6 +75,12 @@ export const condoContent = {
     enquire: "Enquire",
     portal: "Management Portal",
     pmsShowcase: "Explore Sky Haven PMS",
+    pmsPreview: {
+      title: "One place to manage property and resident services",
+      description: "Sky Haven PMS brings facility bookings, service requests, invoices and updates together for residents and property teams.",
+      video: "Sky Haven PMS introduction",
+      play: "Play the Sky Haven PMS introduction",
+    },
     pmsCapabilities: "View PMS capabilities",
     heroDescription: "Condominium living, with connected resident services for everyday life.",
     heroImage: "Glass tower at dusk with the illuminated Treasure AYA rooftop sign",
@@ -86,10 +92,13 @@ export const condoContent = {
       loading: "Loading 3D model",
       unavailable: "The 3D model could not be displayed.",
       controls: "View controls",
-      instructions: "Drag to turn the model or use the controls.",
       left: "Rotate left",
       right: "Rotate right",
       reset: "Reset view",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      fullscreen: "Enter full screen",
+      exitFullscreen: "Exit full screen",
       topics: "About the property",
       previous: "Previous topic",
       next: "Next topic",
@@ -268,6 +277,12 @@ export const condoContent = {
     enquire: "စုံစမ်းရန်",
     portal: "စီမံခန့်ခွဲမှုစနစ်",
     pmsShowcase: "Sky Haven PMS ကို လေ့လာရန်",
+    pmsPreview: {
+      title: "အိမ်ရာစီမံခန့်ခွဲမှုနဲ့ နေထိုင်သူဝန်ဆောင်မှုများ တစ်နေရာတည်းမှာ",
+      description: "နေထိုင်သူတွေနဲ့ စီမံခန့်ခွဲရေးအဖွဲ့တွေက ဘုံနေရာ ကြိုတင်စာရင်းသွင်းမှု၊ ဝန်ဆောင်မှုတောင်းဆိုချက်၊ ငွေတောင်းခံလွှာနဲ့ အသိပေးချက်တွေကို Sky Haven PMS မှာ တစ်နေရာတည်း ကြည့်ရှုစီမံနိုင်ပါတယ်။",
+      video: "Sky Haven PMS မိတ်ဆက်ဗီဒီယို",
+      play: "Sky Haven PMS မိတ်ဆက်ဗီဒီယို ဖွင့်ရန်",
+    },
     pmsCapabilities: "PMS လုပ်ဆောင်ချက်များ ကြည့်ရန်",
     heroDescription: "ကွန်ဒိုနေထိုင်မှုအတွက် နေ့စဉ်သုံး ဝန်ဆောင်မှုတွေကို တစ်နေရာတည်းမှာ အသုံးပြုနိုင်ပါတယ်။",
     heroImage: "ညနေခင်းတွင် အပေါ်ဆုံး၌ Treasure AYA မီးဆိုင်းဘုတ် တပ်ဆင်ထားသည့် မှန်မျက်နှာစာ အဆောက်အအုံ",
@@ -279,10 +294,13 @@ export const condoContent = {
       loading: "3D မော်ဒယ် ဖွင့်နေပါသည်",
       unavailable: "3D မော်ဒယ်ကို ပြသ၍ မရပါ။",
       controls: "မြင်ကွင်း ထိန်းချုပ်ရန်",
-      instructions: "မော်ဒယ်ကို ဆွဲလှည့်နိုင်သလို ခလုတ်တွေနဲ့လည်း လှည့်ကြည့်နိုင်ပါတယ်။",
       left: "ဘယ်ဘက်သို့ လှည့်ရန်",
       right: "ညာဘက်သို့ လှည့်ရန်",
       reset: "မူလမြင်ကွင်းသို့ ပြန်ထားရန်",
+      zoomIn: "မော်ဒယ်ကို ချဲ့ရန်",
+      zoomOut: "မော်ဒယ်ကို သေးရန်",
+      fullscreen: "မျက်နှာပြင်အပြည့် ကြည့်ရန်",
+      exitFullscreen: "မျက်နှာပြင်အပြည့်မှ ထွက်ရန်",
       topics: "ကွန်ဒိုအကြောင်း",
       previous: "ရှေ့အကြောင်းအရာ",
       next: "နောက်အကြောင်းအရာ",

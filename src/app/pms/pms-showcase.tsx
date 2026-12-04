@@ -1,14 +1,15 @@
 "use client";
 
-import { IconArrowDown, IconArrowRight, IconBolt, IconChevronLeft, IconChevronRight, IconPlayerPause, IconPlayerPlay, IconPlus } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowRight, IconBolt, IconChevronLeft, IconChevronRight, IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { condoContent, condoName } from "@/lib/condo-home-content";
 import { landingContent } from "@/lib/landing-content";
 import {
   MarketingHeader,
+  ScrollToTop,
   Photo,
   type CondoCopy,
   useImageSelection,
@@ -147,6 +148,31 @@ function ShowcaseHero({ solution, number }: { solution: Solution; number: Intl.N
 
 function SpaceExplorer({ copy }: { copy: CondoCopy }) {
   const { active, selected, loaded, selectImage, markImageLoaded } = useImageSelection();
+  const explorerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
+  const paused = hovered || focused;
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 });
+    if (explorerRef.current) observer.observe(explorerRef.current);
+    return () => {
+      preference.removeEventListener("change", update);
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visible || paused || reducedMotion || active !== selected) return;
+    const timer = window.setTimeout(() => selectImage((selected + 1) % spaceImages.length), 6500);
+    return () => window.clearTimeout(timer);
+  }, [active, selected, visible, paused, reducedMotion, selectImage]);
 
   return (
     <section id="property-hospitality" className={`${styles.section} ${styles.spaces}`} aria-labelledby="hospitality-title">
@@ -154,7 +180,17 @@ function SpaceExplorer({ copy }: { copy: CondoCopy }) {
         <Heading id="hospitality-title" label={copy.hospitality} title={copy.hospitalityTitle}>
           {copy.operationsDescription}
         </Heading>
-        <div className={styles.spaceExplorer} data-reveal>
+        <div
+          ref={explorerRef}
+          className={styles.spaceExplorer}
+          data-reveal
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+          }}
+        >
           <ol className={styles.spaceOptions} role="list" aria-label={copy.hospitalityTitle}>
             {spaceImages.map(([id], index) => (
               <li key={id}>
@@ -181,7 +217,7 @@ function SpaceExplorer({ copy }: { copy: CondoCopy }) {
                 </div>
               ))}
             </div>
-            <div className={styles.spaceStory} aria-live="polite">
+            <div className={styles.spaceStory} aria-live={paused || reducedMotion ? "polite" : "off"}>
               {spaceImages.map(([id], index) => (
                 <article id={`pms-space-${id}`} hidden={active !== index} key={id}>
                   <h3>{copy.hospitalityItems[id].title}</h3>
@@ -220,21 +256,40 @@ function Platform({ solution, number }: { solution: Solution; number: Intl.Numbe
   );
 }
 
+const capabilityPhotos = [
+  ["property", "/pms/unit-management.webp"],
+  ["bookings", "/pms/facility-booking.webp"],
+  ["visitors", "/pms/hero-guest-arrival.webp"],
+  ["maintenance", "/pms/service-operations.webp"],
+  ["payments", "/pms/customer-app.webp"],
+  ["smartRoom", "/pms/guest-accommodation.webp"],
+  ["reporting", "/pms/operations-hero.webp"],
+  ["identity", "/pms/hero-property-team.webp"],
+] as const;
+
 function Capabilities({ copy }: { copy: CondoCopy }) {
   return (
     <section id="capabilities" className={styles.section} aria-labelledby="capabilities-title">
       <div className={home.shell}>
-        <Heading id="capabilities-title" label={copy.capabilities} title={copy.capabilitiesTitle}>
+        <Heading id="capabilities-title" label={copy.capabilities} title={copy.capabilitiesTitle} align="center">
           {copy.operationsDescription}
         </Heading>
-        <div className={styles.capabilityList} data-reveal>
-          {Object.entries(copy.capabilityItems).map(([id, { title, description }], index) => (
-            <details key={id} open={index === 0 || undefined}>
-              <summary>{title}<IconPlus aria-hidden="true" size={20} stroke={1.5} /></summary>
-              <p>{description}</p>
-            </details>
-          ))}
-        </div>
+        <ul className={[home.capabilitiesGrid, styles.capabilityCards].join(" ")} role="list">
+          {capabilityPhotos.map(([id, src]) => {
+            const { title, description } = copy.capabilityItems[id];
+            return (
+              <li key={id} data-reveal>
+                <div className={styles.capabilityPhoto}>
+                  <Photo src={src} sizes="(max-width: 640px) 92vw, (max-width: 1040px) 46vw, 25vw" />
+                </div>
+                <div className={styles.capabilityCopy}>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );
@@ -354,7 +409,7 @@ export function PmsShowcase() {
   return (
     <div className={`${home.site} ${styles.showcase}`} lang={lang === "mm" ? "my" : "en"}>
       <MarketingHeader
-        home={{ href: "#top", label: "Sky Haven PMS" }}
+        home={{ href: "/", label: "Sky Haven home" }}
         links={navigation}
         action={{ href: "/login", label: solution.signIn }}
         navigationId="pms-navigation"
@@ -362,6 +417,22 @@ export function PmsShowcase() {
       <main id="top" ref={mainRef}>
         <ShowcaseHero solution={solution} number={number} />
         <Platform solution={solution} number={number} />
+        <section id="commercial-intro" className={`${styles.section} ${styles.commercialIntro}`} aria-labelledby="commercial-intro-title">
+          <div className={home.shell}>
+            <Heading id="commercial-intro-title" label="Sky Haven PMS" title={solution.commercialIntro} align="center">
+              {solution.commercialIntroDescription}
+            </Heading>
+            <div className={`${home.pmsPreviewMedia} ${styles.commercialVideo}`}>
+              <video
+                src="/videos/v2.mp4"
+                aria-label={solution.commercialIntro}
+                controls
+                playsInline
+                preload="metadata"
+              />
+            </div>
+          </div>
+        </section>
         <SpaceExplorer copy={condo} />
         <Capabilities copy={condo} />
         <Workflows solution={solution} number={number} />
@@ -369,6 +440,7 @@ export function PmsShowcase() {
         {showTechnologyPartner && <TechnologyPartner copy={condo} solution={solution} />}
       </main>
 
+      <ScrollToTop />
       <footer className={styles.footer}>
         <div className={`${home.shell} ${styles.footerGrid}`}>
           <div>
@@ -391,11 +463,6 @@ export function PmsShowcase() {
             <a href="#integration-scope">{solution.scopeTitle}</a>
             <a href="#ev-charging">{solution.evTitle}</a>
             {showTechnologyPartner && <a href="#developer">{condo.technologyPartner}</a>}
-          </div>
-          <div>
-            <h2>{condo.portal}</h2>
-            <Link href="/dashboard">{solution.open}</Link>
-            <Link href="/login">{solution.signIn}</Link>
           </div>
         </div>
         <p className={`${home.shell} ${styles.copyright}`}>© {new Date().getFullYear()} {solution.copyright}</p>

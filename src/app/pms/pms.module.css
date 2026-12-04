@@ -10,7 +10,7 @@
 }
 
 .headingLabel {
-  --heading-size: clamp(2.6rem, 10vw, 12rem);
+  --heading-size: clamp(2.6rem, 10vw, 10rem);
   --heading-fit: 14.5cqi;
   color: rgb(21 63 92 / .12);
   font-size: min(var(--heading-size), var(--heading-fit));
@@ -71,7 +71,7 @@
   --focus: var(--on-dark);
 }
 
-:is(.hero, .workflows, .technology) .eyebrow, :is(.workflows, .technology) .intro { color: var(--on-dark-muted); }
+:is(.hero, .workflows, .technology) .eyebrow, :is(.workflows, .technology, .commercialIntro) .intro { color: var(--on-dark-muted); }
 
 .hero {
   position: relative;
@@ -202,6 +202,16 @@
 .stats dd { grid-column: 1; grid-row: 1; font-size: clamp(1.65rem, 3.7vw, 3.35rem); font-weight: 500; line-height: 1; }
 
 .platform { background: var(--surface); }
+.commercialIntro { background: var(--navy); color: var(--on-dark); }
+.commercialIntro .headingLabel { color: rgb(185 217 237 / .14); }
+.commercialIntro .heading h2 { color: var(--on-dark) !important; }
+.commercialVideo {
+  display: block;
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  border: 0;
+  background: var(--navy);
+}
 .platformMap {
   --diagram-gap: clamp(.75rem, 2.1vw, 1.65rem);
   display: grid;
@@ -326,25 +336,15 @@
 .spaceStage .spaceStory h3 { font-size: clamp(1.45rem, 2.75vw, 2.4rem); }
 .spaceStory p { max-width: 44rem; margin-top: .55rem; color: var(--on-dark-muted); line-height: 1.65; }
 
-.capabilityList { max-width: 72rem; border-top: 1px solid var(--pms-line); }
-
-.capabilityList details { border-bottom: 1px solid var(--pms-line); }
-.capabilityList summary {
-  display: flex;
-  min-height: 3.4rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: .9rem .15rem;
-  list-style: none;
-  font-size: clamp(1rem, 1.4vw, 1.23rem);
-  font-weight: 540;
+.showcase .capabilityCards > li {
+  padding: 0;
+  background: white;
+  border: 1px solid var(--pms-line);
 }
-
-.capabilityList summary::-webkit-details-marker { display: none; }
-.capabilityList summary svg { flex: none; color: var(--blue); transition: transform var(--motion-medium) var(--motion-ease); }
-.capabilityList details[open] summary svg { transform: rotate(45deg); }
-.capabilityList details p { max-width: 44rem; padding: 0 1.85rem 1.05rem .15rem; color: var(--muted); line-height: 1.7; }
+.capabilityPhoto { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+.capabilityCopy { padding: clamp(1rem, 1.7vw, 1.65rem); }
+.capabilityCards .capabilityCopy h3 { color: var(--ink) !important; }
+.capabilityCards .capabilityCopy p { color: var(--muted); }
 
 .workflows { background: linear-gradient(138deg, var(--navy), var(--deep-blue)); }
 .workflowStage { border: 1px solid var(--pms-dark-line); background: var(--surface); color: var(--ink); --focus: var(--blue); }
@@ -456,22 +456,43 @@
   --focus: var(--on-dark);
 }
 
-.footerGrid { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: clamp(1.25rem, 4vw, 3.5rem); }
+.footerGrid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: clamp(1.25rem, 4vw, 3.5rem); }
 .footerGrid > div { display: grid; align-content: start; gap: .6rem; }
 .footerGrid h2 { font-size: 1rem; font-weight: 630; line-height: 1.4; }
 .footerGrid :is(p, a:not(:has(img))) { color: var(--on-dark-muted); font-size: .9rem; line-height: 1.5; }
 .footerGrid a:hover { color: var(--on-dark); }
 .copyright { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid var(--pms-dark-line); color: var(--on-dark-muted); font-size: .8rem; }
 
+@media (max-width: 65em), (max-width: 86em) and (hover: none) and (pointer: coarse) {
+  .section { padding-block: var(--section-pad); }
+  .heading { margin-bottom: clamp(1.4rem, 4vw, 2.75rem); }
+  .heading[data-heading] .headingLabel {
+    color: var(--muted);
+    font-size: clamp(.8rem, 1.45vw, 1rem) !important;
+    font-weight: 650;
+    letter-spacing: .1em;
+    line-height: 1.4;
+    text-align: inherit;
+  }
+  .heading .headingLabel:lang(my) { letter-spacing: normal; }
+  :is(.workflows, .technology, .commercialIntro) .heading[data-heading] .headingLabel { color: var(--on-dark-muted); }
+  .heading h2 { margin-top: .55rem; font-size: var(--compact-title); font-weight: 530; }
+  .heading .intro { max-width: 60ch; margin-top: .7rem; font-size: var(--compact-copy); line-height: 1.6; }
+  .headingLabel, .heading :is(h2, .intro) { --section-background-offset: 0px; --section-content-offset: 0px; }
+  .heroContent h1 { font-size: clamp(2.65rem, 6.5vw, 4.75rem); max-width: 15ch; }
+  .heroDescription { max-width: 38ch; }
+  .workflowOptions button { padding-inline: .6rem; }
+  .boundaries { column-gap: 1.1rem; }
+}
+
 @media (max-width: 56.25em) {
-  .spaceExplorer, .technologyInner, .boundaries { grid-template-columns: 1fr; }
+  .spaceExplorer, .technologyInner { grid-template-columns: 1fr; }
   .spaceOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .spaceStage { min-height: clamp(22rem, 62vw, 28rem); }
+  .spaceStage { grid-row: 1; min-height: clamp(18rem, 55vw, 28rem); }
   .footerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 48em) {
-  .heading[data-heading="hospitality-title"] .headingLabel { --heading-fit: 14cqi; }
   .integrationLayout .ev { align-items: end; }
   .integrationLayout .ev > img { object-position: 64% center; }
   .integrationLayout .ev::after {
@@ -479,21 +500,47 @@
   }
   .ev .evCopy { max-width: 36rem; padding-top: clamp(11rem, 34vw, 16rem); }
   .hero::after { background: linear-gradient(180deg, rgb(1 26 45 / .7), rgb(1 26 45 / .72) 40%, rgb(1 26 45 / .97)); }
-  .heroSlide > img { object-position: 82% center; }
+  .heroSlide > img { object-position: 68% center; }
   .carouselControls { justify-content: start; }
-  .platformMap { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 43em) {
+  .platformMap { grid-template-columns: minmax(0, 1fr); }
   .platformMap li { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: .75rem; }
   .platformMap li:not(:last-child)::after { content: none; }
 }
 
 @media (max-width: 37.5em) {
+  .hero { min-height: clamp(37rem, 91svh, 50rem); padding-block: clamp(6rem, 14svh, 8rem) 1rem; }
+  .heroContent { align-self: end; }
   .heroContent h1 { font-size: clamp(2.2rem, 10vw, 3.35rem); }
   .heroContent h1:lang(my) { font-size: clamp(1.7rem, 6.5vw, 2.45rem); }
+  .heroContent .eyebrow { display: block; line-height: 1.45; }
+  .heroContent .eyebrow span { margin-inline: .2rem; }
+  .heroDescription { margin-top: .8rem; }
+  .actions { gap: .35rem 1rem; }
+  .carouselControls { justify-content: space-between; gap: .25rem; }
+  .carouselControls > button { flex: none; }
   .stats > div { grid-template-columns: 1fr; align-items: start; gap: .35rem; }
   .stats dd { grid-column: 1; }
   .stats dt { grid-area: 2 / 1; }
-  .spaceOptions button { grid-template-columns: minmax(0, 1fr); }
+  .spaceOptions { padding: .7rem; gap: .45rem; }
+  .spaceOptions button { grid-template-columns: minmax(0, 1fr); min-height: 3rem; overflow-wrap: anywhere; }
   .spaceOptions button svg { display: none; }
+  .spaceStage { min-height: 0; padding-top: clamp(10rem, 45vw, 16rem); }
+  .spaceMedia { bottom: auto; height: clamp(10rem, 45vw, 16rem); }
+  .spaceStage::after { content: none; }
+  .spaceStory { display: grid; padding: 1rem; }
+  .spaceStory article { grid-area: 1 / 1; }
+  .spaceStory article[hidden] { display: block; visibility: hidden; }
+  .spaceStory p { font-size: .9375rem; }
+  .boundaries { grid-template-columns: 1fr; }
+  .integrationLayout .ev { display: block; min-height: 0; padding-top: clamp(10rem, 46vw, 16rem); }
+  .integrationLayout .ev > img { height: clamp(10rem, 46vw, 16rem) !important; }
+  .integrationLayout .ev::after { content: none; }
+  .ev .evCopy { max-width: none; padding-top: 1.25rem; }
+  .footerGrid > :first-child { grid-column: 1 / -1; max-width: 26rem; }
+  .footerGrid a { overflow-wrap: anywhere; }
   .workflowOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workflowOptions button { min-height: 3.4rem; }
   .timeline {

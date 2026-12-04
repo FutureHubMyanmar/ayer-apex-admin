@@ -3,7 +3,7 @@
 import { IconBath, IconBed, IconChevronLeft, IconChevronRight, IconMapPin, IconPlayerPause, IconPlayerPlay, IconPlus, IconRulerMeasure } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   condoBrand,
@@ -24,6 +24,7 @@ import {
   DeveloperSection,
   HospitalitySection,
   MarketingHeader,
+  ScrollToTop,
   Photo,
   SectionHeading,
   type CondoCopy,
@@ -33,11 +34,27 @@ import {
 import styles from "./home.module.css";
 import { ResidenceFloorPlan } from "./residence-floor-plan";
 import { Condo3DShowcase } from "./condo-3d-showcase";
+import { PmsVideoSection } from "./pms-video-section";
 
 type Copy = CondoCopy;
 
-const contactUrl = "https://futurehubmyanmar.com/contact-us/";
+const contactUrl = "https://skyhaven.com";
 const showDeveloperSection = false;
+const compactResidenceQuery = "(max-width: 65em), (max-width: 86em) and (hover: none) and (pointer: coarse)";
+
+function subscribeResidenceLayout(onChange: () => void) {
+  const media = window.matchMedia(compactResidenceQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getCompactResidenceLayout() {
+  return window.matchMedia(compactResidenceQuery).matches;
+}
+
+function getServerResidenceLayout() {
+  return false;
+}
 
 function SpecificationCard({ image, title, details }: Copy["specificationViews"][number] & { image: string }) {
   const detailsId = useId();
@@ -46,6 +63,7 @@ function SpecificationCard({ image, title, details }: Copy["specificationViews"]
   return (
     <figure
       data-expanded={expanded}
+      data-image-parallax
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setExpanded(true);
       }}
@@ -267,6 +285,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const [selection, setSelection] = useState<{ index: number; open: boolean } | null>(null);
+  const compact = useSyncExternalStore(subscribeResidenceLayout, getCompactResidenceLayout, getServerResidenceLayout);
 
   const previewIndex = focusIndex ?? hoverIndex ?? scrollIndex;
   let activeIndex = previewIndex;
@@ -274,6 +293,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
   if (selection && !selection.open && selection.index === previewIndex) activeIndex = null;
 
   useEffect(() => {
+    if (compact) return;
     const list = listRef.current;
     if (!list) return;
 
@@ -318,21 +338,22 @@ function ResidenceList({ copy, number, onSelectPlan }: {
       window.removeEventListener("resize", scheduleRead);
       window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [compact]);
 
   return (
     <div className={styles.residenceList} ref={listRef} data-reveal>
       {residences.map(({ id, bedrooms, bathrooms, image, plan }, index) => {
         const residence = copy.residenceTypes[index];
-        const expanded = activeIndex === index;
+        const expanded = compact || activeIndex === index;
 
         return (
           <article
             key={id}
             className={styles.residence}
             data-expanded={expanded}
+            data-image-parallax
             onPointerMove={(event) => {
-              if (event.pointerType === "touch" || hoverIndex === index) return;
+              if (compact || event.pointerType === "touch" || hoverIndex === index) return;
               setHoverIndex(index);
               setSelection(null);
             }}
@@ -344,7 +365,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
               }
             }}
             onFocus={(event) => {
-              if (focusIndex === index || !event.target.matches(":focus-visible")) return;
+              if (compact || focusIndex === index || !event.target.matches(":focus-visible")) return;
               setFocusIndex(index);
               setSelection(null);
             }}
@@ -356,7 +377,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
               }
             }}
             onKeyDown={(event) => {
-              if (event.key !== "Escape" || !expanded) return;
+              if (compact || event.key !== "Escape" || !expanded) return;
               event.currentTarget.querySelector("button")?.focus();
               setSelection({ index, open: false });
             }}
@@ -364,6 +385,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
             <Photo src={image} sizes="94vw" />
             <div className={styles.residenceCopy}>
               <h3 className={styles.residenceTitle}>
+                {compact ? residence.title : (
                 <button
                   type="button"
                   aria-expanded={expanded}
@@ -372,6 +394,7 @@ function ResidenceList({ copy, number, onSelectPlan }: {
                 >
                   {residence.title}
                 </button>
+                )}
               </h3>
               <p>{residence.description}</p>
               <div className={styles.residenceDetails} id={`residence-${id}`} aria-hidden={!expanded}>
@@ -414,6 +437,7 @@ export function CondoHome() {
   const number = new Intl.NumberFormat(lang === "mm" ? "my-MM" : "en");
   const mainRef = useMarketingMotion();
   const [activePlan, setActivePlan] = useState(0);
+  const [heroIntroFinished, setHeroIntroFinished] = useState(false);
   const [preference, setPreference] = useState("");
   const { plan: currentPlan } = residences[activePlan];
   const planStatus = currentPlan.reserved ? copy.reserved : copy.available;
@@ -429,20 +453,39 @@ export function CondoHome() {
   return (
     <div className={styles.site} lang={lang === "mm" ? "my" : "en"}>
       <MarketingHeader
-        home={{ href: "#top", label: copy.home }}
+        home={{ href: "/", label: copy.home }}
         links={[
-          ...primaryLinks.map(([id, label]) => ({ href: `#${id}`, label })),
-          { href: "/login", label: copy.portal },
+          { href: "/", label: lang === "mm" ? "ပင်မ" : "Home" },
+          ...primaryLinks
+            .filter(([id]) => ["development", "specification", "location", "availability"].includes(id))
+            .map(([id, label]) => ({ href: `#${id}`, label })),
         ]}
         action={{ href: "#enquiries", label: copy.enquire }}
+        login={{ href: "/login", label: "Login" }}
         navigationId="home-navigation"
       />
 
       <main id="top" ref={mainRef}>
-        <section className={styles.hero} aria-labelledby="hero-title" data-hero-intro>
-          <Image src={condoImages.tower} alt={copy.heroImage} fill priority unoptimized className={styles.photo} />
+        <section className={styles.hero} aria-labelledby="hero-title" data-hero-intro data-image-parallax>
+          <div className={styles.heroParallax}>
+            <Image
+              src={condoImages.tower}
+              alt={copy.heroImage}
+              fill
+              priority
+              unoptimized
+              className={styles.photo}
+              onLoad={({ currentTarget }) => {
+                currentTarget.dataset.heroReady = "true";
+                // A cancelled animation (including a motion preference change) also releases the viewer.
+                void Promise.allSettled(currentTarget.getAnimations().map(animation => animation.finished))
+                  .then(() => setHeroIntroFinished(true));
+              }}
+              onError={() => setHeroIntroFinished(true)}
+            />
+          </div>
           <div className={`${styles.shell} ${styles.heroInner}`}>
-            <h1 id="hero-title"><span>{condoBrand}</span> <em>Condo</em></h1>
+            <h1 id="hero-title"><span>{condoBrand.split(" ").map((word, index) => <span key={word}>{index > 0 && " "}{word}</span>)}</span> <em>Condo</em></h1>
             <div className={styles.heroBottom}>
               <p>{copy.heroDescription}</p>
               <a href="#residences" className={styles.button}>{copy.residences}</a>
@@ -463,21 +506,25 @@ export function CondoHome() {
               </div>
             </div>
             <div className={styles.overviewImages} data-reveal>
-              <div><Photo src={condoImages.lobby} sizes="(max-width: 640px) 32vw, 24vw" /></div>
-              <div><Photo src={condoImages.residentialTowers} alt={copy.residentialTowersImage} sizes="(max-width: 640px) 40vw, 45vw" /></div>
-              <div><Photo src="/room-views/bedroom.jpg" sizes="(max-width: 640px) 32vw, 24vw" /></div>
+              <div data-image-parallax><Photo src={condoImages.lobby} sizes="(max-width: 640px) 32vw, 24vw" /></div>
+              <div data-image-parallax><Photo src={condoImages.residentialTowers} alt={copy.residentialTowersImage} sizes="(max-width: 640px) 92vw, 45vw" /></div>
+              <div data-image-parallax><Photo src="/room-views/bedroom.jpg" sizes="(max-width: 640px) 32vw, 24vw" /></div>
             </div>
           </div>
         </section>
 
-        <Condo3DShowcase copy={copy.showcase3D} />
+        <Condo3DShowcase copy={copy.showcase3D} heroIntroFinished={heroIntroFinished} />
+
+        <PmsVideoSection copy={copy} />
+
+        <CapabilitiesSection copy={copy} />
 
         <section id="development" className={`${styles.lightSection} ${styles.developmentSection}`} aria-labelledby="development-title">
           <div className={styles.shell}>
             <SectionHeading id="development-title" label={copy.development} title={copy.developmentTitle} align="center">
               {copy.developmentDescription}
             </SectionHeading>
-            <div className={styles.developmentImage} data-reveal>
+            <div className={styles.developmentImage} data-reveal data-image-parallax>
               <Photo src={condoImages.courtyard} alt={copy.galleryViews[3]} sizes="(max-width: 800px) 92vw, 85vw" />
             </div>
           </div>
@@ -496,7 +543,7 @@ export function CondoHome() {
             <div className={styles.planSwitch} role="group" aria-label={copy.floorPlans}>
               {residences.map(({ id }, index) => (
                 <button key={id} type="button" aria-pressed={index === activePlan} onClick={() => setActivePlan(index)}>
-                  {copy.residenceTypes[index].title}
+                  <span>{copy.residenceTypes[index].title}</span>
                 </button>
               ))}
             </div>
@@ -538,26 +585,26 @@ export function CondoHome() {
               {copy.availabilityIntro}
             </SectionHeading>
             <div className={styles.availabilityScroll} role="region" aria-labelledby="availability-title" tabIndex={0} data-reveal>
-              <table className={styles.availabilityTable}>
-                <thead>
-                  <tr>
-                    <th scope="col">{copy.plot}</th>
-                    <th scope="col">{copy.type}</th>
-                    <th scope="col">{copy.floor}</th>
-                    <th scope="col">{copy.area}</th>
-                    <th scope="col">{copy.price}</th>
-                    <th scope="col">{copy.status}</th>
+              <table className={styles.availabilityTable} role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">{copy.plot}</th>
+                    <th role="columnheader" scope="col">{copy.type}</th>
+                    <th role="columnheader" scope="col">{copy.floor}</th>
+                    <th role="columnheader" scope="col">{copy.area}</th>
+                    <th role="columnheader" scope="col">{copy.price}</th>
+                    <th role="columnheader" scope="col">{copy.status}</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {sampleAvailability.map(({ plot, type, floor, area, price, reserved }) => (
-                    <tr key={plot}>
-                      <th scope="row">{plot}</th>
-                      <td>{copy.availabilityTypes[type]}</td>
-                      <td>{copy.availabilityFloors[floor]}</td>
-                      <td>{area} m²</td>
-                      <td>{price ?? (reserved ? copy.reserved : copy.onRequest)}</td>
-                      <td><span className={styles.availabilityStatus} data-reserved={reserved}>{reserved ? copy.reserved : copy.available}</span></td>
+                    <tr key={plot} role="row">
+                      <th role="rowheader" scope="row"><span className={styles.availabilityField} aria-hidden="true">{copy.plot}</span>{plot}</th>
+                      <td role="cell">{copy.availabilityTypes[type]}</td>
+                      <td role="cell"><span className={styles.availabilityField} aria-hidden="true">{copy.floor}</span>{copy.availabilityFloors[floor]}</td>
+                      <td role="cell"><span className={styles.availabilityField} aria-hidden="true">{copy.area}</span>{area} m²</td>
+                      <td role="cell"><span className={styles.availabilityField} aria-hidden="true">{copy.price}</span>{price ?? (reserved ? copy.reserved : copy.onRequest)}</td>
+                      <td role="cell"><span className={styles.availabilityStatus} data-reserved={reserved}>{reserved ? copy.reserved : copy.available}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -593,7 +640,6 @@ export function CondoHome() {
                 <IconMapPin aria-hidden="true" size={28} stroke={1.5} />
                 <h3>{copy.locationTitle}</h3>
                 <address lang="en">{officeAddress}</address>
-                <p>{copy.locationDescription}</p>
                 <a href={officeDirections} className={`${styles.button} ${styles.outline}`}>{copy.directions}</a>
               </div>
             </div>
@@ -605,10 +651,6 @@ export function CondoHome() {
             <Link href="/pms" className={`${styles.button} ${styles.outline}`}>{copy.pmsShowcase}</Link>
           </DeveloperSection>
         )}
-
-        <CapabilitiesSection copy={copy}>
-          <Link href="/pms#capabilities" className={`${styles.button} ${styles.outline}`}>{copy.pmsCapabilities}</Link>
-        </CapabilitiesSection>
 
         <section id="enquiries" className={styles.lightSection} aria-labelledby="enquiries-title">
           <div className={styles.shell}>
@@ -637,13 +679,13 @@ export function CondoHome() {
         </section>
       </main>
 
+      <ScrollToTop />
       <footer className={styles.footer}>
         <div className={`${styles.shell} ${styles.footerGrid}`}>
           <div className={styles.footerBrand}>
             <a href="#top" className={styles.brand} aria-label={copy.home}>
-              <Image src="/sky-haven-logo-transparent.png" alt="" width={108} height={72} />
+              <Image src="/sky-haven-logo-transparent.png" alt="" width={192} height={128} />
             </a>
-            <p>© {new Date().getFullYear()} Future Hub Myanmar</p>
           </div>
           <div>
             <h2>{copy.navigation}</h2>
@@ -655,16 +697,16 @@ export function CondoHome() {
             <a href="#property-hospitality">{copy.hospitality}</a>
             <Link href="/pms">{copy.pmsShowcase}</Link>
             <a href="#faq">{copy.faq}</a>
-            <Link href="/login">{copy.portal}</Link>
           </div>
           <div>
             <h2>{copy.contact}</h2>
             <a href="#enquiries">{copy.enquire}</a>
             <a href={`mailto:${enquiryEmail}`}>{enquiryEmail}</a>
             <a href={`tel:${officePhone}`}>+95 9 950 502 777</a>
-            <a href={contactUrl}>Future Hub Myanmar</a>
+            <a href={contactUrl}>Sky Haven</a>
           </div>
         </div>
+        <p className={`${styles.shell} ${styles.footerCopyright}`}>© {new Date().getFullYear()} Sky Haven</p>
       </footer>
     </div>
   );
