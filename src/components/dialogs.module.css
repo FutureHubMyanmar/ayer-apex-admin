@@ -1,6 +1,6 @@
 :global(.mantine-Modal-header).header {
   min-height: 52px;
-  background: #064f68;
+  background: var(--sidebar-background);
   color: white;
 }
 
