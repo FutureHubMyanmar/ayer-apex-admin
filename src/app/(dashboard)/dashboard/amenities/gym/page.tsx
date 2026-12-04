@@ -94,8 +94,8 @@ export default function GymBookingPage() {
       </Group>
 
       
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" className="dashboard-filter-panel">
+      <Paper p="md" pt={20} radius="md" withBorder shadow="sm">
+        <Box mb={20} className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Booking</Text>}
@@ -127,7 +127,7 @@ export default function GymBookingPage() {
           </SimpleGrid>
         </Box>
 
-        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>

@@ -2,6 +2,8 @@
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
   --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));
+  --sidebar-label-font-size: 14px;
+  --sidebar-label-font-weight: 500;
 }
 
 * {
@@ -45,11 +47,45 @@ body {
   align-items: flex-start;
 }
 
-/* Shared padding and background for dashboard filter panels. */
+/* Keep the filter panel and the table aligned within dashboard cards. */
+.mantine-AppShell-main {
+  --dashboard-filter-gap: 1.25rem;
+}
+
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(> .dashboard-filter-panel:first-child) {
+  padding-block-start: var(--dashboard-filter-gap) !important;
+}
+
+.mantine-AppShell-main .mantine-Tabs-root:has(+ .dashboard-filter-panel) {
+  margin-block-end: var(--dashboard-filter-gap) !important;
+}
+
 .dashboard-filter-panel {
+  margin-block-end: var(--dashboard-filter-gap, 1.25rem) !important;
   padding: 6px var(--mantine-spacing-md) var(--mantine-spacing-md);
   background-color: #f8f9fa;
   border-radius: 8px;
+}
+
+:is(.dashboard-filter-panel, :has(> .dashboard-filter-panel)) + :is(.mantine-Table-scrollContainer, .mantine-Table-table) {
+  margin-block-start: 0 !important;
+}
+
+@media (min-width: 62em) {
+  .dashboard-filter-panel > .mantine-SimpleGrid-root:has(> :last-child:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-filter-panel > .mantine-SimpleGrid-root:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.dashboard-filter-panel :is(label, .mantine-InputWrapper-label),
+.dashboard-filter-panel :is(label, .mantine-InputWrapper-label) > .mantine-Text-root {
+  /* Override the per-field Mantine size and weight props used by filter labels. */
+  font-size: var(--sidebar-label-font-size) !important;
+  font-weight: 400 !important;
 }
 
 h3 {

@@ -89,7 +89,7 @@ export default function InvoiceGenerationPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#014F86">
+        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
           <Tabs.List>
             <Tabs.Tab value="All">
               <Group gap="xs">
@@ -118,7 +118,7 @@ export default function InvoiceGenerationPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <Box mb="md" className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>Unit</Text>}

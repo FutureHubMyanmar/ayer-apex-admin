@@ -137,7 +137,7 @@ export default function ResidentDirectoryPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <Box mb="md" className="dashboard-filter-panel">
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.columns.name}</Text>}
