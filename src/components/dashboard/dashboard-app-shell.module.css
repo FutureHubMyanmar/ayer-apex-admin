@@ -115,6 +115,16 @@
   .navbar[data-mobile-open='false'] {
     visibility: hidden;
     pointer-events: none;
+    transition: transform .3s ease, visibility 0s linear .3s;
+  }
+
+  .navbar[data-mobile-open='true'] {
+    visibility: visible;
+    transition: transform .3s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navbar[data-mobile-open] { transition: none; }
   }
 
   .mobileDrawerHeader {

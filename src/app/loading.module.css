@@ -1,0 +1,58 @@
+.screen {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 47%, rgb(53 129 187 / .22), transparent 65%), #012a4a;
+  color: white;
+}
+
+.content {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  animation: appear .45s ease-out both;
+}
+
+.logo {
+  width: clamp(9rem, 18vw, 12.5rem);
+  height: auto;
+}
+
+.progress {
+  width: 7rem;
+  height: 2px;
+  overflow: hidden;
+  background: rgb(255 255 255 / .2);
+}
+
+.progress span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: #fff;
+  animation: progress 1.4s ease-in-out infinite;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content, .progress span { animation: none; }
+}

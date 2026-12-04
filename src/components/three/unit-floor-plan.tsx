@@ -1,7 +1,7 @@
 import type { InteriorPlan } from "./unit-interior-plan";
 
 export function UnitFloorPlan({ plan, label, selectedRoom, onSelectRoom }: {
-  plan: InteriorPlan; label: string; selectedRoom: string; onSelectRoom: (id: string) => void;
+  plan: InteriorPlan; label: string; selectedRoom?: string; onSelectRoom?: (id: string) => void;
 }) {
   const { width, depth } = plan;
   // Draw the upper surfaces last, so the same furnishings are legible from above.
@@ -12,7 +12,7 @@ export function UnitFloorPlan({ plan, label, selectedRoom, onSelectRoom }: {
       {parts.map(({ position: [x, , z], size: [w, , d], color, shape }, i) => shape === "shade" || shape === "cylinder"
         ? <ellipse key={i} cx={x} cy={z} rx={w / 2} ry={d / 2} fill={color} stroke="#685e52" strokeWidth={0.018} />
         : <rect key={i} x={x - w / 2} y={z - d / 2} width={w} height={d} fill={color} stroke="#685e52" strokeWidth={0.018} />)}
-      {plan.rooms.map(({ id, bounds }) => (
+      {onSelectRoom && plan.rooms.map(({ id, bounds }) => (
         <rect key={id} x={bounds.x - width / 2} y={bounds.z - depth / 2} width={bounds.width} height={bounds.depth}
           fill={id === selectedRoom ? "var(--sidebar-blue)" : "transparent"} fillOpacity={0.16}
           stroke={id === selectedRoom ? "var(--sidebar-blue)" : "none"}
