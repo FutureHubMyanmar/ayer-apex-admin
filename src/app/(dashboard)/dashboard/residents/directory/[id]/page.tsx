@@ -111,7 +111,7 @@ export default function ResidentDetailPage() {
                 <Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={1}>Assigned Unit</Text>
               </Group>
               {unitHref ? (
-                <Anchor component={Link} href={unitHref} size="md" fw={500} ml={34} underline="always">{item.unit}</Anchor>
+                <Anchor component={Link} href={unitHref} size="md" fw={500} ml={34} underline="never">{item.unit}</Anchor>
               ) : <Text size="md" fw={500} ml={34}>—</Text>}
             </Box>
 
