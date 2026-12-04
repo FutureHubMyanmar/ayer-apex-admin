@@ -9,7 +9,8 @@ export type InteriorPlan = { width: number; depth: number; parts: Part[]; rooms:
 
 const wood = "#ad7952";
 const linen = "#f4eee2";
-const wall = "#ede4d4";
+export const INTERIOR_WALL_COLOR = "#ede4d4";
+const wall = INTERIOR_WALL_COLOR;
 const teal = "#48736f";
 const tile = "#acc6c1";
 

@@ -3,9 +3,42 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { propertyResources } from "../src/lib/server/resources/property";
-import { detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
-import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, towerFootprint, zoneStoreyHeight } from "../src/components/three/scene-layout";
+import { createTranslucentMaterials, detectFloorBand, detectTowerFootprints } from "../src/components/three/template";
+import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, statusGlazing, towerFootprint, zoneStoreyHeight, type InteriorVolume } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
+
+test("see-through materials keep each model finish and leave its originals intact", () => {
+  const wall = new THREE.MeshStandardMaterial({ color: "#ede4d4" });
+  const glass = new THREE.MeshStandardMaterial({ color: "#92afbf", transparent: true, opacity: 0.4 });
+  const materials = createTranslucentMaterials(0.82);
+  try {
+    const result = materials.forMesh([wall, glass]);
+    assert.ok(Array.isArray(result));
+    const [fadedWall, fadedGlass] = result as THREE.MeshStandardMaterial[];
+    assert.notEqual(fadedWall, wall);
+    assert.notEqual(fadedGlass, glass);
+    assert.equal(fadedWall.color.getHex(), wall.color.getHex());
+    assert.equal(fadedGlass.color.getHex(), glass.color.getHex());
+    assert.equal(fadedWall.opacity, 0.82);
+    assert.equal(fadedGlass.opacity, 0.4);
+    assert.equal(fadedWall.depthWrite, false);
+    assert.equal(fadedWall.transparent, true);
+    assert.equal(materials.forMesh(wall), fadedWall);
+    const occupied = materials.forMesh(wall, "#e8cd00") as THREE.MeshStandardMaterial;
+    const available = materials.forMesh(wall, "#16893a") as THREE.MeshStandardMaterial;
+    assert.notEqual(occupied.color.getHex(), available.color.getHex());
+    assert.notEqual(occupied.color.getHex(), fadedWall.color.getHex());
+    assert.equal(occupied.opacity, fadedWall.opacity);
+    assert.equal(materials.forMesh(wall, "#e8cd00"), occupied);
+    assert.equal(wall.opacity, 1);
+    assert.equal(wall.transparent, false);
+    assert.equal(wall.depthWrite, true);
+  } finally {
+    materials.dispose();
+    wall.dispose();
+    glass.dispose();
+  }
+});
 
 function scene(id: string, modelUrl: string | null = "/api/files/twin-tower"): SceneData {
   const floor = { id: id + "-floor", buildingId: id, name: "Floor 1", level: 1, type: "Residential" };
@@ -27,6 +60,24 @@ function combined(...scenes: SceneData[]): SceneData {
   return { building: { ...scenes[0].building, id: "all", modelUrl: null }, buildings: scenes.map((s) => s.building),
     floors: scenes.flatMap((s) => s.floors), units: scenes.flatMap((s) => s.units), summary: {} };
 }
+
+test("status-coloured glazing follows the perimeter and leaves filtered bays empty", () => {
+  const rooms: InteriorVolume[] = [];
+  for (const x of [-4, 0, 4]) {
+    for (const z of [-4, 0, 4]) {
+      const status = z === 4 ? "Available" : x === 0 && z === 0 ? "Reserved" : "Occupied";
+      const unit = { ...scene(`${x}:${z}`).units[0], status };
+      rooms.push({ unit, position: [x, 1.5, z], size: [4, 3, 4] });
+    }
+  }
+  const panes = statusGlazing(rooms, ["Available", "Occupied", "Reserved"]);
+  assert.equal(panes.length, 12);
+  assert.ok(panes.every((pane) => pane.status !== "Reserved"));
+  const front = panes.filter((pane) => pane.rotation === 0);
+  assert.equal(front.length, 3);
+  assert.ok(front.every((pane) => pane.status === "Available" && pane.position[2] > 6));
+  assert.deepEqual(statusGlazing(rooms, ["Occupied"]), panes.filter((pane) => pane.status === "Occupied"));
+});
 
 test("All Buildings enables model mode when any constituent building has a model", () => {
   assert.equal(hasSceneModels(combined(scene("A", null), scene("B"))), true);

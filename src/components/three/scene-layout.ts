@@ -1,4 +1,35 @@
-import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneBuilding } from "./types";
+import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData, type SceneBuilding, type SceneUnit } from "./types";
+
+type Point = [number, number, number];
+export type InteriorVolume = { unit: SceneUnit; position: Point; size: Point };
+type StatusPane = { position: Point; width: number; height: number; rotation: number; status: string };
+
+/** Put outward-facing panes on the floor's perimeter. Filters leave gaps without moving the perimeter. */
+export function statusGlazing(rooms: readonly InteriorVolume[], visibleStatuses: readonly string[]): StatusPane[] {
+  const edges = rooms.map(({ unit, position: [x, y, z], size: [w, h, d] }) => ({
+    status: unit.status, x, y, z, w, h, d,
+    left: x - w / 2, right: x + w / 2, back: z - d / 2, front: z + d / 2,
+  }));
+  const left = Math.min(...edges.map((room) => room.left));
+  const right = Math.max(...edges.map((room) => room.right));
+  const back = Math.min(...edges.map((room) => room.back));
+  const front = Math.max(...edges.map((room) => room.front));
+  const panes: StatusPane[] = [];
+  const offset = 0.018;
+
+  for (const room of edges) {
+    if (!visibleStatuses.includes(room.status)) continue;
+    const { x, y, z, w, h, d, status } = room;
+    const add = (position: Point, width: number, rotation: number) =>
+      panes.push({ position, width: width * 0.98, height: h * 0.86, rotation, status });
+
+    if (Math.abs(room.front - front) < 0.01) add([x, y, front + offset], w, 0);
+    if (Math.abs(room.back - back) < 0.01) add([x, y, back - offset], w, Math.PI);
+    if (Math.abs(room.left - left) < 0.01) add([left - offset, y, z], d, -Math.PI / 2);
+    if (Math.abs(room.right - right) < 0.01) add([right + offset, y, z], d, Math.PI / 2);
+  }
+  return panes;
+}
 
 export const hasSceneModels = (data?: SceneData) => !!data && (!!data.building.modelUrl || !!data.buildings?.some((b) => b.modelUrl));
 
