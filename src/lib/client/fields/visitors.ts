@@ -9,6 +9,7 @@ const bookingFields = (extra: Field[]): Field[] => [
   { name: "status", label: "Status", type: "select", options: ["Pending", "Confirmed", "Approved", "Cancelled", "Completed"], default: "Pending" },
   { name: "note", label: "Note", type: "textarea", span: 12 },
 ];
+const facilityField: Field = { name: "room", label: "Facility", type: "text" };
 
 export const visitorForms: Record<string, ResourceForm> = {
   visitors: {
@@ -69,11 +70,11 @@ export const visitorForms: Record<string, ResourceForm> = {
       { name: "status", label: "Status", type: "select", options: ["Pending", "Approved", "Rejected"], default: "Pending" },
     ],
   },
-  "gym-bookings": { title: "Gym Booking", fields: bookingFields([{ name: "trainer", label: "Personal Trainer", type: "switch", default: false }]) },
-  "pool-bookings": { title: "Pool Booking", fields: bookingFields([{ name: "guests", label: "Guests", type: "number", default: 0 }]) },
+  "gym-bookings": { title: "Gym Booking", fields: bookingFields([facilityField, { name: "trainer", label: "Personal Trainer", type: "switch", default: false }]) },
+  "pool-bookings": { title: "Pool Booking", fields: bookingFields([facilityField, { name: "guests", label: "Guests", type: "number", default: 0 }]) },
   "meeting-bookings": {
     title: "Meeting Room Booking",
     fields: bookingFields([{ name: "room", label: "Room", type: "select", options: ["Room A", "Room B", "Board Room"], required: true }]),
   },
-  "event-bookings": { title: "Event Hall Booking", fields: bookingFields([{ name: "guests", label: "Guests", type: "number", default: 0 }]) },
+  "event-bookings": { title: "Event Hall Booking", fields: bookingFields([facilityField, { name: "guests", label: "Guests", type: "number", default: 0 }]) },
 };

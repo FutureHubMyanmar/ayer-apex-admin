@@ -101,7 +101,7 @@ export const propertyResources: Record<string, ResourceDef> = {
     }),
     include: {
       building: true,
-      floor: true,
+      floor: { include: { building: { select: { name: true } } } },
       unitType: true,
       residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" } },
     },
@@ -119,7 +119,7 @@ export const propertyResources: Record<string, ResourceDef> = {
       // Units are identified by their unit number throughout the UI
       code: r.unitNumber,
       unitNumber: r.unitNumber,
-      building: r.building?.name ?? "-",
+      building: r.building?.name ?? r.floor?.building?.name ?? "-",
       floor: r.floor?.level ?? "-",
       floorName: r.floor?.name ?? "-",
       type: r.unitType?.name ?? "-",

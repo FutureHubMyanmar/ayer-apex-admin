@@ -1,18 +1,19 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
-import { useResourceItem } from "@/lib/client/use-resource";
+import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useCrud } from "@/components/crud/use-crud";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useParams } from "next/navigation";
+import { firstOwnerMoveInDate } from "@/lib/owner-move-in";
 import {
   Title, Text, Stack, Paper, Group, Badge, Button,
-  Grid, Divider, Box, ActionIcon
+  Grid, Box, ActionIcon
 } from "@mantine/core";
 import {
   IconChevronLeft,
-  IconHome, IconUser, IconLayoutBoardSplit
+  IconHome, IconUser, IconLayoutBoardSplit, IconBuilding, IconCalendarEvent
 } from "@tabler/icons-react";
 import Link from "next/link";
 
@@ -22,8 +23,10 @@ export default function UnitDetailPage() {
   const { lang } = useTranslation();
 
   const { data: item, isLoading, isFetching, refetch } = useResourceItem("units", id);
-  const residentForm = useCrud("residents");
+  const residentForm = useCrud("residents", { unitId: id });
   const requestForm = useCrud("maintenance-requests");
+  const hasOwner = residentForm.rows.some((resident) => resident.residentType?.trim().toLowerCase() === "owner");
+  const moveIns = useResourceList("move-requests", { unitId: id, type: "Move In", status: "Completed" }, hasOwner);
   if (isLoading) return <DetailLoader />;
   if (!item) return (
     <Stack align="center" py={80}>
@@ -33,6 +36,12 @@ export default function UnitDetailPage() {
       </Button>
     </Stack>
   );
+
+  const firstMoveIn = firstOwnerMoveInDate(
+    residentForm.rows.map(({ name, residentType, moveInDate, phone }) => ({ name, residentType, moveInDate, phone })),
+    moveIns.rows.map(({ residentName, date, phone }) => ({ residentName, date, phone })),
+  );
+  const firstMoveInLabel = moveIns.isLoading ? "Loading…" : moveIns.isError ? "Unavailable" : firstMoveIn ?? "—";
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -128,7 +137,9 @@ export default function UnitDetailPage() {
                     <Text c="dimmed" size="xs" fw={600} tt="uppercase">Floor Number</Text>
                     <Group gap="xs">
                       <IconLayoutBoardSplit size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>Floor {item.floor}</Text>
+                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>
+                        {item.floorName && item.floorName !== "-" ? item.floorName : item.floor !== "-" ? `Floor ${item.floor}` : "—"}
+                      </Text>
                     </Group>
                   </Stack>
                 </Grid.Col>
@@ -153,6 +164,29 @@ export default function UnitDetailPage() {
                     </Group>
                   </Stack>
                 </Grid.Col>
+                <Grid.Col span={{ base: 12, sm: 6 }}>
+                  <Stack gap={4}>
+                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Tower</Text>
+                    <Group gap="xs"><IconBuilding size={14} color="gray" /><Text fw={500}>{item.building}</Text></Group>
+                  </Stack>
+                </Grid.Col>
+                <Grid.Col span={{ base: 12, sm: 6 }}>
+                  <Stack gap={4}>
+                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Current Resident Move-in Date</Text>
+                    <Group gap="xs">
+                      <IconCalendarEvent size={14} color="gray" />
+                      <Text fw={500}>{item.moveInDate && item.moveInDate !== "-" ? item.moveInDate : "—"}</Text>
+                    </Group>
+                  </Stack>
+                </Grid.Col>
+                {hasOwner && (
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <Stack gap={4}>
+                      <Text c="dimmed" size="xs" fw={600} tt="uppercase">Owner First Move-in Date</Text>
+                      <Group gap="xs"><IconCalendarEvent size={14} color="gray" /><Text fw={500}>{firstMoveInLabel}</Text></Group>
+                    </Stack>
+                  </Grid.Col>
+                )}
               </Grid>
             </Paper>
 
@@ -162,12 +196,6 @@ export default function UnitDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>
                 This unit features an open-concept living area, modern kitchen appliances, and large windows with ample natural light. Utilities are metered separately.
               </Text>
-
-              <Divider my="md" color="gray.2" />
-
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Move-in date: {item.moveInDate}</Text>
-              </Group>
             </Paper>
 
           </Stack>
