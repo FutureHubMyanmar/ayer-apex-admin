@@ -9,7 +9,7 @@ import { useParams } from "next/navigation";
 import { firstOwnerMoveInDate } from "@/lib/owner-move-in";
 import {
   Title, Text, Stack, Paper, Group, Badge, Button,
-  Grid, Divider, Box, ActionIcon
+  Grid, Box, ActionIcon
 } from "@mantine/core";
 import {
   IconChevronLeft,
@@ -41,8 +41,7 @@ export default function UnitDetailPage() {
     residentForm.rows.map(({ name, residentType, moveInDate, phone }) => ({ name, residentType, moveInDate, phone })),
     moveIns.rows.map(({ residentName, date, phone }) => ({ residentName, date, phone })),
   );
-  const firstMoveInLabel = residentForm.isLoading || (hasOwner && moveIns.isLoading) ? "Loading…"
-    : residentForm.error || (hasOwner && moveIns.isError) ? "Unavailable" : firstMoveIn ?? "—";
+  const firstMoveInLabel = moveIns.isLoading ? "Loading…" : moveIns.isError ? "Unavailable" : firstMoveIn ?? "—";
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -173,10 +172,21 @@ export default function UnitDetailPage() {
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 6 }}>
                   <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Owner First Move-in Date</Text>
-                    <Group gap="xs"><IconCalendarEvent size={14} color="gray" /><Text fw={500}>{firstMoveInLabel}</Text></Group>
+                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Current Resident Move-in Date</Text>
+                    <Group gap="xs">
+                      <IconCalendarEvent size={14} color="gray" />
+                      <Text fw={500}>{item.moveInDate && item.moveInDate !== "-" ? item.moveInDate : "—"}</Text>
+                    </Group>
                   </Stack>
                 </Grid.Col>
+                {hasOwner && (
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <Stack gap={4}>
+                      <Text c="dimmed" size="xs" fw={600} tt="uppercase">Owner First Move-in Date</Text>
+                      <Group gap="xs"><IconCalendarEvent size={14} color="gray" /><Text fw={500}>{firstMoveInLabel}</Text></Group>
+                    </Stack>
+                  </Grid.Col>
+                )}
               </Grid>
             </Paper>
 
@@ -186,12 +196,6 @@ export default function UnitDetailPage() {
               <Text size="sm" style={{ color: '#495057' }}>
                 This unit features an open-concept living area, modern kitchen appliances, and large windows with ample natural light. Utilities are metered separately.
               </Text>
-
-              <Divider my="md" color="gray.2" />
-
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Move-in date: {item.moveInDate}</Text>
-              </Group>
             </Paper>
 
           </Stack>
