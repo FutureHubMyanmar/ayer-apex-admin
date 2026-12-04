@@ -7,6 +7,7 @@ import { Button, Center, Stack, Text } from "@mantine/core";
 import * as THREE from "three";
 import { useTranslation } from "@/hooks/useTranslation";
 import { canvasEvents } from "./canvas-events";
+import { SceneBoundary } from "./scene-boundary";
 import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightStatusGlazing, DaylightSurface, applyDaylightFinishes } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
