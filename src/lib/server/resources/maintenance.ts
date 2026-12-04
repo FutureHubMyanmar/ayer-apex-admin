@@ -46,7 +46,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       categories: z.array(str).max(20).default([]),
       approve: z.boolean().optional(),
       description: str,
-      priority: str.default("Medium"),
+      priority: z.preprocess((value) => value ?? undefined, str.default("Medium")),
       status: z.enum(["Pending", "In Progress", "Completed", "Cancelled"]).default("Pending"),
       date: date.default(() => new Date()),
       cost: optMoney,

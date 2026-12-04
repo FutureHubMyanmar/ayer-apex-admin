@@ -274,6 +274,7 @@ function LayoutEditor() {
         <Group>
           <Select
             w={220}
+            placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
             leftSection={<IconBuildingSkyscraper size={16} />}
             data={buildings}
             value={buildingId}
@@ -296,9 +297,9 @@ function LayoutEditor() {
             <Paper withBorder radius="md" p="md">
               <Group justify="space-between" mb="sm" align="flex-end">
                 <Group gap="sm" align="flex-end">
-                  <NumberInput w={90} label={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
-                  <NumberInput w={90} label={t.rows} min={1} max={60} value={rows} onChange={(v) => (setRows(Number(v) || 1), setDirty(true))} />
-                  <NumberInput w={130} label={t.height} min={1} max={20} step={0.5} decimalScale={1} value={floorHeight} onChange={(v) => (setFloorHeight(Number(v) || 3), setDirty(true))} />
+                  <NumberInput w={90} label={t.cols} placeholder={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
+                  <NumberInput w={90} label={t.rows} placeholder={t.rows} min={1} max={60} value={rows} onChange={(v) => (setRows(Number(v) || 1), setDirty(true))} />
+                  <NumberInput w={130} label={t.height} placeholder={t.height} min={1} max={20} step={0.5} decimalScale={1} value={floorHeight} onChange={(v) => (setFloorHeight(Number(v) || 3), setDirty(true))} />
                 </Group>
                 <Text size="xs" c="dimmed">{t.cell}</Text>
               </Group>
@@ -419,7 +420,7 @@ function LayoutEditor() {
                 <Text size="xs" c="dimmed" mt="xs">{t.sharedHelp}</Text>
                 {hasModel && data.building.modelKind !== "unit" && (
                   <Group mt="sm" align="flex-end">
-                    <NumberInput label={t.scale} min={0.1} step={0.1} decimalScale={2} value={modelScale} onChange={setModelScale} style={{ flex: 1 }} />
+                    <NumberInput label={t.scale} placeholder={t.scale} min={0.1} step={0.1} decimalScale={2} value={modelScale} onChange={setModelScale} style={{ flex: 1 }} />
                     <Button size="xs" variant="light" onClick={() => saveModel({ modelScale: Number(modelScale) || 1, modelOverlay: overlay })}>{t.saveModel}</Button>
                   </Group>
                 )}
@@ -458,12 +459,12 @@ function LayoutEditor() {
                   <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="sm">{t.bandHelp(data.floors.length)}</Text>
                   <Grid gutter="sm" mb="xs">
                     <Grid.Col span={6}>
-                      <NumberInput label={t.bottomHeight} min={0} max={Math.max(0, effectiveOverlay.top * 100 - 5)} step={0.5} decimalScale={1}
+                      <NumberInput label={t.bottomHeight} placeholder={t.bottomHeight} min={0} max={Math.max(0, effectiveOverlay.top * 100 - 5)} step={0.5} decimalScale={1}
                         value={+(effectiveOverlay.bottom * 100).toFixed(1)}
                         onChange={(v) => changeOverlay({ bottom: Math.max(0, Math.min(Number(v) || 0, effectiveOverlay.top * 100 - 5)) / 100 })} />
                     </Grid.Col>
                     <Grid.Col span={6}>
-                      <NumberInput label={t.topHeight} min={effectiveOverlay.bottom * 100 + 5} max={100} step={0.5} decimalScale={1}
+                      <NumberInput label={t.topHeight} placeholder={t.topHeight} min={effectiveOverlay.bottom * 100 + 5} max={100} step={0.5} decimalScale={1}
                         value={+(effectiveOverlay.top * 100).toFixed(1)}
                         onChange={(v) => changeOverlay({ top: Math.min(100, Math.max(Number(v) || 0, effectiveOverlay.bottom * 100 + 5)) / 100 })} />
                     </Grid.Col>

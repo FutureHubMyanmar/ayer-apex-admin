@@ -244,15 +244,15 @@ function EnquiryForm({ copy, preference, onPreferenceChange }: {
       <div className={styles.formGrid}>
         <label>
           {copy.name} *
-          <input name="name" autoComplete="name" required maxLength={120} />
+          <input name="name" placeholder={copy.name} autoComplete="name" required maxLength={120} />
         </label>
         <label>
           {copy.email} *
-          <input name="email" type="email" autoComplete="email" required maxLength={160} />
+          <input name="email" placeholder={copy.email} type="email" autoComplete="email" required maxLength={160} />
         </label>
         <label>
           {copy.phone}
-          <input name="phone" type="tel" autoComplete="tel" maxLength={40} />
+          <input name="phone" placeholder={copy.phone} type="tel" autoComplete="tel" maxLength={40} />
         </label>
         <label>
           {copy.preference}

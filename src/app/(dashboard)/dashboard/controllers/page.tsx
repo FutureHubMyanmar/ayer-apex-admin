@@ -881,7 +881,7 @@ export default function ControllersPage() {
               radius="md"
             />
             <Select
-              label="Status"
+              label="Status" placeholder="Status"
               leftSection={<IconActivity size={16} />}
               value={formStatus}
               onChange={(v) => setFormStatus(v || "Active")}
@@ -1147,7 +1147,7 @@ export default function ControllersPage() {
           </Box>
 
           <Select
-            label="Device Icon"
+            label="Device Icon" placeholder="Device Icon"
             value={deviceIcon}
             onChange={(v) => setDeviceIcon(v || "lightbulb")}
             data={ICON_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
@@ -1155,7 +1155,7 @@ export default function ControllersPage() {
           />
 
           <Select
-            label="Status"
+            label="Status" placeholder="Status"
             value={deviceStatus}
             onChange={(v) => setDeviceStatus(v || "Active")}
             data={[

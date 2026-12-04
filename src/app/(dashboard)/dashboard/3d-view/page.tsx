@@ -256,14 +256,14 @@ function ThreeDView() {
                 color="#014F86"
               />
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
-                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel}
+                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel} placeholder={t.siteModel}
                   data={[{ value: "individual", label: t.individualModels }, ...siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))]}
                   value={siteModel?.id ?? "individual"} onChange={setSiteModelId} allowDeselect={false} />
               )}
               <Select
                 w={170}
                 size="sm"
-                label={t.floor}
+                label={t.floor} placeholder={t.floor}
                 data={[{ value: "", label: t.allFloors }, ...(data?.floors.map((f) => ({ value: f.id, label: buildingId === "all" && f.buildingName ? `${f.buildingName} · ${f.name}` : f.name })) ?? [])]}
                 value={options.floorFilter ?? ""}
                 onChange={(v) => set("floorFilter", v || null)}

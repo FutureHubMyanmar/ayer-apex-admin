@@ -13,6 +13,9 @@ import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 
 type Values = Record<string, any>;
 
+const formBreakpoints = { xs: "24em", sm: "32em", md: "34em", lg: "50em", xl: "62em" };
+const wideFormResources = new Set(["residents", "preventive-tasks", "invoices"]);
+
 const isDateField = (f: Field) => f.type === "date" || f.type === "datetime";
 
 function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Values): Values {
@@ -20,7 +23,10 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
   const values: Values = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
-    if (isDateField(f)) values[f.name] = v ? toPickerDate(v) : row ? null : f.required ? toPickerDate(new Date()) : null;
+    if (isDateField(f)) {
+      const useToday = !row && f.required && v === undefined;
+      values[f.name] = v ? toPickerDate(v) : useToday ? toPickerDate(new Date()) : null;
+    }
     else if (f.type === "items")
       values[f.name] = (raw.items ?? []).map((i: any) => ({ description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
     else if (f.type === "password") values[f.name] = "";
@@ -110,12 +116,15 @@ export function ResourceFormModal({
   };
 
   const renderField = (f: Field) => {
-    const props = { label: f.label, placeholder: f.placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
+    const placeholder = f.placeholder ?? (
+      f.type === "password" ? (isEdit ? "Keep current if blank" : "Enter password") : f.label
+    );
+    const props = { label: f.label, placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
     switch (f.type) {
       case "textarea":
         return <Textarea autosize minRows={3} {...props} />;
       case "password":
-        return <PasswordInput {...props} label={isEdit ? f.label : f.label.replace(" (leave blank to keep)", "")} withAsterisk={!isEdit} />;
+        return <PasswordInput {...props} label={isEdit ? f.label : f.label.replace(" (leave blank to keep)", "")} withAsterisk={!isEdit && (f.required || f.name === "password")} />;
       case "number":
         return <NumberInput {...props} />;
       case "money":
@@ -133,7 +142,9 @@ export function ResourceFormModal({
         return <Select data={choices} searchable clearable={!f.required} {...props} />;
       }
       case "relation":
-        if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") return <StaffAssignmentSelect {...props} />;
+        if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") {
+          return <StaffAssignmentSelect {...props} placeholder={f.placeholder} />;
+        }
         return <RelationSelect resource={f.resource!} {...props} />;
       case "tags":
         return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;
@@ -161,16 +172,25 @@ export function ResourceFormModal({
   if (!config.fields.length) return null;
 
   return (
-    <Modal opened={opened} onClose={onClose} title={[`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")} size="lg" radius="md">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={[`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")}
+      size={wideFormResources.has(resource) ? "xl" : "lg"}
+      radius="md"
+    >
       <form onSubmit={form.onSubmit(submit)}>
-        <Grid>
+        <Grid type="container" breakpoints={formBreakpoints}>
           {config.fields
             .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
-            .map((f) => (
-              <Grid.Col key={f.name} span={{ base: 12, sm: f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6) }}>
-                {renderField(f)}
-              </Grid.Col>
-            ))}
+            .map((f) => {
+              const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
+              return (
+                <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>
+                  {renderField(f)}
+                </Grid.Col>
+              );
+            })}
         </Grid>
         <Group justify="flex-end" mt="xl">
           <Button variant="default" onClick={onClose}>Cancel</Button>

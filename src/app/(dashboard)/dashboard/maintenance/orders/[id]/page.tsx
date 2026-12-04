@@ -411,6 +411,7 @@ export default function TaskDetailPage() {
                   <div>
                     <Text size="xs" fw={600} c="dimmed" mb={4}>{t.changeStatus}</Text>
                     <Select
+                      placeholder="Select status"
                       data={["Pending", "In Progress", "Completed", "Cancelled"]}
                       value={task.status}
                       disabled={updatingStatus}

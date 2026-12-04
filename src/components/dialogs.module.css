@@ -1,6 +1,11 @@
+:global(.mantine-Modal-header).header,
+:global(.mantine-Modal-body).body {
+  padding-inline: clamp(1rem, 4vw, 1.75rem);
+}
+
 :global(.mantine-Modal-header).header {
   min-height: 52px;
-  background: var(--sidebar-background);
+  background: var(--sidebar-blue);
   color: white;
 }
 
@@ -17,8 +22,8 @@
   background: rgb(255 255 255 / 15%);
 }
 
-.header + .body {
-  padding-top: var(--mb-padding, var(--mantine-spacing-md));
+:global(.mantine-Modal-body).body {
+  padding-block: clamp(1rem, 3vw, 1.5rem);
 }
 
 @media (min-width: 48em) and (any-pointer: fine) {
