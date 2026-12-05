@@ -52,6 +52,39 @@ body {
   --dashboard-filter-gap: 1.25rem;
 }
 
+/* Align header labels and values to the same column inset. */
+.mantine-AppShell-main :is(thead > tr > th, tbody > tr > td) {
+  padding-inline: var(--table-horizontal-spacing, var(--mantine-spacing-xs)) !important;
+}
+
+.mantine-AppShell-main thead > tr > th,
+.mantine-AppShell-main thead > tr > th :is(.mantine-Text-root, .mantine-UnstyledButton-root) {
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 600 !important;
+}
+
+.mantine-AppShell-main th button:has(:is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down)) {
+  padding: 0 !important;
+  text-align: inherit;
+}
+
+.mantine-AppShell-main th button:has(:is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down)) > .mantine-Group-root {
+  justify-content: flex-start !important;
+  gap: var(--mantine-spacing-xs) !important;
+}
+
+.mantine-AppShell-main th button :is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down) {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  stroke: currentColor !important;
+  stroke-width: 1.75;
+}
+
+.mantine-AppShell-main th button .tabler-icon-selector {
+  opacity: 0.75;
+}
+
 /* Apply the same typography to plain cells and Mantine-rendered values. */
 .mantine-AppShell-main tbody > tr > td,
 .mantine-AppShell-main tbody > tr > td :is(.mantine-Text-root, .mantine-Anchor-root, .mantine-Badge-root) {
