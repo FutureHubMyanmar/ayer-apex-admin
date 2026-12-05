@@ -194,21 +194,21 @@ export default function ResidentDirectoryPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
-                <Table.Td><Text size="sm" fw={500}>{item.name}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.code}</Text></Table.Td>
+                <Table.Td><Text size="sm">{item.name}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={getResidentTypeColor(item.residentType)} variant="light">
                     {item.residentType}
                   </Badge>
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={500}>{item.unit}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.unit}</Text></Table.Td>
                 <Table.Td>
                   <Text size="sm" style={{ whiteSpace: "nowrap" }}>{item.phone}</Text>
                   {item.appAccess === "Enabled" && (
-                    <Badge size="xs" variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
+                    <Badge variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
                   )}
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" c="dimmed">{item.moveInDate}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.moveInDate}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
                     {item.status}

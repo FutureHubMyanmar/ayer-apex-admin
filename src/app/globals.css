@@ -52,6 +52,25 @@ body {
   --dashboard-filter-gap: 1.25rem;
 }
 
+/* Apply the same typography to plain cells and Mantine-rendered values. */
+.mantine-AppShell-main tbody > tr > td,
+.mantine-AppShell-main tbody > tr > td :is(.mantine-Text-root, .mantine-Anchor-root, .mantine-Badge-root) {
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 500 !important;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root {
+  --badge-height: 1.625rem;
+  --badge-padding-x: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  text-transform: none !important;
+  letter-spacing: normal;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="light"] {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(> .dashboard-filter-panel:first-child) {
   padding-block-start: var(--dashboard-filter-gap) !important;
 }
