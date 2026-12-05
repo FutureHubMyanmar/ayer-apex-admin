@@ -185,11 +185,16 @@ body {
 
 .dashboard-filter-panel {
   --dashboard-filter-height: calc(2.25rem * var(--mantine-scale, 1));
+  --dashboard-filter-border: #a6b3c5;
   margin-block-end: var(--dashboard-filter-gap, 1.25rem) !important;
   padding: var(--mantine-spacing-xs);
   background-color: #f8f9fa;
   border-radius: 8px;
   overflow-x: auto;
+}
+
+[data-mantine-color-scheme="dark"] .dashboard-filter-panel {
+  --dashboard-filter-border: var(--mantine-color-dark-3);
 }
 
 .dashboard-filter-panel:has(> .dashboard-filter-reset) {
@@ -225,6 +230,11 @@ body {
 .dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
   height: var(--dashboard-filter-height);
   font-weight: 500;
+}
+
+.dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input):not(:focus, :disabled, [data-disabled], [data-error], [aria-invalid="true"]),
+.dashboard-filter-panel .dashboard-filter-reset-button:not(:focus-visible, :disabled, [data-disabled]) {
+  border-color: var(--dashboard-filter-border);
 }
 
 .dashboard-filter-panel .mantine-InputWrapper-label {
