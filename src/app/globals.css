@@ -100,8 +100,70 @@ body {
   letter-spacing: normal;
 }
 
-.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="light"] {
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root {
   border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root:is([data-variant="filled"], :not([data-variant])) {
+  color: var(--badge-bg);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root:is([data-variant="outline"], [data-variant="dot"]) {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"] {
+  color: var(--badge-dot-color, var(--mantine-primary-color-light-color));
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"]:not([data-with-left-section]) {
+  grid-template-columns: 1fr;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"][data-with-right-section]:not([data-with-left-section]) {
+  grid-template-columns: 1fr auto;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"]::before {
+  content: none;
+}
+
+/* Match the compact, tinted action buttons used in the Resident List. */
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root {
+  --ai-size: var(--ai-size-sm) !important;
+  --ai-radius: var(--mantine-radius-default) !important;
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(.tabler-icon-eye) {
+  --table-action-color: var(--mantine-color-blue-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-edit, .tabler-icon-pencil)) {
+  --table-action-color: var(--mantine-color-orange-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-trash, .tabler-icon-trash-x)) {
+  --table-action-color: var(--mantine-color-red-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:not(:disabled, [data-disabled]) {
+  color: var(--table-action-color, var(--ai-color, var(--mantine-primary-color-light-color)));
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: transparent;
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:not(:disabled, [data-disabled]):is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.mantine-AppShell-main tbody td .mantine-Group-root:has(> .mantine-ActionIcon-root ~ .mantine-ActionIcon-root) {
+  gap: 0.5rem !important;
 }
 
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(> .dashboard-filter-panel:first-child) {
