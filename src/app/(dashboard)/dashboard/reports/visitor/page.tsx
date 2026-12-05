@@ -184,7 +184,7 @@ export default function VisitorReportPage() {
                   />
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -195,13 +195,13 @@ export default function VisitorReportPage() {
                   </Group>
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" c="dimmed">{item.period}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.period}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm" fw={500} c="dark">{item.totalVisitors}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm" c="dimmed">{item.mostVisited}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.mostVisited}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Badge 

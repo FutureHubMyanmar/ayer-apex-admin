@@ -183,7 +183,7 @@ export default function MaintenanceReportPage() {
                   />
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -194,7 +194,7 @@ export default function MaintenanceReportPage() {
                   </Group>
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" c="dimmed">{item.period}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.period}</Text>
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={500} c="dark">{item.cost}</Text>

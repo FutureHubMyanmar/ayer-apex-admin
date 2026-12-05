@@ -186,7 +186,7 @@ export default function OccupancyReportPage() {
                   />
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -197,7 +197,7 @@ export default function OccupancyReportPage() {
                   </Group>
                 </Table.Td>
                 <Table.Td>
-                  <Text size="sm" c="dimmed">{item.totalUnits}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.totalUnits}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm" fw={500} c="dark">{item.occupied}</Text>
