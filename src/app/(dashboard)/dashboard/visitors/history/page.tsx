@@ -220,7 +220,7 @@ export default function VisitorHistoryPage() {
                 <Table.Td>
                   <Stack gap={0}>
                     <Text size="sm" c="green.7">In: {item.entryTime}</Text>
-                    <Text size="xs" c={item.exitTime === '-' ? 'dimmed' : 'red.7'}>Out: {item.exitTime}</Text>
+                    <Text size="sm" c={item.exitTime === '-' ? 'dimmed' : 'red.7'}>Out: {item.exitTime}</Text>
                   </Stack>
                 </Table.Td>
                 <Table.Td>

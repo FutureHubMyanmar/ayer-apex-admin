@@ -154,7 +154,7 @@ export default function MaintenancePage() {
         </Badge>
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
-        <Text size="sm" c="dimmed">{element.date}</Text>
+        <Text size="sm">{element.date}</Text>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">

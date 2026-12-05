@@ -235,6 +235,7 @@ body {
 
 .dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
   height: var(--dashboard-filter-height);
+  border-radius: var(--mantine-radius-md);
   font-weight: 500;
 }
 

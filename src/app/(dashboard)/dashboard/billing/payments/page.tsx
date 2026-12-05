@@ -289,7 +289,7 @@ export default function PaymentRecordsPage() {
                 <Table.Td>
                   <Stack gap={0}>
                     <Text size="sm">{item.method}</Text>
-                    <Text size="xs" c="dimmed">{item.date}</Text>
+                    <Text size="sm">{item.date}</Text>
                   </Stack>
                 </Table.Td>
                 <Table.Td>

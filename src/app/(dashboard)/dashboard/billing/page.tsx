@@ -142,7 +142,7 @@ export default function BillingPage() {
         <Text fw={700} size="sm">{element.amount}</Text>
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
-        <Text size="sm" c="dimmed">{element.date}</Text>
+        <Text size="sm">{element.date}</Text>
       </Table.Td>
       <Table.Td>
         <Badge variant="dot" color={element.status === "Paid" ? "green" : element.status === "Pending" ? "yellow" : "red"}>

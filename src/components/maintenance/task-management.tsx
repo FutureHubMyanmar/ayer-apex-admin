@@ -141,7 +141,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
         )}
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
-        <Text size="sm" c="dimmed">{row.createdAt}</Text>
+        <Text size="sm">{row.createdAt}</Text>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
