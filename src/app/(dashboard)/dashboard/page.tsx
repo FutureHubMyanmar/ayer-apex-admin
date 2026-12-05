@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import {
   Grid,
@@ -561,7 +562,15 @@ export default function DashboardPage() {
           <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
         </Group>
         
-        <Box mt="md" mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mt="md" mb="xl"
+          onReset={() => {
+            setVisitorNameFilter(null);
+            setHostUnitFilter(null);
+            setContactInfoFilter("");
+            setTypeFilter(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.visitors.thName}</Text>}
@@ -608,7 +617,7 @@ export default function DashboardPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <ScrollArea mt="sm">
           <Table.ScrollContainer minWidth={760}>
@@ -643,7 +652,7 @@ export default function DashboardPage() {
                 >
                   {t.visitors.thType}
                 </Th>
-                <Table.Th fw={700} fz="sm" c="white" ta="right">{t.visitors.thActions}</Table.Th>
+                <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">{t.visitors.thActions}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

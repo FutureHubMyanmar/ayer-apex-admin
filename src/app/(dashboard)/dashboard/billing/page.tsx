@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useQueryClient } from "@tanstack/react-query";
@@ -167,13 +168,13 @@ export default function BillingPage() {
       <ElectricityGauges language={lang} linkToRecords />
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <div className="dashboard-filter-panel">
+        <ListFilterPanel resetUncontrolled onReset={() => setPage(1)}>
           <TextInput
             placeholder={t.searchPlaceholder}
             leftSection={<IconSearch size={16} />}
             size="md"
           />
-        </div>
+        </ListFilterPanel>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
@@ -236,7 +237,7 @@ export default function BillingPage() {
               </Table.Th>
               <Table.Th c="white">{t.thDueDate}</Table.Th>
               <Table.Th c="white">{t.thStatus}</Table.Th>
-              <Table.Th c="white" ta="right">{t.thActions}</Table.Th>
+              <Table.Th data-actions-column c="white" ta="right">{t.thActions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

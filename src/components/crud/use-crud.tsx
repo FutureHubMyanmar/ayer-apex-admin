@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { useState } from "react";
 import { Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
@@ -32,6 +34,7 @@ export function useCrud(resource: string, params?: Record<string, string | undef
 
   const confirmDelete = (row: ResourceRow) =>
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: "Delete record",
       centered: true,
       children: (

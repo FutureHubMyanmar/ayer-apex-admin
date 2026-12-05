@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
@@ -98,7 +99,15 @@ export default function MeetingRoomPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="xl"
+          onReset={() => {
+            setSearchQuery("");
+            setUnitFilter(null);
+            setRoomFilter(null);
+            setStatusFilter(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Booking</Text>}
@@ -138,7 +147,7 @@ export default function MeetingRoomPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
@@ -201,7 +210,7 @@ export default function MeetingRoomPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

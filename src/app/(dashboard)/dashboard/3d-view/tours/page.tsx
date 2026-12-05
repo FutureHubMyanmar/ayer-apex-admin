@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ActionIcon, Badge, Box, Button, Card, Center, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { IconEdit, IconPlus, IconSearch, IconTrash, IconView360 } from "@tabler/icons-react";
 import { useCrud } from "@/components/crud/use-crud";
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
 
@@ -48,10 +49,13 @@ export default function ToursPage() {
         <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">{t.add}</Button>
       </Group>
 
-      <Group>
+      <ListFilterPanel inline onReset={() => {
+        setQuery("");
+        setBuilding(null);
+      }}>
         <TextInput w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Select w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
-      </Group>
+      </ListFilterPanel>
 
       {rows.length === 0 && !crud.isLoading ? (
         <Center py={80}><Text c="dimmed">{t.empty}</Text></Center>

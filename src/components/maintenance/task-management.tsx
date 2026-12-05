@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { TaskEditor } from "./task-editor";
 import { useServiceAccess } from "./service-access";
 import { useState } from "react";
@@ -190,7 +191,14 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {/* Table Card */}
       <Paper p="md" radius="md" withBorder shadow="sm">
         {/* Filter Bar */}
-        <Box className="dashboard-filter-panel" mb="md">
+        <ListFilterPanel mb="md"
+          onReset={() => {
+            setSearch("");
+            setCategoryFilter(null);
+            setStatus(requestId ? null : "Pending");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Task</Text>}
@@ -219,7 +227,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               styles={{ input: { backgroundColor: "white" } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         {/* Table */}
         {list.isLoading ? (
@@ -237,7 +245,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                     <Th sortKey="priority">{mm ? "ဦးစားပေး" : "Priority"}</Th>
                     <Th sortKey="status">{mm ? "အခြေအနေ" : "Status"}</Th>
                     <Th sortKey="createdAt">{mm ? "ရက်စွဲ" : "Date"}</Th>
-                    <Th nonsortable>{mm ? "လုပ်ဆောင်ချက်" : "Actions"}</Th>
+                    <Table.Th data-actions-column c="white">{mm ? "လုပ်ဆောင်ချက်" : "Actions"}</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>

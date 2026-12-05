@@ -63,6 +63,15 @@ body {
   font-weight: 600 !important;
 }
 
+.mantine-AppShell-main th[data-actions-column],
+.mantine-AppShell-main table:has(> thead th[data-actions-column]:last-child) > tbody > tr > td:last-child:not([colspan]) {
+  text-align: start !important;
+}
+
+.mantine-AppShell-main table:has(> thead th[data-actions-column]:last-child) > tbody > tr > td:last-child > .mantine-Group-root {
+  justify-content: flex-start !important;
+}
+
 .mantine-AppShell-main th button:has(:is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down)) {
   padding: 0 !important;
   text-align: inherit;
@@ -175,31 +184,62 @@ body {
 }
 
 .dashboard-filter-panel {
+  --dashboard-filter-height: calc(2.25rem * var(--mantine-scale, 1));
   margin-block-end: var(--dashboard-filter-gap, 1.25rem) !important;
-  padding: 6px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs);
   background-color: #f8f9fa;
   border-radius: 8px;
+  overflow-x: auto;
+}
+
+.dashboard-filter-panel:has(> .dashboard-filter-reset) {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  align-items: end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.dashboard-filter-panel:has(> .mantine-SimpleGrid-root + .dashboard-filter-reset) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(8rem, 1fr);
+}
+
+.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset) {
+  display: contents;
+}
+
+.dashboard-filter-panel > .mantine-SimpleGrid-root + .dashboard-filter-reset > .dashboard-filter-reset-button {
+  width: 100%;
 }
 
 :is(.dashboard-filter-panel, :has(> .dashboard-filter-panel)) + :is(.mantine-Table-scrollContainer, .mantine-Table-table) {
   margin-block-start: 0 !important;
 }
 
-@media (min-width: 62em) {
-  .dashboard-filter-panel > .mantine-SimpleGrid-root:has(> :last-child:nth-child(2)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.dashboard-filter-panel :is(.mantine-Input-wrapper, .mantine-Input-input, .mantine-InputBase-input) {
+  --input-height: var(--dashboard-filter-height) !important;
+  --input-fz: var(--mantine-font-size-xs) !important;
+}
 
-  .dashboard-filter-panel > .mantine-SimpleGrid-root:has(> :last-child:nth-child(3)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
+  height: var(--dashboard-filter-height);
+  font-weight: 500;
+}
+
+.dashboard-filter-panel .mantine-InputWrapper-label {
+  margin-block-end: 0.25rem;
+}
+
+.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root {
+  margin-block-end: 0 !important;
 }
 
 .dashboard-filter-panel :is(label, .mantine-InputWrapper-label),
 .dashboard-filter-panel :is(label, .mantine-InputWrapper-label) > .mantine-Text-root {
   /* Override the per-field Mantine size and weight props used by filter labels. */
-  font-size: var(--sidebar-label-font-size) !important;
-  font-weight: 400 !important;
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 500 !important;
 }
 
 h3 {

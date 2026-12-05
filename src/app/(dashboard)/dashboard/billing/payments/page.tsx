@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useResourceMutations } from "@/lib/client/use-resource";
 import { notifications } from "@mantine/notifications";
@@ -137,7 +138,15 @@ export default function PaymentRecordsPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="xl" resetUncontrolled
+          onReset={() => {
+            setInvoiceIdFilter(null);
+            setResidentFilter(null);
+            setMethodFilter(null);
+            setActiveTab("All");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>Invoice ID</Text>}
@@ -184,7 +193,7 @@ export default function PaymentRecordsPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -248,7 +257,7 @@ export default function PaymentRecordsPage() {
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Transaction ID</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

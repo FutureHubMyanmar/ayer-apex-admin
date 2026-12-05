@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
+
 import { useEffect } from "react";
 import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
 import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
@@ -197,8 +199,8 @@ export function ResourceFormModal({
             })}
         </Grid>
         <Group justify="flex-end" mt="xl">
-          <Button variant="default" onClick={onClose}>Cancel</Button>
-          <Button type="submit" color="#014F86" loading={create.isPending || update.isPending}>
+          <Button {...cancelButtonProps} type="button" onClick={onClose}>Cancel</Button>
+          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
             {isEdit ? "Save Changes" : "Create"}
           </Button>
         </Group>
