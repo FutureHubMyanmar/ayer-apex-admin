@@ -1,13 +1,13 @@
 "use client";
 
-import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ReportTableToolbar } from "../report-table-toolbar";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
-import {  IconCar, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconDownload , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center } from "@mantine/core";
+import { IconCar, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-import { downloadCsv } from "@/lib/client/csv";
+import { useReportDates } from "../use-report-dates";
 import Link from "next/link";
 
 export default function ParkingReportPage() {
@@ -24,6 +24,8 @@ export default function ParkingReportPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dates = useReportDates(() => setPage(1));
+  const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -46,9 +48,14 @@ export default function ParkingReportPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: reportRows = [] } = useQuery({ queryKey: ["report", "parking"], queryFn: () => api<any[]>("/api/reports/parking") });
-  const mockData = reportRows;
-
-  const sortedData = [...mockData].sort((a, b) => {
+  const query = search.trim().toLowerCase();
+  const filteredRows = reportRows.filter((row) =>
+    dates.matches(row) &&
+    [row.code, row.title, row.period, row.status].some((value) =>
+      String(value ?? "").toLowerCase().includes(query),
+    ),
+  );
+  const sortedData = filteredRows.sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -76,18 +83,15 @@ export default function ParkingReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ListFilterPanel inline resetUncontrolled onReset={() => setPage(1)}>
-          <TextInput
-            placeholder="Search..."
-            leftSection={<IconSearch size={16} />}
-            size="md"
-            radius="md"
-            w={{ base: "100%", sm: 250 }}
-          />
-          <Button leftSection={<IconDownload size={16} />} color="#014F86" radius="md" onClick={() => downloadCsv("parking-report.csv", mockData)}>
-            Export CSV
-          </Button>
-        </ListFilterPanel>
+        <ReportTableToolbar
+          search={search}
+          dates={dates}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onExport={() => dates.exportCsv("parking-report.csv", reportRows)}
+        />
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -201,9 +205,9 @@ export default function ParkingReportPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
+            Showing {filteredRows.length ? (activePage - 1) * itemsPerPage + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
           </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(filteredRows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
       </Paper>

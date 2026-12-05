@@ -1,19 +1,20 @@
 "use client";
 
-import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ReportTableToolbar } from "../report-table-toolbar";
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select, Collapse } from "@mantine/core";
-import {  IconHome, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconDownload , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center } from "@mantine/core";
+import { IconHome, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-import { downloadCsv } from "@/lib/client/csv";
+import { useReportDates } from "../use-report-dates";
 import Link from "next/link";
 
 export default function OccupancyReportPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
   const [activePage, setPage] = useState(1);
+  const dates = useReportDates(() => setPage(1));
+  const [search, setSearch] = useState("");
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -47,9 +48,14 @@ export default function OccupancyReportPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: reportRows = [] } = useQuery({ queryKey: ["report", "occupancy"], queryFn: () => api<any[]>("/api/reports/occupancy") });
-  const mockData = reportRows;
-
-  const sortedData = [...mockData].sort((a, b) => {
+  const query = search.trim().toLowerCase();
+  const filteredRows = reportRows.filter((row) =>
+    dates.matches(row) &&
+    [row.code, row.title, row.period, row.status].some((value) =>
+      String(value ?? "").toLowerCase().includes(query),
+    ),
+  );
+  const sortedData = filteredRows.sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -74,48 +80,20 @@ export default function OccupancyReportPage() {
           >
             {t.back}
           </Button>
-          <Button leftSection={<IconDownload size={16} />} color="#014F86" radius="md" onClick={() => downloadCsv("occupancy-report.csv", mockData)}>
-            Export CSV
-          </Button>
         </Group>
       </Group>
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="xs">
-          <TextInput
-            placeholder="Search..."
-            leftSection={<IconSearch size={16} />}
-            size="md"
-            radius="md"
-            w={{ base: "100%", sm: 300 }}
-          />
-          <ActionIcon 
-            variant={showFilters ? "filled" : "outline"} 
-            color={showFilters ? "#014F86" : "gray"} 
-            size="lg" 
-            radius="md"
-            style={{ border: '1px solid #dee2e6' }}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            <IconFilter size={18} stroke={1.5} />
-          </ActionIcon>
-        </Group>
-
-        <Collapse in={showFilters}>
-          <ListFilterPanel mt="md" mb="md" resetUncontrolled onReset={() => setPage(1)}>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
-              <Select
-                label={<Text fw={600} size="sm" mb={5}>Status</Text>}
-                placeholder="Status"
-                data={["High", "Normal", "Low"]}
-                size="md"
-                radius="md"
-                clearable
-              />
-            </SimpleGrid>
-          </ListFilterPanel>
-        </Collapse>
+        <ReportTableToolbar
+          search={search}
+          dates={dates}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onExport={() => dates.exportCsv("occupancy-report.csv", reportRows)}
+        />
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
@@ -229,9 +207,9 @@ export default function OccupancyReportPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
+            Showing {filteredRows.length ? (activePage - 1) * itemsPerPage + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
           </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(filteredRows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
       </Paper>
