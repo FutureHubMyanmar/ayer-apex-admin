@@ -1,8 +1,9 @@
 "use client";
 
 import { ReportTableToolbar } from "../report-table-toolbar";
+import { useReportSelection } from "../use-report-selection";
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center } from "@mantine/core";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center, Checkbox } from "@mantine/core";
 import { IconCar, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuery } from "@tanstack/react-query";
@@ -63,6 +64,9 @@ export default function ParkingReportPage() {
     return 0;
   });
 
+  const pageRows = sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage);
+  const selection = useReportSelection(pageRows.map((item) => item.id));
+
   return (
     <Stack gap="xl" p="md">
       <Group justify="space-between">
@@ -97,6 +101,16 @@ export default function ParkingReportPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
+              <Table.Th w={44}>
+                <Checkbox
+                  color="var(--sidebar-blue)"
+                  aria-label={lang === "mm" ? "ဤစာမျက်နှာရှိ အတန်းအားလုံးကို ရွေးရန်" : "Select all rows on this page"}
+                  checked={selection.allChecked}
+                  indeterminate={selection.someChecked}
+                  disabled={!pageRows.length}
+                  onChange={(event) => selection.setPageChecked(event.currentTarget.checked)}
+                />
+              </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -159,8 +173,16 @@ export default function ParkingReportPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {pageRows.map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td>
+                  <Checkbox
+                    color="var(--sidebar-blue)"
+                    aria-label={lang === "mm" ? `${item.code} ကို ရွေးရန်` : `Select report ${item.code}`}
+                    checked={selection.isChecked(item.id)}
+                    onChange={(event) => selection.setChecked(item.id, event.currentTarget.checked)}
+                  />
+                </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
                 </Table.Td>
