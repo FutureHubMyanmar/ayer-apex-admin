@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
 import {  IconTools, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconDownload , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
@@ -75,7 +76,7 @@ export default function MaintenanceReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" className="dashboard-filter-panel">
+        <ListFilterPanel inline resetUncontrolled onReset={() => setPage(1)}>
           <TextInput
             placeholder="Search..."
             leftSection={<IconSearch size={16} />}
@@ -86,7 +87,7 @@ export default function MaintenanceReportPage() {
           <Button leftSection={<IconDownload size={16} />} color="#014F86" radius="md" onClick={() => downloadCsv("maintenance-report.csv", mockData)}>
             Export CSV
           </Button>
-        </Group>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -149,7 +150,7 @@ export default function MaintenanceReportPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

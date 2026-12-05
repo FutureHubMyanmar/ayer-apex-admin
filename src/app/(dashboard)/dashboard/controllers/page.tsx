@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState, useEffect, useMemo } from "react";
 import { appDayjs } from "@/lib/date-time";
 import {
@@ -648,7 +649,7 @@ export default function ControllersPage() {
       </SimpleGrid>
 
       <Paper p="md" radius="md" withBorder shadow="xs" bg="white" style={{ overflow: "hidden" }}>
-        <div className="dashboard-filter-panel">
+        <ListFilterPanel onReset={() => setSearch("")}>
           <TextInput
             placeholder="Search by controller name, IP address, or condo room number..."
             leftSection={<IconSearch size={16} />}
@@ -656,7 +657,7 @@ export default function ControllersPage() {
             onChange={(e) => setSearch(e.currentTarget.value)}
             radius="md"
           />
-        </div>
+        </ListFilterPanel>
         {loading ? (
           <Center p={50}>
             <Loader size="lg" color="blue" />
@@ -690,7 +691,7 @@ export default function ControllersPage() {
                   <Table.Th style={{ color: "#014F86" }}>Coils (Channels 1–8)</Table.Th>
                   <Table.Th style={{ color: "#014F86" }}>Status</Table.Th>
                   <Table.Th style={{ color: "#014F86" }}>Last Seen</Table.Th>
-                  <Table.Th style={{ textAlign: "right", color: "#014F86" }}>Actions</Table.Th>
+                  <Table.Th data-actions-column style={{ textAlign: "right", color: "#014F86" }}>Actions</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -1000,7 +1001,7 @@ export default function ControllersPage() {
                     <Table.Th>Type</Table.Th>
                     <Table.Th>Reported State</Table.Th>
                     <Table.Th>Live Test (Write & Verify)</Table.Th>
-                    <Table.Th style={{ textAlign: "right" }}>Actions</Table.Th>
+                    <Table.Th data-actions-column style={{ textAlign: "right" }}>Actions</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>

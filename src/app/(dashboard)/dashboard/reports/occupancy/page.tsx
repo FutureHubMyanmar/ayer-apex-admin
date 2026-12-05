@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select, Collapse } from "@mantine/core";
 import {  IconHome, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconDownload , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
@@ -102,7 +103,7 @@ export default function OccupancyReportPage() {
         </Group>
 
         <Collapse in={showFilters}>
-          <Box mt="md" mb="md" className="dashboard-filter-panel">
+          <ListFilterPanel mt="md" mb="md" resetUncontrolled onReset={() => setPage(1)}>
             <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Status</Text>}
@@ -113,7 +114,7 @@ export default function OccupancyReportPage() {
                 clearable
               />
             </SimpleGrid>
-          </Box>
+          </ListFilterPanel>
         </Collapse>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
@@ -178,7 +179,7 @@ export default function OccupancyReportPage() {
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Occupancy Rate</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

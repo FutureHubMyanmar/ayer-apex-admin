@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
@@ -71,6 +73,7 @@ export default function BillingPage() {
   const [generating, setGenerating] = useState(false);
   const generateInvoices = () =>
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: "Generate monthly invoices",
       centered: true,
       children: (

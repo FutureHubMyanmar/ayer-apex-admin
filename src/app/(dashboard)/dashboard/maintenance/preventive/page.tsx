@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -203,7 +204,14 @@ export default function PreventiveMaintenancePage() {
             />
           </Group>
 
-          <Box className="dashboard-filter-panel">
+          <ListFilterPanel
+            onReset={() => {
+              setSearchQuery("");
+              setLocationFilter(null);
+              setStatusFilter(null);
+              setListPage(1);
+            }}
+          >
             <Grid gutter={{ base: "xs", sm: "md" }}>
               <Grid.Col span={{ base: 12, md: 4 }}>
                 <TextInput radius="md" label={t.search} placeholder={t.searchPlaceholder} leftSection={<IconSearch size={16} aria-hidden="true" />} value={searchQuery} onChange={(event) => { setSearchQuery(event.currentTarget.value); setListPage(1); }} />
@@ -215,7 +223,7 @@ export default function PreventiveMaintenancePage() {
                 <Select radius="md" label={t.status} placeholder={t.statusPlaceholder} leftSection={<IconFilter size={16} aria-hidden="true" />} data={statuses} value={statusFilter} onChange={(value) => { setStatusFilter(value); setListPage(1); }} clearable />
               </Grid.Col>
             </Grid>
-          </Box>
+          </ListFilterPanel>
 
           {crud.isLoading ? (
             <Center mih={240}><Loader /></Center>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Modal, MultiSelect, Select, SimpleGrid, Stack, Textarea, TextInput } from "@mantine/core";
+import { Alert, Button, Group, Modal, MultiSelect, Select, SimpleGrid, Stack, Textarea, TextInput } from "@mantine/core";
+import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useServiceTaskOptions, type StaffOption } from "@/lib/client/service-task-options";
@@ -108,10 +109,15 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
         {followUp && <Textarea label={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} placeholder={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} required minRows={3}
           value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.currentTarget.value })} />}
         {options.error && <Alert color="red">{options.error.message}</Alert>}
-        <Button type="submit" loading={busy}
-          disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.category || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
-          {mm ? "သိမ်းရန်" : "Save task"}
-        </Button>
+        <Group justify="flex-end">
+          <Button {...cancelButtonProps} type="button" disabled={busy} onClick={onClose}>
+            {mm ? "မလုပ်တော့ပါ" : "Cancel"}
+          </Button>
+          <Button {...(editing ? saveButtonProps : createButtonProps)} type="submit" loading={busy}
+            disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.category || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
+            {editing ? (mm ? "သိမ်းရန်" : "Save task") : (mm ? "ဖန်တီးရန်" : "Create task")}
+          </Button>
+        </Group>
       </Stack>
     </form>
   </Modal>;

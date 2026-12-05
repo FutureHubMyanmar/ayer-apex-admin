@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
 import { IconChevronLeft, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
@@ -44,6 +46,7 @@ export default function BackupPage() {
   const restore = (file: File | null) => {
     if (!file) return;
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: "Restore backup?",
       centered: true,
       children: (

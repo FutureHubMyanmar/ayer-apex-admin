@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Center, Code, Container, createTheme, Group, Loader, MantineProvider, Paper, Stack, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import { IconCheck, IconLock, IconPhone } from "@tabler/icons-react";
@@ -112,7 +114,7 @@ export default function DemoPaymentPortal() {
                     </>}
                   </Stack>
                 </form>
-                <Button variant="subtle" color="gray" disabled={busy} onClick={() => void request("cancel")}>Cancel payment</Button>
+                <Button {...cancelButtonProps} type="button" disabled={busy} onClick={() => void request("cancel")}>Cancel payment</Button>
               </>}
             </>}
             {error && <Alert color="red" role="alert">{error}</Alert>}

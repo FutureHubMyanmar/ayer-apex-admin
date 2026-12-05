@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -198,6 +200,7 @@ function LayoutEditor() {
   const clearFloor = () => update(Object.fromEntries(floorUnits.map((u) => [u.id, null])));
   const copyToAll = () =>
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: t.copy,
       centered: true,
       children: <Text size="sm">{t.copyConfirm}</Text>,

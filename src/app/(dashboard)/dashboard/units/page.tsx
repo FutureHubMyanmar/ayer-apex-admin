@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Tabs, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
@@ -196,7 +197,15 @@ export default function UnitsPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="xl"
+          onReset={() => {
+            setUnitNumberFilter(null);
+            setFloorFilter(null);
+            setTypeFilter(null);
+            setActiveTab("All");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.thUnitNumber}</Text>}
@@ -234,7 +243,7 @@ export default function UnitsPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="sm" highlightOnHover>
@@ -297,7 +306,7 @@ export default function UnitsPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th c="white">{t.thResident}</Table.Th>
-              <Table.Th c="white" ta="right">{t.thActions}</Table.Th>
+              <Table.Th data-actions-column c="white" ta="right">{t.thActions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

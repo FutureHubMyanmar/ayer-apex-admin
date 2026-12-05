@@ -247,7 +247,7 @@ export default function MaintenanceDetailPage() {
                         <Table.Th c="white">{t.taskThAssigned}</Table.Th>
                         <Table.Th c="white">{t.taskThPriority}</Table.Th>
                         <Table.Th c="white">{t.taskThStatus}</Table.Th>
-                        <Table.Th c="white" ta="right">{t.taskThAction}</Table.Th>
+                        <Table.Th data-actions-column c="white" ta="right">{t.taskThAction}</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>

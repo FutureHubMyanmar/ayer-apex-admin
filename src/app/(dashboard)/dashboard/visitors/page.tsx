@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { appISOString } from "@/lib/date-time";
 
 import { useCrud } from "@/components/crud/use-crud";
@@ -190,7 +191,13 @@ export default function VisitorsPage() {
         </Group>
 
         <Collapse in={showFilters}>
-          <Box mt="md" mb="md" className="dashboard-filter-panel">
+          <ListFilterPanel mt="md" mb="md"
+            onReset={() => {
+              setPurposeFilter(null);
+              setStatusFilter(null);
+              setPage(1);
+            }}
+          >
             <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Purpose</Text>}
@@ -213,7 +220,7 @@ export default function VisitorsPage() {
                 onChange={setStatusFilter}
               />
             </SimpleGrid>
-          </Box>
+          </ListFilterPanel>
         </Collapse>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
@@ -277,7 +284,7 @@ export default function VisitorsPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th c="white">{t.table.status}</Table.Th>
-              <Table.Th c="white" ta="right">{t.table.actions}</Table.Th>
+              <Table.Th data-actions-column c="white" ta="right">{t.table.actions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

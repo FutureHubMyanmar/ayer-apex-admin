@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
+
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
@@ -68,6 +70,11 @@ function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => void })
         <Select label="Payment Method" placeholder="Not recorded" data={["AYA Pay", "Cash", "Banking"]} value={values.paymentMethod || null} onChange={(v) => set("paymentMethod", v ?? "")} clearable />
         <Select label="Status" placeholder="Status" data={["Charging", "Completed", "Cancelled"]} value={values.status} onChange={(v) => set("status", v ?? "Completed")} allowDeselect={false} required />
       </SimpleGrid>
-      <Group justify="flex-end" mt="md"><Button variant="default" onClick={close} disabled={mutation.isPending}>Cancel</Button><Button type="submit" color="#014F86" loading={mutation.isPending}>Save</Button></Group>
+      <Group justify="flex-end" mt="md">
+        <Button {...cancelButtonProps} type="button" onClick={close} disabled={mutation.isPending}>Cancel</Button>
+        <Button {...(bill ? saveButtonProps : createButtonProps)} type="submit" loading={mutation.isPending}>
+          {bill ? "Save Changes" : "Create"}
+        </Button>
+      </Group>
     </Stack></form>;
 }

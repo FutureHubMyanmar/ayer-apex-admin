@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon , Pagination , UnstyledButton, Center } from "@mantine/core";
@@ -137,13 +138,13 @@ export default function ParkingPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <div className="dashboard-filter-panel">
+        <ListFilterPanel resetUncontrolled onReset={() => setPage(1)}>
           <TextInput
             placeholder={t.searchPlaceholder}
             leftSection={<IconSearch size={16} />}
             size="md"
           />
-        </div>
+        </ListFilterPanel>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
@@ -205,7 +206,7 @@ export default function ParkingPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th c="white">{t.table.status}</Table.Th>
-              <Table.Th c="white" ta="right">{t.table.actions}</Table.Th>
+              <Table.Th data-actions-column c="white" ta="right">{t.table.actions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
