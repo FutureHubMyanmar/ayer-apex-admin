@@ -4,7 +4,7 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Avatar } from "@mantine/core";
+import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Avatar, Badge } from "@mantine/core";
 import { IconArrowLeft, IconUser, IconHome, IconCalendarEvent, IconId, IconEdit, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -48,7 +48,7 @@ export default function FamilyMemberDetailPage() {
       }}
     >
       <Group justify="space-between">
-        <Title order={2} id="family-member-details-heading">Family Member Details</Title>
+        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="family-member-details-heading">Family Member Details</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/family" 
@@ -68,9 +68,9 @@ export default function FamilyMemberDetailPage() {
           <Group align="flex-start">
             <Avatar size="xl" radius="md" color="cyan">{item.name.charAt(0)}</Avatar>
             <Stack gap="xs" style={{ flex: 1 }}>
-              <Group justify="space-between">
+              <Group gap="xs">
                 <Title order={3}>{item.name}</Title>
-                <Text size="sm" fw={600} c={`${getStatusColor(item.status)}.8`}>{item.status}</Text>
+                <Badge size="md" variant="light" color={getStatusColor(item.status)}>{item.status}</Badge>
               </Group>
               <Text c="dimmed" size="sm">ID: {item.code}</Text>
             </Stack>
@@ -82,7 +82,7 @@ export default function FamilyMemberDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Primary Resident</Text>
+                <Text size="sm" fw={400} c="dimmed">Primary Resident</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.primaryResident}</Text>
             </Box>
@@ -90,7 +90,7 @@ export default function FamilyMemberDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Assigned Unit</Text>
+                <Text size="sm" fw={400} c="dimmed">Assigned Unit</Text>
               </Group>
               {unitId ? (
                 <Anchor component={Link} href={`/dashboard/units/${encodeURIComponent(unitId)}`} fw={500} ml={34}>{item.unit}</Anchor>
@@ -100,7 +100,7 @@ export default function FamilyMemberDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="cyan" size="sm"><IconId size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Relation</Text>
+                <Text size="sm" fw={400} c="dimmed">Relation</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.relation}</Text>
             </Box>
@@ -108,7 +108,7 @@ export default function FamilyMemberDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="teal" size="sm"><IconCalendarEvent size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Age</Text>
+                <Text size="sm" fw={400} c="dimmed">Age</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.age} years old</Text>
             </Box>

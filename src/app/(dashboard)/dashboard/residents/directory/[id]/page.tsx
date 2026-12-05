@@ -4,7 +4,7 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Avatar } from "@mantine/core";
+import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Avatar, Badge } from "@mantine/core";
 import { IconArrowLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconBuilding, IconEdit, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -49,7 +49,7 @@ export default function ResidentDetailPage() {
       }}
     >
       <Group justify="space-between">
-        <Title order={2} id="resident-details-heading">Resident Details</Title>
+        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="resident-details-heading">Resident Details</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/directory" 
@@ -69,9 +69,9 @@ export default function ResidentDetailPage() {
           <Group align="flex-start">
             <Avatar size="xl" radius="md" color="indigo">{item.name.charAt(0)}</Avatar>
             <Stack gap="xs" style={{ flex: 1 }}>
-              <Group justify="space-between">
+              <Group gap="xs">
                 <Title order={3}>{item.name}</Title>
-                <Text size="sm" fw={600} c={`${getStatusColor(item.status)}.8`}>{item.status}</Text>
+                <Badge size="md" variant="light" color={getStatusColor(item.status)}>{item.status}</Badge>
               </Group>
               <Text c="dimmed" size="sm">ID: {item.code}</Text>
             </Stack>
@@ -83,7 +83,7 @@ export default function ResidentDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="blue" size="sm"><IconPhone size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Contact Phone</Text>
+                <Text size="sm" fw={400} c="dimmed">Contact Phone</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.phone}</Text>
             </Box>
@@ -91,7 +91,7 @@ export default function ResidentDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="cyan" size="sm"><IconCalendarEvent size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Move In Date</Text>
+                <Text size="sm" fw={400} c="dimmed">Move In Date</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.moveInDate}</Text>
             </Box>
@@ -99,7 +99,7 @@ export default function ResidentDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Resident Type</Text>
+                <Text size="sm" fw={400} c="dimmed">Resident Type</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.residentType}</Text>
             </Box>
@@ -107,7 +107,7 @@ export default function ResidentDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Assigned Unit</Text>
+                <Text size="sm" fw={400} c="dimmed">Assigned Unit</Text>
               </Group>
               {unitHref ? (
                 <Anchor component={Link} href={unitHref} size="md" fw={500} ml={34} underline="never">{item.unit}</Anchor>
@@ -117,7 +117,7 @@ export default function ResidentDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="blue" size="sm"><IconBuilding size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Tower</Text>
+                <Text size="sm" fw={400} c="dimmed">Tower</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.building}</Text>
             </Box>
@@ -126,7 +126,7 @@ export default function ResidentDetailPage() {
           <Divider />
 
           <Stack gap="sm" mb="lg">
-            <Title order={4}>Family Members</Title>
+            <Title order={4} c="light-dark(#123b59, var(--mantine-color-text))">Family Members</Title>
             {family.isLoading ? <Text size="sm" c="dimmed">Loading family members…</Text>
               : family.isError ? <Text size="sm" c="red">Unable to load family members.</Text>
               : family.rows.length === 0 ? <Text size="sm" c="dimmed">No family members recorded.</Text>

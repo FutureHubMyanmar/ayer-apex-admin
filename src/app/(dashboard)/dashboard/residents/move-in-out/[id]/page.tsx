@@ -3,7 +3,7 @@
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box } from "@mantine/core";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Badge } from "@mantine/core";
 import { IconArrowLeft, IconUserPlus, IconUser, IconHome, IconCalendarEvent, IconCheck, IconX } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -52,7 +52,7 @@ export default function MoveInOutDetailPage() {
       }}
     >
       <Group justify="space-between">
-        <Title order={2} id="move-request-heading">Move In / Move Out Request</Title>
+        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="move-request-heading">Move In / Move Out Request</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/move-in-out" 
@@ -69,17 +69,17 @@ export default function MoveInOutDetailPage() {
 
       {item ? (
         <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
-          <Group align="center" justify="space-between">
-            <Group>
-              <ThemeIcon size="xl" radius="md" color={getTypeColor(item.type)} variant="light">
-                <IconUserPlus size={24} />
-              </ThemeIcon>
-              <Stack gap={0}>
+          <Group align="center">
+            <ThemeIcon size="xl" radius="md" color={getTypeColor(item.type)} variant="light">
+              <IconUserPlus size={24} />
+            </ThemeIcon>
+            <Stack gap={0}>
+              <Group gap="xs">
                 <Title order={3}>{item.type} Request</Title>
-                <Text c="dimmed" size="sm">ID: {item.code}</Text>
-              </Stack>
-            </Group>
-            <Text size="sm" fw={600} c={`${getStatusColor(item.status)}.8`}>{item.status}</Text>
+                <Badge size="md" variant="light" color={getStatusColor(item.status)}>{item.status}</Badge>
+              </Group>
+              <Text c="dimmed" size="sm">ID: {item.code}</Text>
+            </Stack>
           </Group>
 
           <Divider />
@@ -88,7 +88,7 @@ export default function MoveInOutDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Resident Name</Text>
+                <Text size="sm" fw={400} c="dimmed">Resident Name</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.residentName}</Text>
             </Box>
@@ -96,7 +96,7 @@ export default function MoveInOutDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Unit</Text>
+                <Text size="sm" fw={400} c="dimmed">Unit</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.unit}</Text>
             </Box>
@@ -104,7 +104,7 @@ export default function MoveInOutDetailPage() {
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="teal" size="sm"><IconCalendarEvent size={14} /></ThemeIcon>
-                <Text size="sm" fw={500} c="dimmed">Date</Text>
+                <Text size="sm" fw={400} c="dimmed">Date</Text>
               </Group>
               <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.date}</Text>
             </Box>
