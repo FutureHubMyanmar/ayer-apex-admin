@@ -52,6 +52,12 @@ body {
   --dashboard-filter-gap: 1.25rem;
 }
 
+.mantine-AppShell-main .mantine-Button-root:has(
+  .mantine-Button-section[data-position="left"] :is(.tabler-icon-plus, .tabler-icon-user-plus)
+) {
+  --button-radius: var(--mantine-radius-md) !important;
+}
+
 /* Align header labels and values to the same column inset. */
 .mantine-AppShell-main :is(thead > tr > th, tbody > tr > td) {
   padding-inline: var(--table-horizontal-spacing, var(--mantine-spacing-xs)) !important;
