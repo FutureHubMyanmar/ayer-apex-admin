@@ -11,12 +11,12 @@ import { useParams } from "next/navigation";
 
 
 export default function MoveInOutDetailPage() {
-  const { lang, mounted } = useTranslation();
+  const { mounted } = useTranslation();
   const params = useParams();
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("move-requests", id);
-  const { update, remove, busy } = useRecordActions("move-requests", id);
+  const { update, busy } = useRecordActions("move-requests", id);
   const item: any = found;
   if (isLoading) return <DetailLoader />;
 
@@ -37,12 +37,22 @@ export default function MoveInOutDetailPage() {
   if (!mounted) return null;
 
   return (
-    <Stack gap="xl" p="md">
+    <Paper
+      component="section"
+      aria-labelledby="move-request-heading"
+      w="100%"
+      p={{ base: "md", sm: "xl" }}
+      radius="sm"
+      withBorder
+      style={{
+        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--mantine-spacing-lg)",
+      }}
+    >
       <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">Move In / Move Out Request</Title>
-          <Text c="dimmed" size="sm">Request details for {id}</Text>
-        </Stack>
+        <Title order={2} id="move-request-heading">Move In / Move Out Request</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/move-in-out" 
@@ -54,8 +64,10 @@ export default function MoveInOutDetailPage() {
         </Button>
       </Group>
 
+      <Divider />
+
       {item ? (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
+        <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
           <Group align="center" justify="space-between" mb="xl">
             <Group>
               <ThemeIcon size="xl" radius="md" color={getTypeColor(item.type)} variant="light">
@@ -73,7 +85,7 @@ export default function MoveInOutDetailPage() {
 
           <Divider my="lg" />
 
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
+          <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="lg">
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
@@ -107,9 +119,7 @@ export default function MoveInOutDetailPage() {
             </Box>
           </SimpleGrid>
 
-          <Divider my="lg" />
-
-          <Group justify="flex-end">
+          <Group justify="flex-end" mt="auto">
             {item.status === 'Pending' && (
               <>
                 <Button variant="light" color="red" radius="md" loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this move request?" })}>Reject</Button>
@@ -120,12 +130,10 @@ export default function MoveInOutDetailPage() {
               <Button variant="light" color="green" radius="md" loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>
             )}
           </Group>
-        </Paper>
+        </Stack>
       ) : (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
-          <Text c="dimmed" ta="center" py="xl">Request record not found.</Text>
-        </Paper>
+        <Text c="dimmed" ta="center" py="xl">Request record not found.</Text>
       )}
-    </Stack>
+    </Paper>
   );
 }
