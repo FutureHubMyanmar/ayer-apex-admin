@@ -42,12 +42,22 @@ export default function ResidentDetailPage() {
   if (!mounted) return null;
 
   return (
-    <Stack gap="xl" p="md">
+    <Paper
+      component="section"
+      aria-labelledby="resident-details-heading"
+      w="100%"
+      p={{ base: "md", sm: "xl" }}
+      radius="sm"
+      withBorder
+      style={{
+        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--mantine-spacing-lg)",
+      }}
+    >
       <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">Resident Details</Title>
-          <Text c="dimmed" size="sm">Detailed information for {item?.name || id}</Text>
-        </Stack>
+        <Title order={2} id="resident-details-heading">Resident Details</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/directory" 
@@ -59,8 +69,10 @@ export default function ResidentDetailPage() {
         </Button>
       </Group>
 
+      <Divider />
+
       {item ? (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
+        <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
           <Group align="flex-start" mb="xl">
             <Avatar size="xl" radius="md" color="indigo">{item.name.charAt(0)}</Avatar>
             <Stack gap="xs" style={{ flex: 1 }}>
@@ -80,7 +92,7 @@ export default function ResidentDetailPage() {
 
           <Divider my="lg" />
 
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
+          <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="lg">
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="blue" size="sm"><IconPhone size={14} /></ThemeIcon>
@@ -150,16 +162,14 @@ export default function ResidentDetailPage() {
               )}
           </Stack>
 
-          <Group justify="flex-end">
+          <Group justify="flex-end" mt="auto">
             <EditRecordButton resource="residents" row={item} variant="light" color="blue" radius="md">Edit Resident</EditRecordButton>
             <Button variant="light" color="red" radius="md" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
           </Group>
-        </Paper>
+        </Stack>
       ) : (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
-          <Text c="dimmed" ta="center" py="xl">Resident record not found.</Text>
-        </Paper>
+        <Text c="dimmed" ta="center" py="xl">Resident record not found.</Text>
       )}
-    </Stack>
+    </Paper>
   );
 }

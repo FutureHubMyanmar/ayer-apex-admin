@@ -5,19 +5,19 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Badge, Box, Avatar } from "@mantine/core";
-import { IconChevronLeft, IconUsers, IconUser, IconHome, IconCalendarEvent, IconId } from "@tabler/icons-react";
+import { IconChevronLeft, IconUser, IconHome, IconCalendarEvent, IconId } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 
 export default function FamilyMemberDetailPage() {
-  const { lang, mounted } = useTranslation();
+  const { mounted } = useTranslation();
   const params = useParams();
   const id = params.id as string;
 
   const { data: found, isLoading } = useResourceItem("family-members", id);
-  const { update, remove, busy } = useRecordActions("family-members", id);
+  const { remove, busy } = useRecordActions("family-members", id);
   const item: any = found;
   const unitId = item?.unitId as string | null | undefined;
   if (isLoading) return <DetailLoader />;
@@ -33,12 +33,22 @@ export default function FamilyMemberDetailPage() {
   if (!mounted) return null;
 
   return (
-    <Stack gap="xl" p="md">
+    <Paper
+      component="section"
+      aria-labelledby="family-member-details-heading"
+      w="100%"
+      p={{ base: "md", sm: "xl" }}
+      radius="sm"
+      withBorder
+      style={{
+        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--mantine-spacing-lg)",
+      }}
+    >
       <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">Family Member Details</Title>
-          <Text c="dimmed" size="sm">Detailed information for {item?.name || id}</Text>
-        </Stack>
+        <Title order={2} id="family-member-details-heading">Family Member Details</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/family" 
@@ -50,8 +60,10 @@ export default function FamilyMemberDetailPage() {
         </Button>
       </Group>
 
+      <Divider />
+
       {item ? (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
+        <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
           <Group align="flex-start" mb="xl">
             <Avatar size="xl" radius="md" color="cyan">{item.name.charAt(0)}</Avatar>
             <Stack gap="xs" style={{ flex: 1 }}>
@@ -71,7 +83,7 @@ export default function FamilyMemberDetailPage() {
 
           <Divider my="lg" />
 
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
+          <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="lg">
             <Box>
               <Group gap="sm" mb={4}>
                 <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
@@ -109,16 +121,14 @@ export default function FamilyMemberDetailPage() {
 
           <Divider my="lg" />
 
-          <Group justify="flex-end">
+          <Group justify="flex-end" mt="auto">
             <EditRecordButton resource="family-members" row={item} variant="light" color="blue" radius="md">Edit Member</EditRecordButton>
             <Button variant="light" color="red" radius="md" loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the family members?`, success: "Family member removed", redirect: "/dashboard/residents/family" })}>Remove Member</Button>
           </Group>
-        </Paper>
+        </Stack>
       ) : (
-        <Paper p="xl" radius="md" shadow="sm" withBorder style={{ border: '1px solid #e9ecef', maxWidth: 800 }}>
-          <Text c="dimmed" ta="center" py="xl">Family member record not found.</Text>
-        </Paper>
+        <Text c="dimmed" ta="center" py="xl">Family member record not found.</Text>
       )}
-    </Stack>
+    </Paper>
   );
 }
