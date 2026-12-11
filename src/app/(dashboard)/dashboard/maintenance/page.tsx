@@ -134,10 +134,10 @@ export default function MaintenancePage() {
     <Table.Tr key={element.id}>
       <Table.Td>
         <Group gap="sm">
-          <ThemeIcon size="sm" variant="light" color={element.priority === "High" ? "red" : "blue"}>
+          <ThemeIcon size="sm" variant="light" color={element.status === "Completed" || element.status === "Done" ? "green" : element.priority === "High" ? "red" : "blue"}>
             <IconTool size={16} />
           </ThemeIcon>
-          <Text size="sm" fw={500}>{element.code}</Text>
+          <Text size="sm" fw={500} c={element.status === "Completed" || element.status === "Done" ? "green.7" : undefined}>{element.code}</Text>
         </Group>
       </Table.Td>
       <Table.Td>{t.unitLabel} {element.unit}</Table.Td>
