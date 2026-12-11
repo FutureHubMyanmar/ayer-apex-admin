@@ -39,7 +39,9 @@ import {
   IconAlertCircle,
   IconEye,
   IconExternalLink,
-  IconPlus
+  IconPlus,
+  IconClipboardList,
+  IconX
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ContactButton, useRecordActions } from "@/components/crud/record-actions";
@@ -194,20 +196,26 @@ export default function MaintenanceDetailPage() {
                     <Text fw={500}>{request.unit}</Text>
                   </Group>
                 </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{t.assignedTo}</Text>
-                  <AssignedStaffList staff={assignedStaff} emptyLabel={request.assignedStaff || t.notAssigned} />
+                <Grid.Col span={12}>
+                  <Grid gutter="lg">
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <Text size="sm" fw={600} c="dimmed">{t.assignedTo}</Text>
+                      <AssignedStaffList staff={assignedStaff} emptyLabel={request.assignedStaff || t.notAssigned} />
+                    </Grid.Col>
+                    <Grid.Col span={{ base: 12, sm: 6 }}>
+                      <Text size="sm" fw={600} c="dimmed">{t.description}</Text>
+                      <Text size="sm" style={{ lineHeight: 1.6 }}>{request.description}</Text>
+                    </Grid.Col>
+                  </Grid>
                 </Grid.Col>
               </Grid>
-
-              <Divider my="xl" />
-
-              <Stack gap="xs">
-                <Text size="sm" fw={600} c="dimmed">{t.description}</Text>
-                <Paper p="md" bg="gray.0" radius="sm">
-                  <Text size="sm" style={{ lineHeight: 1.6 }}>{request.description}</Text>
-                </Paper>
-              </Stack>
+              {canManage && <>
+                <Group gap="sm" justify="flex-end" mt="lg">
+                  <Button color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-green-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
+                  <Button component={Link} href="/dashboard/maintenance/orders" color="var(--sidebar-blue)" radius="md" leftSection={<IconClipboardList size={16} />}>Assign Tasks</Button>
+                  <Button color="red" radius="md" leftSection={<IconX size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-red-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>{t.reject}</Button>
+                </Group>
+              </>}
             </Paper>
 
             {/* Assigned Service Tasks */}
@@ -218,7 +226,7 @@ export default function MaintenanceDetailPage() {
                   <Badge variant="light" color="blue" size="sm">{tasks.length}</Badge>
                 </Group>
                 <Group gap="xs">
-                  {canCreateTask && <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setCreatingTask(true)}>
+                  {canCreateTask && <Button color="var(--sidebar-blue)" radius="md" leftSection={<IconPlus size={16} />} onClick={() => setCreatingTask(true)}>
                     {lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task"}
                   </Button>}
                 {canManage && (
@@ -306,22 +314,6 @@ export default function MaintenanceDetailPage() {
               )}
             </Paper>
 
-            {/* Activity Timeline Card */}
-            <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Title order={4} mb="xl">{t.timeline}</Title>
-              <Timeline active={3} bulletSize={24} lineWidth={2}>
-                {request.history.map((item: any, index: number) => (
-                  <Timeline.Item
-                    key={index}
-                    bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
-                    title={item.title}
-                  >
-                    <Text size="sm" mt={4}>{item.description}</Text>
-                    <Text size="xs" c="dimmed" mt={4}>{item.date}</Text>
-                  </Timeline.Item>
-                ))}
-              </Timeline>
-            </Paper>
           </Stack>
         </Grid.Col>
 
@@ -344,19 +336,23 @@ export default function MaintenanceDetailPage() {
               </ContactButton>
             </Paper>
 
+            {/* Activity Timeline Card */}
             <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Title order={4} mb="xl">{t.actions}</Title>
-              {canManage && <Stack gap="sm">
-                <Button fullWidth color="blue" radius="md" disabled={!!request.approvedAt || request.status === "Cancelled"} loading={busy === "update"} onClick={() => update({ approve: true })}>
-                  {t.approve}
-                </Button>
-                <Text size="sm" c="dimmed">{request.approvedAt ? `Approved: ${request.approvedAt}` : "Awaiting approval"}</Text>
-                <Button component={Link} href="/dashboard/maintenance/orders" fullWidth variant="light">Assign Tasks</Button>
-                <Button fullWidth variant="outline" color="red" radius="md" disabled={!!request.approvedAt || request.status === "Cancelled"} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>
-                  {t.reject}
-                </Button>
-              </Stack>}
+              <Title order={4} mb="xl">{t.timeline}</Title>
+              <Timeline active={3} bulletSize={24} lineWidth={2}>
+                {request.history.map((item: any, index: number) => (
+                  <Timeline.Item
+                    key={index}
+                    bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
+                    title={item.title}
+                  >
+                    <Text size="sm" mt={4}>{item.description}</Text>
+                    <Text size="xs" c="dimmed" mt={4}>{item.date}</Text>
+                  </Timeline.Item>
+                ))}
+              </Timeline>
             </Paper>
+
           </Stack>
         </Grid.Col>
       </Grid>
