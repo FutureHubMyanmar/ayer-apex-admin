@@ -1,166 +1,95 @@
 "use client";
 
+import { useState } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ActionIcon, Badge, Box, Button, Grid, Group, Modal, Paper, ScrollArea, Stack, Table, Tabs, Text, Title } from "@mantine/core";
+import { IconArrowRight, IconBuildingSkyscraper, IconChevronLeft, IconCube, IconEdit, IconView360 } from "@tabler/icons-react";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
-import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
-import { useParams } from "next/navigation";
-import {
-  Title, Text, Stack, Paper, Group, Badge, Button,
-  Grid, Divider, Box, ThemeIcon, ActionIcon
-} from "@mantine/core";
-import {
-  IconChevronLeft,
-  IconBuildingSkyscraper, IconLayoutBoardSplit,
-  IconHome, IconFileDescription
-} from "@tabler/icons-react";
-import Link from "next/link";
-import { IconCube } from "@tabler/icons-react";
+import { useResourceItem, useResourceList, type ResourceRow } from "@/lib/client/use-resource";
 
+const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
+
+function Field({ label, value }: { label: string; value: React.ReactNode }) {
+  return <Group align="flex-start" gap="sm" wrap="nowrap"><Text fz="sm" c="gray.6" fw={500} w={150} style={{ flexShrink: 0, lineHeight: 1.55 }}>{label}</Text><Box fz="sm" c="dark.7" style={{ lineHeight: 1.55, overflowWrap: "anywhere" }}>{value ?? "—"}</Box></Group>;
+}
 
 export default function BuildingDetailPage() {
-  const params = useParams();
-  const id = params.id as string;
+  const { id } = useParams<{ id: string }>();
+  const { data: item, isLoading } = useResourceItem("buildings", id);
+  const floors = useResourceList("floors", { buildingId: id }, !!id);
+  const units = useResourceList("units", { buildingId: id }, !!id);
+  const panoramas = useResourceList("panoramas", { buildingId: id }, !!id);
+  const { update, busy } = useRecordActions("buildings", id);
+  const [viewing, setViewing] = useState<ResourceRow | null>(null);
 
-  const { data: found, isLoading } = useResourceItem("buildings", id);
-  const { update, remove, busy } = useRecordActions("buildings", id);
-  const item: any = found ?? {};
   if (isLoading) return <DetailLoader />;
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'active': return 'green';
-      case 'under maintenance': return 'orange';
-      default: return 'gray';
-    }
-  };
+  if (!item) return <Text p="md">Building could not be loaded.</Text>;
 
   return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
-      {/* Header */}
+    <Stack gap="lg" p={{ base: "sm", md: "lg" }} maw={1500} mx="auto">
       <Group justify="space-between" align="flex-start">
-        <Stack gap={8}>
-          <Group gap="sm">
-            <ActionIcon
-              component={Link}
-              href="/dashboard/buildings"
-              variant="subtle"
-              color="gray"
-              radius="xl"
-            >
-              <IconChevronLeft size={20} />
-            </ActionIcon>
-            <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
-              Building Details
-            </Title>
-          </Group>
-          <Text c="dimmed" size="sm" ml={40}>
-            Overview and statistics for {item.name}
-          </Text>
-        </Stack>
-
-        <Group gap="sm">
+        <Group align="flex-start" gap="sm">
+          <ActionIcon component={Link} href="/dashboard/buildings" variant="subtle" color="gray" aria-label="Back to buildings"><IconChevronLeft size={20} /></ActionIcon>
+          <Box><Text size="xs" fw={600}>PROPERTY / BUILDINGS / {item.code}</Text><Title order={2} c="#123b5d" mt={4}>{item.name}</Title><Text size="sm">Building record and related property details</Text></Box>
+        </Group>
+        <Group gap="xs">
+          <EditRecordButton resource="buildings" row={item} variant="light" color="blue" leftSection={<IconEdit size={16} />}>Edit Building</EditRecordButton>
           <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#014F86" leftSection={<IconCube size={16} />}>3D View</Button>
-
         </Group>
       </Group>
 
-      {/* Main Content */}
-      <Grid gutter="xl">
-        {/* Left Column: Status */}
-        <Grid.Col span={{ base: 12, md: 4 }}>
-          <Stack gap="md">
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA' }}>
-              <Stack align="center" gap="lg">
-                <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
-                  <IconBuildingSkyscraper size={80} color="var(--mantine-color-blue-6)" />
-                </Box>
-
-                <Stack gap={4} align="center">
-                  <Badge
-                    size="lg"
-                    variant="filled"
-                    color={getStatusColor(item.status)}
-                    style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
-                  >
-                    {item.status}
-                  </Badge>
-                  <Text fw={700} size="xl" mt="xs" style={{ color: '#2C2E33' }}>{item.name}</Text>
-                  <Text c="dimmed" size="sm">ID: {item.code}</Text>
-                </Stack>
-              </Stack>
-            </Paper>
-
-            <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
-              <Stack gap="sm">
-                <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                <EditRecordButton resource="buildings" row={item} variant="light" color="blue" fullWidth>Edit Building Info</EditRecordButton>
-                {item.status === 'Active' ? (
-                  <Button variant="light" color="orange" fullWidth loading={busy === "Under Maintenance"} onClick={() => update({ status: "Under Maintenance" }, { confirm: "Mark this building as under maintenance?" })}>Set Under Maintenance</Button>
-                ) : (
-                  <Button variant="light" color="green" fullWidth loading={busy === "Active"} onClick={() => update({ status: "Active" })}>Mark as Active</Button>
-                )}
-                <Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} variant="light" color="gray" fullWidth>View Floor Plan</Button>
-              </Stack>
-            </Paper>
-          </Stack>
-        </Grid.Col>
-
-        {/* Right Column: Details */}
-        <Grid.Col span={{ base: 12, md: 8 }}>
-          <Stack gap="xl">
-            {/* Stats Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Structure & Capacity</Title>
-
-              <Grid gutter="xl">
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Total Floors</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.floors} Floors</Text>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Total Units</Text>
-                    <Group gap="xs">
-                      <IconHome size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.units} Units</Text>
-                    </Group>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Construction Year</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.constructionYear || 'N/A'}</Text>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Building Manager</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.manager || 'N/A'}</Text>
-                  </Stack>
-                </Grid.Col>
-              </Grid>
-            </Paper>
-
-            {/* Additional Info */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="md" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Description & Notes</Title>
-              <Text size="sm" style={{ color: '#495057' }}>
-                This building is equipped with modern security systems and high-speed elevators. Regular maintenance is scheduled quarterly to ensure optimal functionality of all utilities.
-              </Text>
-
-              <Divider my="md" color="gray.2" />
-
-              <Group justify="space-between">
-                <Text size="xs" c="dimmed">Last inspection: 2 weeks ago</Text>
-              </Group>
-            </Paper>
-
-          </Stack>
-        </Grid.Col>
-      </Grid>
+      <Paper withBorder radius="md" shadow="xs" p={{ base: "md", md: "xl" }} style={{ fontSize: "var(--mantine-font-size-sm)", lineHeight: 1.55 }}>
+        <Group justify="space-between" align="flex-start" mb="xl">
+          <Group gap="md"><Box p="sm" bg="blue.0" c="blue.8" style={{ borderRadius: 10 }}><IconBuildingSkyscraper size={30} /></Box><Box><Text size="xs" fw={600}>BUILDING RECORD · {item.code}</Text><Title order={2} fw={600}>{item.name}</Title></Box></Group>
+        </Group>
+        <Grid gutter="xl" mb={40}>
+          <Grid.Col span={{ base: 12, md: 6 }}><Stack gap="sm">
+            <Field label="Building Code" value={item.code} />
+            <Field label="Address" value={item.address} />
+            <Field label="Construction Year" value={item.constructionYear} />
+            <Field label="Building Manager" value={item.manager} />
+            <Field label="Status" value={<Badge color={item.status === "Active" ? "green" : item.status === "Under Maintenance" ? "orange" : "gray"} variant="light">{item.status}</Badge>} />
+          </Stack></Grid.Col>
+          <Grid.Col span={{ base: 12, md: 6 }}><Stack gap="sm">
+            <Field label="Total Floors" value={item.floors} />
+            <Field label="Total Units" value={item.units} />
+            <Group gap="xs" mt="xs">
+              {item.status === "Active" ? <Button size="xs" variant="light" color="orange" loading={busy === "Under Maintenance"} onClick={() => update({ status: "Under Maintenance" }, { confirm: "Mark this building as under maintenance?" })}>Set Under Maintenance</Button> : <Button size="xs" variant="light" color="green" loading={busy === "Active"} onClick={() => update({ status: "Active" })}>Mark as Active</Button>}
+              <Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} size="xs" variant="subtle">Floor Plan</Button>
+            </Group>
+          </Stack></Grid.Col>
+        </Grid>
+              <Group justify="space-between" mb="sm"><Box><Title order={4}>Related information</Title><Text size="sm">Select a tab to explore records connected to this building.</Text></Box></Group>
+              <Tabs defaultValue="floors" variant="outline" radius={0} color="blue" styles={{
+                list: { borderBottomColor: "#d5dce3" },
+                tab: { fontSize: "var(--mantine-font-size-sm)", fontWeight: 500, padding: "9px 16px" },
+                panel: { minHeight: 140 },
+              }}>
+                <Tabs.List>
+                  <Tabs.Tab value="floors">Floors ({item.floors})</Tabs.Tab>
+                  <Tabs.Tab value="units">Units ({item.units})</Tabs.Tab>
+                  <Tabs.Tab value="tours">360° Views ({panoramas.isLoading || panoramas.isError ? "—" : panoramas.rows.length})</Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel value="floors" pt="md">
+                  <Group justify="space-between" mb="sm"><Text size="sm">Floors assigned to this building</Text><Button component={Link} href="/dashboard/floors" variant="subtle" size="xs" rightSection={<IconArrowRight size={14} />}>All floors</Button></Group>
+                  {floors.isLoading ? <Text size="sm">Loading floors...</Text> : floors.isError ? <Text c="red" size="sm">Could not load floors.</Text> : floors.rows.length === 0 ? <Text size="sm">No floors are linked to this building.</Text> : <ScrollArea><Table verticalSpacing="sm" highlightOnHover><Table.Thead><Table.Tr><Table.Th>Floor</Table.Th><Table.Th>Level</Table.Th><Table.Th>Type</Table.Th><Table.Th>Units</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{floors.rows.map((floor) => <Table.Tr key={floor.id}><Table.Td><Text component={Link} href={`/dashboard/floors/${floor.id}`} c="blue" size="sm" fw={500}>{floor.floor}</Text></Table.Td><Table.Td>{floor.level}</Table.Td><Table.Td>{floor.type}</Table.Td><Table.Td>{floor.units}</Table.Td></Table.Tr>)}</Table.Tbody></Table></ScrollArea>}
+                </Tabs.Panel>
+                <Tabs.Panel value="units" pt="md">
+                  <Group justify="space-between" mb="sm"><Text size="sm">Units assigned to this building</Text><Button component={Link} href="/dashboard/units" variant="subtle" size="xs" rightSection={<IconArrowRight size={14} />}>All units</Button></Group>
+                  {units.isLoading ? <Text size="sm">Loading units...</Text> : units.isError ? <Text c="red" size="sm">Could not load units.</Text> : units.rows.length === 0 ? <Text size="sm">No units are linked to this building.</Text> : <ScrollArea><Table verticalSpacing="sm" highlightOnHover><Table.Thead><Table.Tr><Table.Th>Unit</Table.Th><Table.Th>Floor</Table.Th><Table.Th>Type</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{units.rows.map((unit) => <Table.Tr key={unit.id}><Table.Td><Text component={Link} href={`/dashboard/units/${unit.id}`} c="blue" size="sm" fw={500}>{unit.unitNumber}</Text></Table.Td><Table.Td>{unit.floorName}</Table.Td><Table.Td>{unit.type}</Table.Td><Table.Td><Badge variant="light" color={unit.color}>{unit.status}</Badge></Table.Td></Table.Tr>)}</Table.Tbody></Table></ScrollArea>}
+                </Tabs.Panel>
+                <Tabs.Panel value="tours" pt="md">
+                  <Text size="sm" mb="sm">Open a panoramic photo to look around, or manage all photos.</Text>
+                  {panoramas.isLoading ? <Text size="sm">Loading 360° photos...</Text> : panoramas.isError ? <Text c="red" size="sm">Could not load 360° photos.</Text> : panoramas.rows.length === 0 ? <Text size="sm">No 360° photos are linked to this building. Add one from 360° Tours.</Text> : <Stack gap="xs">{panoramas.rows.map((panorama) => <Group key={panorama.id} justify="space-between" p="sm" style={{ border: "1px solid #e9ecef", borderRadius: 8 }}><Box><Text size="sm" fw={600}>{panorama.title}</Text><Text size="xs">{panorama.unit !== "-" ? `Unit ${panorama.unit}` : "Building"}</Text></Box><Button size="xs" variant="light" color="teal" leftSection={<IconView360 size={16} />} disabled={!panorama.imageUrl} onClick={() => setViewing(panorama)}>View 360°</Button></Group>)}</Stack>}
+                  <Button component={Link} href="/dashboard/3d-view/tours" variant="subtle" size="xs" mt="md">Manage 360° Photos</Button>
+                </Tabs.Panel>
+              </Tabs>
+      </Paper>
+      <Modal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title} size="90%" centered>{viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}</Modal>
     </Stack>
   );
 }
