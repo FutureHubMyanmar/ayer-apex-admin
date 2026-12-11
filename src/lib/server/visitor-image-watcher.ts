@@ -3,7 +3,7 @@ import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 
-const folder = process.env.VISITOR_IMAGE_FOLDER || "C:\\CondoRequest\\20261211";
+const folder = process.env.VISITOR_IMAGE_FOLDER?.trim();
 const visitorImageName = /^VIP\d{16}\.png$/i;
 const globalWatcher = globalThis as typeof globalThis & { visitorImageWatcher?: boolean };
 
@@ -17,6 +17,7 @@ async function isImage(file: string) {
 }
 
 export function startVisitorImageWatcher() {
+  if (!folder || folder.toLowerCase() === "null") return;
   if (globalWatcher.visitorImageWatcher) return;
   globalWatcher.visitorImageWatcher = true;
   let running = false;
