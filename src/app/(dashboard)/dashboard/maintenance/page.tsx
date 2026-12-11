@@ -218,7 +218,7 @@ export default function MaintenancePage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={["Pending", "In Progress", "Completed"]}
+              data={[{ value: "Pending", label: "Pending" }, { value: "In Progress", label: "In Progress" }, { value: "Completed", label: "Done" }]}
               clearable
               value={statusFilter}
               onChange={setStatusFilter}
