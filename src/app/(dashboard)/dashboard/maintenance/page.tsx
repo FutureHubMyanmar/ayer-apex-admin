@@ -154,7 +154,7 @@ export default function MaintenancePage() {
         </Badge>
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
-        <Text size="sm">{element.date}</Text>
+        <Text size="sm">{element.requestDateTime}</Text>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
@@ -182,7 +182,9 @@ export default function MaintenancePage() {
           <Title order={2} c="#014F86">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        {canManage && <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>}
+        <Group gap="sm">
+          {canManage && <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>}
+        </Group>
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">

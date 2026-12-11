@@ -12,6 +12,7 @@ const nextConfig = (phase) => ({
     ignoreDuringBuilds: true,
   },
   experimental: {
+    instrumentationHook: true, // Start the local Windows visitor request watcher.
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Math.max(1, Number.parseInt(process.env.NEXT_BUILD_CPUS, 10) || 1) } : {}),
     optimizePackageImports: ['@mantine/core', '@tabler/icons-react'],
   },

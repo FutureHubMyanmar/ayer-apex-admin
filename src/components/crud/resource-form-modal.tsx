@@ -145,7 +145,12 @@ export function ResourceFormModal({
         const options = f.options ?? [];
         const bookedRoom = resource === "meeting-bookings" && f.name === "room" ? row?._raw.room : null;
         const choices = bookedRoom && !options.includes(bookedRoom) ? [...options, bookedRoom] : options;
-        return <Select data={choices} searchable clearable={!f.required} {...props} />;
+        return <Select data={choices} searchable clearable={!f.required} {...props} onChange={(value) => {
+          form.setFieldValue(f.name, value);
+          if (!isEdit && resource === "maintenance-requests" && f.name === "category" && value === "VIP-Visitor") {
+            form.setValues({ ...form.values, category: value, categories: ["vip-visitor"], priority: "High", date: toPickerDate(new Date()), cost: "", description: "vip visitor" });
+          }
+        }} />;
       }
       case "relation":
         if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") {

@@ -39,7 +39,7 @@ export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
   }
   if (data.categories !== undefined) {
     data.categories = [...new Set(data.categories.length ? data.categories : [data.category ?? before?.category])];
-    data.category = data.categories[0];
+    if ((data.category ?? before?.category) !== "VIP-Visitor") data.category = data.categories[0];
   }
   if (approve) {
     if (!before || before.status === "Cancelled") throw new HttpError(400, "Only an existing active request can be approved");

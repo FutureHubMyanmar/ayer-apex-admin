@@ -165,7 +165,7 @@ export default function MaintenanceDetailPage() {
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
                   <Title order={2} c="#014F86">{t.requestId}: {request.code}</Title>
-                  <Text size="sm" c="dimmed" mt={4}>{t.date}: {request.date}</Text>
+                  <Text size="sm" c="dimmed" mt={4}>{t.date}: {request.requestDateTime}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(request.status)}>
                   {request.status === "Completed" ? "Done" : request.status}
@@ -177,6 +177,10 @@ export default function MaintenanceDetailPage() {
                   <Text size="sm" fw={600} c="dimmed">{t.category}</Text>
                   <Text fw={500}>{request.category}</Text>
                 </Grid.Col>
+                {request.imageFileName && <Grid.Col span={6}>
+                  <Text size="sm" fw={600} c="dimmed">{lang === "mm" ? "ဓာတ်ပုံဖိုင်အမည်" : "Image file name"}</Text>
+                  <Text fw={500} style={{ overflowWrap: "anywhere" }}>{request.imageFileName}</Text>
+                </Grid.Col>}
                 <Grid.Col span={6}>
                   <Text size="sm" fw={600} c="dimmed">{t.priority}</Text>
                   <Badge color={getPriorityColor(request.priority)} variant="light">

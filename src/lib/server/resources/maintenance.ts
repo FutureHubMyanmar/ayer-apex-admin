@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
 import { money as fmtMoney, d, dt } from "@/lib/server/format";
+import { formatAppTime } from "@/lib/date-time";
 import type { ResourceDef, Row } from "@/lib/server/resources/types";
 import { statusTimeline } from "@/lib/server/resources/timeline";
 import { nextCode } from "@/lib/server/codes";
@@ -64,7 +65,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       workOrders: { where: canManageServices(session) ? {} : taskAssignedToUser(session.user.id), include: { ...taskStaffInclude, technician: true }, orderBy: { createdAt: "asc" } },
     }),
     toData: prepareRequest,
-    orderBy: { date: "desc" },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     label: (r) => r.code,
     serialize: (r, ctx) => ({
       code: r.code,
@@ -82,11 +83,12 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       categories: r.categories?.length ? r.categories : [r.category],
       tasks: (r.workOrders ?? []).map(serializeTask),
       taskCount: r.workOrders?.length ?? 0,
-      category: r.categories?.length ? r.categories.join(", ") : r.category,
+      category: r.category === "VIP-Visitor" ? r.category : r.categories?.length ? r.categories.join(", ") : r.category,
       description: r.description,
       priority: r.priority,
       status: r.status,
       date: d(r.date),
+      requestDateTime: r.date ? formatAppTime(r.date, "YYYY-MM-DD HH:mm:ss") : "-",
       technician: r.technician?.name ?? "Unassigned",
       assignedStaff: [...new Set((r.workOrders ?? []).map((t: any) => serializeTask(t).assignedTo).filter((name: string) => name !== "Unassigned"))].join(", ") || "Unassigned",
       staffId: r.staffId ?? null,
