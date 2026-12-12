@@ -16,6 +16,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
 import { UnitExploreCard } from "@/components/three/unit-explore-card";
 import { UnitExplorer } from "@/components/three/unit-explorer";
+import { unitDetailModelUrl } from "@/components/three/apartment-model";
 import styles from "@/components/three/unit-inspection.module.css";
 import { UnitPanel } from "@/components/three/unit-panel";
 import { useStatusColors } from "@/components/three/status-colors";
@@ -31,6 +32,13 @@ const BuildingScene = dynamic(() => import("@/components/three/building-scene"),
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
 const STATUSES = Object.keys(STATUS_COLORS);
+const RESIDENCE_MODEL = {
+  id: "residence-architectural-plan",
+  modelFileName: "max-residence-towers-plan.glb",
+  modelUrl: "/condo/max-residence-towers-plan.glb",
+  modelScale: 1,
+};
+const isResidenceModel = (fileName: string | null) => /^max-residence-towers-(?:24f|register|plan)\.glb$/i.test(fileName ?? "");
 
 const T = {
   en: {
@@ -48,6 +56,7 @@ const T = {
     buildingTours: "360° photos of this building",
     matched: (m: number, n: number) => `${m} of ${n} units matched to objects in the 3D model.`,
     unmatchedHint: "Name objects in the model with their unit number (e.g. A-101) so they can be coloured and clicked. Unmatched:",
+    authoredUnmatchedHint: "These saved units have no matching tower, floor and unit number in the model.",
     zonesTitle: "Unit zones on the model",
     zonesHint: "Rooms without matching model objects use their saved unit layouts. Hover or tap a room to explore it, or adjust its position in the Layout Editor.",
     individualModels: "Individual building models", siteModel: "Site 3D model",
@@ -69,6 +78,7 @@ const T = {
     buildingTours: "ဤအဆောက်အအုံ၏ 360° ဓာတ်ပုံများ",
     matched: (m: number, n: number) => `အခန်း ${n} ခုအနက် ${m} ခုကို 3D model ထဲက object နှင့် ကိုက်ညီပါသည်။`,
     unmatchedHint: "Model ထဲက object များကို အခန်းနံပါတ် (ဥပမာ A-101) ဖြင့် နာမည်ပေးထားပါ။ မကိုက်ညီသေးသော အခန်းများ:",
+    authoredUnmatchedHint: "ဒီအခန်းတွေကို model ထဲက တိုက်၊ အထပ်၊ အခန်းနံပါတ်နဲ့ ချိတ်ဆက်လို့ မရသေးပါ။",
     zonesTitle: "3D မော်ဒယ်ပေါ်ရှိ အခန်းအကွက်များ",
     zonesHint: "Model ထဲက object နဲ့ မကိုက်တဲ့ အခန်းတွေကို သိမ်းထားတဲ့ အခန်း layout နဲ့ ပြထားပါတယ်။ အခန်းပေါ် မောက်စ်တင်ပါ သို့မဟုတ် နှိပ်ပါ။ အခန်းနေရာကို Layout Editor မှာ ချိန်ညှိနိုင်ပါတယ်။",
     individualModels: "အဆောက်အအုံအလိုက် 3D model", siteModel: "Site ၏ 3D model",
@@ -126,12 +136,22 @@ function ThreeDView() {
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);
   const siteModels = data?.buildings?.filter((b) => b.modelKind === "building" && b.modelUrl) ?? [];
-  const siteModel = siteModelId === "individual" ? undefined : siteModels.find((b) => b.id === siteModelId)
-    ?? siteModels.find((b) => b.modelUrl === data?.building.modelUrl);
-  const sceneData = useMemo(() => data && data.building.id === "all" ? {
-    ...data,
-    building: { ...data.building, modelUrl: siteModel?.modelUrl ?? null, modelFileName: siteModel?.modelFileName ?? null, modelScale: siteModel?.modelScale ?? 1 },
-  } : data, [data, siteModel]);
+  const hasResidenceModel = siteModels.some((b) => isResidenceModel(b.modelFileName));
+  const siteModel = siteModelId === "individual" ? undefined
+    : hasResidenceModel && (siteModelId === null || siteModelId === RESIDENCE_MODEL.id) ? RESIDENCE_MODEL
+    : siteModels.find((b) => b.id === siteModelId) ?? siteModels.find((b) => b.modelUrl === data?.building.modelUrl);
+  const sceneData = useMemo(() => {
+    if (!data) return data;
+    if (data.building.id === "all") return {
+      ...data,
+      building: { ...data.building, modelUrl: siteModel?.modelUrl ?? null, modelFileName: siteModel?.modelFileName ?? null, modelScale: siteModel?.modelScale ?? 1 },
+    };
+    if (data.building.modelKind === "building" && isResidenceModel(data.building.modelFileName)) return {
+      ...data,
+      building: { ...data.building, modelUrl: RESIDENCE_MODEL.modelUrl, modelFileName: RESIDENCE_MODEL.modelFileName, modelScale: RESIDENCE_MODEL.modelScale },
+    };
+    return data;
+  }, [data, siteModel]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -159,6 +179,11 @@ function ThreeDView() {
   const editUnit = useResourceItem("units", editUnitId ?? undefined);
   const [match, setMatch] = useState<ModelMatch | null>(null);
   const onModelMatch = useCallback((m: ModelMatch) => setMatch(m), []);
+  const modelFloors = options.mode === "model" ? match?.modelFloors ?? [] : [];
+  const modeledBuildings = new Set(modelFloors.map((floor) => floor.buildingId));
+  const displayedFloors = [...modelFloors, ...(data?.floors ?? []).filter((floor) => (
+    !modeledBuildings.has(floor.buildingId ?? data?.building.id)
+  ))];
 
   // Reset per-building state when switching buildings
   useEffect(() => {
@@ -175,7 +200,7 @@ function ThreeDView() {
   }, [linkedUnit, selectUnit]);
 
   // Open in model mode when the building has an uploaded model (re-checked when the building changes or a model is added/removed)
-  const hasModel = hasSceneModels(data);
+  const hasModel = hasSceneModels(sceneData);
   useEffect(() => {
     if (data) setOptions((o) => ({ ...o, mode: hasModel ? "model" : "blocks" }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -196,6 +221,8 @@ function ThreeDView() {
     (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status));
   const stage = !selected ? "building" : photoOpen ? "photo" : "plan";
   const owner = data?.building.id === "all" ? data.buildings?.find((b) => b.id === selected?.buildingId) : data?.building;
+  const selectedFloor = selected?.floorId ? data?.floors.find((f) => f.id === selected.floorId) : undefined;
+  const unitModelUrl = unitDetailModelUrl(selected?.interiorModelUrl, selectedFloor?.level, owner?.modelKind === "unit" ? owner.modelUrl : null);
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
   const s = data?.summary;
   const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
@@ -248,7 +275,11 @@ function ThreeDView() {
             <Group gap="md" wrap="wrap" align="flex-end">
               <SegmentedControl
                 value={options.mode}
-                onChange={(v) => set("mode", v as SceneOptions["mode"])}
+                onChange={(v) => setOptions((previous) => ({
+                  ...previous,
+                  mode: v as SceneOptions["mode"],
+                  floorFilter: previous.floorFilter?.startsWith("model-floor:") ? null : previous.floorFilter,
+                }))}
                 data={[
                   { label: t.blocks, value: "blocks" },
                   { label: t.model, value: "model", disabled: !hasModel },
@@ -256,15 +287,23 @@ function ThreeDView() {
                 color="#014F86"
               />
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
-                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel} placeholder={t.siteModel}
-                  data={[{ value: "individual", label: t.individualModels }, ...siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" }))]}
-                  value={siteModel?.id ?? "individual"} onChange={setSiteModelId} allowDeselect={false} />
+                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel}
+                  data={[
+                    { value: "individual", label: t.individualModels },
+                    ...(hasResidenceModel ? [{ value: RESIDENCE_MODEL.id, label: RESIDENCE_MODEL.modelFileName }] : []),
+                    ...siteModels.map((b) => ({ value: b.id, label: b.modelFileName + " (" + b.name + ")" })),
+                  ]}
+                  value={siteModel?.id ?? "individual"} onChange={(value) => {
+                    setMatch(null);
+                    set("floorFilter", null);
+                    setSiteModelId(value);
+                  }} allowDeselect={false} />
               )}
               <Select
                 w={170}
                 size="sm"
-                label={t.floor} placeholder={t.floor}
-                data={[{ value: "", label: t.allFloors }, ...(data?.floors.map((f) => ({ value: f.id, label: buildingId === "all" && f.buildingName ? `${f.buildingName} · ${f.name}` : f.name })) ?? [])]}
+                label={t.floor}
+                data={[{ value: "", label: t.allFloors }, ...displayedFloors.map((f) => ({ value: f.id, label: buildingId === "all" && f.buildingName ? `${f.buildingName} · ${f.name}` : f.name }))]}
                 value={options.floorFilter ?? ""}
                 onChange={(v) => set("floorFilter", v || null)}
                 allowDeselect={false}
@@ -294,7 +333,7 @@ function ThreeDView() {
             </Group>
           </Paper>
 
-          {siteModel && buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
+          {siteModel && siteModel.id !== RESIDENCE_MODEL.id && buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
           {options.mode === "model" && data?.building.modelKind !== "unit" && match?.zones && (
             <Alert color="blue" icon={<IconCube size={16} />} title={t.zonesTitle}>
               <Text size="xs">{t.zonesHint}</Text>
@@ -302,7 +341,7 @@ function ThreeDView() {
           )}
           {options.mode === "model" && data?.building.modelKind !== "unit" && match && !match.zones && data && match.unmatchedUnits.length > 0 && (
             <Alert color="yellow" icon={<IconCube size={16} />} title={t.matched(match.matched, data.units.length)}>
-              <Text size="xs">{t.unmatchedHint} {match.unmatchedUnits.slice(0, 30).join(", ")}{match.unmatchedUnits.length > 30 ? " …" : ""}</Text>
+              <Text size="xs">{match.authoredLayout ? t.authoredUnmatchedHint : t.unmatchedHint} {match.unmatchedUnits.slice(0, 30).join(", ")}{match.unmatchedUnits.length > 30 ? " …" : ""}</Text>
             </Alert>
           )}
 
@@ -312,7 +351,7 @@ function ThreeDView() {
             }}>
               {selected ? (
                 <UnitExplorer key={selected.id} unit={selected} lang={l}
-                  modelUrl={owner?.modelKind === "unit" ? owner.modelUrl : null}
+                  modelUrl={unitModelUrl}
                   photoOpen={photoOpen} onPhoto={() => setPhotoOpen(true)}
                   onBackToPlan={() => setPhotoOpen(false)} onBackToTower={() => selectUnit(null)}
                   onShowInfo={() => setShowInfo(true)} />

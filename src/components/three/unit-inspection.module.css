@@ -212,7 +212,53 @@
 .planBackdrop {
   flex: 1;
   min-height: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background: radial-gradient(ellipse at 48% 46%, #3a424b 0%, #29323c 40%, #171e27 76%, #121820 100%);
+}
+
+.roomPin {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #da202d;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transform: translateY(-28%);
+}
+
+.roomPin::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  transform: translateY(-1px);
+}
+
+.roomPin svg {
+  grid-area: 1 / 1;
+  stroke: white;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 55%));
+  transform: scale(1.14);
+}
+
+.roomPin:hover {
+  color: #b81826;
+}
+
+.roomPin:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
 }
 
 .explorerPanel {

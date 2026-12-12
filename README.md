@@ -9,7 +9,7 @@ and delete.
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 20.19+, 22.13+, or a newer supported LTS release
 - PostgreSQL 14+
 
 ## Setup
@@ -150,6 +150,24 @@ Uploads can be up to 50 MB. Model files and photos are stored in PostgreSQL.
 | Super Admin / Admin | Everything, including users, roles, backup/restore  |
 | Manager             | Create, edit, and delete operational records; edit settings |
 | Staff               | Create and edit operational records (no deleting)   |
+
+## Aqara Hub M3
+
+Open **Settings → Aqara** (`/dashboard/aquara`) as an Admin or Super Admin with
+Settings permission. Add the hub, then pair it with the current Matter code from
+**Aqara Home → Hub M3 → Third-Party Matter Ecosystems**. The Sky Haven server
+and the hub need to share a network that carries IPv6 and mDNS discovery.
+Refresh Devices after changing which accessories or scenes Aqara Home shares.
+Assign devices to their rooms before using them from the resident app.
+
+`MATTER_STORAGE_PATH` points to the persistent fabric storage directory. Desktop
+uses the app's user-data folder. A server defaults to `.local/matter` under its
+working directory. Use a persistent writable volume for container installs and
+give the server access to the hub's local network. Keep one Sky Haven process
+per fabric storage directory.
+
+The replacement migration removes the Modbus hubs, devices, and command history.
+Pair Aqara hubs and assign their devices after applying the migration.
 
 ## Docker
 

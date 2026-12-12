@@ -42,6 +42,9 @@ services:
       DASHBOARD_QUICK_LOGIN_PROXY_KEY: ${DASHBOARD_QUICK_LOGIN_PROXY_KEY:-}
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
       DEMO_PAYMENT_PORTAL_ENABLED: "false"
+      MATTER_STORAGE_PATH: /app/.local/matter
+    volumes:
+      - matter_data:/app/.local/matter
     healthcheck:
       test: [CMD, node, -e, 'fetch("http://127.0.0.1:3000/api/health", {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))']
       interval: 15s
@@ -74,5 +77,6 @@ services:
     logging: *logging
 
 volumes:
+  matter_data:
   caddy_data:
   caddy_config:

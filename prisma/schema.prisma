@@ -46,11 +46,13 @@ model StoredFile {
   mimeType  String
   size      Int
   data      Bytes
+  isUnitInteriorModel Boolean @default(false)
   createdAt DateTime   @default(now())
   documents Document[]
   buildings Building[]
   panoramas Panorama[]
   payments  Payment[]
+  unitInteriors Unit[]
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +258,8 @@ model Unit {
   size       Float?
   status     String    @default("Available")
   monthlyFee Decimal   @default(0) @db.Decimal(14, 2)
+  interiorModelFileId String?
+  interiorModelFile   StoredFile? @relation(fields: [interiorModelFileId], references: [id], onDelete: SetNull)
   // Position on the floor-plan grid (cells); null = auto-arranged
   layoutX    Float?
   layoutY    Float?
@@ -282,7 +286,10 @@ model Unit {
   bookings        AmenityBooking[]
   feedback        Feedback[]
   panoramas       Panorama[]
-  modbusControllers ModbusController[]
+  aquaraHubs AquaraHub[]
+  aquaraDevices AquaraDevice[]
+
+  @@index([interiorModelFileId])
 }
 
 model Facility {
@@ -1003,62 +1010,81 @@ model Panorama {
 }
 
 
-// ---------------------------------------------------------------------------
-// Smart Home / Modbus Controllers
-// ---------------------------------------------------------------------------
+// Aqara Hub M3 / Matter controllers
 
-/// A physical Modbus TCP controller (PLC) installed in or serving one or more units.
-model ModbusController {
+model AquaraHub {
   id          String             @id @default(cuid())
   code        String             @unique
   name        String
-  ip          String
-  port        Int                @default(502)
-  unitId      Int                @default(1)  // Modbus Unit ID (slave address)
+  model       String             @default("Aqara Hub M3")
+  nodeId      String?            @unique
   /// Which condo unit this controller belongs to (null = common area)
   condoUnitId String?
   condoUnit   Unit?              @relation(fields: [condoUnitId], references: [id], onDelete: SetNull)
-  status      String             @default("Active")
+  status      String             @default("Unpaired")
+  commissionedAt DateTime?
   lastSeenAt  DateTime?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
-  devices     ModbusDevice[]
-  logs        ModbusCommandLog[]
+  devices     AquaraDevice[]
+  logs        AquaraCommandLog[]
+
 }
 
-/// One output channel (coil) on a controller — e.g. Light 1, AC, Fan.
-model ModbusDevice {
+model AquaraDevice {
   id            String             @id @default(cuid())
   code          String             @unique
-  controllerId  String
-  controller    ModbusController   @relation(fields: [controllerId], references: [id], onDelete: Cascade)
+  hubId  String
+  hub    AquaraHub   @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  condoUnitId   String?
+  condoUnit     Unit?              @relation(fields: [condoUnitId], references: [id], onDelete: SetNull)
   name          String
   icon          String             @default("lightbulb")
-  coilAddress   Int                /// zero-based coil address sent to the Modbus library
-  state         Boolean            @default(false)
-  desiredState  Boolean            @default(false)
-  reportedState Boolean            @default(false)
+  endpointId    Int
+  sourceName    String?
+  parentEndpointId Int?
+  uniqueId      String?
+  supportsOnOff Boolean            @default(false)
+  available     Boolean            @default(false)
+  cooling       Json?
+  cooling16SceneId String?
+  cooling16Scene AquaraDevice? @relation("Cooling16Scene", fields: [cooling16SceneId], references: [id], onDelete: SetNull)
+  cooling16Devices AquaraDevice[] @relation("Cooling16Scene")
+  desiredState  Boolean?
+  reportedState Boolean?
   status        String             @default("Active")
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
-  logs          ModbusCommandLog[]
+  logs          AquaraCommandLog[]
+
+  @@unique([hubId, endpointId])
+  @@index([condoUnitId])
+  @@index([cooling16SceneId])
+
 }
 
-/// Audit trail for every ON/OFF command sent from the mobile app.
-model ModbusCommandLog {
+model AquaraCommandLog {
   id           String           @id @default(cuid())
-  controllerId String
-  controller   ModbusController @relation(fields: [controllerId], references: [id], onDelete: Cascade)
-  deviceId     String
-  device       ModbusDevice     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  hubId String
+  hub   AquaraHub @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  deviceId     String?
+  device       AquaraDevice?    @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  deviceName   String?
   residentId   String?
+  userId       String?
   requestId    String?
-  command      Boolean          /// true = ON, false = OFF
+  requestKey   String?          @unique
+  command      Boolean? /// true = ON, false = OFF
+  coolingCommand Json?
+  reportedCooling Json?
   result       String           @default("pending") /// "succeeded" | "failed" | "verification_failed" | "unknown" | "timeout"
   errorMessage String?
+  reportedState Boolean?
   executedAt   DateTime         @default(now())
+  completedAt  DateTime?
 
-  @@index([controllerId])
+  @@index([hubId])
   @@index([deviceId])
   @@index([executedAt])
+
 }

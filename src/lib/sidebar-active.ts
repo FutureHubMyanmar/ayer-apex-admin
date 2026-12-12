@@ -63,7 +63,7 @@ export const sidebarPaths = [
   "/dashboard/settings/currency-tax",
   "/dashboard/settings/notification-settings",
   "/dashboard/settings/backup",
-  "/dashboard/controllers",
+  "/dashboard/aquara",
   "/dashboard/user-management/roles",
   "/dashboard/user-management/access-logs"
 ] as const;

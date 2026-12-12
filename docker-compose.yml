@@ -2,6 +2,7 @@ services:
   nextjs-app:
     environment:
       TZ: Asia/Yangon
+      MATTER_STORAGE_PATH: /var/lib/sky-haven/matter
     env_file:
       - .env.docker
     build: .
@@ -23,6 +24,7 @@ services:
       - .:/app
       - /app/.next
       - /app/node_modules
+      - matter_data:/var/lib/sky-haven/matter
     restart: unless-stopped
 
 networks:
@@ -30,3 +32,6 @@ networks:
     # အရင်က Database အတွက် သင်ဆောက်ခဲ့တဲ့ Network နာမည်ကို တိုက်ရိုက်ချိတ်လိုက်တာပါ
     name: fh_sh_shared_network
     external: true
+
+volumes:
+  matter_data:

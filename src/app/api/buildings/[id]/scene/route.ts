@@ -78,6 +78,7 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
       buildingName: building.name,
       floorName: building.floors.find((floor) => floor.id === u.floorId)?.name ?? "-",
       unitNumber: u.unitNumber,
+      interiorModelUrl: u.interiorModelFileId ? `/api/files/${u.interiorModelFileId}` : null,
       status: u.status,
       type: u.unitType?.name ?? "-",
       size: u.size,

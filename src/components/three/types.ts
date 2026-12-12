@@ -39,6 +39,7 @@ export type SceneUnit = {
   buildingName: string;
   floorName: string;
   unitNumber: string;
+  interiorModelUrl?: string | null;
   status: string;
   type: string;
   size: number | null;

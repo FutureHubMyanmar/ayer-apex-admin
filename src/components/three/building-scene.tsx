@@ -10,8 +10,9 @@ import { canvasEvents } from "./canvas-events";
 import { SceneBoundary } from "./scene-boundary";
 import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightStatusGlazing, DaylightSurface, applyDaylightFinishes } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
+import { matchModelTowers, readModelTowers } from "./model-layout";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildTemplate, createTranslucentMaterials, detectFloorBand, detectTowerFootprints, findStrayMeshes, visibleBounds } from "./template";
+import { buildTemplate, createTranslucentMaterials, detectFloorBand, detectTowerFootprints, findStrayMeshes, floorDividerGeometry, floorDividerSlab, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
 import { DEFAULT_OVERLAY, type Overlay, type SceneData, type SceneUnit } from "./types";
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, modelScaleForScenes, splitBuildingScenes, zoneStoreyHeight, type InteriorVolume, type SceneGroup } from "./scene-layout";
@@ -49,6 +50,9 @@ export type ModelMatch = {
   unmatchedUnits: string[];
   /** True when unmatched units are drawn using their floor layouts. */
   zones: boolean;
+  /** The model supplies its own floors and unit geometry. */
+  authoredLayout?: boolean;
+  modelFloors?: { id: string; name: string; buildingId?: string; buildingName: string }[];
   /** Floor band detected from object names, used when the building has no saved overlay */
   autoOverlay: Overlay;
 };
@@ -404,6 +408,8 @@ function AllBuildings(props: Props) {
       matched: reports.reduce((n, m) => n + m.matched, 0),
       unmatchedUnits: reports.flatMap((m) => m.unmatchedUnits),
       zones: reports.some((m) => m.zones),
+      authoredLayout: reports.some((m) => m.authoredLayout),
+      modelFloors: reports.flatMap((m) => m.modelFloors ?? []),
       autoOverlay: DEFAULT_OVERLAY,
     });
   }, [matches, props.onModelMatch]);
@@ -756,6 +762,7 @@ function TemplateInstance({
 function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
+  const { lang } = useTranslation();
   const glazing = useContext(DaylightGlazingTexture);
   const invalidate = useThree((state) => state.invalidate);
   const { color: statusColor } = useStatusColors();
@@ -769,24 +776,57 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
   // Clone, hide floating light panels / stray leftovers, then ground and centre the model once per file
-  const { root, size, autoOverlay: modelOverlay, finishes, translucent } = useMemo(() => {
+  const { root, size, autoOverlay: modelOverlay, finishes, translucent, modelTowers, modelFloorBounds, floorDividers } = useMemo(() => {
     const scene = gltf.scene.clone(true);
-    findStrayMeshes(scene).forEach((m) => (m.visible = false));
-    const band = detectFloorBand(scene);
+    const modelTowers = readModelTowers(scene);
+    // The standalone model includes the basements. Keep the dashboard above grade.
+    scene.remove(...scene.children.filter((child) => child.userData.belowGrade));
+    if (!modelTowers.length) findStrayMeshes(scene).forEach((m) => (m.visible = false));
+    const band = modelTowers.length ? null : detectFloorBand(scene);
     const box = visibleBounds(scene);
     const center = box.getCenter(new THREE.Vector3());
     scene.position.set(-center.x, -box.min.y, -center.z);
     const group = new THREE.Group();
     group.add(scene);
+    group.updateMatrixWorld(true);
+    const modelFloorBounds = new Map(modelTowers.flatMap((tower) => tower.floors.map((floor) => (
+      [floor.node, visibleBounds(floor.node)] as const
+    ))));
+    const dividerMaterial = new THREE.MeshBasicMaterial({
+      color: "#bcb8aa", toneMapped: false, transparent: true, opacity: 0.94, depthWrite: false,
+    });
+    const dividerGeometries = new Map<THREE.BufferGeometry, THREE.BufferGeometry | null>();
+    for (const tower of modelTowers) {
+      for (const floor of tower.floors) {
+        const structure = floorDividerSlab(floor.node);
+        if (!structure) continue;
+        if (!dividerGeometries.has(structure.geometry)) {
+          dividerGeometries.set(structure.geometry, floorDividerGeometry(structure.geometry));
+        }
+        const geometry = dividerGeometries.get(structure.geometry);
+        if (!geometry) continue;
+        const divider = new THREE.Mesh(geometry, dividerMaterial);
+        divider.userData.floorDivider = true;
+        // Keep the floor edge legible after the translucent room surfaces draw.
+        divider.renderOrder = 2;
+        divider.raycast = () => {};
+        structure.add(divider);
+      }
+    }
     return {
       root: group,
       size: box.getSize(new THREE.Vector3()),
       autoOverlay: { ...DEFAULT_OVERLAY, ...band },
       finishes: glazing ? applyDaylightFinishes(scene, glazing) : null,
+      modelTowers,
+      modelFloorBounds,
+      floorDividers: { material: dividerMaterial, geometries: dividerGeometries },
       translucent: {
-        shell: createTranslucentMaterials(0.32),
+        shell: createTranslucentMaterials(modelTowers.length ? 0.60 : 0.32),
         glass: createTranslucentMaterials(0.18),
-        room: createTranslucentMaterials(INTERIOR_OPACITY),
+        room: modelTowers.length
+          ? createTranslucentMaterials(0.76, 0.9)
+          : createTranslucentMaterials(INTERIOR_OPACITY),
       },
     };
   }, [gltf, glazing]);
@@ -796,46 +836,83 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       translucent.shell.dispose();
       translucent.glass.dispose();
       translucent.room.dispose();
+      floorDividers.material.dispose();
+      for (const geometry of floorDividers.geometries.values()) geometry?.dispose();
     };
-  }, [finishes, translucent]);
+  }, [finishes, translucent, floorDividers]);
 
+  const authoredLayout = modelTowers.length > 0;
   const towerCount = parts ? sourceScenes.length : data.siteTower?.count ?? 1;
   const towerIndex = data.siteTower?.index ?? 0;
-  const towerRegions = useMemo(() => detectTowerFootprints(root, towerCount, modelOverlay), [root, towerCount, modelOverlay]);
+  const towerRegions = useMemo(() => authoredLayout ? [] : detectTowerFootprints(root, towerCount, modelOverlay), [authoredLayout, root, towerCount, modelOverlay]);
   const autoOverlay = useMemo(() => parts ? modelOverlay : autoTowerOverlay(modelOverlay, towerIndex, towerCount, towerRegions), [parts, modelOverlay, towerIndex, towerCount, towerRegions]);
-  const scenes = useMemo(() => assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [sourceScenes, autoOverlay, towerRegions]);
+  const scenes = useMemo(() => authoredLayout ? sourceScenes : assignTowerFootprints(sourceScenes, autoOverlay, towerRegions), [authoredLayout, sourceScenes, autoOverlay, towerRegions]);
   // Each building owns its own footprint, even when two towers share one GLB.
-  const zoneScenes = scenes.filter((scene) => scene.units.some((u) => u.floorId && !matchedIds.has(u.id)));
-  const showStatusGlazing = options.ghostModel && options.showStatusGlazing;
+  const zoneScenes = authoredLayout ? [] : scenes.filter((scene) => scene.units.some((u) => u.floorId && !matchedIds.has(u.id)));
+  const showStatusGlazing = !authoredLayout && options.ghostModel && options.showStatusGlazing;
   const zones = zoneScenes.length > 0;
-  const scale = modelScaleForScenes(scenes, size.y, autoOverlay);
+  const scale = authoredLayout
+    ? Math.max(...scenes.map((scene) => scene.building.modelScale || 1), 0.000001)
+    : modelScaleForScenes(scenes, size.y, autoOverlay);
+  const modeledTowers = useMemo(() => matchModelTowers(modelTowers, sourceScenes).map((tower) => ({
+    ...tower,
+    // Bounds are stored in model coordinates so parent positioning never gets applied twice.
+    floors: tower.floors.map((floor) => {
+      const bounds = modelFloorBounds.get(floor.node)!.clone();
+      bounds.min.multiplyScalar(scale);
+      bounds.max.multiplyScalar(scale);
+      return { ...floor, bounds };
+    }),
+  })), [modelTowers, sourceScenes, modelFloorBounds, scale]);
+  const labeledTowers = useMemo(() => {
+    const owned = modeledTowers.filter((tower) => tower.scene);
+    return !parts && owned.length ? owned : modeledTowers;
+  }, [modeledTowers, parts]);
   const daylight = options.appearance === "daylight";
   const furnished = finishes?.transparentFacades ?? false;
 
   // Tag meshes with the unit they belong to (the mesh or any ancestor named like a unit number)
   useEffect(() => {
     const found = new Set<string>();
+    const modeledUnits = new Map(modeledTowers.flatMap((tower) => tower.floors.flatMap((floor) => floor.units.map((node) => (
+      [node, { unit: floor.matches.get(node), floorId: floor.filterId }] as const
+    )))));
     root.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
       const mesh = obj as THREE.Mesh;
       let node: THREE.Object3D | null = mesh;
       let unit: SceneUnit | undefined;
-      while (node && !unit) {
-        unit = node.name ? byName.get(normalizeName(node.name)) : undefined;
+      let modelFloorId: string | undefined;
+      while (node && !unit && !modelFloorId) {
+        if (authoredLayout) {
+          const modeled = modeledUnits.get(node);
+          unit = modeled?.unit;
+          modelFloorId = modeled?.floorId;
+        } else {
+          unit = node.name ? byName.get(normalizeName(node.name)) : undefined;
+        }
         node = node.parent;
       }
       if (!mesh.userData.originalMaterial) mesh.userData.originalMaterial = mesh.material;
       mesh.userData.unitId = unit?.id ?? null;
+      mesh.userData.modelFloorId = modelFloorId;
       if (unit && mesh.visible) found.add(unit.id);
     });
     setMatchedIds(found);
     onModelMatch?.({
       matched: found.size,
       unmatchedUnits: data.units.filter((u) => !found.has(u.id)).map((u) => u.unitNumber),
-      zones: scenes.some((scene) => scene.units.some((u) => u.floorId && !found.has(u.id))),
+      zones: !authoredLayout && scenes.some((scene) => scene.units.some((u) => u.floorId && !found.has(u.id))),
+      authoredLayout,
+      modelFloors: labeledTowers.flatMap((tower) => tower.floors.map(({ level, filterId, record }) => ({
+        id: filterId,
+        name: record?.name ?? (lang === "mm" ? `${level} ထပ်` : `Floor ${level}`),
+        buildingId: tower.scene?.building.id,
+        buildingName: tower.scene?.building.name ?? `Tower ${tower.key}`,
+      }))),
       autoOverlay,
     });
-  }, [root, byName, data.units, onModelMatch, autoOverlay, scenes]);
+  }, [root, byName, data.units, onModelMatch, autoOverlay, scenes, authoredLayout, modeledTowers, labeledTowers, lang]);
 
   // Apply status colours / highlight / filters
   useEffect(() => {
@@ -843,23 +920,35 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
+      if (mesh.userData.floorDivider) {
+        mesh.visible = options.ghostModel;
+        return;
+      }
       const unit = mesh.userData.unitId ? units.get(mesh.userData.unitId) : undefined;
       const original = mesh.userData.originalMaterial as THREE.Material | THREE.Material[];
+      const modelFloorId = mesh.userData.modelFloorId as string | undefined;
+      const outsideFilter = !!options.floorFilter && options.floorFilter !== (modelFloorId ?? unit?.floorId);
       if (!unit) {
         // Furnished towers can clear the glazing while retaining their structural frame.
-        const clearGlass = furnished && (Array.isArray(original) ? original : [original]).some((material) => material.name === "Architectural_Glass");
-        if (options.ghostModel && (matchedCount > 0 || zones) && (!furnished || clearGlass)) {
+        const materials = Array.isArray(original) ? original : [original];
+        const clearGlass = materials.some((material) => furnished && material.name === "Architectural_Glass"
+          || authoredLayout && material.transparent);
+        if (authoredLayout && modelFloorId && outsideFilter) {
+          mesh.material = translucent.glass.forMesh(original);
+        } else if (authoredLayout && modelFloorId) {
+          mesh.material = original;
+        } else if (options.ghostModel && (authoredLayout || matchedCount > 0 || zones) && (!furnished || clearGlass)) {
           mesh.material = (clearGlass ? translucent.glass : translucent.shell).forMesh(original);
         } else {
           mesh.material = original;
         }
         return;
       }
-      const hidden = (!!options.floorFilter && options.floorFilter !== unit.floorId) || !options.visibleStatuses.includes(unit.status);
+      const hidden = outsideFilter || !options.visibleStatuses.includes(unit.status);
       const selected = selectedId === unit.id;
       const lit = selected || highlightIds?.has(unit.id) || hoverId === unit.id;
       mesh.userData.hidden = hidden;
-      if (daylight && !hidden && !lit) {
+      if ((daylight || authoredLayout) && !hidden && !lit) {
         mesh.material = options.ghostModel ? translucent.room.forMesh(original, statusColor(unit.status)) : original;
         return;
       }
@@ -873,14 +962,15 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       mesh.material = m;
     });
     invalidate();
-  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, translucent, invalidate]);
+  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, authoredLayout, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, translucent, invalidate]);
 
   const unitAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     const id = e.object.userData.unitId as string | null;
     return id && e.object.visible && !e.object.userData.hidden ? id : null;
   };
   const hoveredUnit = options.showHoverUnitNumber !== false && data.units.find((unit) => unit.id === hoverId
-    && (!options.floorFilter || options.floorFilter === unit.floorId)
+    && (!options.floorFilter || options.floorFilter === unit.floorId || authoredLayout && modeledTowers.some((tower) =>
+      tower.floors.some((floor) => floor.filterId === options.floorFilter && [...floor.matches.values()].some((match) => match.id === unit.id))))
     && options.visibleStatuses.includes(unit.status));
 
   return (
@@ -926,7 +1016,28 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
             selectedId={selectedId} highlightIds={highlightIds} onSelect={onSelect} />
         );
       })}
-      {showBuildingNames && scenes.map((scene) => {
+      {options.showLabels && labeledTowers.map((tower) => {
+        const other = modeledTowers.length === 2 ? modeledTowers.find((candidate) => candidate !== tower) : undefined;
+        return tower.floors.map(({ level, record, bounds, filterId }, index) => {
+          if (options.floorFilter && options.floorFilter !== filterId) return null;
+          const neighbor = other?.floors.find((floor) => floor.level === level)?.bounds;
+          return <FloorLabel key={`${tower.key}-${level}`}
+            name={record?.name ?? (lang === "mm" ? `${level} ထပ်` : `Floor ${level}`)}
+            index={options.floorFilter ? 0 : index} count={options.floorFilter ? 1 : tower.floors.length}
+            box={[bounds.min.toArray(), bounds.max.toArray()]}
+            otherTower={neighbor && { xMin: neighbor.min.x, xMax: neighbor.max.x, zMin: neighbor.min.z, zMax: neighbor.max.z }}
+          />;
+        });
+      })}
+      {showBuildingNames && authoredLayout && modeledTowers.map((tower) => {
+        const center = tower.floors[0].bounds.getCenter(new THREE.Vector3());
+        return <Html key={tower.key} position={[center.x, -2, center.z]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
+            {tower.scene?.building.name ?? `Tower ${tower.key}`}
+          </div>
+        </Html>;
+      })}
+      {showBuildingNames && !authoredLayout && scenes.map((scene) => {
         const overlay = scene.building.modelOverlay ?? autoOverlay;
         return (
           <Html key={scene.building.id} position={[(overlay.left - overlay.right) * size.x * scale / 2, -2, (overlay.back - overlay.front) * size.z * scale / 2]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>

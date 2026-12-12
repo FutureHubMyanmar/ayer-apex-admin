@@ -38,7 +38,7 @@ const words = {
     unavailable: "Unavailable", denied: "No access", retry: "Try again",
     shortcuts: "Quick access", updatedAt: "Last fetched", all: "All records",
     countNote: "Cards show record counts, not monetary totals. Monthly activity uses record creation time.",
-    settingsNote: "Setting activity uses each section's latest update time, not an edit history. Active controllers are enabled in the registry; this is not a live connectivity check.",
+    settingsNote: "Setting activity uses each section's latest update time, not an edit history. Active Aqara hubs are enabled in the registry. This count uses saved status.",
     storedNote: "Statuses are saved values; expiry and overdue rules may be shown separately on the detail pages.",
   },
   mm: {
