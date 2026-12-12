@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -109,7 +110,14 @@ export default function EmployeeDirectoryPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box className="dashboard-filter-panel" mb="md">
+        <ListFilterPanel mb="md"
+          onReset={() => {
+            setSearch("");
+            setDepartment(null);
+            setStatus(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label={t.search}
@@ -140,7 +148,7 @@ export default function EmployeeDirectoryPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={800}>
           <Table verticalSpacing="md" highlightOnHover>
@@ -158,7 +166,7 @@ export default function EmployeeDirectoryPage() {
                     </UnstyledButton>
                   </Table.Th>;
                 })}
-                <Table.Th c="white">{t.actions}</Table.Th>
+                <Table.Th data-actions-column c="white">{t.actions}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>

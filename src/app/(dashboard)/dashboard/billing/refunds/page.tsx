@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -76,7 +77,14 @@ export default function RefundsPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="xl"
+          onReset={() => {
+            setUnitFilter(null);
+            setResidentFilter(null);
+            setStatusFilter(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <Select
               placeholder="Unit"
@@ -105,7 +113,7 @@ export default function RefundsPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -169,7 +177,7 @@ export default function RefundsPage() {
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Date</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

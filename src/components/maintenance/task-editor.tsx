@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Group, Modal, MultiSelect, Select, Stack, Textarea, TextInput } from "@mantine/core";
+import { Alert, Button, Group, Modal, MultiSelect, Select, SimpleGrid, Stack, Textarea, TextInput } from "@mantine/core";
+import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
 import { notifications } from "@mantine/notifications";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useServiceTaskOptions, type StaffOption } from "@/lib/client/service-task-options";
@@ -29,8 +30,8 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
     requestId: linkedRequestId ?? "",
     name: editing ? task.task : "",
     location: task?.location ?? request?.unit ?? "",
-    category: task?.category ?? request?.categories?.[0] ?? "Other",
-    priority: task?.priority ?? request?.priority ?? "Medium",
+    category: task?.category ?? null,
+    priority: task?.priority ?? null,
     status: editing ? task.status : "Pending",
     department: editing ? task.department ?? "" : "",
     staffIds: originalStaffIds,
@@ -58,7 +59,7 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
   const busy = create.isPending || update.isPending;
 
   const save = async () => {
-    const values = { task: draft.name.trim(), location: draft.location.trim(), category: draft.category, priority: draft.priority,
+    const values = { task: draft.name.trim(), location: draft.location.trim(), category: draft.category, priority: draft.priority ?? undefined,
       status: draft.status, department: draft.department || null, staffIds: draft.staffIds, technicianId: draft.technicianId };
     try {
       const saved = editing
@@ -73,43 +74,50 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
     }
   };
 
-  return <Modal opened onClose={onClose} closeOnClickOutside={!busy} closeOnEscape={!busy} size="lg"
+  return <Modal opened onClose={onClose} closeOnClickOutside={!busy} closeOnEscape={!busy} size="xl"
     title={followUp ? (mm ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create follow-up task") : editing ? (mm ? "လုပ်ငန်းတာဝန် ပြင်ဆင်ရန်" : "Edit Task") : (mm ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}>
     <form onSubmit={event => { event.preventDefault(); if (!busy) void save(); }}>
       <Stack>
         {linkedRequestId && <TextInput label={mm ? "ဆက်စပ်တောင်းဆိုချက်" : "Maintenance request"} value={requestLabel} readOnly />}
-        {!linkedRequestId && !editing && !standalone && <Select label={mm ? "အတည်ပြုထားသော တောင်းဆိုချက်" : "Approved request"} required searchable
+        {!linkedRequestId && !editing && !standalone && <Select label={mm ? "အတည်ပြုထားသော တောင်းဆိုချက်" : "Approved request"} placeholder={mm ? "အတည်ပြုထားသော တောင်းဆိုချက်" : "Approved request"} required searchable
           data={approved.map(row => ({ value: row.id, label: `${row.code} · ${row.unit} · ${row.category}` }))} value={draft.requestId || null}
           onChange={value => {
             const row = approved.find(candidate => candidate.id === value);
-            setDraft(previous => ({ ...previous, requestId: value ?? "", location: row?.unit ?? "", category: row?.categories?.[0] ?? "Other", priority: row?.priority ?? "Medium" }));
+            setDraft(previous => ({ ...previous, requestId: value ?? "", location: row?.unit ?? "" }));
           }} />}
-        <Textarea label={mm ? "လုပ်ငန်းတာဝန်" : "Task"} autosize minRows={1} maxRows={8} required value={draft.name} onChange={event => setDraft({ ...draft, name: event.currentTarget.value })} />
-        <Group grow>
-          <Select label={mm ? "ဝန်ဆောင်မှု အမျိုးအစား" : "Service type"} required data={[...new Set([...TYPES, draft.category])]} value={draft.category} onChange={value => setDraft({ ...draft, category: value ?? "Other" })} />
-          <Select label={mm ? "ဦးစားပေး" : "Priority"} data={["Low", "Medium", "High", "Urgent"]} value={draft.priority} onChange={value => setDraft({ ...draft, priority: value ?? "Medium" })} />
-        </Group>
-        <TextInput label={mm ? "နေရာ" : "Location"} required value={draft.location} onChange={event => setDraft({ ...draft, location: event.currentTarget.value })} />
-        <Select label={mm ? "ဌာန" : "Department"} searchable clearable data={departments} value={draft.department || null}
-          disabled={editing && !!task.department || options.isPending}
-          onChange={value => setDraft(previous => ({ ...previous, department: value ?? "", staffIds: previous.staffIds.filter(id =>
-            originalStaffIds.includes(id) || !value || staff.find(person => person.id === id)?.department?.trim() === value) }))} />
-        <MultiSelect label={mm ? "တာဝန်ပေးမည့် ဝန်ထမ်းများ" : "Assigned staff"} searchable maxValues={50} disabled={options.isPending} value={draft.staffIds} data={staffData}
-          description={originalStaffIds.length ? (mm ? "ရှိပြီးသား ဝန်ထမ်းကို ပြောင်းရန် follow-up task ဖန်တီးပါ။" : "Use a follow-up task to replace previously assigned staff.") : undefined}
-          onChange={staffIds => setDraft(previous => ({ ...previous, staffIds: [...new Set([...originalStaffIds, ...staffIds])] }))} />
-        <Select label={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} searchable clearable
-          disabled={options.isPending || editing && !!task.technicianId}
-          data={(options.data?.technicians ?? []).map(person => ({ value: person.id, label: `${person.name} · ${person.specialty}` }))}
-          value={draft.technicianId} onChange={technicianId => setDraft(previous => ({ ...previous, technicianId }))} />
-        {editing && <Select label={mm ? "အခြေအနေ" : "Status"} required data={["Pending", "In Progress", "Completed", "Cancelled"]}
+        <Textarea label={mm ? "လုပ်ငန်းတာဝန်" : "Task"} placeholder={mm ? "လုပ်ငန်းတာဝန်" : "Task"} autosize minRows={1} maxRows={8} required value={draft.name} onChange={event => setDraft({ ...draft, name: event.currentTarget.value })} />
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          <Select label={mm ? "ဝန်ဆောင်မှု အမျိုးအစား" : "Service type"} placeholder={mm ? "ဝန်ဆောင်မှု အမျိုးအစား" : "Service type"} required data={draft.category && !TYPES.includes(draft.category) ? [...TYPES, draft.category] : TYPES} value={draft.category} onChange={value => setDraft({ ...draft, category: value })} />
+          <Select label={mm ? "ဦးစားပေး" : "Priority"} placeholder={mm ? "ဦးစားပေး" : "Priority"} data={["Low", "Medium", "High", "Urgent"]} value={draft.priority} onChange={value => setDraft({ ...draft, priority: value })} />
+          <TextInput label={mm ? "နေရာ" : "Location"} placeholder={mm ? "နေရာ" : "Location"} required value={draft.location} onChange={event => setDraft({ ...draft, location: event.currentTarget.value })} />
+        </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 3 }}>
+          <Select label={mm ? "ဌာန" : "Department"} placeholder={mm ? "ဌာန" : "Department"} searchable clearable data={departments} value={draft.department || null}
+            disabled={editing && !!task.department || options.isPending}
+            onChange={value => setDraft(previous => ({ ...previous, department: value ?? "", staffIds: previous.staffIds.filter(id =>
+              originalStaffIds.includes(id) || !value || staff.find(person => person.id === id)?.department?.trim() === value) }))} />
+          <MultiSelect label={mm ? "တာဝန်ပေးမည့် ဝန်ထမ်းများ" : "Assigned staff"} placeholder={mm ? "တာဝန်ပေးမည့် ဝန်ထမ်းများ" : "Assigned staff"} searchable maxValues={50} disabled={options.isPending} value={draft.staffIds} data={staffData}
+            description={originalStaffIds.length ? (mm ? "ရှိပြီးသား ဝန်ထမ်းကို ပြောင်းရန် follow-up task ဖန်တီးပါ။" : "Use a follow-up task to replace previously assigned staff.") : undefined}
+            onChange={staffIds => setDraft(previous => ({ ...previous, staffIds: [...new Set([...originalStaffIds, ...staffIds])] }))} />
+          <Select label={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} placeholder={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} searchable clearable
+            disabled={options.isPending || editing && !!task.technicianId}
+            data={(options.data?.technicians ?? []).map(person => ({ value: person.id, label: `${person.name} · ${person.specialty}` }))}
+            value={draft.technicianId} onChange={technicianId => setDraft(previous => ({ ...previous, technicianId }))} />
+        </SimpleGrid>
+        {editing && <Select label={mm ? "အခြေအနေ" : "Status"} placeholder={mm ? "အခြေအနေ" : "Status"} required data={["Pending", "In Progress", "Completed", "Cancelled"]}
           value={draft.status} onChange={value => setDraft({ ...draft, status: value ?? "Pending" })} />}
-        {followUp && <Textarea label={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} required minRows={3}
+        {followUp && <Textarea label={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} placeholder={mm ? "ဆက်လက်လုပ်ဆောင်ရသည့် အကြောင်းရင်း" : "Follow-up reason"} required minRows={3}
           value={draft.reason} onChange={event => setDraft({ ...draft, reason: event.currentTarget.value })} />}
         {options.error && <Alert color="red">{options.error.message}</Alert>}
-        <Button type="submit" loading={busy}
-          disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
-          {mm ? "သိမ်းရန်" : "Save task"}
-        </Button>
+        <Group justify="flex-end">
+          <Button {...cancelButtonProps} type="button" disabled={busy} onClick={onClose}>
+            {mm ? "မလုပ်တော့ပါ" : "Cancel"}
+          </Button>
+          <Button {...(editing ? saveButtonProps : createButtonProps)} type="submit" loading={busy}
+            disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.category || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
+            {editing ? (mm ? "သိမ်းရန်" : "Save task") : (mm ? "ဖန်တီးရန်" : "Create task")}
+          </Button>
+        </Group>
       </Stack>
     </form>
   </Modal>;

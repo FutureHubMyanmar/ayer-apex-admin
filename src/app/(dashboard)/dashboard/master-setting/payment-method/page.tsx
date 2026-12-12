@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Avatar, Pagination, Box, SimpleGrid, UnstyledButton, Badge } from "@mantine/core";
@@ -136,7 +137,12 @@ export default function PaymentMethodPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box className="dashboard-filter-panel" mb="md">
+        <ListFilterPanel mb="md"
+          onReset={() => {
+            setSearchQuery("");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label="Search"
@@ -147,7 +153,7 @@ export default function PaymentMethodPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
@@ -158,7 +164,7 @@ export default function PaymentMethodPage() {
               <Th sorted={sortConfig?.key === 'type'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('type')}>{t.thType}</Th>
               <Th sorted={sortConfig?.key === 'account'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('account')}>{t.thAccount}</Th>
               <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.thStatus}</Th>
-              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
+              <Table.Th data-actions-column c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

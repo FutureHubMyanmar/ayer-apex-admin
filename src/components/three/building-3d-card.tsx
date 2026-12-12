@@ -105,6 +105,7 @@ export function Building3DCard() {
         <Group gap="xs">
           <Select
             size="xs"
+            placeholder={t.allBuildings}
             w={200}
             leftSection={<IconBuildingSkyscraper size={14} />}
             data={[{ value: "all", label: buildings.length === 2 ? t.bothTowers : t.allBuildings }, ...buildings.map(({ id, name }) => ({ value: id, label: name }))]}

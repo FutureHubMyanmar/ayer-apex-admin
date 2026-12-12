@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -186,8 +187,8 @@ export default function PreventiveMaintenancePage() {
       </Paper>
 
       <Paper p={{ base: "sm", sm: "lg" }} radius="lg" withBorder className={styles.schedulePanel}>
-        <Stack gap="md">
-          <Group className={styles.viewBar}>
+        <Stack gap={0}>
+          <Group className={styles.viewBar} mb={20}>
             <SegmentedControl
               role="radiogroup"
               aria-label={t.viewMode}
@@ -203,19 +204,26 @@ export default function PreventiveMaintenancePage() {
             />
           </Group>
 
-          <Box className={styles.filterPanel}>
+          <ListFilterPanel
+            onReset={() => {
+              setSearchQuery("");
+              setLocationFilter(null);
+              setStatusFilter(null);
+              setListPage(1);
+            }}
+          >
             <Grid gutter={{ base: "xs", sm: "md" }}>
-              <Grid.Col span={{ base: 12, sm: 6 }}>
+              <Grid.Col span={{ base: 12, md: 4 }}>
                 <TextInput radius="md" label={t.search} placeholder={t.searchPlaceholder} leftSection={<IconSearch size={16} aria-hidden="true" />} value={searchQuery} onChange={(event) => { setSearchQuery(event.currentTarget.value); setListPage(1); }} />
               </Grid.Col>
-              <Grid.Col span={{ base: 6, sm: 3 }}>
+              <Grid.Col span={{ base: 6, md: 4 }}>
                 <Select radius="md" label={t.location} placeholder={t.locationPlaceholder} leftSection={<IconMapPin size={16} aria-hidden="true" />} data={locations} value={locationFilter} onChange={(value) => { setLocationFilter(value); setListPage(1); }} clearable searchable />
               </Grid.Col>
-              <Grid.Col span={{ base: 6, sm: 3 }}>
+              <Grid.Col span={{ base: 6, md: 4 }}>
                 <Select radius="md" label={t.status} placeholder={t.statusPlaceholder} leftSection={<IconFilter size={16} aria-hidden="true" />} data={statuses} value={statusFilter} onChange={(value) => { setStatusFilter(value); setListPage(1); }} clearable />
               </Grid.Col>
             </Grid>
-          </Box>
+          </ListFilterPanel>
 
           {crud.isLoading ? (
             <Center mih={240}><Loader /></Center>

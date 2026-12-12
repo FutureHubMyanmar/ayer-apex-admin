@@ -1,17 +1,22 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
 import { IconAddressBook, IconChevronLeft, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import dayjs from "dayjs";
 
 export default function ResidentDirectoryPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [residentNameFilter, setResidentNameFilter] = useState<string | null>(null);
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [phoneFilter, setPhoneFilter] = useState("");
+  const [moveInDateFilter, setMoveInDateFilter] = useState<Date | null>(null);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -68,13 +73,22 @@ export default function ResidentDirectoryPage() {
   const residentNames = Array.from(new Set(mockData.map(e => e.name)));
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
   const residentTypes = ["All", ...Array.from(new Set(mockData.map(e => e.residentType)))];
+  const phoneDigits = phoneFilter.replace(/\D/g, "");
+  const moveInDate = moveInDateFilter ? dayjs(moveInDateFilter).format("YYYY-MM-DD") : null;
+
+  const changeFilter = <T,>(setter: (value: T) => void, value: T) => {
+    setter(value);
+    setPage(1);
+  };
 
   const filteredData = mockData.filter(item => {
     const matchesTab = activeTab === "All" || item.residentType === activeTab;
     const matchesName = !residentNameFilter || item.name === residentNameFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesTab && matchesName && matchesUnit && matchesStatus;
+    const matchesPhone = !phoneDigits || String(item.phone ?? "").replace(/\D/g, "").includes(phoneDigits);
+    const matchesMoveInDate = !moveInDate || item.moveInDate === moveInDate;
+    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesMoveInDate;
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -90,10 +104,10 @@ export default function ResidentDirectoryPage() {
   const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
     const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
     return (
-      <Table.Th c="white">
-        <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '8px' }}>
+      <Table.Th c="white" aria-sort={sorted ? (reversed ? "descending" : "ascending") : "none"}>
+        <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: 'var(--mantine-spacing-xs)', width: '100%' }}>
           <Text fw={600} size="sm">{children}</Text>
-          <Icon size={14} stroke={1.5} style={{ color: sorted ? '#014F86' : 'gray' }} />
+          <Icon aria-hidden="true" />
         </UnstyledButton>
       </Table.Th>
     );
@@ -121,7 +135,7 @@ export default function ResidentDirectoryPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
+        <Tabs value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} mb="md" color="#014F86">
           <Tabs.List>
             {residentTypes.map(type => {
               const count = type === "All" ? mockData.length : mockData.filter(i => i.residentType === type).length;
@@ -137,7 +151,17 @@ export default function ResidentDirectoryPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="md"
+          onReset={() => {
+            setResidentNameFilter(null);
+            setUnitFilter(null);
+            setStatusFilter(null);
+            setActiveTab("All");
+            setPhoneFilter("");
+            setMoveInDateFilter(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.columns.name}</Text>}
@@ -148,7 +172,7 @@ export default function ResidentDirectoryPage() {
               clearable
               searchable
               value={residentNameFilter}
-              onChange={setResidentNameFilter}
+              onChange={(value) => changeFilter(setResidentNameFilter, value)}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -160,7 +184,7 @@ export default function ResidentDirectoryPage() {
               clearable
               searchable
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => changeFilter(setUnitFilter, value)}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -171,11 +195,41 @@ export default function ResidentDirectoryPage() {
               radius="md"
               clearable
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => changeFilter(setStatusFilter, value)}
+              styles={{ input: { backgroundColor: '#fff' } }}
+            />
+            <Select
+              label={t.columns.residentType}
+              data={residentTypes}
+              size="sm"
+              radius="md"
+              value={activeTab}
+              onChange={(value) => changeFilter(setActiveTab, value ?? "All")}
+              styles={{ input: { backgroundColor: '#fff' } }}
+            />
+            <TextInput
+              label={t.columns.phone}
+              type="tel"
+              placeholder={t.columns.phone}
+              size="sm"
+              radius="md"
+              value={phoneFilter}
+              onChange={(event) => changeFilter(setPhoneFilter, event.currentTarget.value)}
+              styles={{ input: { backgroundColor: '#fff' } }}
+            />
+            <DatePickerInput
+              label={t.columns.moveInDate}
+              placeholder={t.columns.moveInDate}
+              valueFormat="YYYY-MM-DD"
+              size="sm"
+              radius="md"
+              clearable
+              value={moveInDateFilter}
+              onChange={(value) => changeFilter(setMoveInDateFilter, value)}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -188,27 +242,27 @@ export default function ResidentDirectoryPage() {
               <Th sorted={sortConfig?.key === 'phone'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('phone')}>{t.columns.phone}</Th>
               <Th sorted={sortConfig?.key === 'moveInDate'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('moveInDate')}>{t.columns.moveInDate}</Th>
               <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.columns.status}</Th>
-              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.columns.actions}</Text></Table.Th>
+              <Table.Th data-actions-column c="white"><Text fw={600} size="sm">{t.columns.actions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
-                <Table.Td><Text size="sm" fw={500}>{item.name}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.code}</Text></Table.Td>
+                <Table.Td><Text size="sm">{item.name}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={getResidentTypeColor(item.residentType)} variant="light">
                     {item.residentType}
                   </Badge>
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={500}>{item.unit}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.unit}</Text></Table.Td>
                 <Table.Td>
                   <Text size="sm" style={{ whiteSpace: "nowrap" }}>{item.phone}</Text>
                   {item.appAccess === "Enabled" && (
-                    <Badge size="xs" variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
+                    <Badge variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
                   )}
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" c="dimmed">{item.moveInDate}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.moveInDate}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
                     {item.status}

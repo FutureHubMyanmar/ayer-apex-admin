@@ -59,7 +59,7 @@ export function ScheduleList({ tasks, page, onPageChange, labels, statusColors, 
                 );
               })}
               <Table.Th scope="col">{labels.status}</Table.Th>
-              <Table.Th scope="col" ta="right">{labels.actions}</Table.Th>
+              <Table.Th data-actions-column scope="col" ta="right">{labels.actions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

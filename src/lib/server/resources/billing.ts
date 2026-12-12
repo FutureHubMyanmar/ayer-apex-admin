@@ -44,7 +44,7 @@ export const billingResources: Record<string, ResourceDef> = {
       residentId: ref,
       issueDate: date.default(() => new Date()),
       dueDate: date,
-      status: str.default("Unpaid"),
+      status: z.preprocess((value) => value ?? undefined, str.default("Unpaid")),
       note: optStr,
       items: z.array(invoiceItem).min(1, "Add at least one line item"),
     }),

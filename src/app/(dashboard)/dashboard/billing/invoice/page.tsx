@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
@@ -89,7 +90,7 @@ export default function InvoiceGenerationPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#014F86">
+        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
           <Tabs.List>
             <Tabs.Tab value="All">
               <Group gap="xs">
@@ -118,7 +119,15 @@ export default function InvoiceGenerationPage() {
           </Tabs.List>
         </Tabs>
 
-        <Box mb="xl" className="dashboard-filter-panel">
+        <ListFilterPanel mb="md" resetUncontrolled
+          onReset={() => {
+            setUnitFilter(null);
+            setResidentFilter(null);
+            setStatusFilter(null);
+            setActiveTab("All");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>Unit</Text>}
@@ -165,7 +174,7 @@ export default function InvoiceGenerationPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
@@ -228,7 +237,7 @@ export default function InvoiceGenerationPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

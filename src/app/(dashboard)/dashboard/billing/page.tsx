@@ -1,5 +1,8 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useQueryClient } from "@tanstack/react-query";
@@ -70,6 +73,7 @@ export default function BillingPage() {
   const [generating, setGenerating] = useState(false);
   const generateInvoices = () =>
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: "Generate monthly invoices",
       centered: true,
       children: (
@@ -138,7 +142,7 @@ export default function BillingPage() {
         <Text fw={700} size="sm">{element.amount}</Text>
       </Table.Td>
       <Table.Td style={{ whiteSpace: "nowrap" }}>
-        <Text size="sm" c="dimmed">{element.date}</Text>
+        <Text size="sm">{element.date}</Text>
       </Table.Td>
       <Table.Td>
         <Badge variant="dot" color={element.status === "Paid" ? "green" : element.status === "Pending" ? "yellow" : "red"}>
@@ -167,12 +171,13 @@ export default function BillingPage() {
       <ElectricityGauges language={lang} linkToRecords />
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <TextInput
-          placeholder={t.searchPlaceholder}
-          leftSection={<IconSearch size={16} />}
-          mb="xl"
-          size="md"
-        />
+        <ListFilterPanel resetUncontrolled onReset={() => setPage(1)}>
+          <TextInput
+            placeholder={t.searchPlaceholder}
+            leftSection={<IconSearch size={16} />}
+            size="md"
+          />
+        </ListFilterPanel>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
@@ -235,7 +240,7 @@ export default function BillingPage() {
               </Table.Th>
               <Table.Th c="white">{t.thDueDate}</Table.Th>
               <Table.Th c="white">{t.thStatus}</Table.Th>
-              <Table.Th c="white" ta="right">{t.thActions}</Table.Th>
+              <Table.Th data-actions-column c="white" ta="right">{t.thActions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

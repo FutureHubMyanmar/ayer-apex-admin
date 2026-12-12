@@ -13,9 +13,15 @@ type Row = Record<string, string | number>;
 
 const lastMonths = (n: number) => Array.from({ length: n }, (_, i) => dayjs().subtract(i, "month").startOf("month"));
 const inMonth = (m: Dayjs) => ({ gte: m.toDate(), lt: m.add(1, "month").toDate() });
+const reportDates = (start: Dayjs, end = start) => ({
+  periodStart: start.format("YYYY-MM-DD"),
+  periodEnd: end.format("YYYY-MM-DD"),
+});
+const monthDates = (month: Dayjs) => reportDates(month, month.endOf("month"));
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "0%");
 
 async function occupancy(): Promise<Row[]> {
+  const dates = reportDates(dayjs());
   const buildings = await prisma.building.findMany({ include: { units: { select: { status: true } } }, orderBy: { name: "asc" } });
   return buildings.map((b) => {
     const total = b.units.length;
@@ -23,6 +29,7 @@ async function occupancy(): Promise<Row[]> {
     const rate = total ? occupied / total : 0;
     return {
       id: b.id,
+      ...dates,
       code: `OCC-${b.code}`,
       title: `${b.name} Occupancy Status`,
       totalUnits: total,
@@ -45,6 +52,7 @@ async function maintenance(): Promise<Row[]> {
     const open = all.filter((r) => !["Completed", "Cancelled"].includes(r.status)).length;
     rows.push({
       id: m.format("YYYY-MM"),
+      ...monthDates(m),
       code: `MNT-${m.format("YYYYMM")}`,
       title: `Maintenance Summary · ${requests.length} requests, ${orders.length} work orders`,
       period: m.format("MMM YYYY"),
@@ -58,12 +66,15 @@ async function maintenance(): Promise<Row[]> {
 async function parking(): Promise<Row[]> {
   const slots = await prisma.parkingSlot.findMany({ select: { zone: true, type: true, status: true } });
   const zones = Array.from(new Set(slots.map((s) => s.zone))).sort();
-  const period = dayjs().format("MMM YYYY");
+  const today = dayjs();
+  const period = today.format("MMM YYYY");
+  const dates = reportDates(today);
   const rows: Row[] = zones.map((zone) => {
     const z = slots.filter((s) => s.zone === zone);
     const occupied = z.filter((s) => s.status === "Occupied").length;
     return {
       id: zone,
+      ...dates,
       code: `PRK-${zone.replace(/\W+/g, "").toUpperCase()}`,
       title: `${zone} Parking Usage`,
       period,
@@ -76,6 +87,7 @@ async function parking(): Promise<Row[]> {
   const activeGuests = await prisma.guestParking.count({ where: { status: "Active" } });
   rows.push({
     id: "guest",
+    ...dates,
     code: "PRK-GUEST",
     title: "Guest Parking Activity",
     period,
@@ -103,6 +115,7 @@ async function payment(): Promise<Row[]> {
     for (const [title, items] of groups) {
       rows.push({
         id: `${title}-${m.format("YYYY-MM")}`,
+        ...monthDates(m),
         code: `PAY-${m.format("YYYYMM")}-${title.split(" ")[0].toUpperCase()}`,
         title,
         period: m.format("MMM YYYY"),
@@ -130,6 +143,7 @@ async function visitor(): Promise<Row[]> {
     const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0];
     rows.push({
       id: `visitors-${m.format("YYYY-MM")}`,
+      ...monthDates(m),
       code: `VIS-${m.format("YYYYMM")}`,
       title: "Monthly Visitor Log",
       period: m.format("MMMM YYYY"),
@@ -139,6 +153,7 @@ async function visitor(): Promise<Row[]> {
     });
     rows.push({
       id: `deliveries-${m.format("YYYY-MM")}`,
+      ...monthDates(m),
       code: `DLV-${m.format("YYYYMM")}`,
       title: "Delivery Traffic",
       period: m.format("MMMM YYYY"),

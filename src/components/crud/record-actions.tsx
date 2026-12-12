@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps } from "@/components/crud/form-action-props";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Group, Menu, Popover, Stack, Text, type ButtonProps } from "@mantine/core";
@@ -47,6 +49,7 @@ export function useRecordActions(resource: string, id: string) {
     };
     if (!opts.confirm) return go();
     modals.openConfirmModal({
+      cancelProps: cancelButtonProps,
       title: "Please confirm",
       centered: true,
       children: <Text size="sm">{opts.confirm}</Text>,
@@ -126,7 +129,7 @@ export function DatePickButton({
         <Stack gap="xs">
           <DatePicker value={value} onChange={(v) => setValue(v ? new Date(v as unknown as string) : null)} minDate={minDate} />
           <Group justify="flex-end" gap="xs">
-            <Button size="xs" variant="default" onClick={() => setOpened(false)}>Cancel</Button>
+            <Button {...cancelButtonProps} type="button" size="xs" onClick={() => setOpened(false)}>Cancel</Button>
             <Button size="xs" color="#014F86" disabled={!value} onClick={() => { if (value) onPick(value); setOpened(false); }}>Save</Button>
           </Group>
         </Stack>

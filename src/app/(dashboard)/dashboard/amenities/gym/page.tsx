@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
@@ -94,8 +95,15 @@ export default function GymBookingPage() {
       </Group>
 
       
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box mb="xl" className="dashboard-filter-panel">
+      <Paper p="md" pt={20} radius="md" withBorder shadow="sm">
+        <ListFilterPanel mb={20}
+          onReset={() => {
+            setSearchQuery("");
+            setUnitFilter(null);
+            setStatusFilter(null);
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <TextInput
               label={<Text fw={700} size="xs" mb={5}>Search Booking</Text>}
@@ -125,9 +133,9 @@ export default function GymBookingPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760} mt="sm">
+        <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
@@ -188,7 +196,7 @@ export default function GymBookingPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

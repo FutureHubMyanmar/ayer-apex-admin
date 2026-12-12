@@ -1,12 +1,14 @@
 "use client";
 
+import { ReportTableToolbar } from "../report-table-toolbar";
+import { useReportSelection } from "../use-report-selection";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
-import {  IconTools, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconDownload , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center, Checkbox } from "@mantine/core";
+import { IconTools, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-import { downloadCsv } from "@/lib/client/csv";
+import { useReportDates } from "../use-report-dates";
 import Link from "next/link";
 
 export default function MaintenanceReportPage() {
@@ -23,6 +25,8 @@ export default function MaintenanceReportPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dates = useReportDates(() => setPage(1));
+  const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -45,15 +49,23 @@ export default function MaintenanceReportPage() {
   }[lang === "mm" ? "mm" : "en"];
 
   const { data: reportRows = [] } = useQuery({ queryKey: ["report", "maintenance"], queryFn: () => api<any[]>("/api/reports/maintenance") });
-  const mockData = reportRows;
-
-  const sortedData = [...mockData].sort((a, b) => {
+  const query = search.trim().toLowerCase();
+  const filteredRows = reportRows.filter((row) =>
+    dates.matches(row) &&
+    [row.code, row.title, row.period, row.status].some((value) =>
+      String(value ?? "").toLowerCase().includes(query),
+    ),
+  );
+  const sortedData = filteredRows.sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
     if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
     return 0;
   });
+
+  const pageRows = sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage);
+  const selection = useReportSelection(pageRows.map((item) => item.id));
 
   return (
     <Stack gap="xl" p="md">
@@ -75,23 +87,30 @@ export default function MaintenanceReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="md">
-          <TextInput
-            placeholder="Search..."
-            leftSection={<IconSearch size={16} />}
-            size="md"
-            radius="md"
-            w={{ base: "100%", sm: 250 }}
-          />
-          <Button leftSection={<IconDownload size={16} />} color="#014F86" radius="md" onClick={() => downloadCsv("maintenance-report.csv", mockData)}>
-            Export CSV
-          </Button>
-        </Group>
+        <ReportTableToolbar
+          search={search}
+          dates={dates}
+          onSearchChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          onExport={() => dates.exportCsv("maintenance-report.csv", reportRows)}
+        />
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
+              <Table.Th w={44}>
+                <Checkbox
+                  color="var(--sidebar-blue)"
+                  aria-label={lang === "mm" ? "ဤစာမျက်နှာရှိ အတန်းအားလုံးကို ရွေးရန်" : "Select all rows on this page"}
+                  checked={selection.allChecked}
+                  indeterminate={selection.someChecked}
+                  disabled={!pageRows.length}
+                  onChange={(event) => selection.setPageChecked(event.currentTarget.checked)}
+                />
+              </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -149,14 +168,22 @@ export default function MaintenanceReportPage() {
                 </UnstyledButton>
               </Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
+              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {pageRows.map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td>
+                  <Checkbox
+                    color="var(--sidebar-blue)"
+                    aria-label={lang === "mm" ? `${item.code} ကို ရွေးရန်` : `Select report ${item.code}`}
+                    checked={selection.isChecked(item.id)}
+                    onChange={(event) => selection.setChecked(item.id, event.currentTarget.checked)}
+                  />
+                </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.code}</Text>
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -167,7 +194,7 @@ export default function MaintenanceReportPage() {
                   </Group>
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" c="dimmed">{item.period}</Text>
+                  <Text size="sm" fw={500} c="dark">{item.period}</Text>
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={500} c="dark">{item.cost}</Text>
@@ -196,9 +223,9 @@ export default function MaintenanceReportPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
+            Showing {filteredRows.length ? (activePage - 1) * itemsPerPage + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
           </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(filteredRows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
       </Paper>

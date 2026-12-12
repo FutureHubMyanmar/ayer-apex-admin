@@ -62,19 +62,6 @@
   color: var(--schedule-accent);
 }
 
-.filterPanel {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border: 1px solid var(--schedule-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--schedule-surface);
-}
-
-.filterPanel :global(.mantine-InputWrapper-label) {
-  margin-bottom: 3px;
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
-}
-
 .periodToolbar {
   padding-block: 2px;
 }
@@ -324,10 +311,6 @@
 
   .viewLabel {
     padding-inline: 0.5rem;
-  }
-
-  .filterPanel {
-    padding: var(--mantine-spacing-xs);
   }
 
   .timeline .timelineResource {

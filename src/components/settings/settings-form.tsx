@@ -82,15 +82,15 @@ export function SettingsForm({
               {fields.map((f) => (
                 <Grid.Col key={f.name} span={{ base: 12, sm: f.span ?? (f.type === "textarea" || f.type === "switch" ? 12 : 6) }}>
                   {f.type === "textarea" ? (
-                    <Textarea label={f.label} description={f.description} autosize minRows={3} {...form.getInputProps(f.name)} />
+                    <Textarea label={f.label} placeholder={f.label} description={f.description} autosize minRows={3} {...form.getInputProps(f.name)} />
                   ) : f.type === "number" ? (
-                    <NumberInput label={f.label} description={f.description} {...form.getInputProps(f.name)} />
+                    <NumberInput label={f.label} placeholder={f.label} description={f.description} {...form.getInputProps(f.name)} />
                   ) : f.type === "select" ? (
-                    <Select label={f.label} description={f.description} data={f.options ?? []} {...form.getInputProps(f.name)} />
+                    <Select label={f.label} placeholder={f.label} description={f.description} data={f.options ?? []} {...form.getInputProps(f.name)} />
                   ) : f.type === "switch" ? (
                     <Switch label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />
                   ) : (
-                    <TextInput label={f.label} description={f.description} {...form.getInputProps(f.name)} />
+                    <TextInput label={f.label} placeholder={f.label} description={f.description} {...form.getInputProps(f.name)} />
                   )}
                 </Grid.Col>
               ))}

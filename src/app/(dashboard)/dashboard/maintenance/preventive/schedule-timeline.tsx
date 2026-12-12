@@ -83,7 +83,7 @@ export function ScheduleTimeline({ tasks, today, selectedDay, onSelectDay, local
             <IconChevronLeft size={18} />
           </ActionIcon>
           <DatePickerInput
-            aria-label={labels.date}
+            aria-label={labels.date} placeholder={labels.date}
             radius="md"
             value={toPickerDate(selectedDay)}
             onChange={(value) => { if (value) onSelectDay(dateKey(appDayjs(fromPickerDate(value)))); }}

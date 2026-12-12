@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useQueries } from "@tanstack/react-query";
-import { ActionIcon, Badge, Group, Indicator, Menu, Text } from "@mantine/core";
-import { IconBell } from "@tabler/icons-react";
+import { useEffect, useRef, useState } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActionIcon, Badge, Box, Group, Indicator, Menu, Portal, Progress, Text } from "@mantine/core";
+import { IconBell, IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
+import type { ResourceRow } from "@/lib/client/use-resource";
 
 /** Things waiting for the office, each linking to the page where it is handled */
 const WAITING = [
@@ -21,18 +23,62 @@ const WAITING = [
 
 /** Header bell: counts of Pending items across the system, refreshed every minute. */
 export function NotificationBell() {
+  const [alert, setAlert] = useState<{ title: string; message: string; color: "green" | "orange" | "blue" } | null>(null);
+  const [progress, setProgress] = useState(100);
+  useEffect(() => {
+    if (!alert) return;
+    setProgress(100);
+    const started = Date.now();
+    const interval = window.setInterval(() => setProgress(Math.max(0, 100 - (Date.now() - started) / 50)), 100);
+    const timer = window.setTimeout(() => setAlert(null), 5000);
+    return () => { window.clearInterval(interval); window.clearTimeout(timer); };
+  }, [alert]);
+  const queryClient = useQueryClient();
+  const completionQuery = useQuery({
+    queryKey: ["dashboard-service-notifications"],
+    queryFn: () => api<{ id: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
+    refetchInterval: 5000,
+    retry: false,
+  });
+  const completions = (completionQuery.data ?? []).filter((item) => ["TASK_COMPLETED", "TASK_IN_PROGRESS"].includes(item.type) && !item.readAt);
+  const seenCompletions = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!completionQuery.data) return;
+    const current = new Set(completionQuery.data.map((item) => item.id));
+    if (seenCompletions.current) for (const item of completionQuery.data) {
+      if (["TASK_COMPLETED", "TASK_IN_PROGRESS"].includes(item.type) && !item.readAt && !seenCompletions.current.has(item.id)) {
+        setAlert({ title: item.title, message: item.message, color: item.type === "TASK_COMPLETED" ? "green" : "blue" });
+      }
+    }
+    seenCompletions.current = current;
+  }, [completionQuery.data]);
   const results = useQueries({
     queries: WAITING.map((w) => ({
       queryKey: [w.resource, "list", { status: "Pending" }],
-      queryFn: () => api<unknown[]>(`/api/resources/${w.resource}?status=Pending`),
-      refetchInterval: 60_000,
+      queryFn: () => api<ResourceRow[]>(`/api/resources/${w.resource}?status=Pending`),
+      refetchInterval: w.resource === "maintenance-requests" ? 2_000 : 60_000,
     })),
   });
+  const requests = results[1].data;
+  const seenRequests = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!requests) return;
+    const current = new Set(requests.map((request) => request.id));
+    if (seenRequests.current) {
+      for (const request of requests) {
+        if (!seenRequests.current.has(request.id)) {
+          setAlert({ title: "New maintenance request", message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`, color: "orange" });
+        }
+      }
+    }
+    seenRequests.current = current;
+  }, [requests]);
   const items = WAITING.map((w, i) => ({ ...w, count: results[i].data?.length ?? 0 })).filter((w) => w.count > 0);
-  const total = items.reduce((s, w) => s + w.count, 0);
+  const total = items.reduce((s, w) => s + w.count, 0) + completions.length;
 
   return (
     // The count sits outside the button so the button's rounded edge doesn't clip it
+    <>
     <Indicator disabled={total === 0} label={total > 99 ? "99+" : total} size={18} color="red" offset={6} fw={700} zIndex={2}>
     <Menu shadow="md" width={280} position="bottom-end">
       <Menu.Target>
@@ -41,6 +87,13 @@ export function NotificationBell() {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
+        {completions.length > 0 && <>
+          <Menu.Label>Service task updates</Menu.Label>
+          {completions.map((item) => <Menu.Item key={item.id} component={Link} href={item.requestId ? `/dashboard/maintenance/${item.requestId}` : "/dashboard/maintenance"} onClick={() => {
+            void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
+          }}><Text size="sm" fw={500}>{item.title}</Text><Text size="xs">{item.message}</Text></Menu.Item>)}
+          <Menu.Divider />
+        </>}
         <Menu.Label>Waiting for action</Menu.Label>
         {items.length === 0 ? (
           <Text size="sm" c="dimmed" px="sm" py="xs">Nothing pending. All caught up!</Text>
@@ -54,8 +107,27 @@ export function NotificationBell() {
             </Menu.Item>
           ))
         )}
+        {!!requests?.length && <>
+          <Menu.Divider />
+          <Menu.Label>Recent maintenance requests</Menu.Label>
+          {requests.slice(0, 5).map((request) => (
+            <Menu.Item key={request.id} component={Link} href={`/dashboard/maintenance/${request.id}`}>
+              <Text size="sm" fw={500}>{request.code} · {request.category}</Text>
+              <Text size="xs" c="dimmed">Unit {request.unit}</Text>
+            </Menu.Item>
+          ))}
+        </>}
       </Menu.Dropdown>
     </Menu>
     </Indicator>
+    {alert && <Portal><Box px="md" py="sm" bg={`${alert.color}.1`} role="status" style={{ position: "fixed", right: 20, top: 20, zIndex: 400, width: "min(460px, calc(100vw - 40px))", borderRadius: 10, boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)" }}>
+      <Group gap="sm" wrap="nowrap" align="flex-start">
+        <Box c={`${alert.color}.7`} mt={4}>{alert.color === "green" ? <IconCheck size={24} /> : alert.color === "blue" ? <IconInfoCircle size={24} /> : <IconBell size={24} />}</Box>
+        <Box style={{ flex: 1, minWidth: 0 }}><Text size="sm" fw={700} c={`${alert.color}.9`}>{alert.title}</Text><Text size="sm" c="dark.7" style={{ overflowWrap: "anywhere" }}>{alert.message}</Text></Box>
+        <ActionIcon variant="subtle" color={alert.color} aria-label="Dismiss alert" onClick={() => setAlert(null)}><IconX size={18} /></ActionIcon>
+      </Group>
+      <Progress value={progress} color={alert.color} size="xs" mt="xs" aria-label="Time until alert closes" />
+    </Box></Portal>}
+    </>
   );
 }

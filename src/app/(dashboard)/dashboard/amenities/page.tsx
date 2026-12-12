@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {
@@ -248,7 +249,12 @@ export default function AmenitiesPage() {
           </Group>
 
           <Collapse in={showFilters}>
-            <Box mt="md" mb="md" className="dashboard-filter-panel">
+            <ListFilterPanel mt="md" mb="md"
+              onReset={() => {
+                setStatusFilter(null);
+                setPage(1);
+              }}
+            >
               <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
                 <Select
                   label={<Text fw={600} size="sm" mb={5}>Status</Text>}
@@ -261,7 +267,7 @@ export default function AmenitiesPage() {
                   onChange={setStatusFilter}
                 />
               </SimpleGrid>
-            </Box>
+            </ListFilterPanel>
           </Collapse>
         </Box>
 
@@ -273,7 +279,7 @@ export default function AmenitiesPage() {
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.status}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.capacity}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.schedule}</Table.Th>
-                <Table.Th fw={700} fz="sm" c="white" ta="right">{t.tableHeaders.actions}</Table.Th>
+                <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">{t.tableHeaders.actions}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

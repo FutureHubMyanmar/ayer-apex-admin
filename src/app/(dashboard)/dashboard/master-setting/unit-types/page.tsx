@@ -1,5 +1,6 @@
 "use client";
 
+import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge, Pagination, UnstyledButton, Box, SimpleGrid } from "@mantine/core";
@@ -146,7 +147,12 @@ export default function UnitTypesPage() {
       </Group>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Box className="dashboard-filter-panel" mb="md">
+        <ListFilterPanel mb="md"
+          onReset={() => {
+            setSearchQuery("");
+            setPage(1);
+          }}
+        >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput
               label="Search"
@@ -157,7 +163,7 @@ export default function UnitTypesPage() {
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
-        </Box>
+        </ListFilterPanel>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
@@ -168,7 +174,7 @@ export default function UnitTypesPage() {
               <Th sorted={sortConfig?.key === 'rooms'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('rooms')}>{t.thRooms}</Th>
               <Th sorted={sortConfig?.key === 'price'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('price')}>{t.thPrice}</Th>
               <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thUsage}</Text></Table.Th>
-              <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
+              <Table.Th data-actions-column c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>

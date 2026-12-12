@@ -2,6 +2,8 @@
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
   --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));
+  --sidebar-label-font-size: 14px;
+  --sidebar-label-font-weight: 500;
 }
 
 * {
@@ -15,11 +17,246 @@ body {
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Shared padding and background for dashboard filter panels. */
+:is(.mantine-Select-section, .mantine-MultiSelect-section) [data-combobox-chevron] path {
+  d: path("M4.75 6.5L7.5 9.25L10.25 6.5");
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(.mantine-Select-section, .mantine-MultiSelect-section) [data-combobox-chevron]:not([data-error]) {
+  color: var(--mantine-color-dimmed);
+}
+
+.mantine-NumberInput-control {
+  --control-border: 0;
+  --ni-chevron-size: 0.75rem;
+}
+
+.mantine-NumberInput-wrapper:not([data-error]) .mantine-NumberInput-control:not(:disabled) {
+  color: var(--mantine-color-dimmed);
+}
+
+.mantine-NumberInput-control[data-direction="up"] {
+  align-items: flex-end;
+}
+
+.mantine-NumberInput-control[data-direction="down"] {
+  align-items: flex-start;
+}
+
+/* Keep the filter panel and the table aligned within dashboard cards. */
+.mantine-AppShell-main {
+  --dashboard-filter-gap: 1.25rem;
+}
+
+.mantine-AppShell-main .mantine-Button-root:has(
+  .mantine-Button-section[data-position="left"] :is(.tabler-icon-plus, .tabler-icon-user-plus)
+) {
+  --button-radius: var(--mantine-radius-md) !important;
+}
+
+/* Align header labels and values to the same column inset. */
+.mantine-AppShell-main :is(thead > tr > th, tbody > tr > td) {
+  padding-inline: var(--table-horizontal-spacing, var(--mantine-spacing-xs)) !important;
+}
+
+.mantine-AppShell-main thead > tr > th,
+.mantine-AppShell-main thead > tr > th :is(.mantine-Text-root, .mantine-UnstyledButton-root) {
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 600 !important;
+}
+
+.mantine-AppShell-main th[data-actions-column],
+.mantine-AppShell-main table:has(> thead th[data-actions-column]:last-child) > tbody > tr > td:last-child:not([colspan]) {
+  text-align: start !important;
+}
+
+.mantine-AppShell-main table:has(> thead th[data-actions-column]:last-child) > tbody > tr > td:last-child > .mantine-Group-root {
+  justify-content: flex-start !important;
+}
+
+.mantine-AppShell-main th button:has(:is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down)) {
+  padding: 0 !important;
+  text-align: inherit;
+}
+
+.mantine-AppShell-main th button:has(:is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down)) > .mantine-Group-root {
+  justify-content: flex-start !important;
+  gap: var(--mantine-spacing-xs) !important;
+}
+
+.mantine-AppShell-main th button :is(.tabler-icon-selector, .tabler-icon-chevron-up, .tabler-icon-chevron-down) {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  stroke: currentColor !important;
+  stroke-width: 1.75;
+}
+
+.mantine-AppShell-main th button .tabler-icon-selector {
+  opacity: 0.75;
+}
+
+/* Apply the same typography to plain cells and Mantine-rendered values. */
+.mantine-AppShell-main tbody > tr > td,
+.mantine-AppShell-main tbody > tr > td :is(.mantine-Text-root, .mantine-Anchor-root, .mantine-Badge-root) {
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 500 !important;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root {
+  --badge-height: 1.625rem;
+  --badge-padding-x: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  text-transform: none !important;
+  letter-spacing: normal;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root:is([data-variant="filled"], :not([data-variant])) {
+  color: var(--badge-bg);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root:is([data-variant="outline"], [data-variant="dot"]) {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"] {
+  color: var(--badge-dot-color, var(--mantine-primary-color-light-color));
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"]:not([data-with-left-section]) {
+  grid-template-columns: 1fr;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"][data-with-right-section]:not([data-with-left-section]) {
+  grid-template-columns: 1fr auto;
+}
+
+.mantine-AppShell-main tbody > tr > td .mantine-Badge-root[data-variant="dot"]::before {
+  content: none;
+}
+
+/* Match the compact, tinted action buttons used in the Resident List. */
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root {
+  --ai-size: var(--ai-size-sm) !important;
+  --ai-radius: var(--mantine-radius-default) !important;
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(.tabler-icon-eye) {
+  --table-action-color: var(--mantine-color-blue-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-edit, .tabler-icon-pencil)) {
+  --table-action-color: var(--mantine-color-orange-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-trash, .tabler-icon-trash-x)) {
+  --table-action-color: var(--mantine-color-red-light-color);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:not(:disabled, [data-disabled]) {
+  color: var(--table-action-color, var(--ai-color, var(--mantine-primary-color-light-color)));
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: transparent;
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root:not(:disabled, [data-disabled]):is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.mantine-AppShell-main tbody td .mantine-ActionIcon-root > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.mantine-AppShell-main tbody td .mantine-Group-root:has(> .mantine-ActionIcon-root ~ .mantine-ActionIcon-root) {
+  gap: 0.5rem !important;
+}
+
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(> .dashboard-filter-panel:first-child) {
+  padding-block-start: var(--dashboard-filter-gap) !important;
+}
+
+.mantine-AppShell-main .mantine-Tabs-root:has(+ .dashboard-filter-panel) {
+  margin-block-end: var(--dashboard-filter-gap) !important;
+}
+
 .dashboard-filter-panel {
-  padding: 6px var(--mantine-spacing-md) var(--mantine-spacing-md);
+  --dashboard-filter-height: calc(2.25rem * var(--mantine-scale, 1));
+  --dashboard-filter-border: #a6b3c5;
+  margin-block-end: var(--dashboard-filter-gap, 1.25rem) !important;
+  padding: var(--mantine-spacing-xs);
   background-color: #f8f9fa;
   border-radius: 8px;
+  overflow-x: auto;
+}
+
+[data-mantine-color-scheme="dark"] .dashboard-filter-panel {
+  --dashboard-filter-border: var(--mantine-color-dark-3);
+}
+
+.dashboard-filter-panel:has(> .dashboard-filter-reset) {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  align-items: end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.dashboard-filter-panel:has(> .mantine-SimpleGrid-root + .dashboard-filter-reset) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(8rem, 1fr);
+}
+
+.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset) {
+  display: contents;
+}
+
+.dashboard-filter-panel > .mantine-SimpleGrid-root + .dashboard-filter-reset > .dashboard-filter-reset-button {
+  width: 100%;
+}
+
+:is(.dashboard-filter-panel, :has(> .dashboard-filter-panel)) + :is(.mantine-Table-scrollContainer, .mantine-Table-table) {
+  margin-block-start: 0 !important;
+}
+
+.dashboard-filter-panel :is(.mantine-Input-wrapper, .mantine-Input-input, .mantine-InputBase-input) {
+  --input-height: var(--dashboard-filter-height) !important;
+  --input-fz: var(--mantine-font-size-xs) !important;
+}
+
+.dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
+  height: var(--dashboard-filter-height);
+  border-radius: var(--mantine-radius-md);
+  font-weight: 500;
+}
+
+.dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input):not(:focus, :disabled, [data-disabled], [data-error], [aria-invalid="true"]),
+.dashboard-filter-panel .dashboard-filter-reset-button:not(:focus-visible, :disabled, [data-disabled]) {
+  border-color: var(--dashboard-filter-border);
+}
+
+.dashboard-filter-panel .mantine-InputWrapper-label {
+  margin-block-end: 0.25rem;
+}
+
+.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root {
+  margin-block-end: 0 !important;
+}
+
+.dashboard-filter-panel :is(label, .mantine-InputWrapper-label),
+.dashboard-filter-panel :is(label, .mantine-InputWrapper-label) > .mantine-Text-root {
+  /* Override the per-field Mantine size and weight props used by filter labels. */
+  font-size: var(--mantine-font-size-sm) !important;
+  font-weight: 500 !important;
 }
 
 h3 {

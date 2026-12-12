@@ -181,7 +181,7 @@ export function MenuDashboardView({ menu, config, sources }: {
             <Title order={2} size="h3">{focus && label(focus.label)}</Title>
             <Text size="sm" c="dimmed">{t.months}</Text>
           </Box>
-          <Select label={t.analyze} aria-label={t.analyze} w={{ base: "100%", sm: 280 }}
+          <Select label={t.analyze} placeholder={t.analyze} aria-label={t.analyze} w={{ base: "100%", sm: 280 }}
             data={sources.map(source => ({ value: source.id, label: label(source.label) }))}
             value={focus?.id ?? null} onChange={value => value && setSelected(value)} allowDeselect={false}
           />

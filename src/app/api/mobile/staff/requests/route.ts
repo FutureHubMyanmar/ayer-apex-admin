@@ -8,6 +8,8 @@ import { handle } from "@/lib/server/session";
 import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
 import { sendPushToResident } from "@/lib/server/push-notification";
+import { nextCode } from "@/lib/server/codes";
+import { rolePermissions } from "@/lib/service-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -133,12 +135,26 @@ export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireServiceStaff(req);
   const input = statusBody.parse(await req.json());
   const updated = await prisma.$transaction(async (tx) => {
+    const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
     const task = await updateStaffTask(tx, staff.id, input.id, input.status);
     if (input.resolutionNote) {
       await tx.workOrder.update({
         where: { id: input.id },
         data: { complaintReason: input.resolutionNote },
       });
+    }
+    if (previous && previous.status !== task.status && ["In Progress", "Completed"].includes(task.status) && task.requestId) {
+      const request = await tx.maintenanceRequest.findUnique({ where: { id: task.requestId }, select: { code: true, status: true } });
+      const users = await tx.user.findMany({ where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } }, include: { role: true } });
+      for (const user of users) {
+        if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
+        const completed = task.status === "Completed";
+        await tx.notification.create({ data: {
+          code: await nextCode(tx, "NOT"), userId: user.id, requestId: task.requestId,
+          type: completed ? "TASK_COMPLETED" : "TASK_IN_PROGRESS", title: completed ? "Service task completed" : "Service task in progress",
+          message: completed ? `${task.code} for ${request?.code ?? "request"} was completed by ${staff.name}.${request?.status === "Completed" ? " Request completed." : " Other tasks may still be open."}` : `${task.code} for ${request?.code ?? "request"} was accepted by ${staff.name} and is in progress.`,
+        } });
+      }
     }
     return task;
   });

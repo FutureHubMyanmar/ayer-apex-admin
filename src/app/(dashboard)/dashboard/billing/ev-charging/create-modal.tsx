@@ -1,5 +1,7 @@
 "use client";
 
+import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
+
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
@@ -57,17 +59,22 @@ function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => void })
   return <form onSubmit={submit}><Stack>
       {(formError || mutation.error) && <Alert color="red">{formError || (mutation.error instanceof Error ? mutation.error.message : "Could not save the record.")}</Alert>}
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
-        <TextInput label="Charging No." value={values.chargingNo} onChange={(e) => set("chargingNo", e.currentTarget.value)} required maxLength={100} />
-        <Select label="Resident" data={["Yes", "No"]} value={values.resident} onChange={(v) => set("resident", v ?? "Yes")} allowDeselect={false} required />
-        <TextInput label="Vehicle No." value={values.vehicleNo} onChange={(e) => set("vehicleNo", e.currentTarget.value)} required maxLength={100} />
-        <TextInput label="Charger No." value={values.chargerNo} onChange={(e) => set("chargerNo", e.currentTarget.value)} required maxLength={100} />
-        <TextInput label="Start Time (MMT)" type="datetime-local" step="0.001" value={values.startTime} onChange={(e) => set("startTime", e.currentTarget.value)} required />
-        <TextInput label="End Time (MMT)" type="datetime-local" step="0.001" value={values.endTime} onChange={(e) => set("endTime", e.currentTarget.value)} />
-        <TextInput label="Energy Used (kWh)" type="number" min={0} max={99999999999.999} step="0.001" value={values.energy} onChange={(e) => set("energy", e.currentTarget.value)} required />
-        <TextInput label="Amount (MMK)" type="number" min={0} max={999999999999.99} step="0.01" value={values.amount} onChange={(e) => set("amount", e.currentTarget.value)} required />
+        <TextInput label="Charging No." placeholder="Charging No." value={values.chargingNo} onChange={(e) => set("chargingNo", e.currentTarget.value)} required maxLength={100} />
+        <Select label="Resident" placeholder="Resident" data={["Yes", "No"]} value={values.resident} onChange={(v) => set("resident", v ?? "Yes")} allowDeselect={false} required />
+        <TextInput label="Vehicle No." placeholder="Vehicle No." value={values.vehicleNo} onChange={(e) => set("vehicleNo", e.currentTarget.value)} required maxLength={100} />
+        <TextInput label="Charger No." placeholder="Charger No." value={values.chargerNo} onChange={(e) => set("chargerNo", e.currentTarget.value)} required maxLength={100} />
+        <TextInput label="Start Time (MMT)" placeholder="Start Time (MMT)" type="datetime-local" step="0.001" value={values.startTime} onChange={(e) => set("startTime", e.currentTarget.value)} required />
+        <TextInput label="End Time (MMT)" placeholder="End Time (MMT)" type="datetime-local" step="0.001" value={values.endTime} onChange={(e) => set("endTime", e.currentTarget.value)} />
+        <TextInput label="Energy Used (kWh)" placeholder="Energy Used (kWh)" type="number" min={0} max={99999999999.999} step="0.001" value={values.energy} onChange={(e) => set("energy", e.currentTarget.value)} required />
+        <TextInput label="Amount (MMK)" placeholder="Amount (MMK)" type="number" min={0} max={999999999999.99} step="0.01" value={values.amount} onChange={(e) => set("amount", e.currentTarget.value)} required />
         <Select label="Payment Method" placeholder="Not recorded" data={["AYA Pay", "Cash", "Banking"]} value={values.paymentMethod || null} onChange={(v) => set("paymentMethod", v ?? "")} clearable />
-        <Select label="Status" data={["Charging", "Completed", "Cancelled"]} value={values.status} onChange={(v) => set("status", v ?? "Completed")} allowDeselect={false} required />
+        <Select label="Status" placeholder="Status" data={["Charging", "Completed", "Cancelled"]} value={values.status} onChange={(v) => set("status", v ?? "Completed")} allowDeselect={false} required />
       </SimpleGrid>
-      <Group justify="flex-end" mt="md"><Button variant="default" onClick={close} disabled={mutation.isPending}>Cancel</Button><Button type="submit" color="#014F86" loading={mutation.isPending}>Save</Button></Group>
+      <Group justify="flex-end" mt="md">
+        <Button {...cancelButtonProps} type="button" onClick={close} disabled={mutation.isPending}>Cancel</Button>
+        <Button {...(bill ? saveButtonProps : createButtonProps)} type="submit" loading={mutation.isPending}>
+          {bill ? "Save Changes" : "Create"}
+        </Button>
+      </Group>
     </Stack></form>;
 }
