@@ -52,7 +52,9 @@ const T = {
     subtitle: "Design each floor: drag units on the grid to position them, drag the corner handle to resize. The 3D view is built from this layout.",
     grid: "Floor plan grid", cols: "Columns", rows: "Rows", height: "Storey height (m)", floor: "Floor",
     auto: "Auto-arrange floor", clear: "Clear floor", copy: "Copy layout to all floors", save: "Save layout", preview: "Open 3D View",
-    autoBadge: "auto", overlap: "Some units overlap. Move or resize them before saving.",
+    autoBadge: "auto", overlap: "Overlapping units",
+    overlapHelp: "Select a unit to bring it forward. Drag it to move it or drag its lower-right corner to resize it.",
+    overlapsWith: "Overlaps with", autoPlaceUnit: (unit: string) => `Auto-place ${unit}`,
     noFloor: "Units without a floor (assign a floor on the Units page to show them in 3D):",
     model: "Import 3D model (.glb)", modelHelp: "Optional. Export your building from Blender, SketchUp, 3ds Max, etc. as .glb.",
     modelRules: ["Optional: name each unit's object exactly as its unit number (e.g. A-101) to colour that object itself.", "Without such names, units are drawn as coloured zones on the model — align them below.", "Any size unit works (mm, cm, m): the model is scaled so each floor is one storey high."],
@@ -79,7 +81,9 @@ const T = {
     subtitle: "အထပ်တစ်ထပ်စီကို ဒီဇိုင်းဆွဲပါ — အခန်းများကို grid ပေါ်တွင် ဆွဲရွှေ့ပါ၊ ထောင့်မှ ဆွဲ၍ အရွယ်ပြောင်းပါ။ 3D မြင်ကွင်းကို ဤ layout မှ တည်ဆောက်ပါသည်။",
     grid: "Floor plan grid", cols: "ကော်လံ", rows: "အတန်း", height: "အထပ်အမြင့် (m)", floor: "အထပ်",
     auto: "အလိုအလျောက် စီရန်", clear: "အထပ်ကို ရှင်းရန်", copy: "အထပ်အားလုံးသို့ ကူးရန်", save: "Layout သိမ်းရန်", preview: "3D မြင်ကွင်း ဖွင့်ရန်",
-    autoBadge: "auto", overlap: "အခန်းအချို့ ထပ်နေပါသည်။ မသိမ်းမီ ရွှေ့ပါ သို့မဟုတ် အရွယ်ပြောင်းပါ။",
+    autoBadge: "auto", overlap: "နေရာထပ်နေတဲ့ အခန်းများ",
+    overlapHelp: "အခန်းတစ်ခန်းကို ရွေးပြီး ရှေ့ကို ထုတ်ကြည့်ပါ။ နေရာရွှေ့ဖို့ အကွက်ကို ဆွဲပါ။ အရွယ်ပြောင်းဖို့ ညာဘက်အောက်ထောင့်ကို ဆွဲပါ။",
+    overlapsWith: "နေရာထပ်နေတဲ့ အခန်း", autoPlaceUnit: (unit: string) => `${unit} ကို အလိုအလျောက် နေရာချရန်`,
     noFloor: "အထပ် မသတ်မှတ်ရသေးသော အခန်းများ (3D တွင် ပြရန် Units စာမျက်နှာတွင် အထပ် သတ်မှတ်ပါ):",
     model: "3D model ထည့်ရန် (.glb)", modelHelp: "မဖြစ်မနေ မလိုပါ။ Blender, SketchUp, 3ds Max စသည်မှ .glb အဖြစ် export လုပ်ပါ။",
     modelRules: ["မဖြစ်မနေ မလို: အခန်း object ကို အခန်းနံပါတ် (ဥပမာ A-101) နာမည်ပေးထားရင် အဲ့ object ကိုယ်တိုင် အရောင်ပြောင်းပါမယ်။", "နာမည်မပေးထားရင် အခန်းတွေကို model ပေါ်မှာ အရောင်ဇုန်အဖြစ် ဆွဲပေးပါမယ် — အောက်မှာ ချိန်ညှိပါ။", "ယူနစ် ဘာဖြစ်ဖြစ် (mm, cm, m) ရပါတယ်: အထပ်တစ်ထပ် = storey height ဖြစ်အောင် အလိုအလျောက် ချိန်ပေးပါမယ်။"],
@@ -136,6 +140,7 @@ function LayoutEditor() {
   const [floorHeight, setFloorHeight] = useState(3);
   const [positions, setPositions] = useState<Record<string, Layout | null>>({});
   const [floorId, setFloorId] = useState<string | null>(null);
+  const [selectedOverlapId, setSelectedOverlapId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [modelScale, setModelScale] = useState<number | string>(1);
@@ -171,6 +176,7 @@ function LayoutEditor() {
     setModelScale(data.building.modelScale);
     setPositions(Object.fromEntries(data.units.map((u) => [u.id, u.layout])));
     setFloorId((f) => (f && data.floors.some((x) => x.id === f) ? f : data.floors[0]?.id ?? null));
+    setSelectedOverlapId(null);
     setDirty(false);
   }, [data]);
 
@@ -180,15 +186,20 @@ function LayoutEditor() {
     [floorUnits, positions, cols, rows]
   );
   const overlapping = useMemo(() => {
-    const ids = new Set<string>();
-    for (let i = 0; i < floorUnits.length; i++)
+    const neighbors = new Map<string, string[]>();
+    for (let i = 0; i < floorUnits.length; i++) {
+      const first = floorUnits[i];
       for (let j = i + 1; j < floorUnits.length; j++) {
-        const a = resolved.get(floorUnits[i].id)!;
-        const b = resolved.get(floorUnits[j].id)!;
-        if (overlaps(a, b)) (ids.add(floorUnits[i].id), ids.add(floorUnits[j].id));
+        const second = floorUnits[j];
+        if (overlaps(resolved.get(first.id)!, resolved.get(second.id)!)) {
+          neighbors.set(first.id, [...(neighbors.get(first.id) ?? []), second.unitNumber]);
+          neighbors.set(second.id, [...(neighbors.get(second.id) ?? []), first.unitNumber]);
+        }
       }
-    return ids;
+    }
+    return neighbors;
   }, [floorUnits, resolved]);
+  const selectedOverlap = floorUnits.find(({ id }) => id === selectedOverlapId && overlapping.has(id));
 
   const update = (next: Record<string, Layout | null>) => {
     setPositions((p) => ({ ...p, ...next }));
@@ -322,7 +333,7 @@ function LayoutEditor() {
                       radius="xl"
                       color="#014F86"
                       variant={f.id === floorId ? "filled" : "default"}
-                      onClick={() => setFloorId(f.id)}
+                      onClick={() => { setFloorId(f.id); setSelectedOverlapId(null); }}
                     >
                       {f.name}
                     </Button>
@@ -337,7 +348,32 @@ function LayoutEditor() {
                 {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
               </Group>
 
-              {overlapping.size > 0 && <Alert color="red" icon={<IconAlertTriangle size={16} />} mb="sm">{t.overlap}</Alert>}
+              {overlapping.size > 0 && (
+                <Alert title={t.overlap} color="red" icon={<IconAlertTriangle size={16} />} mb="sm">
+                  <Stack gap="xs">
+                    <Text size="sm">{t.overlapHelp}</Text>
+                    <Group gap={6}>
+                      {floorUnits.filter(({ id }) => overlapping.has(id)).map(({ id, unitNumber }) => (
+                        <Button key={id} size="compact-sm" color="red" variant={id === selectedOverlap?.id ? "filled" : "light"}
+                          aria-pressed={id === selectedOverlap?.id} onClick={() => setSelectedOverlapId(id)}>
+                          {unitNumber}
+                        </Button>
+                      ))}
+                    </Group>
+                    {selectedOverlap && (
+                      <Group gap="xs" justify="space-between">
+                        <Text size="sm">{t.overlapsWith} {overlapping.get(selectedOverlap.id)?.join(", ")}</Text>
+                        <Button size="compact-sm" variant="default" onClick={() => {
+                          update({ [selectedOverlap.id]: null });
+                          setSelectedOverlapId(null);
+                        }}>
+                          {t.autoPlaceUnit(selectedOverlap.unitNumber)}
+                        </Button>
+                      </Group>
+                    )}
+                  </Stack>
+                </Alert>
+              )}
 
               <FloorGrid
                 units={floorUnits}
@@ -346,6 +382,7 @@ function LayoutEditor() {
                 cols={cols}
                 rows={rows}
                 overlapping={overlapping}
+                focusedId={selectedOverlap?.id}
                 autoLabel={t.autoBadge}
                 onChange={(id, l) => update({ [id]: l })}
               />
@@ -528,6 +565,7 @@ function FloorGrid({
   cols,
   rows,
   overlapping,
+  focusedId,
   autoLabel,
   onChange,
 }: {
@@ -536,15 +574,22 @@ function FloorGrid({
   explicit: Record<string, Layout | null>;
   cols: number;
   rows: number;
-  overlapping: Set<string>;
+  overlapping: ReadonlyMap<string, readonly string[]>;
+  focusedId?: string;
   autoLabel: string;
   onChange: (id: string, l: Layout) => void;
 }) {
   const { ref, width } = useElementSize();
   const { color: statusColor } = useStatusColors();
-  const extraRows = Math.max(rows, ...Array.from(resolved.values()).map((l) => l.y + l.d));
+  const rectangles = Array.from(resolved.values());
+  const extraCols = Math.max(cols, ...rectangles.map((l) => l.x + l.w));
+  const extraRows = Math.max(rows, ...rectangles.map((l) => l.y + l.d));
   const cell = Math.max(28, Math.min(72, Math.floor((width || 600) / cols)));
   const drag = useRef<{ id: string; mode: "move" | "resize"; startX: number; startY: number; start: Layout } | null>(null);
+  const focusedUnit = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusedId) focusedUnit.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [focusedId]);
 
   const onPointerDown = (e: React.PointerEvent, id: string, mode: "move" | "resize") => {
     e.preventDefault();
@@ -571,10 +616,11 @@ function FloorGrid({
     <Box ref={ref} style={{ overflowX: "auto" }}>
       <Box
         pos="relative"
-        w={cols * cell}
+        w={extraCols * cell}
         h={extraRows * cell}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         style={{
           backgroundColor: "#f8f9fa",
           backgroundImage: "linear-gradient(#dee2e6 1px, transparent 1px), linear-gradient(90deg, #dee2e6 1px, transparent 1px)",
@@ -585,15 +631,19 @@ function FloorGrid({
           userSelect: "none",
         }}
       >
-        {/* Rows beyond the grid (auto-placed overflow) are shaded */}
-        {extraRows > rows && <Box pos="absolute" left={0} top={rows * cell} w={cols * cell} h={(extraRows - rows) * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
+        {/* Shade positions beyond the configured grid. */}
+        {extraRows > rows && <Box pos="absolute" left={0} top={rows * cell} w={extraCols * cell} h={(extraRows - rows) * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
+        {extraCols > cols && <Box pos="absolute" left={cols * cell} top={0} w={(extraCols - cols) * cell} h={rows * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
         {units.map((u) => {
           const l = resolved.get(u.id)!;
           const isAuto = !explicit[u.id];
           const bad = overlapping.has(u.id);
+          const focused = u.id === focusedId;
           return (
             <Box
               key={u.id}
+              ref={focused ? focusedUnit : undefined}
+              title={u.unitNumber}
               pos="absolute"
               left={l.x * cell + 2}
               top={l.y * cell + 2}
@@ -603,6 +653,8 @@ function FloorGrid({
               style={{
                 background: statusColor(u.status),
                 opacity: isAuto ? 0.7 : 0.95,
+                zIndex: focused ? 1 : undefined,
+                outline: focused ? "2px solid #c92a2a" : undefined,
                 border: bad ? "2px solid #e03131" : isAuto ? "2px dashed rgba(255,255,255,.9)" : "2px solid rgba(255,255,255,.6)",
                 borderRadius: 6,
                 color: "white",
