@@ -61,66 +61,102 @@ async function backfill(tx: Prisma.TransactionClient, floors: FloorSpec[], apply
     return [tower, matches[0]] as const;
   }));
 
-  const numbers = floors.flatMap(({ units }) => units.map(({ unitNumber }) => unitNumber));
-  if (new Set(numbers.map(normalizeName)).size !== numbers.length) throw new Error("The model contains duplicate unit numbers.");
+  const numbers = floors.flatMap(({ units }) => units.map(({ unitNumber }) => normalizeName(unitNumber)));
+  const modeledNumbers = new Set(numbers);
+  if (modeledNumbers.size !== numbers.length) throw new Error("The model contains duplicate unit numbers.");
+
+  // Include detached units whose stored number differs in spacing, punctuation, or case.
   const existing = await tx.unit.findMany({
-    where: {
-      OR: [
-        { buildingId: { in: [...target.values()].map(({ id }) => id) } },
-        { unitNumber: { in: numbers } },
-      ],
-    },
-    select: { unitNumber: true, buildingId: true, floorId: true },
+    select: { id: true, unitNumber: true, buildingId: true, floorId: true },
   });
   const byNumber = new Map<string, typeof existing>();
   for (const unit of existing) {
     const key = normalizeName(unit.unitNumber);
-    byNumber.set(key, [...(byNumber.get(key) ?? []), unit]);
+    if (modeledNumbers.has(key)) byNumber.set(key, [...(byNumber.get(key) ?? []), unit]);
   }
 
+  const buildingNames = new Map(buildings.map(({ id, name }) => [id, name]));
+  const floorNames = new Map(buildings.flatMap(({ name, floors }) =>
+    floors.map(({ id, level }) => [id, `${name} · Floor ${level}`] as const),
+  ));
+  const conflicts: {
+    modeledUnit: string;
+    existingUnit: string;
+    target: string;
+    currentTower: string;
+    currentFloor: string;
+    reason: string;
+  }[] = [];
   const plan = floors.map(({ tower, level, units }) => {
     const building = target.get(tower)!;
     const matchingFloors = building.floors.filter((floor) => floor.level === level);
     if (matchingFloors.length > 1) throw new Error(`${building.name} has more than one record for Floor ${level}.`);
     const floor = matchingFloors[0];
-    const missing = units.filter(({ unitNumber }) => {
-      const same = byNumber.get(normalizeName(unitNumber)) ?? [];
-      if (!same.length) return true;
-      if (same.length !== 1 || same[0].buildingId !== building.id || !floor || same[0].floorId !== floor.id) {
-        throw new Error(`${unitNumber} already exists outside its modeled building or floor. No rows were changed.`);
+    const missing: ModelUnit[] = [];
+    const link: typeof existing = [];
+    for (const modelUnit of units) {
+      const matches = byNumber.get(normalizeName(modelUnit.unitNumber)) ?? [];
+      if (!matches.length) missing.push(modelUnit);
+      for (const unit of matches) {
+        const wrongBuilding = unit.buildingId !== null && unit.buildingId !== building.id;
+        const wrongFloor = unit.floorId !== null && unit.floorId !== floor?.id;
+        if (matches.length > 1 || wrongBuilding || wrongFloor) {
+          conflicts.push({
+            modeledUnit: modelUnit.unitNumber,
+            existingUnit: unit.unitNumber,
+            target: `${building.name} · Floor ${level}`,
+            currentTower: unit.buildingId ? buildingNames.get(unit.buildingId) ?? unit.buildingId : "Unassigned",
+            currentFloor: unit.floorId ? floorNames.get(unit.floorId) ?? unit.floorId : "Unassigned",
+            reason: matches.length > 1 ? "Multiple units match this number" : "Different building or floor",
+          });
+        } else if (unit.buildingId === null || unit.floorId === null) {
+          link.push(unit);
+        }
       }
-      return false;
-    });
-    return { building, floor, level, missing, modeled: units.length };
+    }
+    return { building, floor, level, missing, link, modeled: units.length };
   });
 
-  const pending = plan.filter(({ floor, missing }) => !floor || missing.length > 0);
-  console.table(pending.map(({ building, floor, level, missing, modeled }) => ({
+  if (conflicts.length) {
+    console.table(conflicts);
+    throw new Error("Resolve the unit conflicts above before seeding. No rows were changed.");
+  }
+
+  const pending = plan.filter(({ floor, missing, link }) => !floor || missing.length > 0 || link.length > 0);
+  console.table(pending.map(({ building, floor, level, missing, link, modeled }) => ({
     tower: building.name,
     floor: level,
     createFloor: !floor,
     unitsInModel: modeled,
     addUnits: missing.length,
+    linkExisting: link.map(({ unitNumber }) => unitNumber).join(", "),
   })));
-  const newFloors = pending.filter(({ floor }) => !floor).length;
-  const newUnits = pending.reduce((sum, { missing }) => sum + missing.length, 0);
-  if (!apply) {
-    console.log(`Dry run: ${newFloors} missing floors and ${newUnits} missing units. Use --apply to insert them.`);
-    return;
-  }
+  const summary = {
+    newFloors: pending.filter(({ floor }) => !floor).length,
+    newUnits: pending.reduce((sum, { missing }) => sum + missing.length, 0),
+    linkedUnits: pending.reduce((sum, { link }) => sum + link.length, 0),
+  };
+  if (!apply) return summary;
 
   for (const item of pending) {
     const floor = item.floor ?? await tx.floor.create({
       data: { code: await nextCode(tx, "FL"), buildingId: item.building.id, name: `Floor ${item.level}`, level: item.level },
       select: { id: true },
     });
+    if (item.link.length) {
+      const { count } = await tx.unit.updateMany({
+        where: { id: { in: item.link.map(({ id }) => id) } },
+        data: { buildingId: item.building.id, floorId: floor.id },
+      });
+      if (count !== item.link.length) throw new Error("Some units changed during the backfill. No rows were changed.");
+    }
     for (const unit of item.missing) {
       await tx.unit.create({
         data: { ...unit, code: await nextCode(tx, "UNT"), buildingId: item.building.id, floorId: floor.id },
       });
     }
   }
-  console.log(`Added ${newFloors} floors and ${newUnits} units.`);
+  return summary;
 }
 
 async function main() {
@@ -133,10 +169,15 @@ async function main() {
   const floors = await readFloors();
   const db = new PrismaClient();
   try {
-    await db.$transaction((tx) => backfill(tx, floors, apply), {
+    const { newFloors, newUnits, linkedUnits } = await db.$transaction((tx) => backfill(tx, floors, apply), {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       timeout: 30_000,
     });
+    if (apply) {
+      console.log(`Added ${newFloors} floors and ${newUnits} units. Linked ${linkedUnits} existing units.`);
+    } else {
+      console.log(`Dry run: add ${newFloors} floors, add ${newUnits} units, link ${linkedUnits} existing units. Use --apply to make these changes.`);
+    }
   } finally {
     await db.$disconnect();
   }
