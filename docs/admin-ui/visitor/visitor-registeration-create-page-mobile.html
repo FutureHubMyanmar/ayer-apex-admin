@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Visitor (Mobile) — Sky Haven CMS</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#b0163f',
+                        'on-primary': '#FFFFFF',
+                        'gradient-1': '#ce214b',
+                        'gradient-2': '#b0163f',
+                        'primary-container': '#FFECED',
+                        'on-primary-container': '#400010',
+                        'bg': '#f6f6f6',
+                        'surface': '#FFFFFF',
+                        'on-surface': '#1A1C1C',
+                        'surface-variant': '#F1F1F1',
+                        'on-surface-variant': '#5D5F5F',
+                        'outline': '#767777',
+                        'outline-variant': '#E2E2E2',
+                        'success': '#0A6B53',
+                        'on-success': '#FFFFFF',
+                        'success-container': '#BBFFE4',
+                        'on-success-container': '#002117',
+                        'warning': '#9A5B00',
+                        'on-warning': '#FFFFFF',
+                        'warning-container': '#FFF3D6',
+                        'on-warning-container': '#3D2200',
+                        'error': '#BA1A1A',
+                        'on-error': '#FFFFFF',
+                        'error-container': '#FFDAD6',
+                        'on-error-container': '#410002',
+                        'info': '#2A5885',
+                        'on-info': '#FFFFFF',
+                        'info-container': '#E8F1FA',
+                        'on-info-container': '#102A43',
+                    },
+                    borderRadius: {
+                        'sm': '4px',
+                        'DEFAULT': '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '32px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"Red Hat Display"', 'sans-serif'],
+                        'headline': ['"Red Hat Display"', 'sans-serif'],
+                        'title': ['"Commissioner"', 'sans-serif'],
+                        'body': ['"Commissioner"', 'sans-serif'],
+                        'label': ['"Commissioner"', 'sans-serif'],
+                        'mono': ['"Reddit Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+                        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+                        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+                        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '150ms',
+                        'surface-enter': '220ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body class="bg-bg text-on-surface font-body antialiased">
+
+    <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+        <!-- Mobile Sticky Top Bar -->
+        <header
+            class="h-14 bg-surface border-b border-outline-variant px-4 sticky top-0 z-30 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-label="Open navigation menu"
+                    class="inline-flex items-center justify-center w-9 h-9 rounded bg-bg border border-outline-variant text-on-surface hover:border-primary">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span
+                        class="w-7 h-7 rounded bg-gradient-to-br from-gradient-1 to-gradient-2 text-on-primary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">domain</span>
+                    </span>
+                    <span class="font-headline text-title-md text-on-surface whitespace-nowrap"
+                        data-design-text-token="title-md">Visitor</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="relative">
+                    <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon"
+                        type="button" aria-label="Notifications (9 unread)"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-bg border border-outline-variant text-on-surface">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+                    </button>
+                    <span aria-hidden="true"
+                        class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">
+                        <span data-design-text-token="label-sm">9</span>
+                    </span>
+                </div>
+                <span
+                    class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-sm shrink-0"
+                    aria-label="Admin User">AU</span>
+            </div>
+        </header>
+
+        <!-- Collapsible Mobile Navigation Drawer (Closed by default) -->
+        <nav id="mobile-drawer" aria-label="Primary modules"
+            class="hidden bg-surface border-b border-outline-variant px-4 py-3 flex-col gap-1 z-20">
+            <a href="#dashboard" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+            </a>
+            <a href="#property" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apartment</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Property</span>
+            </a>
+            <a href="#resident" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Resident</span>
+            </a>
+            <a href="#billing" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Billing &amp; Finance</span>
+            </a>
+            <a href="#maintenance"
+                class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">build</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Maintenance</span>
+            </a>
+            <a href="#visitor" aria-current="page"
+                class="h-10 px-3 rounded bg-primary-container text-primary flex items-center gap-3">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;"
+                    aria-hidden="true">badge</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Visitor</span>
+            </a>
+            <a href="#amenities" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pool</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Amenities</span>
+            </a>
+            <a href="#employee" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Employee</span>
+            </a>
+        </nav>
+
+        <!-- Scrollable Sub-Navigation Strip (Registration Flow Active) -->
+        <div class="bg-surface border-b border-outline-variant px-4 py-2 overflow-x-auto">
+            <nav aria-label="Visitor module pages" class="flex items-center gap-1.5 min-w-max">
+                <a href="#overview"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Overview</span>
+                </a>
+                <a href="#registration" aria-current="page"
+                    class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap">
+                    <span data-design-text-token="label-sm">Registration</span>
+                </a>
+                <a href="#deliveries"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Deliveries</span>
+                </a>
+                <a href="#approvals"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm inline-flex items-center gap-1 whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Approvals</span>
+                    <span
+                        class="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums"
+                        data-design-text-token="label-sm">1</span>
+                </a>
+                <a href="#history"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">History</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Mobile Create Visitor Form -->
+        <main class="flex-1 p-4 flex flex-col gap-4">
+
+            <section aria-labelledby="mobile-page-title">
+                <h1 id="mobile-page-title" class="font-display text-display-lg-mobile text-on-surface"
+                    data-design-text-token="display-lg-mobile">Create Visitor Pass</h1>
+                <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                    Register a visitor, assign a host unit, and issue a QR pass.</p>
+            </section>
+
+            <form id="mobile-create-form" class="flex flex-col gap-4">
+
+                <!-- Section 1: Visitor Identity -->
+                <section aria-labelledby="m-identity-title"
+                    class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                    <h2 id="m-identity-title" class="font-headline text-headline-md text-on-surface"
+                        data-design-text-token="headline-md">Visitor Identity</h2>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="m-visitor-name" class="font-label text-label-sm text-on-surface"
+                            data-design-text-token="label-sm">Visitor Name <span class="text-primary">*</span></label>
+                        <input id="m-visitor-name" type="text" required placeholder="Enter visitor full name"
+                            class="w-full px-3 py-2 rounded bg-bg border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="flex flex-col gap-1">
+                            <label for="m-phone" class="font-label text-label-sm text-on-surface"
+                                data-design-text-token="label-sm">Phone</label>
+                            <input id="m-phone" type="tel" placeholder="09-XXX-XXX"
+                                class="w-full px-3 py-2 rounded bg-bg border border-outline-variant text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="m-vehicle" class="font-label text-label-sm text-on-surface"
+                                data-design-text-token="label-sm">Vehicle No.</label>
+                            <input id="m-vehicle" type="text" placeholder="YGN-4A-2091"
+                                class="w-full px-3 py-2 rounded bg-bg border border-outline-variant text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 2: Host & Visit Details -->
+                <section aria-labelledby="m-visit-title"
+                    class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                    <h2 id="m-visit-title" class="font-headline text-headline-md text-on-surface"
+                        data-design-text-token="headline-md">Host &amp; Visit Details</h2>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="m-host-unit" class="font-label text-label-sm text-on-surface"
+                            data-design-text-token="label-sm">Host Unit <span class="text-primary">*</span></label>
+                        <select id="m-host-unit" required
+                            class="w-full rounded bg-bg border border-outline-variant text-body-md text-on-surface py-2 pl-3 pr-8 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                            <option value>Select Host Unit</option>
+                            <option value="DEMO-2DABC7">DEMO-2DABC7</option>
+                            <option value="A-401">Tower A · 401</option>
+                            <option value="A-1402">Tower A · 1402</option>
+                            <option value="B-0804">Tower B · 0804</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="m-purpose" class="font-label text-label-sm text-on-surface"
+                            data-design-text-token="label-sm">Purpose</label>
+                        <input id="m-purpose" type="text" placeholder="Guest visit, delivery, or service"
+                            class="w-full px-3 py-2 rounded bg-bg border border-outline-variant text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Pass
+                            Type</span>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-m-type="Single Entry"
+                                class="m-type-btn py-2 px-2 rounded border-2 border-primary bg-primary-container text-primary font-label text-label-sm whitespace-nowrap">
+                                <span data-design-text-token="label-sm">Single</span>
+                            </button>
+                            <button type="button" data-m-type="Multi Entry"
+                                class="m-type-btn py-2 px-2 rounded border border-outline-variant bg-bg text-on-surface font-label text-label-sm whitespace-nowrap">
+                                <span data-design-text-token="label-sm">Multi</span>
+                            </button>
+                            <button type="button" data-m-type="Contractor"
+                                class="m-type-btn py-2 px-2 rounded border border-outline-variant bg-bg text-on-surface font-label text-label-sm whitespace-nowrap">
+                                <span data-design-text-token="label-sm">Contractor</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Section 3: Validity & Status -->
+                <section aria-labelledby="m-validity-title"
+                    class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                    <h2 id="m-validity-title" class="font-headline text-headline-md text-on-surface"
+                        data-design-text-token="headline-md">Validity &amp; Status</h2>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="flex flex-col gap-1">
+                            <label for="m-valid-from" class="font-label text-label-sm text-on-surface"
+                                data-design-text-token="label-sm">Valid From <span class="text-primary">*</span></label>
+                            <input id="m-valid-from" type="date" required value="2026-12-11"
+                                class="w-full px-2.5 py-2 rounded bg-bg border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label for="m-valid-to" class="font-label text-label-sm text-on-surface"
+                                data-design-text-token="label-sm">Valid To <span class="text-primary">*</span></label>
+                            <input id="m-valid-to" type="date" required value="2026-12-11"
+                                class="w-full px-2.5 py-2 rounded bg-bg border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label for="m-status" class="font-label text-label-sm text-on-surface"
+                            data-design-text-token="label-sm">Status</label>
+                        <select id="m-status"
+                            class="w-full rounded bg-bg border border-outline-variant text-body-md text-on-surface py-2 pl-3 pr-8 focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                            <option value="Active" selected>Active</option>
+                            <option value="Pending">Pending Approval</option>
+                        </select>
+                    </div>
+                </section>
+
+                <p id="m-feedback" class="font-body text-body-sm text-success hidden text-center"
+                    data-design-text-token="body-sm"></p>
+
+            </form>
+
+        </main>
+
+        <!-- Sticky Bottom Action Bar -->
+        <div
+            class="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-4 py-3 flex items-center justify-end gap-2.5">
+            <a href="#registration"
+                class="px-4 py-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-lg whitespace-nowrap">
+                <span data-design-text-token="label-lg">Cancel</span>
+            </a>
+            <button type="submit" form="mobile-create-form"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-gradient-to-r from-gradient-1 to-gradient-2 text-on-primary font-label text-label-lg shadow-sm whitespace-nowrap">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+                <span data-design-text-token="label-lg">Create Visitor</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            const drawer = document.getElementById('mobile-drawer');
+            if (menuBtn && drawer) {
+                menuBtn.addEventListener('click', () => {
+                    const isOpen = menuBtn.getAttribute('aria-expanded') === 'true';
+                    menuBtn.setAttribute('aria-expanded', String(!isOpen));
+                    drawer.classList.toggle('hidden', isOpen);
+                    drawer.classList.toggle('flex', !isOpen);
+                });
+            }
+
+            const nameInput = document.getElementById('m-visitor-name');
+            const fromInput = document.getElementById('m-valid-from');
+            const previewName = document.getElementById('m-preview-name');
+            const previewMeta = document.getElementById('m-preview-meta');
+            const typeBtns = document.querySelectorAll('.m-type-btn');
+            let currentType = 'Single Entry';
+
+            function syncPreview() {
+                if (previewName) previewName.textContent = (nameInput && nameInput.value.trim()) || 'New Visitor';
+                if (previewMeta) previewMeta.textContent = `${currentType} · ${(fromInput && fromInput.value) || '2026-12-11'}`;
+            }
+
+            if (nameInput) nameInput.addEventListener('input', syncPreview);
+            if (fromInput) fromInput.addEventListener('change', syncPreview);
+
+            typeBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    currentType = btn.getAttribute('data-m-type');
+                    typeBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.classList.toggle('border-2', active);
+                        b.classList.toggle('border-primary', active);
+                        b.classList.toggle('bg-primary-container', active);
+                        b.classList.toggle('text-primary', active);
+                        b.classList.toggle('border', !active);
+                        b.classList.toggle('border-outline-variant', !active);
+                        b.classList.toggle('bg-bg', !active);
+                        b.classList.toggle('text-on-surface', !active);
+                    });
+                    syncPreview();
+                });
+            });
+
+            const form = document.getElementById('mobile-create-form');
+            const feedback = document.getElementById('m-feedback');
+            if (form && feedback) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    feedback.classList.remove('hidden');
+                    feedback.textContent = `Pass VP-003 created for ${(nameInput && nameInput.value.trim()) || 'visitor'}.`;
+                });
+            }
+        })();
+    </script>
+
+
+</body>
+
+</html>

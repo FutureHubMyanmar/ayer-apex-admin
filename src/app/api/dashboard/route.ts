@@ -32,11 +32,15 @@ export const GET = handle(async () => {
   const months12 = Array.from({ length: 12 }, (_, i) => now.subtract(11 - i, "month").format("YYYY-MM"));
   const months6 = months12.slice(-6);
 
+  const todayStart = now.startOf("day").toDate();
+  const tomorrowStart = now.add(1, "day").startOf("day").toDate();
+
   const [
     totalUnits, occupiedUnits, activeResidents, newResidentsThisMonth, newResidentsLastMonth,
     unpaidInvoices, openMaintenance, urgentMaintenance, maintThisMonth, maintLastMonth,
     invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
+    pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday,
   ] = await Promise.all([
     prisma.unit.count(),
     prisma.unit.count({ where: { status: "Occupied" } }),
@@ -59,6 +63,11 @@ export const GET = handle(async () => {
     prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.maintenanceRequest.findMany({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
     getFormatCtx(),
+    // Pilot queues (Phase 1B): same scope as the visitor-approvals resource
+    // (any active session may read it; no permission/write-role restriction).
+    prisma.visitorApproval.count({ where: { status: "Pending" } }),
+    prisma.visitorApproval.count({ where: { requestedAt: { gte: todayStart, lt: tomorrowStart } } }),
+    prisma.visitor.count({ where: { checkIn: { gte: todayStart, lt: tomorrowStart } } }),
   ]);
 
   const overdue = unpaidInvoices.filter((i) => dayjs(i.dueDate).isBefore(now, "day")).length;
@@ -106,6 +115,14 @@ export const GET = handle(async () => {
   const efficiencyBefore = completionRate(startOfLastMonth, startOfMonth);
 
   return NextResponse.json({
+    generatedAt: now.toISOString(),
+    queues: {
+      visitorApprovalsPending: pendingVisitorApprovals,
+    },
+    today: {
+      visitorApprovalsRequested: visitorApprovalsRequestedToday,
+      visitorsCheckedIn: visitorsCheckedInToday,
+    },
     unitStatus: Object.fromEntries(unitStatuses.map((u) => [u.status, u._count._all])),
     reports: {
       occupancy: { rate: totalUnits ? Math.round((occupiedUnits / totalUnits) * 1000) / 10 : 0, occupied: occupiedUnits, total: totalUnits },

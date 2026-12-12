@@ -82,6 +82,7 @@ import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
 import { APP_TIME_ZONE } from "@/lib/date-time";
 import { LanguageFlag } from "./language-flag";
+import { VisitorAppShell } from "./visitor-app-shell";
 
 function NavClock() {
   const [time, setTime] = useState<Date | null>(null);
@@ -407,6 +408,10 @@ export function DashboardAppShell({
       leftSection={<IconChartPie size={18} />} className={classes.navLink}
       active={pathname === `/dashboard/overview/${menu}`} />
   );
+
+  if (pathname === "/dashboard/overview/visitors" || pathname.startsWith("/dashboard/visitors")) {
+    return <VisitorAppShell session={session}>{children}</VisitorAppShell>;
+  }
 
   return (
     <AppShell

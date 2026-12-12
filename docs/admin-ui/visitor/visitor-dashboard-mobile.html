@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Operations (Mobile) — Sky Haven CMS</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#b0163f',
+                        'on-primary': '#FFFFFF',
+                        'gradient-1': '#ce214b',
+                        'gradient-2': '#b0163f',
+                        'primary-container': '#FFECED',
+                        'on-primary-container': '#400010',
+                        'bg': '#f6f6f6',
+                        'surface': '#FFFFFF',
+                        'on-surface': '#1A1C1C',
+                        'surface-variant': '#F1F1F1',
+                        'on-surface-variant': '#5D5F5F',
+                        'outline': '#767777',
+                        'outline-variant': '#E2E2E2',
+                        'success': '#0A6B53',
+                        'on-success': '#FFFFFF',
+                        'success-container': '#BBFFE4',
+                        'on-success-container': '#002117',
+                        'warning': '#9A5B00',
+                        'on-warning': '#FFFFFF',
+                        'warning-container': '#FFF3D6',
+                        'on-warning-container': '#3D2200',
+                        'error': '#BA1A1A',
+                        'on-error': '#FFFFFF',
+                        'error-container': '#FFDAD6',
+                        'on-error-container': '#410002',
+                        'info': '#2A5885',
+                        'on-info': '#FFFFFF',
+                        'info-container': '#E8F1FA',
+                        'on-info-container': '#102A43',
+                    },
+                    borderRadius: {
+                        'sm': '4px',
+                        'DEFAULT': '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '32px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"Red Hat Display"', 'sans-serif'],
+                        'headline': ['"Red Hat Display"', 'sans-serif'],
+                        'title': ['"Commissioner"', 'sans-serif'],
+                        'body': ['"Commissioner"', 'sans-serif'],
+                        'label': ['"Commissioner"', 'sans-serif'],
+                        'mono': ['"Reddit Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+                        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+                        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+                        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '150ms',
+                        'surface-enter': '220ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body class="bg-bg text-on-surface font-body antialiased">
+
+    <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+        <!-- Mobile Sticky Top Bar -->
+        <header
+            class="h-14 bg-surface border-b border-outline-variant px-4 sticky top-0 z-30 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <button id="mobile-menu-btn" type="button" aria-expanded="false" aria-label="Open navigation menu"
+                    class="inline-flex items-center justify-center w-9 h-9 rounded bg-bg border border-outline-variant text-on-surface hover:border-primary">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span
+                        class="w-7 h-7 rounded bg-gradient-to-br from-gradient-1 to-gradient-2 text-on-primary flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">domain</span>
+                    </span>
+                    <span class="font-headline text-title-md text-on-surface whitespace-nowrap"
+                        data-design-text-token="title-md">Visitor</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="relative">
+                    <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon"
+                        type="button" aria-label="Notifications (9 unread)"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-bg border border-outline-variant text-on-surface">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+                    </button>
+                    <span aria-hidden="true"
+                        class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">
+                        <span data-design-text-token="label-sm">9</span>
+                    </span>
+                </div>
+                <span
+                    class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-sm shrink-0"
+                    aria-label="Admin User">AU</span>
+            </div>
+        </header>
+
+        <!-- Collapsible Mobile Navigation Drawer (Closed by default) -->
+        <nav id="mobile-drawer" aria-label="Primary modules"
+            class="hidden bg-surface border-b border-outline-variant px-4 py-3 flex-col gap-1 z-20">
+            <a href="#dashboard" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+            </a>
+            <a href="#property" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apartment</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Property</span>
+            </a>
+            <a href="#resident" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Resident</span>
+            </a>
+            <a href="#billing" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Billing &amp; Finance</span>
+            </a>
+            <a href="#maintenance"
+                class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">build</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Maintenance</span>
+            </a>
+            <a href="#visitor" aria-current="page"
+                class="h-10 px-3 rounded bg-primary-container text-primary flex items-center gap-3">
+                <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;"
+                    aria-hidden="true">badge</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Visitor</span>
+            </a>
+            <a href="#amenities" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pool</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Amenities</span>
+            </a>
+            <a href="#employee" class="h-10 px-3 rounded flex items-center gap-3 text-on-surface-variant hover:bg-bg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">manage_accounts</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Employee</span>
+            </a>
+        </nav>
+
+        <!-- Scrollable Sub-Navigation Strip -->
+        <div class="bg-surface border-b border-outline-variant px-4 py-2 overflow-x-auto">
+            <nav aria-label="Visitor module pages" class="flex items-center gap-1.5 min-w-max">
+                <a href="#overview" aria-current="page"
+                    class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap">
+                    <span data-design-text-token="label-sm">Overview</span>
+                </a>
+                <a href="#registration"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Registration</span>
+                </a>
+                <a href="#deliveries"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Deliveries</span>
+                </a>
+                <a href="#approvals"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm inline-flex items-center gap-1 whitespace-nowrap">
+                    <span data-design-text-token="body-sm">Approvals</span>
+                    <span
+                        class="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums"
+                        data-design-text-token="label-sm">1</span>
+                </a>
+                <a href="#history"
+                    class="px-3 py-1.5 rounded-full bg-bg text-on-surface-variant font-body text-body-sm whitespace-nowrap">
+                    <span data-design-text-token="body-sm">History</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Mobile Content -->
+        <main class="flex-1 p-4 flex flex-col gap-4">
+
+            <!-- Title & Primary Create Visitor CTA -->
+            <section aria-labelledby="mobile-page-title" class="flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h1 id="mobile-page-title" class="font-display text-display-lg-mobile text-on-surface"
+                            data-design-text-token="display-lg-mobile">Visitor Operations</h1>
+                        <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums"
+                            data-design-text-token="mono-sm">Synced 15:32 MMT</p>
+                    </div>
+                    <button id="refresh-btn" type="button" aria-label="Refresh telemetry"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface border border-outline-variant text-on-surface-variant shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                    </button>
+                </div>
+
+                <!-- 2x2 Unified Telemetry Grid -->
+                <div
+                    class="bg-surface rounded-md border border-outline-variant grid grid-cols-2 divide-x divide-y divide-outline-variant shadow-sm">
+                    <div class="p-3 flex flex-col gap-1">
+                        <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                            data-design-text-token="label-sm">Visitors</span>
+                        <div class="flex items-baseline justify-between gap-1">
+                            <span class="font-display text-headline-lg text-on-surface tabular-nums"
+                                data-design-text-token="headline-lg">6</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums whitespace-nowrap"
+                                data-design-text-token="label-sm">5 in</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 flex flex-col gap-1">
+                        <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                            data-design-text-token="label-sm">Approvals</span>
+                        <div class="flex items-baseline justify-between gap-1">
+                            <span class="font-display text-headline-lg text-on-surface tabular-nums"
+                                data-design-text-token="headline-lg">1</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums whitespace-nowrap"
+                                data-design-text-token="label-sm">1 pending</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 flex flex-col gap-1">
+                        <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                            data-design-text-token="label-sm">Deliveries</span>
+                        <div class="flex items-baseline justify-between gap-1">
+                            <span class="font-display text-headline-lg text-on-surface tabular-nums"
+                                data-design-text-token="headline-lg">2</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm tabular-nums whitespace-nowrap"
+                                data-design-text-token="label-sm">1 arrived</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 flex flex-col gap-1">
+                        <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                            data-design-text-token="label-sm">Active Passes</span>
+                        <div class="flex items-baseline justify-between gap-1">
+                            <span class="font-display text-headline-lg text-on-surface tabular-nums"
+                                data-design-text-token="headline-lg">2</span>
+                            <span
+                                class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums whitespace-nowrap"
+                                data-design-text-token="label-sm">2 active</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gradient Create Visitor Card (#ce214b -> #b0163f) -->
+            <section aria-labelledby="mobile-create-title"
+                class="rounded-lg bg-gradient-to-br from-gradient-1 to-gradient-2 text-on-primary p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 id="mobile-create-title" class="font-headline text-headline-md text-on-primary"
+                            data-design-text-token="headline-md">Create Visitor</h2>
+                        <p class="font-body text-body-sm text-on-primary" data-design-text-token="body-sm">Register a
+                            walk-in visitor or issue a 24h QR pass.</p>
+                    </div>
+                    <span class="w-9 h-9 rounded bg-on-primary/15 flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+                    </span>
+                </div>
+
+                <form id="mobile-checkin-form" class="flex flex-col gap-2.5">
+                    <input id="mobile-visitor-name" type="text" placeholder="Visitor full name"
+                        aria-label="Visitor full name"
+                        class="w-full px-3 py-2 rounded bg-surface text-on-surface placeholder:text-on-surface-variant text-body-md border-0 focus:ring-2 focus:ring-on-primary">
+                    <select id="mobile-host-unit" aria-label="Host unit"
+                        class="w-full px-3 py-2 rounded bg-surface text-on-surface text-body-md border-0 focus:ring-2 focus:ring-on-primary">
+                        <option value>Select host unit...</option>
+                        <option value="A-1402">Tower A · 1402</option>
+                        <option value="A-0905">Tower A · 0905</option>
+                        <option value="B-0804">Tower B · 0804</option>
+                        <option value="C-1108">Tower C · 1108</option>
+                    </select>
+                    <div class="flex items-center gap-2 pt-1">
+                        <button type="submit"
+                            class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded bg-surface text-primary font-label text-label-lg whitespace-nowrap">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+                            <span data-design-text-token="label-lg">Create Visitor</span>
+                        </button>
+                        <button type="button"
+                            class="inline-flex items-center justify-center px-3 py-2.5 rounded bg-on-primary/15 border border-on-primary/30 text-on-primary font-label text-label-lg whitespace-nowrap">
+                            <span data-design-text-token="label-lg">Scan QR</span>
+                        </button>
+                    </div>
+                    <p id="mobile-checkin-feedback" class="font-body text-body-sm text-on-primary hidden"
+                        data-design-text-token="body-sm"></p>
+                </form>
+            </section>
+
+            <!-- Needs Approval Card -->
+            <section aria-labelledby="mobile-approval-title"
+                class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="mobile-approval-title" class="font-headline text-headline-md text-on-surface"
+                        data-design-text-token="headline-md">Needs Approval</h2>
+                    <span
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums"
+                        data-design-text-token="label-sm">1 PENDING</span>
+                </div>
+
+                <div class="p-3 rounded bg-bg border border-outline-variant flex flex-col gap-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Thura
+                                Aung</p>
+                            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                                Maintenance Contractor · Tower B 0804</p>
+                        </div>
+                        <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap"
+                            data-design-text-token="mono-sm">15:12</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                            class="flex-1 px-3 py-2 rounded bg-primary text-on-primary font-label text-label-sm whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Approve Pass</span>
+                        </button>
+                        <button type="button"
+                            class="px-3 py-2 rounded bg-surface border border-outline-variant text-on-surface-variant font-label text-label-sm whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Decline</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Live Visitor & Delivery Log (Mobile Cards) -->
+            <section aria-label="Live visitor and delivery log"
+                class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Live
+                        Log</h2>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums"
+                        data-design-text-token="mono-sm">6 Active</span>
+                </div>
+
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true">search</span>
+                    <input id="mobile-search" type="search" placeholder="Filter by name or unit..."
+                        aria-label="Filter by name or unit"
+                        class="w-full pl-9 pr-3 py-2 rounded bg-bg border border-outline-variant text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-primary">
+                </div>
+
+                <div class="flex flex-col divide-y divide-outline-variant">
+                    <div class="py-3 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-sm shrink-0"
+                                aria-hidden="true">KM</span>
+                            <div class="min-w-0">
+                                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+                                    Kyaw Min Htet</p>
+                                <p class="font-body text-body-sm text-on-surface-variant tabular-nums"
+                                    data-design-text-token="body-sm">Tower A · 1402 · 14:18</p>
+                            </div>
+                        </div>
+                        <button type="button"
+                            class="px-3 py-1.5 rounded border border-outline-variant text-on-surface font-label text-label-sm shrink-0 whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Check out</span>
+                        </button>
+                    </div>
+
+                    <div class="py-3 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="w-8 h-8 rounded-full bg-surface-variant text-on-surface flex items-center justify-center font-label text-label-sm shrink-0"
+                                aria-hidden="true">SM</span>
+                            <div class="min-w-0">
+                                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Su
+                                    Myat Noe</p>
+                                <p class="font-body text-body-sm text-on-surface-variant tabular-nums"
+                                    data-design-text-token="body-sm">Tower A · 0905 · 13:45</p>
+                            </div>
+                        </div>
+                        <button type="button"
+                            class="px-3 py-1.5 rounded border border-outline-variant text-on-surface font-label text-label-sm shrink-0 whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Check out</span>
+                        </button>
+                    </div>
+
+                    <div class="py-3 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="w-8 h-8 rounded-full bg-info-container text-on-info-container flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-[16px]"
+                                    aria-hidden="true">local_shipping</span>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">
+                                    Myanmar Post Express</p>
+                                <p class="font-body text-body-sm text-on-surface-variant tabular-nums"
+                                    data-design-text-token="body-sm">Tower C · 1108 · 15:05</p>
+                            </div>
+                        </div>
+                        <button type="button"
+                            class="px-3 py-1.5 rounded border border-outline-variant text-on-surface font-label text-label-sm shrink-0 whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Notify</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Compact 6-Month Status Summary -->
+            <section aria-label="Status summary"
+                class="bg-surface rounded-md border border-outline-variant p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+                        Status Breakdown</h2>
+                    <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">6
+                        Total</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-variant overflow-hidden flex">
+                    <div class="h-full w-[83%] bg-primary" title="Checked In: 5"></div>
+                    <div class="h-full w-[17%] bg-success" title="Checked Out: 1"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-1.5 font-body text-body-sm text-on-surface"
+                        data-design-text-token="body-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+                        Checked In (5)
+                    </span>
+                    <span class="flex items-center gap-1.5 font-body text-body-sm text-on-surface"
+                        data-design-text-token="body-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true"></span>
+                        Checked Out (1)
+                    </span>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            const drawer = document.getElementById('mobile-drawer');
+            if (menuBtn && drawer) {
+                menuBtn.addEventListener('click', () => {
+                    const isOpen = menuBtn.getAttribute('aria-expanded') === 'true';
+                    menuBtn.setAttribute('aria-expanded', String(!isOpen));
+                    drawer.classList.toggle('hidden', isOpen);
+                    drawer.classList.toggle('flex', !isOpen);
+                });
+            }
+
+            const form = document.getElementById('mobile-checkin-form');
+            const feedback = document.getElementById('mobile-checkin-feedback');
+            if (form && feedback) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('mobile-visitor-name').value.trim();
+                    const unit = document.getElementById('mobile-host-unit').value;
+                    feedback.classList.remove('hidden');
+                    feedback.textContent = name && unit
+                        ? `Pass issued for ${name} (${unit}).`
+                        : 'Enter visitor name and select a host unit.';
+                });
+            }
+        })();
+    </script>
+
+
+</body>
+
+</html>

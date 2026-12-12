@@ -1,0 +1,21 @@
+.context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 24px; border-bottom: 1px solid #e2e2e2; background: #f6f6f6; }
+.code { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; font: 500 12px/16px 'Reddit Mono', monospace; overflow-wrap: anywhere; }
+.name { font: 600 15px/22px 'Commissioner', sans-serif; overflow-wrap: anywhere; }
+.body { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
+.prompt { margin: 0; color: #1a1c1c; font: 500 14px/20px 'Commissioner', sans-serif; }
+.warning { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid rgb(186 26 26 / 20%); border-radius: 8px; background: rgb(255 218 214 / 60%); color: #410002; }
+.warning > svg { flex-shrink: 0; margin-top: 2px; }
+.warning p { margin: 0; font: 400 12px/16px 'Commissioner', sans-serif; }
+.footer .cancel, .footer .confirm { height: 36px; min-height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px 'Commissioner', sans-serif; letter-spacing: .1px; }
+.footer .cancel { border: 1px solid #e2e2e2; background: #fff; color: #1a1c1c; }
+.footer .cancel:hover { background: #f1f1f1; color: #1a1c1c; }
+.footer .confirm, .footer .confirm:hover { border: 0; background: #ba1a1a; color: #fff; }
+.footer .confirm:hover { background: #a31515; }
+.confirm :global(.mantine-Button-section) { margin-inline-end: 6px; }
+.prompt:lang(my), .warning p:lang(my) { line-height: 21px; }
+.footer .cancel:lang(my), .footer .confirm:lang(my) { height: auto; min-height: 40px; line-height: 22px; }
+@media (max-width: 400px) {
+  .context, .body { padding-left: 16px; padding-right: 16px; }
+  .footer .cancel, .footer .confirm { min-width: 0; padding-inline: 12px; }
+  .footer :global(.mantine-Button-label) { overflow: visible; white-space: normal; }
+}

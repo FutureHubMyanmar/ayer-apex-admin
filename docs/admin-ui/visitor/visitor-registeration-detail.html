@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Pass Detail — Sky Haven CMS</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#b0163f',
+                        'on-primary': '#FFFFFF',
+                        'gradient-1': '#ce214b',
+                        'gradient-2': '#b0163f',
+                        'primary-container': '#FFECED',
+                        'on-primary-container': '#400010',
+                        'bg': '#f6f6f6',
+                        'surface': '#FFFFFF',
+                        'on-surface': '#1A1C1C',
+                        'surface-variant': '#F1F1F1',
+                        'on-surface-variant': '#5D5F5F',
+                        'outline': '#767777',
+                        'outline-variant': '#E2E2E2',
+                        'success': '#0A6B53',
+                        'on-success': '#FFFFFF',
+                        'success-container': '#BBFFE4',
+                        'on-success-container': '#002117',
+                        'warning': '#9A5B00',
+                        'on-warning': '#FFFFFF',
+                        'warning-container': '#FFF3D6',
+                        'on-warning-container': '#3D2200',
+                        'error': '#BA1A1A',
+                        'on-error': '#FFFFFF',
+                        'error-container': '#FFDAD6',
+                        'on-error-container': '#410002',
+                        'info': '#2A5885',
+                        'on-info': '#FFFFFF',
+                        'info-container': '#E8F1FA',
+                        'on-info-container': '#102A43',
+                    },
+                    borderRadius: {
+                        'sm': '4px',
+                        'DEFAULT': '8px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '32px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"Red Hat Display"', 'sans-serif'],
+                        'headline': ['"Red Hat Display"', 'sans-serif'],
+                        'title': ['"Commissioner"', 'sans-serif'],
+                        'body': ['"Commissioner"', 'sans-serif'],
+                        'label': ['"Commissioner"', 'sans-serif'],
+                        'mono': ['"Reddit Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+                        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+                        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+                        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+                        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '150ms',
+                        'surface-enter': '220ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                    },
+                },
+            },
+        };
+        if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Reddit+Mono:wght@400;500&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <style>
+        .material-symbols-outlined,
+        .material-symbols-rounded,
+        .material-symbols-sharp,
+        .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body class="bg-bg text-on-surface font-body antialiased">
+
+    <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+        <!-- Extendable Primary Module Rail (64px collapsed / 224px expanded) -->
+        <aside id="module-rail" aria-label="Module switcher"
+            class="w-full lg:w-16 shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-outline-variant flex lg:flex-col items-center justify-between px-4 py-3 lg:py-4 lg:px-3 min-h-0 lg:min-h-[1024px] transition-[width] duration-state-change"
+            data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+            <div class="flex lg:flex-col items-center lg:items-stretch gap-4 w-full">
+                <!-- Brand Mark -->
+                <div class="flex items-center justify-between gap-2">
+                    <a href="#dashboard" aria-label="Sky Haven CMS Home"
+                        class="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <span
+                            class="w-10 h-10 rounded-md bg-gradient-to-br from-gradient-1 to-gradient-2 text-on-primary flex items-center justify-center shadow-sm shrink-0">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">domain</span>
+                        </span>
+                        <span class="rail-label hidden font-headline text-title-md text-on-surface whitespace-nowrap"
+                            data-design-text-token="title-md">Sky Haven</span>
+                    </a>
+                </div>
+
+                <!-- Top-Level Module Icons -->
+                <nav aria-label="Primary modules"
+                    class="flex lg:flex-col items-center lg:items-stretch gap-1.5 lg:pt-4 lg:border-t lg:border-outline-variant">
+                    <a href="#dashboard" title="Dashboard" aria-label="Dashboard"
+                        class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Dashboard</span>
+                    </a>
+                    <a href="#property" title="Property" aria-label="Property"
+                        class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">apartment</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Property</span>
+                    </a>
+                    <a href="#resident" title="Resident" aria-label="Resident"
+                        class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">groups</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Resident</span>
+                    </a>
+                    <a href="#billing" title="Billing &amp; Finance" aria-label="Billing &amp; Finance"
+                        class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0"
+                            aria-hidden="true">receipt_long</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Billing &amp; Finance</span>
+                    </a>
+                    <a href="#maintenance" title="Maintenance" aria-label="Maintenance"
+                        class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">build</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Maintenance</span>
+                    </a>
+                    <!-- Active Module: Visitor -->
+                    <a href="#visitor" aria-current="page" title="Visitor Operations" aria-label="Visitor Operations"
+                        class="h-10 px-2.5 rounded bg-primary-container text-primary flex items-center gap-3">
+                        <span class="material-symbols-outlined text-[20px] shrink-0"
+                            style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">badge</span>
+                        <span class="rail-label hidden font-label text-label-lg whitespace-nowrap"
+                            data-design-text-token="label-lg">Visitor</span>
+                    </a>
+                    <a href="#amenities" title="Amenities" aria-label="Amenities"
+                        class="hidden sm:flex h-10 px-2.5 rounded items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">pool</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Amenities</span>
+                    </a>
+                    <a href="#employee" title="Employee" aria-label="Employee"
+                        class="hidden sm:flex h-10 px-2.5 rounded items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[20px] shrink-0"
+                            aria-hidden="true">manage_accounts</span>
+                        <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                            data-design-text-token="body-md">Employee</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Bottom Extend Toggle & Settings -->
+            <div class="hidden lg:flex flex-col items-stretch gap-2 w-full pt-3 border-t border-outline-variant">
+                <button id="rail-toggle" type="button" aria-expanded="false" aria-label="Expand side navigation"
+                    class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+                    <span id="rail-toggle-icon" class="material-symbols-outlined text-[20px] shrink-0"
+                        aria-hidden="true">chevron_right</span>
+                    <span class="rail-label hidden font-label text-label-sm whitespace-nowrap"
+                        data-design-text-token="label-sm">Collapse</span>
+                </button>
+                <button type="button" aria-label="System settings"
+                    class="h-10 px-2.5 rounded flex items-center gap-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors">
+                    <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+                    <span class="rail-label hidden font-body text-body-md whitespace-nowrap"
+                        data-design-text-token="body-md">Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Application Shell -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- Horizontal Top Bar with Integrated Visitor Sub-Navigation -->
+            <header
+                class="bg-surface border-b border-outline-variant px-gutter-lg sticky top-0 z-20 flex flex-wrap items-center justify-between gap-gutter-md min-h-[64px] py-2">
+                <div class="flex items-center gap-gutter-lg flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <span class="font-headline text-title-md text-on-surface whitespace-nowrap"
+                            data-design-text-token="title-md">Sky Haven CMS</span>
+                        <span class="text-outline-variant" aria-hidden="true">/</span>
+                        <span class="font-label text-label-lg text-primary whitespace-nowrap"
+                            data-design-text-token="label-lg">Visitor</span>
+                    </div>
+
+                    <!-- Horizontal Sub-Navigation Pills (Registration Active) -->
+                    <nav aria-label="Visitor module pages"
+                        class="flex items-center gap-1 bg-bg p-1 rounded border border-outline-variant">
+                        <a href="#overview"
+                            class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-body-sm whitespace-nowrap">
+                            <span data-design-text-token="body-sm">Overview</span>
+                        </a>
+                        <a href="#registration" aria-current="page"
+                            class="px-3 py-1.5 rounded-sm bg-surface text-on-surface font-label text-label-sm shadow-sm whitespace-nowrap">
+                            <span data-design-text-token="label-sm">Registration</span>
+                        </a>
+                        <a href="#deliveries"
+                            class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-body-sm whitespace-nowrap">
+                            <span data-design-text-token="body-sm">Delivery Logs</span>
+                        </a>
+                        <a href="#approvals"
+                            class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-body-sm inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <span data-design-text-token="body-sm">Approvals</span>
+                            <span
+                                class="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums"
+                                data-design-text-token="label-sm">1</span>
+                        </a>
+                        <a href="#history"
+                            class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-body text-body-sm whitespace-nowrap">
+                            <span data-design-text-token="body-sm">History</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <!-- Right Utilities -->
+                <div class="flex items-center gap-3 shrink-0">
+                    <div
+                        class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded bg-bg border border-outline-variant">
+                        <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                            aria-hidden="true">schedule</span>
+                        <span class="font-mono text-mono-sm text-on-surface tabular-nums whitespace-nowrap"
+                            data-design-text-token="mono-sm">11 Dec · 22:22 MMT</span>
+                    </div>
+
+                    <div class="relative">
+                        <!-- COMPONENT: button-icon -->
+                        <button data-component-id="button-icon" data-component-type="button"
+                            data-component-variant="icon" type="button" aria-label="Notifications (9 unread)"
+                            class="inline-flex items-center justify-center w-10 h-10 rounded bg-bg border border-outline-variant text-on-surface hover:bg-surface-variant transition-colors">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+                        </button>
+                        <span aria-hidden="true"
+                            class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums">
+                            <span data-design-text-token="label-sm">9</span>
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 pl-2 border-l border-outline-variant">
+                        <span
+                            class="w-8 h-8 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-sm shrink-0"
+                            aria-hidden="true">AU</span>
+                        <span class="hidden sm:inline font-label text-label-lg text-on-surface whitespace-nowrap"
+                            data-design-text-token="label-lg">Admin User</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Detail Workspace -->
+            <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-gutter-lg">
+
+                <!-- Contextual Breadcrumb + Title + Actions -->
+                <section aria-labelledby="detail-page-title" class="flex flex-col gap-3">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 flex-wrap">
+                        <a href="#overview"
+                            class="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors"
+                            data-design-text-token="body-sm">Visitor</a>
+                        <span class="material-symbols-outlined text-[16px] text-outline"
+                            aria-hidden="true">chevron_right</span>
+                        <a href="#registration"
+                            class="font-body text-body-sm text-on-surface-variant hover:text-primary transition-colors"
+                            data-design-text-token="body-sm">Registration</a>
+                        <span class="material-symbols-outlined text-[16px] text-outline"
+                            aria-hidden="true">chevron_right</span>
+                        <span aria-current="page" class="font-label text-label-sm text-on-surface tabular-nums"
+                            data-design-text-token="label-sm">Pass VP-002</span>
+                    </nav>
+
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <h1 id="detail-page-title" class="font-display text-display-lg text-on-surface"
+                                    data-design-text-token="display-lg">Visitor Pass Detail</h1>
+                                <span
+                                    class="inline-flex items-center px-2.5 py-1 rounded bg-surface border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums"
+                                    data-design-text-token="mono-sm">VP-002</span>
+                                <span id="header-status-badge"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm whitespace-nowrap"
+                                    data-design-text-token="label-sm">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+                                    <span>EXPIRED</span>
+                                </span>
+                            </div>
+                            <p class="font-body text-body-md text-on-surface-variant text-pretty tabular-nums"
+                                data-design-text-token="body-md">
+                                Detailed pass record for Tun Tun · Registered by Security on 2026-10-23 05:06 PM
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <button type="button" id="edit-details-btn"
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-surface border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-variant transition-colors whitespace-nowrap">
+                                <span class="material-symbols-outlined text-[18px]"
+                                    aria-hidden="true">edit_square</span>
+                                <span data-design-text-token="label-lg">Edit Details</span>
+                            </button>
+                            <button type="button" id="reactivate-btn"
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-gradient-to-r from-gradient-1 to-gradient-2 text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity shadow-sm whitespace-nowrap">
+                                <span class="material-symbols-outlined text-[18px]"
+                                    aria-hidden="true">restart_alt</span>
+                                <span id="reactivate-btn-label" data-design-text-token="label-lg">Reactivate Pass</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Inline Action Feedback Banner -->
+                    <div id="action-feedback" role="status"
+                        class="hidden rounded-md border border-success/30 bg-success-container text-on-success-container px-4 py-2.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                            <span id="action-feedback-text" class="font-body text-body-sm"
+                                data-design-text-token="body-sm">Pass VP-002 has been reactivated.</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 12-Column Detail Content Grid -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+                    <!-- Left Column (4 cols): Digital QR Pass Identity Card -->
+                    <section aria-label="Digital pass QR code"
+                        class="xl:col-span-4 bg-surface rounded-md border border-outline-variant shadow-sm overflow-hidden flex flex-col">
+                        <div
+                            class="px-gutter-md py-3.5 border-b border-outline-variant flex items-center justify-between gap-2 bg-bg/50">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[18px] text-primary"
+                                    aria-hidden="true">qr_code_2</span>
+                                <h2 class="font-headline text-headline-md text-on-surface"
+                                    data-design-text-token="headline-md">Entry Pass QR</h2>
+                            </div>
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm whitespace-nowrap"
+                                data-design-text-token="label-sm">Single Entry</span>
+                        </div>
+
+                        <div class="p-gutter-lg flex flex-col items-center gap-4">
+                            <!-- QR Code Frame -->
+                            <div
+                                class="p-4 bg-surface rounded-md border border-outline-variant shadow-sm flex items-center justify-center">
+                                <svg width="196" height="196" viewBox="0 0 21 21" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code for pass VP-002">
+                                    <rect width="21" height="21" fill="#FFFFFF"></rect>
+                                    <!-- Top-left finder -->
+                                    <path d="M0 0h7v7H0V0zm1 1v5h5V1H1zm1 1h3v3H2V2z" fill="#1A1C1C"></path>
+                                    <!-- Top-right finder -->
+                                    <path d="M14 0h7v7h-7V0zm1 1v5h5V1h-5zm1 1h3v3h-3V2z" fill="#1A1C1C"></path>
+                                    <!-- Bottom-left finder -->
+                                    <path d="M0 14h7v7H0v-7zm1 1v5h5v-5H1zm1 1h3v3H2v-3z" fill="#1A1C1C"></path>
+                                    <!-- Data modules -->
+                                    <path
+                                        d="M8 0h2v1H8V0zm3 0h1v2h-1V0zm-3 2h2v2H8V2zm3 1h2v1h-2V3zM8 5h1v2H8V5zm2 0h2v1h-2V5zm-2 3h2v1H8V8zm3-1h2v2h-2V7zm-11 1h1v2H0V8zm2 0h2v1H2V8zm3 0h2v2H5V8zm-5 3h2v2H0v-2zm3-1h2v2H3v-2zm3 1h1v2H6v-2zm2-1h2v2H8v-2zm3 1h2v1h-2v-1zm3-2h2v2h-2V9zm3 0h2v1h-2V9zm2 2h2v2h-2v-2zm-5 1h2v2h-2v-2zm-3 1h2v2h-2v-2zm-3 0h2v1H8v-1zm6 2h2v2h-2v-2zm3-1h2v2h-2v-2zm2 3h2v2h-2v-2zm-4 1h2v2h-2v-2zm-4 0h2v1H8v-1zm-4 2h3v1H4v-1zm4 2h2v2H8v-2zm3-1h2v2h-2v-2zm3 1h2v2h-2v-2zm3-1h2v1h-2v-1zm2 2h2v2h-2v-2z"
+                                        fill="#1A1C1C"></path>
+                                </svg>
+                            </div>
+
+                            <!-- Pass ID & Status Summary -->
+                            <div class="flex flex-col items-center gap-1.5 text-center">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-title-md text-on-surface tabular-nums"
+                                        data-design-text-token="title-md">VP-002</span>
+                                    <span id="card-status-badge"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm whitespace-nowrap"
+                                        data-design-text-token="label-sm">EXPIRED</span>
+                                </div>
+                                <p class="font-body text-body-sm text-on-surface-variant tabular-nums"
+                                    data-design-text-token="body-sm">Valid window: 2026-10-23 to 2026-10-23</p>
+                            </div>
+
+                            <!-- Access Scope & Usage Count -->
+                            <div class="w-full pt-3 border-t border-outline-variant flex flex-col gap-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Remaining Uses</span>
+                                    <span class="font-mono text-mono-sm text-on-surface tabular-nums"
+                                        data-design-text-token="mono-sm">0 of 1 entries</span>
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <span class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Authorized Zones</span>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-bg border border-outline-variant font-body text-body-sm text-on-surface"
+                                            data-design-text-token="body-sm">Main Lobby</span>
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-bg border border-outline-variant font-body text-body-sm text-on-surface"
+                                            data-design-text-token="body-sm">Tower D</span>
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-bg border border-outline-variant font-body text-body-sm text-on-surface"
+                                            data-design-text-token="body-sm">Visitor Parking</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Secondary QR Utilities -->
+                            <div class="w-full pt-3 border-t border-outline-variant grid grid-cols-2 gap-2">
+                                <button type="button" id="copy-pass-btn"
+                                    class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded bg-bg border border-outline-variant text-on-surface font-label text-label-sm hover:bg-surface-variant transition-colors whitespace-nowrap">
+                                    <span class="material-symbols-outlined text-[16px]"
+                                        aria-hidden="true">content_copy</span>
+                                    <span id="copy-pass-label" data-design-text-token="label-sm">Copy ID</span>
+                                </button>
+                                <button type="button" id="print-pass-btn"
+                                    class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded bg-bg border border-outline-variant text-on-surface font-label text-label-sm hover:bg-surface-variant transition-colors whitespace-nowrap">
+                                    <span class="material-symbols-outlined text-[16px]"
+                                        aria-hidden="true">qr_code</span>
+                                    <span data-design-text-token="label-sm">Download QR</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Right Column (8 cols): Structured Detail Cards -->
+                    <div class="xl:col-span-8 flex flex-col gap-gutter-md">
+
+                        <!-- Card 1: Visitor Information -->
+                        <section aria-labelledby="visitor-info-heading"
+                            class="bg-surface rounded-md border border-outline-variant shadow-sm overflow-hidden">
+                            <div
+                                class="px-gutter-lg py-4 border-b border-outline-variant flex items-center justify-between gap-3 flex-wrap">
+                                <div class="flex items-center gap-2.5">
+                                    <span
+                                        class="w-8 h-8 rounded bg-primary-container text-primary flex items-center justify-center shrink-0">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">person</span>
+                                    </span>
+                                    <h2 id="visitor-info-heading" class="font-headline text-headline-md text-on-surface"
+                                        data-design-text-token="headline-md">Visitor Information</h2>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap"
+                                        data-design-text-token="label-sm">
+                                        <span class="material-symbols-outlined text-[14px]"
+                                            aria-hidden="true">verified</span>
+                                        <span>ID Verified</span>
+                                    </span>
+                                    <span
+                                        class="w-7 h-7 rounded-full bg-primary-container text-primary flex items-center justify-center font-label text-label-sm shrink-0"
+                                        aria-hidden="true">TT</span>
+                                </div>
+                            </div>
+
+                            <dl class="p-gutter-lg grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-5">
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Full Name</dt>
+                                    <dd class="font-title text-title-md text-on-surface"
+                                        data-design-text-token="title-md">Tun Tun</dd>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Contact Number</dt>
+                                    <dd class="flex items-center justify-between gap-2">
+                                        <span
+                                            class="flex items-center gap-2 font-mono text-body-md text-on-surface tabular-nums"
+                                            data-design-text-token="body-md">
+                                            <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                                                aria-hidden="true">call</span>
+                                            <span>09259394893</span>
+                                        </span>
+                                        <span class="flex items-center gap-1">
+                                            <button type="button" id="copy-phone-btn" aria-label="Copy phone number"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded bg-bg border border-outline-variant text-on-surface-variant hover:text-on-surface font-label text-label-sm transition-colors">
+                                                <span class="material-symbols-outlined text-[14px]"
+                                                    aria-hidden="true">content_copy</span>
+                                                <span id="copy-phone-label"
+                                                    data-design-text-token="label-sm">Copy</span>
+                                            </button>
+                                            <a href="tel:09259394893" aria-label="Call Tun Tun"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary-container text-primary font-label text-label-sm hover:opacity-90 transition-opacity">
+                                                <span class="material-symbols-outlined text-[14px]"
+                                                    aria-hidden="true">phone_in_talk</span>
+                                                <span data-design-text-token="label-sm">Call</span>
+                                            </a>
+                                        </span>
+                                    </dd>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Purpose of Visit</dt>
+                                    <dd class="flex items-center gap-2">
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-variant text-on-surface font-label text-label-sm"
+                                            data-design-text-token="label-sm">Guest</span>
+                                    </dd>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Vehicle Registration</dt>
+                                    <dd class="flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                                            aria-hidden="true">directions_car</span>
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-bg border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums"
+                                            data-design-text-token="mono-sm">AA8726</span>
+                                    </dd>
+                                </div>
+
+                                <div class="sm:col-span-2 border-t border-outline-variant pt-4 flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Security &amp; Guard Notes</dt>
+                                    <dd class="font-body text-body-sm text-on-surface bg-bg border border-outline-variant rounded px-3 py-2 text-pretty"
+                                        data-design-text-token="body-sm">
+                                        Visitor identity verified with NRC at Main Gate. Temporary visitor parking slot
+                                        B-12 assigned.
+                                    </dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <!-- Card 2: Host & Validity -->
+                        <section aria-labelledby="host-validity-heading"
+                            class="bg-surface rounded-md border border-outline-variant shadow-sm overflow-hidden">
+                            <div
+                                class="px-gutter-lg py-4 border-b border-outline-variant flex items-center justify-between gap-3 flex-wrap">
+                                <div class="flex items-center gap-2.5">
+                                    <span
+                                        class="w-8 h-8 rounded bg-info-container text-on-info-container flex items-center justify-center shrink-0">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">apartment</span>
+                                    </span>
+                                    <h2 id="host-validity-heading"
+                                        class="font-headline text-headline-md text-on-surface"
+                                        data-design-text-token="headline-md">Host &amp; Validity</h2>
+                                </div>
+                                <button type="button" id="notify-host-btn"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-bg border border-outline-variant text-on-surface hover:border-primary hover:text-primary font-label text-label-sm transition-colors whitespace-nowrap">
+                                    <span class="material-symbols-outlined text-[16px]"
+                                        aria-hidden="true">notifications_active</span>
+                                    <span id="notify-host-label" data-design-text-token="label-sm">Notify Host</span>
+                                </button>
+                            </div>
+
+                            <dl class="p-gutter-lg grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-5">
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Host Unit</dt>
+                                    <dd class="font-title text-title-md text-on-surface tabular-nums"
+                                        data-design-text-token="title-md">Unit DEMO-2DABC7</dd>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                        data-design-text-token="label-sm">Host Name</dt>
+                                    <dd class="font-title text-title-md text-on-surface"
+                                        data-design-text-token="title-md">Mobile Payment Demo</dd>
+                                </div>
+
+                                <div
+                                    class="sm:col-span-2 border-t border-outline-variant pt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-gutter-lg gap-y-4">
+                                    <div class="flex flex-col gap-1">
+                                        <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                            data-design-text-token="label-sm">Valid From</dt>
+                                        <dd class="flex items-center gap-2 font-mono text-body-md text-on-surface tabular-nums"
+                                            data-design-text-token="body-md">
+                                            <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                                                aria-hidden="true">calendar_today</span>
+                                            <span>2026-10-23</span>
+                                        </dd>
+                                    </div>
+
+                                    <div class="flex flex-col gap-1">
+                                        <dt class="font-label text-label-sm text-on-surface-variant uppercase"
+                                            data-design-text-token="label-sm">Valid To</dt>
+                                        <dd class="flex items-center gap-2 font-mono text-body-md text-on-surface tabular-nums"
+                                            data-design-text-token="body-md">
+                                            <span class="material-symbols-outlined text-[16px] text-on-surface-variant"
+                                                aria-hidden="true">event</span>
+                                            <span>2026-10-23</span>
+                                        </dd>
+                                    </div>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <!-- Card 3: Entry & Activity Timeline -->
+                        <section aria-labelledby="timeline-heading"
+                            class="bg-surface rounded-md border border-outline-variant shadow-sm overflow-hidden">
+                            <div
+                                class="px-gutter-lg py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5">
+                                    <span
+                                        class="w-8 h-8 rounded bg-surface-variant text-on-surface flex items-center justify-center shrink-0">
+                                        <span class="material-symbols-outlined text-[18px]"
+                                            aria-hidden="true">history</span>
+                                    </span>
+                                    <h2 id="timeline-heading" class="font-headline text-headline-md text-on-surface"
+                                        data-design-text-token="headline-md">Entry &amp; Activity Timeline</h2>
+                                </div>
+                                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums"
+                                    data-design-text-token="mono-sm">Audit ID · REG-2026-002</span>
+                            </div>
+
+                            <ol class="p-gutter-lg flex flex-col gap-4">
+                                <li class="flex items-start justify-between gap-4">
+                                    <div class="flex items-start gap-3">
+                                        <span class="mt-1 w-2.5 h-2.5 rounded-full bg-error shrink-0"
+                                            aria-hidden="true"></span>
+                                        <div class="flex flex-col gap-0.5">
+                                            <span class="font-label text-label-lg text-on-surface"
+                                                data-design-text-token="label-lg">Pass Expired</span>
+                                            <span class="font-body text-body-sm text-on-surface-variant"
+                                                data-design-text-token="body-sm">Validity window ended
+                                                automatically</span>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap"
+                                        data-design-text-token="mono-sm">2026-10-23 · 11:59 PM</span>
+                                </li>
+
+                                <li class="flex items-start justify-between gap-4 pt-3 border-t border-outline-variant">
+                                    <div class="flex items-start gap-3">
+                                        <span class="mt-1 w-2.5 h-2.5 rounded-full bg-success shrink-0"
+                                            aria-hidden="true"></span>
+                                        <div class="flex flex-col gap-0.5">
+                                            <span class="font-label text-label-lg text-on-surface"
+                                                data-design-text-token="label-lg">Checked In at Main Gate</span>
+                                            <span class="font-body text-body-sm text-on-surface-variant"
+                                                data-design-text-token="body-sm">Verified by Guard Aung Kyaw · Gate
+                                                01</span>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap"
+                                        data-design-text-token="mono-sm">2026-10-23 · 05:12 PM</span>
+                                </li>
+
+                                <li class="flex items-start justify-between gap-4 pt-3 border-t border-outline-variant">
+                                    <div class="flex items-start gap-3">
+                                        <span class="mt-1 w-2.5 h-2.5 rounded-full bg-info shrink-0"
+                                            aria-hidden="true"></span>
+                                        <div class="flex flex-col gap-0.5">
+                                            <span class="font-label text-label-lg text-on-surface"
+                                                data-design-text-token="label-lg">Pass Issued</span>
+                                            <span class="font-body text-body-sm text-on-surface-variant"
+                                                data-design-text-token="body-sm">Registered by Security · Single Entry
+                                                QR</span>
+                                        </div>
+                                    </div>
+                                    <span
+                                        class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap"
+                                        data-design-text-token="mono-sm">2026-10-23 · 05:06 PM</span>
+                                </li>
+                            </ol>
+                        </section>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const rail = document.getElementById('module-rail');
+            const railToggle = document.getElementById('rail-toggle');
+            const railToggleIcon = document.getElementById('rail-toggle-icon');
+            const railLabels = document.querySelectorAll('.rail-label');
+            if (rail && railToggle) {
+                railToggle.addEventListener('click', () => {
+                    const expanded = railToggle.getAttribute('aria-expanded') === 'true';
+                    const next = !expanded;
+                    railToggle.setAttribute('aria-expanded', String(next));
+                    railToggle.setAttribute('aria-label', next ? 'Collapse side navigation' : 'Expand side navigation');
+                    rail.classList.toggle('lg:w-16', !next);
+                    rail.classList.toggle('lg:w-56', next);
+                    railLabels.forEach((el) => el.classList.toggle('hidden', !next));
+                    if (railToggleIcon) {
+                        railToggleIcon.textContent = next ? 'chevron_left' : 'chevron_right';
+                    }
+                });
+            }
+
+            const reactivateBtn = document.getElementById('reactivate-btn');
+            const reactivateLabel = document.getElementById('reactivate-btn-label');
+            const headerBadge = document.getElementById('header-status-badge');
+            const cardBadge = document.getElementById('card-status-badge');
+            const feedback = document.getElementById('action-feedback');
+            const feedbackText = document.getElementById('action-feedback-text');
+            let isActive = false;
+
+            if (reactivateBtn) {
+                reactivateBtn.addEventListener('click', () => {
+                    isActive = !isActive;
+                    if (headerBadge) {
+                        headerBadge.className = isActive
+                            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap'
+                            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-sm whitespace-nowrap';
+                        headerBadge.innerHTML = isActive
+                            ? '<span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span><span>ACTIVE</span>'
+                            : '<span class="w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span><span>EXPIRED</span>';
+                    }
+                    if (cardBadge) {
+                        cardBadge.className = isActive
+                            ? 'inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap'
+                            : 'inline-flex items-center px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm whitespace-nowrap';
+                        cardBadge.textContent = isActive ? 'ACTIVE' : 'EXPIRED';
+                    }
+                    if (reactivateLabel) {
+                        reactivateLabel.textContent = isActive ? 'Pass Active' : 'Reactivate Pass';
+                    }
+                    if (feedback && feedbackText) {
+                        feedback.classList.remove('hidden');
+                        feedbackText.textContent = isActive
+                            ? 'Pass VP-002 reactivated for Tun Tun (Single Entry).'
+                            : 'Pass VP-002 reverted to Expired status.';
+                    }
+                });
+            }
+
+            const copyBtn = document.getElementById('copy-pass-btn');
+            const copyLabel = document.getElementById('copy-pass-label');
+            if (copyBtn && copyLabel) {
+                copyBtn.addEventListener('click', () => {
+                    copyLabel.textContent = 'Copied VP-002';
+                    setTimeout(() => {
+                        copyLabel.textContent = 'Copy ID';
+                    }, 1800);
+                });
+            }
+
+            const copyPhoneBtn = document.getElementById('copy-phone-btn');
+            const copyPhoneLabel = document.getElementById('copy-phone-label');
+            if (copyPhoneBtn && copyPhoneLabel) {
+                copyPhoneBtn.addEventListener('click', () => {
+                    copyPhoneLabel.textContent = 'Copied';
+                    setTimeout(() => {
+                        copyPhoneLabel.textContent = 'Copy';
+                    }, 1800);
+                });
+            }
+
+            const notifyHostBtn = document.getElementById('notify-host-btn');
+            const notifyHostLabel = document.getElementById('notify-host-label');
+            if (notifyHostBtn && notifyHostLabel) {
+                notifyHostBtn.addEventListener('click', () => {
+                    notifyHostLabel.textContent = 'Host Notified';
+                    if (feedback && feedbackText) {
+                        feedback.classList.remove('hidden');
+                        feedbackText.textContent = 'Notification sent to Mobile Payment Demo (Unit DEMO-2DABC7).';
+                    }
+                });
+            }
+        })();
+    </script>
+
+
+</body>
+
+</html>

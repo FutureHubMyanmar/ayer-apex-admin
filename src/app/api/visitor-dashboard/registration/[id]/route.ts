@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { visitorPassCreateSchema, visitorPassDraftFromRecord } from "@/lib/admin-ui/visitor-pass-create";
+import { prisma } from "@/lib/prisma";
+import { writeAccessLog } from "@/lib/server/access-log";
+import { assertCan, getRecord, getResource, updateRecord } from "@/lib/server/crud";
+import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+
+export const dynamic = "force-dynamic";
+
+export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
+  const session = await requireSession();
+  const resource = getResource("visitor-passes");
+  assertCan(resource, session, "write");
+  const current = await getRecord(resource, params.id, session);
+  const original = visitorPassDraftFromRecord(current._raw as Record<string, unknown>);
+  const input = visitorPassCreateSchema(undefined, true, original).parse(await req.json());
+  const unit = await prisma.unit.findUnique({ where: { id: input.hostUnitId }, select: { id: true } });
+  if (!unit) throw new HttpError(400, "Validation failed", { fieldErrors: { hostUnitId: ["hostUnavailable"] } });
+  const changes: Partial<typeof input> = { ...input };
+  // Keep the original timestamps when the calendar dates were not changed.
+  if (input.validFrom === original.validFrom) delete changes.validFrom;
+  if (input.validTo === original.validTo) delete changes.validTo;
+  const row = await updateRecord(resource, params.id, changes, session);
+  await writeAccessLog(session.user.name ?? "Unknown", ("Updated visitor-passes " + (row.code ?? "")).trim(), clientIp(req));
+  return NextResponse.json(row);
+});

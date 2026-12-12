@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Reddit+Mono:wght@400;500&display=swap');
+
+.shell { min-height: 100vh; display: flex; background: #f6f6f6; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
+.shell :is(button, a, input):focus-visible { outline-color: #b0163f; }
+.rail { position: sticky; top: 0; align-self: flex-start; width: 64px; height: 100vh; height: 100dvh; flex: 0 0 64px; padding: 0 12px 16px; background: #fff; border-right: 1px solid #e2e2e2; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; overflow-x: hidden; overflow-y: auto; transition: width 150ms ease-out, flex-basis 150ms ease-out; }
+.rail > div { flex-shrink: 0; }
+.railExpanded { width: 224px; flex-basis: 224px; }
+.brand { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 64px; margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid #e2e2e2; color: #1a1c1c; text-decoration: none; font-family: 'Red Hat Display', sans-serif; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.brandMark { width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; }
+.moduleNav { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; }
+.moduleLink { height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #5d5f5f; text-decoration: none; text-align: left; cursor: pointer; font: inherit; font-size: 14px; white-space: nowrap; }
+.moduleLink svg { flex-shrink: 0; }
+.moduleLink:hover { background: #f1f1f1; color: #1a1c1c; }
+.moduleActive, .moduleActive:hover { background: #ffeced; color: #b0163f; font-weight: 600; }
+.moduleLabel { display: none; }
+.railExpanded .moduleLabel { display: inline; }
+.railBottom { border-top: 1px solid #e2e2e2; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.header { position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 8px 24px 8px 12px; background: white; border-bottom: 1px solid #e2e2e2; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.headerLeft, .utilities, .context { display: flex; align-items: center; }
+.headerLeft { gap: 24px; flex-wrap: wrap; min-width: 0; }
+.context { gap: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.headerLeft .railToggle { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: #5d5f5f; }
+.headerLeft .railToggle + .context { margin-left: -16px; padding-left: 12px; border-left: 1px solid #e2e2e2; }
+.headerLeft .railToggle:hover { background: #f1f1f1; color: #1a1c1c; }
+.contextName { color: #b0163f; font-size: 14px; }
+.subnav { display: flex; align-items: center; gap: 4px; background: #f6f6f6; padding: 4px; border: 1px solid #e2e2e2; border-radius: 8px; width: max-content; }
+.subnavLink { padding: 6px 12px; border-radius: 4px; color: #5d5f5f; text-decoration: none; font-size: 12px; line-height: 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.subnavLink:hover { color: #1a1c1c; }
+.subnavActive { background: white; color: #b0163f; font-weight: 600; box-shadow: 0 1px 2px #0000000d; }
+.count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; display: inline-grid; place-items: center; background: #b0163f; color: white; font-size: 11px; font-weight: 600; }
+.utilities { gap: 12px; flex-shrink: 0; }
+.clock { display: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font: 500 12px/16px 'Reddit Mono', monospace; white-space: nowrap; }
+.clock svg { color: #5d5f5f; }
+.utilities .language, .headerLeft .mobileMenu { display: inline-grid; place-items: center; border: 1px solid #e2e2e2; background: #f6f6f6; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; color: #1a1c1c; }
+.utilities .language { width: 32px; height: 32px; border-radius: 50%; }
+.bell :global(.mantine-ActionIcon-root) { background: #f6f6f6; border: 1px solid #e2e2e2; border-radius: 50%; color: #1a1c1c; width: 32px; height: 32px; }
+.bell :global(.mantine-ActionIcon-root) svg { width: 18px; height: 18px; }
+.bell :global(.mantine-Indicator-indicator) { background: #b0163f; }
+.utilities .account { display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; border: 0; border-left: 1px solid #e2e2e2; background: none; color: #1a1c1c; font: 600 14px 'Commissioner', sans-serif; cursor: pointer; }
+.avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffeced; color: #b0163f; font-size: 11px; font-weight: 600; }
+.overviewMain { flex: 1; min-width: 0; }
+.pageMain { flex: 1; min-width: 0; padding: 24px; }
+.headerLeft .mobileMenu, .mobileBrand, .mobileDrawer, .mobileSubnav { display: none; }
+.railBottom .moduleLink { display: flex; }
+@media (min-width: 1440px) { .clock { display: flex; } }
+@media (max-width: 1100px) { .header { gap: 8px; } .headerLeft { gap: 12px; } .headerLeft .railToggle + .context { margin-left: -4px; } .subnavLink { padding-inline: 8px; } }
+@media (max-width: 767px) {
+  .rail, .desktopSubnav, .headerLeft .railToggle { display: none; }
+  .header { min-height: 56px; height: 56px; padding: 0 16px; flex-wrap: nowrap; }
+  .headerLeft { gap: 8px; flex-wrap: nowrap; }
+  .headerLeft .railToggle + .context { margin-left: 0; padding-left: 0; border-left: 0; }
+  .headerLeft .mobileMenu, .mobileBrand { display: grid; place-items: center; }
+  .mobileBrand { width: 28px; height: 28px; }
+  .contextName { color: #1a1c1c; font: 600 15px 'Red Hat Display', sans-serif; }
+  .utilities { gap: 8px; }
+  .utilities .account { border: 0; padding: 0; }
+  .mobileDrawer { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: white; border-bottom: 1px solid #e2e2e2; }
+  .mobileDrawer .moduleLabel { display: inline; }
+  .mobileSubnav { display: block; background: white; border-bottom: 1px solid #e2e2e2; padding: 8px 16px; overflow-x: auto; }
+  .mobileSubnav .subnav { padding: 0; border: 0; background: transparent; gap: 6px; }
+  .mobileSubnav .subnavLink { border-radius: 999px; background: #f6f6f6; padding: 6px 12px; }
+  .mobileSubnav .subnavActive { background: #b0163f; color: white; box-shadow: none; }
+  .pageMain { padding: 16px; }
+}

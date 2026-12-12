@@ -1,207 +1,277 @@
 "use client";
 
-import { EditRecordButton } from "@/components/crud/edit-record-button";
-import { useResourceItem } from "@/lib/client/use-resource";
-import { useRecordActions } from "@/components/crud/record-actions";
-import { DetailLoader } from "@/components/crud/detail-loader";
-import { useParams } from "next/navigation";
-import {
-  Title, Text, Stack, Paper, Group, Badge, Button,
-  Grid, Divider, Box, ThemeIcon, ActionIcon
-} from "@mantine/core";
-import {
-  IconChevronLeft,
-  IconIdBadge, IconUser, IconCalendar, IconBuildingSkyscraper,
-  IconShieldCheck, IconPhone, IconCar
-} from "@tabler/icons-react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { QRCodeSVG } from "qrcode.react";
+import { useParams } from "next/navigation";
+import { ActionIcon, Button } from "@mantine/core";
+import { modals } from "@mantine/modals";
+import { notifications } from "@mantine/notifications";
+import {
+  IconBuilding, IconCalendar, IconCar, IconCircleCheck,
+  IconCopy, IconDownload, IconEdit, IconHistory, IconPhone, IconQrcode,
+  IconRefresh, IconShieldCheck, IconUser, IconUserPlus, IconX,
+} from "@tabler/icons-react";
+import { SectionCard } from "@/components/ui/section-card";
+import { ReactivatePassModal } from "@/components/visitor/reactivate-pass-modal";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
+import { useTranslation } from "@/hooks/useTranslation";
+import { detailText, visitorPassOptionalDetails } from "@/lib/admin-ui/visitor-pass-detail";
+import { ApiError } from "@/lib/client/api";
+import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
+import { appDayjs } from "@/lib/date-time";
+import styles from "./visitor-pass-detail.module.css";
+
+const labels = {
+  en: {
+    visitor: "Visitor", registration: "Registration", pass: "Pass", title: "Visitor Pass Detail",
+    registered: "Registered", create: "Create Visitor", edit: "Edit Details",
+    reactivate: "Reactivate Pass", revoke: "Revoke Pass", qr: "Entry Pass QR", validWindow: "Valid window",
+    from: "From", to: "to", remaining: "Remaining Uses", entries: "entries", of: "of",
+    zones: "Authorized Zones", copyId: "Copy ID", download: "Download QR", information: "Visitor Information",
+    verified: "ID Verified", fullName: "Full Name", contact: "Contact Number", mobileContact: "Contact", purpose: "Purpose of Visit", mobilePurpose: "Purpose",
+    vehicle: "Vehicle Registration", mobileVehicle: "Vehicle", notes: "Security & Guard Notes", mobileNotes: "Guard Notes",
+    hostValidity: "Host & Validity", hostUnit: "Host Unit", hostName: "Host Name",
+    validFrom: "Valid From", validTo: "Valid To", timeline: "Entry & Activity Timeline",
+    mobileTimeline: "Activity Timeline", created: "Pass Created", auditId: "Audit ID",
+    copied: "Copied to clipboard.", copyFailed: "Could not copy to clipboard.", downloadFailed: "Could not download the QR code.",
+    saved: "Pass details updated.", reactivated: "The pass has been reactivated.", revoked: "The pass has been revoked.",
+    notActive: "The pass was updated, but its status is not active. Please check its validity.",
+    error: "The pass could not be updated.", notFound: "Pass not found.", loadFailed: "The pass could not be loaded.",
+    retry: "Try again", back: "Back to Registration", loading: "Loading pass details…",
+    confirmTitle: "Revoke this pass?", confirmRevoke: "The visitor will no longer be able to enter with this pass.",
+    cancel: "Cancel", confirm: "Revoke Pass", call: "Call", copy: "Copy", copyPhone: "Copy phone number",
+  },
+  mm: {
+    visitor: "ဧည့်သည်", registration: "မှတ်ပုံတင်ခြင်း", pass: "ဝင်ခွင့်", title: "ဧည့်သည်ဝင်ခွင့် အသေးစိတ်",
+    registered: "မှတ်ပုံတင်ချိန်", create: "ဧည့်သည်အသစ်ထည့်ရန်", edit: "အသေးစိတ်ပြင်ရန်",
+    reactivate: "ပြန်လည်ဖွင့်ရန်", revoke: "ဝင်ခွင့်ပယ်ဖျက်ရန်", qr: "ဝင်ခွင့် QR ကုဒ်", validWindow: "သက်တမ်း",
+    from: "မှ", to: "အထိ", remaining: "ကျန်ရှိသောအကြိမ်", entries: "ကြိမ်", of: "အနက်",
+    zones: "ဝင်ခွင့်ရှိသောနေရာများ", copyId: "ID ကူးရန်", download: "QR သိမ်းရန်", information: "ဧည့်သည်အချက်အလက်",
+    verified: "အထောက်အထားစစ်ပြီး", fullName: "အမည်အပြည့်အစုံ", contact: "ဆက်သွယ်ရန်ဖုန်း", mobileContact: "ဆက်သွယ်ရန်ဖုန်း", purpose: "လာရောက်ရသည့်အကြောင်း", mobilePurpose: "ရည်ရွယ်ချက်",
+    vehicle: "ယာဉ်နံပါတ်", mobileVehicle: "ယာဉ်နံပါတ်", notes: "လုံခြုံရေးမှတ်ချက်", mobileNotes: "လုံခြုံရေးမှတ်ချက်",
+    hostValidity: "အိမ်ရှင်နှင့် သက်တမ်း", hostUnit: "အိမ်ရှင်ယူနစ်", hostName: "အိမ်ရှင်အမည်",
+    validFrom: "စတင်သည့်နေ့", validTo: "ကုန်ဆုံးသည့်နေ့", timeline: "ဝင်ထွက်မှုနှင့် လုပ်ဆောင်ချက်များ",
+    mobileTimeline: "လုပ်ဆောင်ချက်မှတ်တမ်း", created: "ဝင်ခွင့်ဖန်တီးပြီး", auditId: "မှတ်တမ်း ID",
+    copied: "ကူးယူပြီးပါပြီ။", copyFailed: "ကူးယူ၍မရပါ။", downloadFailed: "QR ကုဒ်ကို သိမ်း၍မရပါ။",
+    saved: "ဝင်ခွင့်အချက်အလက် ပြင်ပြီးပါပြီ။", reactivated: "ဝင်ခွင့်ပြန်ဖွင့်ပြီးပါပြီ။", revoked: "ဝင်ခွင့်ပယ်ဖျက်ပြီးပါပြီ။",
+    notActive: "ပြင်ဆင်ပြီးသော်လည်း ဝင်ခွင့်မဖွင့်ရသေးပါ။ သက်တမ်းကို စစ်ဆေးပါ။",
+    error: "ဝင်ခွင့်အချက်အလက် ပြင်၍မရပါ။", notFound: "ဝင်ခွင့်မှတ်တမ်း မတွေ့ပါ။", loadFailed: "ဝင်ခွင့်မှတ်တမ်းကို ဖွင့်၍မရပါ။",
+    retry: "ထပ်ကြိုးစားရန်", back: "မှတ်ပုံတင်စာရင်းသို့", loading: "ဝင်ခွင့်အချက်အလက် ရယူနေသည်…",
+    confirmTitle: "ဝင်ခွင့်ပယ်ဖျက်မလား။", confirmRevoke: "ဤဝင်ခွင့်ဖြင့် ဧည့်သည် ထပ်မံဝင်ရောက်နိုင်တော့မည် မဟုတ်ပါ။",
+    cancel: "မလုပ်တော့ပါ", confirm: "ဝင်ခွင့်ပယ်ဖျက်ရန်", call: "ဖုန်းခေါ်ရန်", copy: "ကူးရန်", copyPhone: "ဖုန်းနံပါတ်ကူးရန်",
+  },
+};
+
+function Status({ status, dot = false }: { status: string; dot?: boolean }) {
+  const key = status.toLowerCase();
+  const tone = key === "active" ? styles.success : key === "expired" ? styles.error : key === "pending" ? styles.warning : styles.neutral;
+  return <span className={[styles.status, tone].join(" ")}>{dot && <span className={styles.statusDot} aria-hidden="true" />}{status}</span>;
+}
+
+function Field({ label, children, className = "" }: { label: ReactNode; children: ReactNode; className?: string }) {
+  return <div className={[styles.field, className].join(" ")}><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+function ResponsiveLabel({ desktop, mobile }: { desktop: string; mobile: string }) {
+  return <><span className={styles.desktopOnly}>{desktop}</span><span className={styles.mobileOnly}>{mobile}</span></>;
+}
+
+function formatTimestamp(value: string) {
+  try {
+    const date = appDayjs(value);
+    return date.isValid() ? date.format("YYYY-MM-DD · hh:mm A") + " MMT" : value;
+  } catch {
+    return value;
+  }
+}
 
 export default function VisitorRegistrationDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const { lang } = useTranslation();
+  const t = labels[lang === "mm" ? "mm" : "en"];
+  const { data: item, isLoading, error, refetch } = useResourceItem("visitor-passes", id);
+  const { update } = useResourceMutations("visitor-passes");
+  const [reactivating, setReactivating] = useState(false);
+  const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null);
+  const qrRef = useRef<HTMLDivElement>(null);
 
-  const { data: found, isLoading } = useResourceItem("visitor-passes", id);
-  const { update, busy } = useRecordActions("visitor-passes", id);
-  if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
-  const item: any = { ...found };
+  if (isLoading) return <div className={styles.page}><p className={styles.message} role="status">{t.loading}</p></div>;
+  if (!item) return <div className={styles.page}><div className={styles.empty} role="alert">
+    <p>{error instanceof ApiError && error.status === 404 ? t.notFound : t.loadFailed}</p>
+    {!(error instanceof ApiError && error.status === 404) && <Button variant="default" onClick={() => refetch()}>{t.retry}</Button>}
+    <Button component={Link} href="/dashboard/visitors/registration" variant="subtle" color="red">{t.back}</Button>
+  </div></div>;
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'active': return 'green';
-      case 'expired': return 'red';
-      case 'pending': return 'orange';
-      default: return 'gray';
+  const code = detailText(item.code);
+  const name = detailText(item.visitor);
+  const phone = detailText(item.phone);
+  const type = detailText(item.type);
+  const status = detailText(item.status);
+  const purpose = detailText(item.purpose);
+  const vehicle = detailText(item.vehicleNo);
+  const hostUnit = detailText(item.hostUnit);
+  const hostName = detailText(item.hostName);
+  const from = detailText(item.validFrom);
+  const to = detailText(item.validTo);
+  const registeredAt = detailText(item.registeredAt);
+  const optional = visitorPassOptionalDetails(item);
+  const phoneLink = phone?.replace(/[^\d+]/g, "");
+  const hasVisitor = !!(name || phone || purpose || vehicle || optional.guardNotes || optional.idVerified);
+  const hasHost = !!(hostUnit || hostName);
+  const hasDates = !!(from || to);
+  const timeline = [...optional.activityEvents];
+  if (optional.createdAt && !timeline.some((event) => event.kind?.toLowerCase() === "created")) {
+    timeline.push({ title: t.created, timestamp: optional.createdAt, kind: "created" });
+  }
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      notifications.show({ color: "green", message: t.copied });
+    } catch {
+      notifications.show({ color: "red", message: t.copyFailed });
     }
   };
+  const downloadQr = () => {
+    try {
+      const svg = qrRef.current?.querySelector("svg");
+      if (!svg) throw new Error("QR code unavailable");
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = (code ?? "visitor-pass").replace(/[^a-z0-9_-]/gi, "-") + ".svg";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setFeedback({ text: t.downloadFailed, error: true });
+    }
+  };
+  const updatePass = async (values: Record<string, unknown>, action: "reactivate" | "revoke") => {
+    const result = await update.mutateAsync({ id, values });
+    setFeedback(action === "reactivate" && result.status !== "Active"
+      ? { text: t.notActive, error: true }
+      : { text: action === "reactivate" ? t.reactivated : t.revoked });
+  };
+  const updatePassWithFeedback = async (values: Record<string, unknown>, action: "reactivate" | "revoke") => {
+    try {
+      await updatePass(values, action);
+    } catch (reason) {
+      setFeedback({ text: reason instanceof Error ? reason.message : t.error, error: true });
+    }
+  };
+  const onStatusAction = () => {
+    if (status === "Active") {
+      modals.openConfirmModal({
+        title: t.confirmTitle, centered: true, children: <p>{t.confirmRevoke}</p>,
+        labels: { confirm: t.confirm, cancel: t.cancel }, confirmProps: { color: "red" },
+        onConfirm: () => updatePassWithFeedback({ status: "Revoked" }, "revoke"),
+      });
+      return;
+    }
+    const today = appDayjs().format("YYYY-MM-DD");
+    if (from && to && from <= today && to >= today) {
+      void updatePassWithFeedback({ status: "Active" }, "reactivate");
+    } else {
+      setReactivating(true);
+    }
+  };
+  const actionButtons = <>
+    <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} variant="default" leftSection={<IconUserPlus size={18} />}>{t.create}</Button>
+    <Button component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(id)}/edit`} className={styles.editButton} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
+    {status && <Button className={styles.primaryButton} leftSection={status === "Active" ? <IconX size={18} /> : <IconRefresh size={18} />}
+      loading={update.isPending} onClick={onStatusAction}>{status === "Active" ? t.revoke : t.reactivate}</Button>}
+  </>;
 
-  return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
-      {/* Header */}
-      <Group justify="space-between" align="flex-start">
-        <Stack gap={8}>
-          <Group gap="sm">
-            <ActionIcon
-              component={Link}
-              href="/dashboard/visitors/registration"
-              variant="subtle"
-              color="gray"
-              radius="xl"
-            >
-              <IconChevronLeft size={20} />
-            </ActionIcon>
-            <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
-              Visitor Registration
-            </Title>
-          </Group>
-          <Text c="dimmed" size="sm" ml={40}>
-            Detailed information for pass {item.code}
-          </Text>
-        </Stack>
+  return <div className={styles.page}>
+    <section className={styles.hero} aria-labelledby="pass-detail-title">
+      <VisitorBreadcrumb items={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.registration, href: "/dashboard/visitors/registration" }, { label: `${t.pass}${code ? " " + code : ""}` }]} />
+      <div className={styles.heading}>
+        <div className={styles.headingText}>
+          <div className={styles.titleLine}>
+            <h1 id="pass-detail-title"><span className={styles.desktopOnly}>{t.title}</span><span className={styles.mobileOnly}>{t.pass}{code ? " " + code : ""}</span></h1>
+            {code && <span className={styles.codeChip}>{code}</span>}
+            {status && <span className={styles.desktopOnly}><Status status={status} dot /></span>}
+          </div>
+          {registeredAt && <p className={styles.desktopSubtitle}>{t.registered} {registeredAt}</p>}
+          {(name || type) && <p className={styles.mobileSubtitle}>{[name, type].filter(Boolean).join(" · ")}</p>}
+        </div>
+        {status && <span className={styles.mobileStatus}><Status status={status} /></span>}
+        <div className={styles.desktopActions}>{actionButtons}</div>
+      </div>
+      {feedback && <div className={[styles.feedback, feedback.error ? styles.feedbackError : ""].join(" ")} role={feedback.error ? "alert" : "status"}>
+        <IconCircleCheck size={18} aria-hidden="true" /><span>{feedback.text}</span>
+        <ActionIcon variant="subtle" color="gray" aria-label="Dismiss" onClick={() => setFeedback(null)}><IconX size={16} /></ActionIcon>
+      </div>}
+    </section>
 
-        <Group gap="sm">
+    <div className={styles.content}>
+      <SectionCard title={t.qr} ariaLabel={t.qr} icon={<IconQrcode size={18} />} actions={type && <span className={styles.typeBadge}>{type}</span>}
+        bodyClassName={styles.qrBody} compactOnMobile>
+          {code && <div className={styles.qrFrame} ref={qrRef}>
+            <VisitorPassQrCode code={code} size={196} label={t.qr + " " + code} />
+          </div>}
+          {(code || status || hasDates) && <div className={styles.passSummary}>
+            <div>{code && <strong className={styles.mono}>{code}</strong>}{status && <Status status={status} />}</div>
+            {hasDates && <p>{t.validWindow}: {from && to ? from + " " + t.to + " " + to : from ? t.from + " " + from : t.to + " " + to}</p>}
+          </div>}
+          {(optional.remainingUses !== undefined || optional.authorizedZones.length > 0) && <div className={styles.qrExtras}>
+            {optional.remainingUses !== undefined && <div className={styles.usage}><span className={styles.fieldLabel}>{t.remaining}</span><span className={styles.mono}>{optional.remainingUses}{optional.totalUses !== undefined ? " " + t.of + " " + optional.totalUses : ""} {t.entries}</span></div>}
+            {optional.authorizedZones.length > 0 && <div className={styles.zones}><span className={styles.fieldLabel}>{t.zones}</span><div>{optional.authorizedZones.map((zone, index) => <span className={styles.zone} key={zone + index}>{zone}</span>)}</div></div>}
+          </div>}
+          {code && <div className={styles.qrUtilities}>
+            <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => copy(code)}>{t.copyId}</Button>
+            <Button variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>
+          </div>}
+      </SectionCard>
 
-        </Group>
-      </Group>
+      <div className={styles.details}>
+        {hasVisitor && <SectionCard variant="detail" headingId="visitor-info-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink"
+          actions={optional.idVerified && <div className={styles.headerBadges}><span className={[styles.status, styles.success].join(" ")}><IconShieldCheck size={13} />{t.verified}</span></div>}>
+          <dl className={styles.fields}>
+            {name && <Field label={t.fullName}>{name}</Field>}
+            {phone && <Field label={<ResponsiveLabel desktop={t.contact} mobile={t.mobileContact} />}><span className={styles.phoneRow}>
+              <span className={styles.phoneNumber}><IconPhone size={16} aria-hidden="true" /><span className={styles.mono}>{phone}</span></span>
+              <span className={styles.phoneActions}>
+                <Button variant="default" className={styles.phoneCopy} leftSection={<IconCopy size={14} />} aria-label={t.copyPhone} onClick={() => copy(phone)}>{t.copy}</Button>
+                {phoneLink && /\d/.test(phoneLink) && <Button component="a" href={"tel:" + phoneLink} className={styles.phoneCall} leftSection={<IconPhone size={14} />} aria-label={t.call}><span className={styles.desktopOnly}>{t.call}</span></Button>}
+              </span>
+            </span></Field>}
+            {purpose && <Field label={<ResponsiveLabel desktop={t.purpose} mobile={t.mobilePurpose} />}><span className={styles.purpose}>{purpose}</span></Field>}
+            {vehicle && <Field label={<ResponsiveLabel desktop={t.vehicle} mobile={t.mobileVehicle} />}><span className={styles.inlineValue}><IconCar className={styles.vehicleIcon} size={16} aria-hidden="true" /><span className={[styles.mono, styles.vehicleValue].join(" ")}>{vehicle}</span></span></Field>}
+            {optional.guardNotes && <Field className={styles.notes} label={<ResponsiveLabel desktop={t.notes} mobile={t.mobileNotes} />}><span>{optional.guardNotes}</span></Field>}
+          </dl>
+        </SectionCard>}
 
-      {/* Main Content */}
-      <Grid gutter="xl">
-        {/* Left Column: QR & Status */}
-        <Grid.Col span={{ base: 12, md: 4 }}>
-          <Stack gap="md">
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA' }}>
-              <Stack align="center" gap="lg">
-                <Box p="md" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
-                  <QRCodeSVG value={JSON.stringify({ id: item.id, visitor: item.visitor, type: item.type, status: item.status })} size={180} />
-                </Box>
+        {(hasHost || hasDates) && <SectionCard variant="detail" headingId="host-validity-title" title={t.hostValidity} icon={<IconBuilding size={18} />} iconTone="blue">
+          <dl className={styles.fields}>
+            {hostUnit && <Field label={t.hostUnit}>{"Unit " + hostUnit}</Field>}
+            {hostName && <Field className={styles.hostName} label={t.hostName}>{hostName}</Field>}
+            {hasDates && <div className={[styles.dateFields, hasHost ? styles.divided : ""].join(" ")}>
+              {from && <Field label={t.validFrom}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{from}</span></span></Field>}
+              {to && <Field label={t.validTo}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{to}</span></span></Field>}
+            </div>}
+          </dl>
+        </SectionCard>}
 
-                <Stack gap={4} align="center">
-                  <Badge
-                    size="lg"
-                    variant="filled"
-                    color={getStatusColor(item.status)}
-                    style={{ padding: '0 16px', height: 28, textTransform: 'uppercase', letterSpacing: 1 }}
-                  >
-                    {item.status}
-                  </Badge>
-                  <Text fw={700} size="xl" mt="xs" style={{ color: '#2C2E33' }}>{item.code}</Text>
-                  <Text c="dimmed" size="sm">{item.type}</Text>
-                </Stack>
-              </Stack>
-            </Paper>
+        {timeline.length > 0 && <SectionCard variant="detail" headingId="timeline-title" title={<><span className={styles.desktopOnly}>{t.timeline}</span><span className={styles.mobileOnly}>{t.mobileTimeline}</span></>} icon={<IconHistory size={18} />} iconTone="gray"
+          actions={optional.auditId && <span className={styles.audit}><span className={styles.desktopOnly}>{t.auditId} · </span>{optional.auditId}</span>}>
+          <ol className={styles.timeline}>{timeline.map((event, index) => <li key={event.title + event.timestamp + index}>
+            <span className={[styles.eventDot, event.kind?.toLowerCase().includes("expired") ? styles.eventError : event.kind?.toLowerCase().includes("check") ? styles.eventSuccess : ""].join(" ")} aria-hidden="true" /><div><strong>{event.title}</strong><span>{formatTimestamp(event.timestamp)}</span>{event.description && <p>{event.description}</p>}</div>
+          </li>)}</ol>
+        </SectionCard>}
+      </div>
+    </div>
 
-            <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
-              <Stack gap="sm">
-                <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                {item.status === 'Active' && (
-                  <Button variant="light" color="red" fullWidth loading={busy === "Revoked"} onClick={() => update({ status: "Revoked" }, { confirm: "Revoke this pass? The visitor will no longer be able to enter with it." })}>Revoke Pass</Button>
-                )}
-                {item.status !== 'Active' && (
-                  <Button variant="light" color="green" fullWidth loading={busy === "Active"} onClick={() => update({ status: "Active" })}>Reactivate Pass</Button>
-                )}
-                <EditRecordButton resource="visitor-passes" row={item} variant="light" color="indigo" fullWidth>Edit Details</EditRecordButton>
-              </Stack>
-            </Paper>
-          </Stack>
-        </Grid.Col>
-
-        {/* Right Column: Details */}
-        <Grid.Col span={{ base: 12, md: 8 }}>
-          <Stack gap="xl">
-            {/* Visitor Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Visitor Information</Title>
-
-              <Grid gutter="xl">
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Full Name</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.visitor}</Text>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Contact Number</Text>
-                    <Group gap="xs">
-                      <IconPhone size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.phone}</Text>
-                    </Group>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Purpose of Visit</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.purpose}</Text>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Vehicle Registration</Text>
-                    <Group gap="xs">
-                      <IconCar size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.vehicleNo}</Text>
-                    </Group>
-                  </Stack>
-                </Grid.Col>
-              </Grid>
-            </Paper>
-
-            {/* Host & Validity Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Host & Validity</Title>
-
-              <Grid gutter="xl">
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Host Unit</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>Unit {item.hostUnit}</Text>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Host Name</Text>
-                    <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.hostName}</Text>
-                  </Stack>
-                </Grid.Col>
-              </Grid>
-
-              <Divider my="xl" color="gray.2" />
-
-              <Grid gutter="xl">
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Valid From</Text>
-                    <Group gap="xs">
-                      <IconCalendar size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.validFrom}</Text>
-                    </Group>
-                  </Stack>
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <Stack gap={4}>
-                    <Text c="dimmed" size="xs" fw={600} tt="uppercase">Valid To</Text>
-                    <Group gap="xs">
-                      <IconCalendar size={14} color="gray" />
-                      <Text fw={500} size="md" style={{ color: '#2C2E33' }}>{item.validTo}</Text>
-                    </Group>
-                  </Stack>
-                </Grid.Col>
-              </Grid>
-            </Paper>
-
-            {/* System Info */}
-            <Box px="md">
-              <Group gap="xs" justify="center">
-                <IconShieldCheck size={14} color="gray" />
-                <Text size="xs" c="dimmed">
-                  Registered by Security on {item.registeredAt}
-                </Text>
-              </Group>
-            </Box>
-          </Stack>
-        </Grid.Col>
-      </Grid>
-    </Stack>
-  );
+    <div className={styles.mobileActions}>{actionButtons}</div>
+    <ReactivatePassModal
+      opened={reactivating}
+      onClose={() => setReactivating(false)}
+      pass={{ id, code, visitor: name, type, hostUnit }}
+      loading={update.isPending}
+      onReactivate={(validity) => updatePass({ status: "Active", ...validity }, "reactivate")}
+    />
+  </div>;
 }

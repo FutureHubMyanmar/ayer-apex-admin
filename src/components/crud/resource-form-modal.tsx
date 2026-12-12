@@ -12,6 +12,19 @@ import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resourc
 import { ApiError } from "@/lib/client/api";
 import { emptyLineItem, FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect, withLineItemDefaults, type LineItem } from "./field-inputs";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
+import { useTranslation } from "@/hooks/useTranslation";
+
+/** Pilot-only labelling for Visitor Approvals (design.md): other resources keep their existing labels. */
+const PILOT_APPROVAL_LABELS_MM: Record<string, string> = {
+  visitorName: "ဧည့်သည်အမည်",
+  hostUnitId: "အိမ်ရှင် ယူနစ်",
+  gate: "ဝင်ပေါက်",
+  purpose: "လာရောက်ရည်ရွယ်ချက်",
+  requestedAt: "တောင်းဆိုချိန်",
+  notes: "မှတ်ချက်",
+  securityOfficer: "လုံခြုံရေးတာဝန်ခံ",
+  status: "အခြေအနေ",
+};
 
 type Values = Record<string, any>;
 
@@ -82,13 +95,17 @@ export function ResourceFormModal({
   const config = forms[resource] ?? { title: resource, fields: [] };
   const { create, update } = useResourceMutations(resource);
   const isEdit = !!row;
+  const { lang } = useTranslation();
+  const isPilotApproval = resource === "visitor-approvals";
+  const displayLabel = (f: Field) =>
+    isPilotApproval && lang === "mm" ? PILOT_APPROVAL_LABELS_MM[f.name] ?? f.label : f.label;
 
   const form = useForm<Values>({
     initialValues: initialValues(config.fields, row, overrides),
     validate: Object.fromEntries(
       config.fields
         .filter((f) => f.required && f.type !== "password")
-        .map((f) => [f.name, (v: unknown) => (v === null || v === undefined || v === "" ? `${f.label} is required` : null)])
+        .map((f) => [f.name, (v: unknown) => (v === null || v === undefined || v === "" ? (lang === "mm" && isPilotApproval ? `${displayLabel(f)} လိုအပ်ပါသည်` : `${f.label} is required`) : null)])
     ),
   });
 
@@ -125,7 +142,7 @@ export function ResourceFormModal({
     const placeholder = f.placeholder ?? (
       f.type === "password" ? (isEdit ? "Keep current if blank" : "Enter password") : f.label
     );
-    const props = { label: f.label, placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
+    const props = { label: displayLabel(f), placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
     switch (f.type) {
       case "textarea":
         return <Textarea autosize minRows={3} {...props} />;
@@ -186,7 +203,17 @@ export function ResourceFormModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={[`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")}
+      title={
+        isPilotApproval
+          ? [
+              lang === "mm" ? (isEdit ? "တောင်းဆိုချက် ပြင်ဆင်ရန်" : "တောင်းဆိုချက်အသစ်") : isEdit ? "Edit request" : "New request",
+              row?.code,
+              titleContext,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : [`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")
+      }
       size={wideFormResources.has(resource) ? "xl" : "lg"}
       radius="md"
     >
@@ -204,9 +231,21 @@ export function ResourceFormModal({
             })}
         </Grid>
         <Group justify="flex-end" mt="xl">
-          <Button {...cancelButtonProps} type="button" onClick={onClose}>Cancel</Button>
+          <Button {...cancelButtonProps} type="button" onClick={onClose}>
+            {isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
+          </Button>
           <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
-            {isEdit ? "Save Changes" : "Create"}
+            {isPilotApproval
+              ? lang === "mm"
+                ? isEdit
+                  ? "ပြောင်းလဲမှုများ သိမ်းရန်"
+                  : "တောင်းဆိုချက် ဖန်တီးရန်"
+                : isEdit
+                  ? "Save changes"
+                  : "Create request"
+              : isEdit
+                ? "Save Changes"
+                : "Create"}
           </Button>
         </Group>
       </form>

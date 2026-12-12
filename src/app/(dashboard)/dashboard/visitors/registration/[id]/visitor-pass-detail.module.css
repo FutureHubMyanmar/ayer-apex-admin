@@ -1,0 +1,126 @@
+.page { width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; color: #1a1c1c; font: 400 14px/20px 'Commissioner', sans-serif; }
+.page :is(h1, h2, p, dl, dd, ol) { margin: 0; }
+.page :is(button, a, input):focus-visible { outline-color: #b0163f; }
+.hero { display: flex; flex-direction: column; gap: 12px; }
+.heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.headingText { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.titleLine { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.titleLine h1 { font: 700 36px/44px 'Red Hat Display', sans-serif; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.codeChip { padding: 4px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: white; font: 500 12px/16px 'Reddit Mono', monospace; }
+.heading p { color: #5d5f5f; }
+.desktopActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.createButton, .editButton, .primaryButton { min-height: 36px; height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px 'Commissioner', sans-serif; }
+.createButton, .editButton { border: 1px solid #e2e2e2; background: white; color: #1a1c1c; }
+.createButton:hover, .editButton:hover { background: #f1f1f1; color: #1a1c1c; }
+.primaryButton, .primaryButton:hover { border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; }
+.primaryButton:hover { opacity: .95; }
+.createButton :global(.mantine-Button-section), .editButton :global(.mantine-Button-section), .primaryButton :global(.mantine-Button-section), .utilityButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
+.status { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
+.statusDot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.success { background: #bbffe4; color: #002117; }
+.error { background: #ffdad6; color: #410002; }
+.warning { background: #fff3d6; color: #3d2200; }
+.neutral { background: #f1f1f1; color: #1a1c1c; }
+.feedback { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid #a7ddca; border-radius: 12px; background: #bbffe4; color: #002117; font-size: 12px; line-height: 16px; }
+.feedback > span { flex: 1; }
+.feedbackError { border-color: #f1b6b0; background: #ffdad6; color: #410002; }
+.content { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 24px; }
+.details { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.headerBadges { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.headerBadges .status { padding: 2px 10px; text-transform: none; }
+.typeBadge { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 8px; border-radius: 999px; background: #e8f1fa; color: #102a43; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .4px; }
+.qrBody { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.qrFrame { display: flex; align-items: center; justify-content: center; padding: 16px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(26, 28, 28, .04); }
+.qrFrame svg { display: block; width: 196px; height: 196px; }
+.passSummary { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.passSummary > div { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.passSummary strong { font-size: 15px; line-height: 22px; font-weight: 600; }
+.passSummary .status { padding: 2px 8px; }
+.passSummary p { color: #5d5f5f; font-size: 12px; line-height: 16px; }
+.mono { font: 500 12px/16px 'Reddit Mono', monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.qrExtras { width: 100%; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #e2e2e2; }
+.usage { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fieldLabel, .field dt { color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.zones { display: flex; flex-direction: column; gap: 6px; }
+.zones > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.zone { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font-size: 12px; line-height: 16px; }
+.qrUtilities { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid #e2e2e2; }
+.qrUtilities .utilityButton { height: 34px; min-height: 34px; min-width: 0; padding: 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; }
+.qrUtilities .utilityButton:hover { background: #f1f1f1; color: #1a1c1c; }
+.utilityButton :global(.mantine-Button-label) { overflow: hidden; text-overflow: ellipsis; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 20px; }
+.field { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.field dd { min-width: 0; font-size: 15px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.inlineValue { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.inlineValue > svg { flex-shrink: 0; color: #767777; }
+.phoneRow { width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.phoneNumber, .phoneActions { display: inline-flex; align-items: center; gap: 8px; }
+.phoneNumber > svg { flex-shrink: 0; color: #5d5f5f; }
+.phoneNumber .mono { font-size: 14px; line-height: 20px; }
+.phoneActions { gap: 4px; }
+.phoneActions .phoneCopy, .phoneActions .phoneCall { height: 24px; min-height: 24px; padding: 4px 8px; border-radius: 8px; font: 600 11px/16px 'Commissioner', sans-serif; }
+.phoneActions .phoneCopy { border: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; }
+.phoneActions .phoneCall { border: 0; background: #ffeced; color: #b0163f; }
+.phoneActions .phoneCall:hover { background: #ffeced; color: #b0163f; opacity: .9; }
+.phoneActions :global(.mantine-Button-section) { margin-inline-end: 4px; }
+.vehicleValue { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; }
+.purpose { display: inline-block; padding: 2px 8px; border-radius: 8px; background: #f1f1f1; font-size: 12px; line-height: 16px; font-weight: 400; }
+.notes { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid #e2e2e2; }
+.notes dd > span { display: block; padding: 8px 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font-size: 12px; line-height: 16px; font-weight: 400; white-space: pre-wrap; }
+.dateFields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.dateFields.divided { padding-top: 16px; border-top: 1px solid #e2e2e2; }
+.audit { color: #5d5f5f; font: 500 12px/16px 'Reddit Mono', monospace; text-align: right; overflow-wrap: anywhere; }
+.timeline { display: flex; flex-direction: column; gap: 12px; padding: 0; list-style: none; }
+.timeline li { display: flex; align-items: flex-start; gap: 10px; }
+.timeline li + li { padding-top: 12px; border-top: 1px solid #e2e2e2; }
+.eventDot { width: 8px; height: 8px; margin-top: 6px; flex-shrink: 0; border-radius: 50%; background: #2a5885; }
+.eventError { background: #ba1a1a; }
+.eventSuccess { background: #0a6b53; }
+.timeline li > div { display: flex; flex-direction: column; gap: 2px; }
+.timeline strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.timeline li div > span { color: #5d5f5f; font: 500 12px/16px 'Reddit Mono', monospace; }
+.timeline p { color: #5d5f5f; font-size: 12px; line-height: 16px; }
+.mobileOnly, .mobileStatus, .mobileSubtitle, .mobileActions { display: none; }
+.message { padding: 48px 0; color: #5d5f5f; text-align: center; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 0; }
+@media (min-width: 1280px) {
+  .content { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+@media (max-width: 767px) {
+  .page { gap: 16px; padding: 16px 16px calc(168px + env(safe-area-inset-bottom)); }
+  .hero { gap: 8px; }
+  .heading { align-items: flex-start; gap: 8px; }
+  .headingText { gap: 0; }
+  .titleLine h1 { font-size: 28px; line-height: 34px; letter-spacing: -.25px; }
+  .desktopOnly, .desktopActions, .desktopSubtitle, .codeChip { display: none; }
+  .mobileOnly { display: inline; }
+  .mobileStatus { display: block; flex-shrink: 0; }
+  .mobileSubtitle { display: block; font-size: 12px; line-height: 16px; }
+  .content { gap: 16px; }
+  .headerBadges .status { padding: 2px 8px; }
+  .qrBody { gap: 12px; }
+  .qrFrame { padding: 12px; box-shadow: none; }
+  .qrFrame svg { width: 156px; height: 156px; }
+  .passSummary { display: none; }
+  .qrExtras, .qrUtilities { padding-top: 8px; }
+  .zones > .fieldLabel { display: none; }
+  .fields { gap: 12px; }
+  .field { gap: 2px; }
+  .phoneRow { justify-content: flex-start; gap: 6px; }
+  .phoneNumber > svg, .phoneActions .phoneCopy, .vehicleIcon, .dateIcon { display: none; }
+  .phoneNumber .mono { font-size: 12px; line-height: 16px; }
+  .phoneActions .phoneCall { height: 20px; min-height: 20px; padding: 2px 6px; }
+  .phoneActions .phoneCall :global(.mantine-Button-section) { margin-inline-end: 0; }
+  .purpose { padding: 0; border-radius: 0; background: transparent; font-size: 14px; line-height: 20px; }
+  .vehicleValue { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .hostName dd { font-size: 14px; line-height: 20px; font-weight: 400; }
+  .notes { padding-top: 8px; }
+  .notes dd > span { padding: 8px 10px; }
+  .dateFields { gap: 12px; }
+  .dateFields.divided { padding-top: 0; border-top: 0; }
+  .mobileActions { position: fixed; z-index: 30; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e2e2; background: white; }
+  .mobileActions .createButton { grid-column: 1 / -1; }
+  .mobileActions .editButton:last-child { grid-column: 1 / -1; }
+  .mobileActions .createButton, .mobileActions .editButton, .mobileActions .primaryButton { height: auto; min-height: 40px; min-width: 0; padding: 10px 8px; }
+  .mobileActions :global(.mantine-Button-label) { overflow: visible; white-space: normal; }
+}

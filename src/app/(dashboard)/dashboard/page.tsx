@@ -24,6 +24,8 @@ import {
   UnstyledButton,
   Center,
   Collapse,
+  Skeleton,
+  Alert,
 } from "@mantine/core";
 import {
   IconUsers,
@@ -42,6 +44,9 @@ import {
   IconChevronDown,
   IconUser,
   IconFilter,
+  IconShieldCheck,
+  IconUserPlus,
+  IconRotate,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DashboardCharts } from "./DashboardCharts";
@@ -57,6 +62,9 @@ import { api } from "@/lib/client/api";
 import { useCrud } from "@/components/crud/use-crud";
 
 type DashboardData = {
+  generatedAt?: string;
+  queues?: { visitorApprovalsPending: number };
+  today?: { visitorApprovalsRequested: number; visitorsCheckedIn: number };
   stats: Record<string, { value: string; diff: number; description: string }>;
   billingData: Record<string, string | number>[];
   financeData: Record<string, string | number>[];
@@ -108,7 +116,18 @@ const translations = {
   en: {
     pageTitle: "Dashboard Overview",
     pageSubtitle: "Monitor your property performance and recent activities at a glance.",
-    lastUpdate: "Last Update",
+    lastUpdate: "Last updated",
+    registerVisitor: "Register Visitor",
+    needsAttention: "Needs attention",
+    needsAttentionHint: "Queues waiting for action",
+    visitorApprovals: "Visitor approvals",
+    reviewPending: "Review pending",
+    today: "Today",
+    todayHint: "Myanmar time (Asia/Yangon)",
+    pendingRequestedToday: "Visitor requests today",
+    visitorsCheckedInToday: "Visitors checked in today",
+    queueUnavailable: "Counts unavailable",
+    retry: "Retry",
     stats: {
       occupancy_rate: "Occupancy Rate",
       active_residents: "Active Residents",
@@ -189,7 +208,18 @@ const translations = {
   mm: {
     pageTitle: "ဒက်ရှ်ဘုတ်အကျဉ်းချုပ်",
     pageSubtitle: "သင်၏အိမ်ခြံမြေလုပ်ဆောင်ချက်များနှင့် လတ်တလောလှုပ်ရှားမှုများကို တစ်နေရာတည်းတွင် ကြည့်ရှုပါ။",
-    lastUpdate: "နောက်ဆုံးပြင်ဆင်ချိန်",
+    lastUpdate: "နောက်ဆုံးရရှိချိန်",
+    registerVisitor: "ဧည့်သည်မှတ်ပုံတင်ရန်",
+    needsAttention: "ချက်ချင်းဆောင်ရွက်ရန်",
+    needsAttentionHint: "စောင့်ဆိုင်းနေသော လုပ်ငန်းစာရင်းများ",
+    visitorApprovals: "ဧည့်သည်အတည်ပြုချက်များ",
+    reviewPending: "စောင့်ဆိုင်းနေသူများကို ကြည့်ရန်",
+    today: "ယနေ့",
+    todayHint: "မြန်မာစံတော်ချိန် (Asia/Yangon)",
+    pendingRequestedToday: "ယနေ့ တောင်းဆိုချက်များ",
+    visitorsCheckedInToday: "ယနေ့ ဝင်ရောက်လာသော ဧည့်သည်များ",
+    queueUnavailable: "အရေအတွက်ကို မရနိုင်ပါ",
+    retry: "ထပ်မံကြိုးစားရန်",
     stats: {
       occupancy_rate: "နေထိုင်မှုနှုန်း",
       active_residents: "နေထိုင်သူဦးရေ",
@@ -289,7 +319,7 @@ export default function DashboardPage() {
     setSortConfig({ key, direction });
   };
 
-  const { data: dash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard") });
+  const { data: dash, isLoading: dashLoading, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard") });
   const visitorCrud = useCrud("visitors");
   const recentVisitors = visitorCrud.rows.map((v) => ({
     row: v,
@@ -430,18 +460,118 @@ export default function DashboardPage() {
   return (
     <Stack gap="xl" p="md">
       {visitorCrud.modal}
-      <Group justify="space-between" align="flex-end">
+      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.pageTitle}</Title>
+          <Title order={1} c="#014F86" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
         </Stack>
-        <Paper withBorder px="md" py="xs" radius="md" bg="gray.0">
-          <Group gap="xs">
-               <IconClock size={16} color="black" />
-               <Text size="xs" fw={500} c="black">{t.lastUpdate}: {dayjs().format("MMMM D, YYYY")}</Text>
-             </Group>
-        </Paper>
+        <Group gap="xs" wrap="wrap">
+          <Paper withBorder px="md" py="xs" radius="md">
+            <Group gap="xs">
+              <IconClock size={16} aria-hidden="true" />
+              <Text size="xs" fw={500}>
+                {t.lastUpdate}:{" "}
+                {dash?.generatedAt
+                  ? dayjs(dash.generatedAt).format("MMMM D, YYYY · hh:mm A")
+                  : dashError
+                    ? "—"
+                    : dayjs().format("MMMM D, YYYY")}
+              </Text>
+            </Group>
+          </Paper>
+          <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#014F86" radius="md">
+            {t.registerVisitor}
+          </Button>
+        </Group>
       </Group>
+
+      {/* Pilot order (Phase 1B): Needs attention -> Today -> KPIs/trends */}
+      <Grid gutter="lg">
+        <Grid.Col span={{ base: 12, lg: 7 }}>
+          <Paper withBorder p="lg" radius="md" h="100%">
+            <Stack gap="sm">
+              <Stack gap={0}>
+                <Title order={3} fz="h4">{t.needsAttention}</Title>
+                <Text size="xs" c="dimmed">{t.needsAttentionHint}</Text>
+              </Stack>
+              {dashLoading ? (
+                <Skeleton height={56} radius="md" />
+              ) : dashError || !dash?.queues ? (
+                <Alert color="red" variant="light" title={t.queueUnavailable}>
+                  <Group>
+                    <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>
+                      {t.retry}
+                    </Button>
+                  </Group>
+                </Alert>
+              ) : (
+                <Group justify="space-between" wrap="wrap" gap="sm">
+                  <Group gap="sm" wrap="nowrap">
+                    <ThemeIcon size="lg" variant="light" color="orange" radius="md">
+                      <IconShieldCheck size={20} aria-hidden="true" />
+                    </ThemeIcon>
+                    <Stack gap={0}>
+                      <Group gap="xs" wrap="nowrap">
+                        <Text fw={600}>{t.visitorApprovals}</Text>
+                        <Badge color="orange" variant="light" size="lg" aria-label={`${t.visitorApprovals}: ${dash.queues.visitorApprovalsPending}`}>
+                          {dash.queues.visitorApprovalsPending}
+                        </Badge>
+                      </Group>
+                      <Text size="xs" c="dimmed">
+                        {t.lastUpdate}: {dash.generatedAt ? dayjs(dash.generatedAt).format("hh:mm A") : "—"}
+                      </Text>
+                    </Stack>
+                  </Group>
+                  <Button
+                    component={Link}
+                    href="/dashboard/visitors/approval?status=Pending"
+                    variant="light"
+                    color="orange"
+                    radius="md"
+                    leftSection={<IconEye size={16} />}
+                  >
+                    {t.reviewPending}
+                  </Button>
+                </Group>
+              )}
+            </Stack>
+          </Paper>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, lg: 5 }}>
+          <Paper withBorder p="lg" radius="md" h="100%">
+            <Stack gap="sm">
+              <Stack gap={0}>
+                <Title order={3} fz="h4">{t.today}</Title>
+                <Text size="xs" c="dimmed">{t.todayHint}</Text>
+              </Stack>
+              {dashLoading ? (
+                <SimpleGrid cols={2} spacing="md">
+                  <Skeleton height={48} radius="md" />
+                  <Skeleton height={48} radius="md" />
+                </SimpleGrid>
+              ) : dashError || !dash?.today ? (
+                <Group gap="xs">
+                  <Text size="sm" c="dimmed">{t.queueUnavailable}</Text>
+                  <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>
+                    {t.retry}
+                  </Button>
+                </Group>
+              ) : (
+                <SimpleGrid cols={2} spacing="md">
+                  <Stack gap={0}>
+                    <Text fw={800} fz="xl">{dash.today.visitorApprovalsRequested}</Text>
+                    <Text size="xs" c="dimmed">{t.pendingRequestedToday}</Text>
+                  </Stack>
+                  <Stack gap={0}>
+                    <Text fw={800} fz="xl">{dash.today.visitorsCheckedIn}</Text>
+                    <Text size="xs" c="dimmed">{t.visitorsCheckedInToday}</Text>
+                  </Stack>
+                </SimpleGrid>
+              )}
+            </Stack>
+          </Paper>
+        </Grid.Col>
+      </Grid>
 
       <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="lg">
         {cards}

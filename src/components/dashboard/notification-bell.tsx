@@ -83,7 +83,7 @@ export function NotificationBell() {
     <Menu shadow="md" width={280} position="bottom-end">
       <Menu.Target>
         <ActionIcon variant="subtle" color="dark" size="lg" radius="md" aria-label={`Notifications (${total})`}>
-          <IconBell size={22} />
+          <IconBell size={20} stroke={1.7} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
