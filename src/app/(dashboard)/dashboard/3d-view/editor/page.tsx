@@ -281,6 +281,12 @@ function LayoutEditor() {
             allowDeselect={false}
           />
           <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconEye size={16} />}>{t.preview}</Button>
+          {buildingId && (
+            <Button component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
+              variant="light" leftSection={<IconCube size={16} />}>
+              {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
+            </Button>
+          )}
           <Button color="#014F86" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
             {t.save}
           </Button>

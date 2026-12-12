@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Accordion, Alert, Badge, Button, Group, Modal, NumberInput, Paper, PasswordInput, Select,
+  Stack, Switch, Table, Text, TextInput, Title,
+} from "@mantine/core";
+import { IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
+import { notifications } from "@mantine/notifications";
+import { modals } from "@mantine/modals";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { MatterCommandView, MatterCoolingCommand, AquaraDeviceView, MatterHubView, MatterPairJobView, MatterPairPhase } from "@/lib/aquara-contracts";
+import { hasDirectCooling16 } from "@/lib/aquara-contracts";
+import { formatAppTime } from "@/lib/date-time";
+import { api } from "@/lib/client/api";
+
+type SetupData = { hubs: MatterHubView[]; units: { value: string; label: string }[] };
+
+function newCommandId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+const pairingStatus: Record<MatterPairPhase, string> = {
+  discovering: "Looking for the hub on your local network…",
+  connecting: "Hub found. Establishing a secure Matter connection…",
+  importing: "Hub paired. Importing devices…",
+};
+
+function reportedDeviceState(device: AquaraDeviceView) {
+  if (!device.available) return "Unavailable";
+  if (device.cooling) {
+    if (device.cooling.mode === "off") return "Off";
+    if (device.cooling.mode === "cool") return "Cool";
+    return device.cooling.mode === "other" ? "Other mode" : "Unknown";
+  }
+  if (!device.supportsOnOff) return "—";
+  return device.reportedState === null ? "Unknown" : device.reportedState ? "On" : "Off";
+}
+
+function activityCommand(log: MatterCommandView) {
+  const command = log.coolingCommand;
+  if (command) return "mode" in command ? (command.mode === "cool" ? "Cool" : "Off") : `Set ${command.setpointCelsius} °C`;
+  return log.command ? "On" : "Off";
+}
+
+export function AquaraSetup() {
+  const client = useQueryClient();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [editingHubId, setEditingHubId] = useState<string | null>(null);
+  const [pairOpen, setPairOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [unitId, setUnitId] = useState<string | null>(null);
+  const [setupCode, setSetupCode] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [pairJobId, setPairJobId] = useState<string | null>(null);
+  const [editingDeviceId, setEditingDeviceId] = useState<string | null>(null);
+  const [deviceName, setDeviceName] = useState("");
+  const [deviceType, setDeviceType] = useState("child-device");
+  const [coolingTemperature, setCoolingTemperature] = useState<number | string>("");
+  const [cooling16SceneId, setCooling16SceneId] = useState<string | null>(null);
+  const [deviceUnitId, setDeviceUnitId] = useState<string | null>(null);
+  const [deviceEnabled, setDeviceEnabled] = useState(true);
+  const data = useQuery({ queryKey: ["matter", "hubs"], queryFn: () => api<SetupData>("/api/aquara"), refetchInterval: 5000 });
+  const hubs = data.data?.hubs ?? [];
+  const units = [{ value: "", label: "Common area / unassigned" }, ...(data.data?.units ?? [])];
+  const hub = hubs.find(item => item.id === selectedId);
+  const editingDevice = hub?.devices.find(device => device.id === editingDeviceId);
+  const editingScene = editingDevice?.icon === "scene";
+  const scenes = hub?.devices.filter(device => device.icon === "scene") ?? [];
+  const coolingScenes = scenes.filter(scene => scene.status === "Active" && scene.supportsOnOff && (scene.condoUnitId ?? "") === (deviceUnitId ?? ""));
+  const savedCooling16Scene = scenes.find(scene => scene.id === editingDevice?.cooling16SceneId && scene.status === "Active"
+    && scene.supportsOnOff && scene.available && scene.condoUnitId === editingDevice?.condoUnitId);
+  const directCooling16 = hasDirectCooling16(editingDevice?.cooling);
+  const setpoint = editingDevice?.cooling?.setpoint;
+  const targetOutsideRange = !!setpoint && typeof coolingTemperature === "number"
+    && ((setpoint.minimum !== null && coolingTemperature < setpoint.minimum)
+      || (setpoint.maximum !== null && coolingTemperature > setpoint.maximum));
+  const pairing = hub?.pairingJob?.state === "running";
+  const activity = useQuery({
+    queryKey: ["matter", "activity", hub?.id],
+    queryFn: () => api<{ logs: MatterCommandView[] }>(`/api/aquara/${hub!.id}/logs`),
+    enabled: activityOpen && !!hub,
+  });
+  const refresh = () => client.invalidateQueries({ queryKey: ["matter"] });
+  const run = async (key: string, work: () => Promise<void>) => {
+    setBusy(key);
+    try { await work(); }
+    catch (error) { notifications.show({ color: "red", title: "Unable to complete", message: error instanceof Error ? error.message : "Request failed" }); }
+    finally { setBusy(null); await refresh(); }
+  };
+  const openHubForm = (current?: MatterHubView) => {
+    setEditingHubId(current?.id ?? null);
+    setName(current?.name ?? "");
+    setUnitId(current?.condoUnitId ?? null);
+    setAddOpen(true);
+  };
+  const saveHub = (event: React.FormEvent) => {
+    event.preventDefault();
+    void run("add", async () => {
+      const url = editingHubId ? `/api/aquara/${editingHubId}` : "/api/aquara";
+      const result = await api<{ hub: MatterHubView }>(url, { method: editingHubId ? "PATCH" : "POST", json: { name, condoUnitId: unitId || null } });
+      setSelectedId(result.hub.id);
+      setName(""); setUnitId(null); setAddOpen(false);
+    });
+  };
+  const pairHub = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!hub) return;
+    void run("pair", async () => {
+      const job = await api<MatterPairJobView>(`/api/aquara/${hub.id}/pair`, { method: "POST", json: { setupCode } });
+      setPairJobId(job.id);
+      setSetupCode("");
+    });
+  };
+  const openDevice = (device: AquaraDeviceView) => {
+    setEditingDeviceId(device.id);
+    setDeviceName(device.name);
+    setDeviceType(device.icon === "scene" ? "scene" : "child-device");
+    setDeviceUnitId(device.condoUnitId);
+    setDeviceEnabled(device.status === "Active");
+    setCoolingTemperature(device.cooling?.setpoint?.celsius ?? "");
+    setCooling16SceneId(device.cooling16SceneId ?? null);
+  };
+  const sendCooling16 = (device: AquaraDeviceView) => {
+    if (directCooling16 && device.available) {
+      sendCooling(device, { setpointCelsius: 16 });
+      return;
+    }
+    if (!savedCooling16Scene) return;
+    void run(`command:${device.id}`, async () => {
+      const result = await api<{ status: string }>(`/api/aquara/${device.hubId}/test`, {
+        method: "POST", json: { deviceId: savedCooling16Scene.id, on: true, requestId: newCommandId() },
+      });
+      if (result.status === "pending") notifications.show({ color: "blue", title: "Command pending", message: "Check Activity for the result." });
+      else notifications.show({ color: "teal", title: "Hub accepted the 16°C scene", message: "Check the AC to confirm it responded." });
+    });
+  };
+  const sendCooling = (device: AquaraDeviceView, cooling: MatterCoolingCommand) => {
+    void run(`command:${device.id}`, async () => {
+      const result = await api<{ status: string }>(`/api/aquara/${device.hubId}/test`, {
+        method: "POST", json: { deviceId: device.id, cooling, requestId: newCommandId() },
+      });
+      if (result.status === "pending") {
+        notifications.show({ color: "blue", title: "Command pending", message: "Check Activity for the result." });
+        return;
+      }
+      notifications.show({ color: "teal", title: "Hub accepted the command",
+        message: result.status === "succeeded" ? "The hub reported the requested setting. Check that the air conditioner responded." : "The hub did not confirm the requested setting. Check the air conditioner." });
+    });
+  };
+  useEffect(() => {
+    const job = hub?.pairingJob;
+    if (!pairJobId || job?.id !== pairJobId || job.state === "running") return;
+    setPairJobId(null);
+    if (job.state === "done") {
+      setPairOpen(false);
+      notifications.show({ color: job.warning ? "yellow" : "green", title: "Hub paired", message: job.warning ?? "Matter devices have been imported." });
+    } else {
+      notifications.show({ color: "red", title: "Pairing did not complete", message: job.error ?? "Open a new Matter pairing window and try again." });
+    }
+  }, [hub?.pairingJob, pairJobId]);
+  const removeHub = () => {
+    if (!hub) return;
+    const unpair = hub.hasPairing || !!hub.commissionedAt;
+    modals.openConfirmModal({
+      title: unpair ? "Unpair hub?" : "Remove hub?", centered: true,
+      children: <Text size="sm">{hub.commissionedAt
+        ? "This removes Sky Haven's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
+        : "Remove this unpaired hub from Aqara Setup?"}</Text>,
+      labels: { confirm: unpair ? "Unpair" : "Remove", cancel: "Cancel" }, confirmProps: { color: "red" },
+      onConfirm: () => void run("remove", async () => {
+        await api(`/api/aquara/${hub.id}${unpair ? "/unpair" : ""}`, { method: unpair ? "POST" : "DELETE" });
+        setEditingDeviceId(null);
+        setPairJobId(null);
+      }),
+    });
+  };
+
+  return (
+    <Stack gap="lg" p="md">
+      <Group justify="space-between">
+        <Stack gap={4}>
+          <Title order={2} c="#014F86">Aqara Setup</Title>
+          <Text c="dimmed" size="sm">Connect Aqara Hub M3 over Matter and assign devices to rooms.</Text>
+        </Stack>
+        <Group>
+          <Button color="#014F86" leftSection={<IconPlus size={16} />} onClick={() => openHubForm()}>Add Hub</Button>
+        </Group>
+      </Group>
+      {data.error && <Alert color="red">{data.error.message}</Alert>}
+      {data.isLoading && <Text c="dimmed" role="status">Loading Aqara hubs…</Text>}
+      {data.isSuccess && !hubs.length && <Paper withBorder radius="md" p="xl"><Text c="dimmed">Add an Aqara Hub M3 to start setting up your devices.</Text></Paper>}
+      {hubs.length > 0 && <Stack gap="sm">
+        <Group gap="xs"><Title order={3}>Hubs</Title><Badge variant="light">{hubs.length}</Badge></Group>
+        <Accordion variant="separated" value={selectedId} onChange={value => { setSelectedId(value); setEditingDeviceId(null); }}>
+          {hubs.map(item => <Accordion.Item key={item.id} value={item.id}>
+            <Accordion.Control>
+              <Group justify="space-between" pr="sm" wrap="wrap">
+                <Stack gap={2}><Text fw={700}>{item.name}</Text><Text size="sm" c="dimmed">{item.model} · Matter</Text></Stack>
+                <Group gap="xs"><Badge color={item.busy ? "blue" : item.commissionedAt ? "teal" : "gray"}>{item.busy ? item.status === "Unpairing" ? "Unpairing…" : "Pairing…" : item.commissionedAt ? "Paired" : "Unpaired"}</Badge><Text size="sm">{item.devices.length} {item.devices.length === 1 ? "item" : "items"}</Text></Group>
+              </Group>
+            </Accordion.Control>
+            <Accordion.Panel>
+      {hub?.id === item.id && <Paper p="xs">
+        <Group justify="space-between" mb="md">
+          <Text size="xs" c="dimmed">Last hub response {hub.lastSeenAt ? formatAppTime(new Date(hub.lastSeenAt), "YYYY-MM-DD hh:mm A") : "—"}</Text>
+          <Group gap="xs">
+            {!hub.commissionedAt && <Button loading={hub.busy} disabled={!!busy || hub.busy} leftSection={<IconLink size={16} />} onClick={() => { setSetupCode(""); setPairOpen(true); }}>Pair Hub</Button>}
+            {hub.commissionedAt && <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
+              const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
+              notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
+            })}>Refresh Devices</Button>}
+            <Button variant="subtle" disabled={!!busy || hub.busy} onClick={() => openHubForm(hub)}>Edit Hub</Button>
+            <Button variant="subtle" onClick={() => setActivityOpen(true)}>Activity</Button>
+            <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove"} disabled={!!busy || hub.busy} onClick={removeHub}>{hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}</Button>
+          </Group>
+        </Group>
+        {pairing && hub.pairingJob && <Alert color="blue" mb="md">{pairingStatus[hub.pairingJob.phase]}</Alert>}
+        {hub.pairingJob?.state === "failed" && <Alert color="red" mb="md">{hub.pairingJob.error}</Alert>}
+        {!hub.commissionedAt ? <Text c="dimmed" size="sm">Pair the hub to discover its Matter devices.</Text> : !hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
+          <Table.ScrollContainer minWidth={650}>
+            <Table verticalSpacing="sm">
+              <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Endpoint</Table.Th><Table.Th>Assigned Room</Table.Th><Table.Th>Hub Reported State</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>
+                {hub.devices.map(device => (
+                  <Table.Tr key={device.id}>
+                    <Table.Td>
+                      <Group gap="xs" ml={device.parentEndpointId ? "md" : 0}>
+                        <Button variant="subtle" px={0} h="auto" onClick={() => openDevice(device)}>{device.name}</Button>
+                        {device.icon === "scene" && <Badge variant="light" color="gray">Scene</Badge>}
+                      </Group>
+                    </Table.Td>
+                    <Table.Td>{device.endpointId}</Table.Td>
+                    <Table.Td>{units.find(unit => unit.value === (device.condoUnitId ?? ""))?.label ?? "Unassigned"}</Table.Td>
+                    <Table.Td>{device.icon === "scene" && device.available ? "—" : <Badge color={!device.available ? "gray" : "blue"}>{device.cooling && device.available ? `Mode: ${reportedDeviceState(device)}` : reportedDeviceState(device)}</Badge>}</Table.Td>
+                    <Table.Td><Badge color={device.status === "Active" ? "teal" : "gray"}>{device.status === "Active" ? "Enabled" : "Disabled"}</Badge></Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        )}
+      </Paper>}
+            </Accordion.Panel>
+          </Accordion.Item>)}
+        </Accordion>
+      </Stack>}
+      <Modal opened={!!editingDevice} onClose={() => setEditingDeviceId(null)} title={editingDevice?.name ?? "Device Settings"} centered>
+        {editingDevice && <Stack>
+          <Text size="xs" c="dimmed">Reported by the hub: {editingDevice.sourceName ?? editingDevice.name} · Endpoint {editingDevice.endpointId}</Text>
+          {editingDevice.cooling ? <Stack gap="xs">
+            <Alert color="blue" title="Infrared AC control">
+              Try this AC in Aqara Home first. If it does not respond there, check the IR remote profile and the hub’s placement.
+              Matter reports the setting stored by the hub. Check the AC itself to confirm it responded.
+            </Alert>
+            <Text size="sm">Hub-reported mode: {reportedDeviceState(editingDevice)}</Text>
+            {!editingDevice.available && <Alert color="yellow">Refresh Devices to reconnect before sending a command.</Alert>}
+            {editingDevice.cooling.canSetMode && <Group>
+              <Button disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"} onClick={() => sendCooling(editingDevice, { mode: "cool" })}>Cool</Button>
+              <Button variant="default" disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"} onClick={() => sendCooling(editingDevice, { mode: "off" })}>Off</Button>
+            </Group>}
+            {editingDevice.cooling.setpoint && <Group align="flex-end">
+              <NumberInput label="Target temperature (°C)" description={editingDevice.cooling.setpoint.minimum !== null && editingDevice.cooling.setpoint.maximum !== null
+                ? `Hub range: ${editingDevice.cooling.setpoint.minimum}–${editingDevice.cooling.setpoint.maximum} °C` : "Matter setpoint"}
+                min={editingDevice.cooling.setpoint.minimum ?? undefined} max={editingDevice.cooling.setpoint.maximum ?? undefined}
+                clampBehavior="none" error={targetOutsideRange ? "Outside the hub's direct range" : undefined}
+                decimalScale={2} step={1} value={coolingTemperature} onChange={setCoolingTemperature} />
+              <Button variant="light" disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active" || typeof coolingTemperature !== "number" || targetOutsideRange}
+                onClick={() => { if (typeof coolingTemperature === "number") sendCooling(editingDevice, { setpointCelsius: coolingTemperature }); }}>Set Temperature</Button>
+            </Group>}
+            <Group align="center">
+              <Button variant="light" disabled={!!busy || editingDevice.status !== "Active" || (!(directCooling16 && editingDevice.available) && !savedCooling16Scene)}
+                onClick={() => sendCooling16(editingDevice)}>Set 16°C</Button>
+              {savedCooling16Scene && !(directCooling16 && editingDevice.available) && <Text size="xs" c="dimmed">Runs {savedCooling16Scene.name}</Text>}
+            </Group>
+            {!directCooling16 && <Select label="16°C Scene" placeholder="Select a shared scene" clearable
+              data={coolingScenes.map(scene => ({ value: scene.id, label: scene.name }))}
+              value={cooling16SceneId} onChange={setCooling16SceneId}
+              description="Share a tested Cool 16°C scene from Aqara Home. Mark it as Scene and assign it to the same room as this AC, then select it here and save." />}
+          </Stack> : editingDevice.supportsOnOff ? <Stack gap="xs">
+            {!editingScene && <Text size="sm">Send a command to this device. The reported state may differ for IR remotes.</Text>}
+            {!editingDevice.available && <Alert color="yellow">Refresh Devices to reconnect before sending a command.</Alert>}
+            <Group>{(editingScene ? [true] : [true, false]).map(on => <Button key={String(on)} variant={on ? "filled" : "default"}
+              disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"}
+              onClick={() => void run(`command:${editingDevice.id}`, async () => {
+                const result = await api<{ status: string }>(`/api/aquara/${editingDevice.hubId}/test`, { method: "POST", json: { deviceId: editingDevice.id, on, requestId: newCommandId() } });
+                if (result.status === "pending") {
+                  notifications.show({ color: "blue", title: "Command pending", message: "Check Activity for the result." });
+                } else if (editingScene) {
+                  notifications.show({ color: "teal", message: "Hub accepted the scene command. Check that the appliance responded." });
+                } else {
+                  notifications.show({ color: "teal", title: "Command acknowledged", message: result.status === "succeeded" ? `Reported state: ${on ? "ON" : "OFF"}.` : "The hub accepted the command. Appliance state is unconfirmed." });
+                }
+              })}>{editingScene ? "Run Scene" : on ? "Send On" : "Send Off"}</Button>)}</Group>
+          </Stack> : <Text size="sm" c="dimmed">This endpoint does not expose On/Off or thermostat controls.</Text>}
+          {(editingScene || (editingDevice.supportsOnOff && !editingDevice.cooling)) && <Select label="Type"
+            description="Choose Scene for an Aqara Home scene shared over Matter."
+            data={[{ value: "child-device", label: "Child Device" }, { value: "scene", label: "Scene" }]}
+            value={deviceType} allowDeselect={false} onChange={value => { if (value) setDeviceType(value); }} />}
+          <TextInput label={editingScene ? "Scene Name" : "Device Name"} value={deviceName} onChange={event => setDeviceName(event.currentTarget.value)} maxLength={120} required />
+          <Select label="Assigned Room" data={units} value={deviceUnitId ?? ""} allowDeselect={false} onChange={room => {
+            setDeviceUnitId(room);
+            setCooling16SceneId(null);
+          }} />
+          <Switch label="Enabled" checked={deviceEnabled} onChange={event => setDeviceEnabled(event.currentTarget.checked)} />
+          <Group justify="flex-end"><Button variant="default" onClick={() => setEditingDeviceId(null)}>Close</Button><Button loading={busy === editingDevice.id} disabled={!!busy || !deviceName.trim()} onClick={() => {
+            void run(editingDevice.id, async () => {
+              const sceneSelected = deviceType === "scene";
+              await api(`/api/aquara/${editingDevice.hubId}/devices/${editingDevice.id}`, {
+                method: "PATCH",
+                json: {
+                  name: deviceName.trim(), condoUnitId: deviceUnitId || null, status: deviceEnabled ? "Active" : "Inactive",
+                  ...(editingDevice.cooling && !directCooling16 && cooling16SceneId !== (editingDevice.cooling16SceneId ?? null) ? { cooling16SceneId } : {}),
+                  ...(sceneSelected === editingScene ? {} : { icon: sceneSelected ? "scene" : "lightbulb" }),
+                },
+              });
+              setEditingDeviceId(null);
+            });
+          }}>Save</Button></Group>
+        </Stack>}
+      </Modal>
+      <Modal opened={addOpen} onClose={() => setAddOpen(false)} title={editingHubId ? "Edit Hub" : "Add Hub"} centered>
+        <form onSubmit={saveHub}><Stack>
+          <Text size="sm" c="dimmed">Aqara Hub M3 · Matter</Text>
+          <TextInput label="Hub Name" placeholder="Hub 1" maxLength={120} required value={name} onChange={event => setName(event.currentTarget.value)} />
+          <Select label="Default Room" description="Used when new devices are imported." data={units} value={unitId ?? ""} allowDeselect={false} onChange={setUnitId} />
+          <Group justify="flex-end"><Button variant="default" onClick={() => setAddOpen(false)}>Cancel</Button><Button type="submit" loading={busy === "add"}>{editingHubId ? "Save" : "Add Hub"}</Button></Group>
+        </Stack></form>
+      </Modal>
+      <Modal opened={pairOpen} onClose={() => { if (!busy && !pairing) { setPairOpen(false); setSetupCode(""); } }} title="Pair Aqara Hub M3" centered closeOnClickOutside={!busy && !pairing} withCloseButton={!busy && !pairing} closeOnEscape={!busy && !pairing}>
+        <form onSubmit={pairHub}><Stack>
+          <Text size="sm">On the Hub M3 page in Aqara Home, open Third-Party Matter Ecosystems and enter the current setup code. Keep the hub and server on the same local network.</Text>
+          <PasswordInput label="Matter Setup Code" description="11/21-digit Matter code or MT: QR payload." placeholder="Manual code or MT: QR payload" required autoComplete="off" value={setupCode} onChange={event => setSetupCode(event.currentTarget.value)} disabled={!!busy || pairing} />
+          {(pairing || busy === "pair") && <Alert color="blue" role="status">{pairingStatus[hub?.pairingJob?.phase ?? "discovering"]}</Alert>}
+          {!pairing && hub?.pairingJob?.state === "failed" && <Alert color="red">{hub.pairingJob.error}</Alert>}
+          <Group justify="flex-end"><Button variant="default" disabled={!!busy || pairing} onClick={() => { setPairOpen(false); setSetupCode(""); }}>Cancel</Button><Button type="submit" loading={busy === "pair" || pairing}>Pair Hub</Button></Group>
+        </Stack></form>
+      </Modal>
+      <Modal opened={activityOpen} onClose={() => setActivityOpen(false)} title="Device Activity" size="lg" centered>
+        <Stack>{activity.error && <Alert color="red">{activity.error.message}</Alert>}{activity.data?.logs.length === 0 && <Text c="dimmed">No device commands yet.</Text>}{activity.data?.logs.map(log => <Paper key={log.id} withBorder p="sm" radius="md">
+          <Group justify="space-between"><Text fw={600} size="sm">{log.deviceName ?? log.device?.name ?? "Device"} · {activityCommand(log)}</Text><Badge color={log.result === "succeeded" ? "green" : "orange"}>{log.result === "succeeded" ? "Hub reported setting" : log.result === "acknowledged" ? "Hub accepted" : log.result}</Badge></Group>
+          <Text size="xs" c="dimmed">{formatAppTime(new Date(log.executedAt), "YYYY-MM-DD hh:mm A")}</Text>{log.errorMessage && <Text size="xs" c="red">{log.errorMessage}</Text>}
+        </Paper>)}</Stack>
+      </Modal>
+    </Stack>
+  );
+}

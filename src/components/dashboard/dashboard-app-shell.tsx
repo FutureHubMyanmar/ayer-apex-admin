@@ -78,6 +78,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
+import { canManageAquara } from "@/lib/aquara-permissions";
 import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
 import { APP_TIME_ZONE } from "@/lib/date-time";
@@ -240,7 +241,7 @@ export function DashboardAppShell({
       currencyTax: "Currency / Tax",
       notificationSettings: "Notification Settings",
       backup: "Backup",
-      smartControllers: "Smart Controllers",
+      aquara: "Aqara",
       appearance: "Appearance & Colours",
       profile: "Profile",
       signOut: "Sign out",
@@ -330,7 +331,7 @@ export function DashboardAppShell({
       currencyTax: "ငွေကြေးနှင့် အခွန်",
       notificationSettings: "အကြောင်းကြားချက်ဆက်တင်များ",
       backup: "ဒေတာသိမ်းဆည်းမှု",
-      smartControllers: "စမတ်ကွန်ထရိုလာများ",
+      aquara: "Aqara",
       appearance: "အသွင်အပြင်နှင့် အရောင်",
       profile: "ပရိုဖိုင်",
       signOut: "ထွက်ရန်",
@@ -397,7 +398,7 @@ export function DashboardAppShell({
     if (pathname.includes("/dashboard/master-setting") || pathname.includes("/dashboard/master-setting/unit-types") || pathname.includes("/dashboard/master-setting/document-type") || pathname.includes("/dashboard/master-setting/staff-type") || pathname.includes("/dashboard/master-setting/resident-type") || pathname.includes("/dashboard/master-setting/utility-bills-type")) {
       setMasterSettingOpened(true);
     }
-    if (pathname.includes("/dashboard/settings") || pathname.includes("/dashboard/controllers")) {
+    if (pathname.includes("/dashboard/settings") || pathname.includes("/dashboard/aquara")) {
       setSettingsOpened(true);
     }
   }, [pathname, closeMobile]);
@@ -756,7 +757,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/currency-tax")} />
             <NavLink component={Link} href="/dashboard/settings/notification-settings" label={t.notificationSettings} leftSection={<IconBell size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/notification-settings")} />
             <NavLink component={Link} href="/dashboard/settings/backup" label={t.backup} leftSection={<IconDeviceFloppy size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/backup")} />
-            <NavLink component={Link} href="/dashboard/controllers" label={t.smartControllers || "Smart Controllers"} leftSection={<IconCpu size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/controllers")} />
+            {canManageAquara(session?.user) && <NavLink component={Link} href="/dashboard/aquara" label={t.aquara} leftSection={<IconCpu size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/aquara")} />}
           </NavLink>
 
           <NavLink

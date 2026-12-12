@@ -12,6 +12,7 @@ const nextConfig = (phase) => ({
     ignoreDuringBuilds: true,
   },
   experimental: {
+    serverComponentsExternalPackages: ['@matter/main', '@matter/protocol', '@matter/types', '@matter/nodejs'],
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Math.max(1, Number.parseInt(process.env.NEXT_BUILD_CPUS, 10) || 1) } : {}),
     optimizePackageImports: ['@mantine/core', '@tabler/icons-react'],
   },

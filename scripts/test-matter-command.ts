@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
+import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
+import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
+
+test("On/Off commands serialize with the real SDK without a void-payload validation error", async () => {
+  for (const on of [true, false]) {
+    const request = await matterOnOffRequest(4, on);
+    assert.equal(request.suppressResponse, false);
+    assert.equal(request.invokeRequests.length, 1);
+    assert.deepEqual(request.invokeRequests[0].commandPath, { clusterId: 6, commandId: on ? 1 : 0, endpointId: 4 });
+    const { TlvInvokeRequest } = await import("@matter/types");
+    const decoded = TlvInvokeRequest.decode(TlvInvokeRequest.encode(request));
+    assert.deepEqual(decoded.invokeRequests?.[0].commandPath, request.invokeRequests[0].commandPath);
+  }
+});
+
+test("Matter manual code selects its short discriminator without optional product identifiers", async () => {
+  assert.deepEqual(await parseMatterSetupCode("3497-011-2332"), { passcode: 20202021, identifier: { shortDiscriminator: 15 } });
+  await assert.rejects(parseMatterSetupCode("123-45-678"), { status: 400 });
+});
+
+test("cooling uses the thermostat attribute writes and represents temperatures in centidegrees", async () => {
+  const { TlvInt16, TlvUInt8 } = await import("@matter/types");
+  const [cool] = (await matterCoolingRequest(3, { mode: "cool" })).writeRequests;
+  assert.deepEqual(cool.path, { endpointId: 3, clusterId: 0x0201, attributeId: 0x001c });
+  assert.equal(TlvUInt8.decodeTlv(cool.data!), 3);
+  const [setpoint] = (await matterCoolingRequest(3, { setpointCelsius: 24.5 })).writeRequests;
+  assert.deepEqual(setpoint.path, { endpointId: 3, clusterId: 0x0201, attributeId: 0x0011 });
+  assert.equal(TlvInt16.decodeTlv(setpoint.data!), 2450);
+});
+
+test("inventory follows fresh bridge descriptors and keeps composed channels under their reported accessory", () => {
+  const descriptor = (deviceType: number, servers: number[], parts: number[] = []) =>
+    new Map<number, unknown>([[0, [{ deviceType, revision: 1 }]], [1, servers], [3, parts]]);
+  const info = (name: string) => new Map<number, unknown>([[5, name], [0x11, true]]);
+  const inventory = new Map([
+    [0, new Map([[0x1d, descriptor(0x16, [], [1])]])],
+    [1, new Map([[0x1d, descriptor(0x0e, [], [3, 6, 9, 13])]])],
+    [3, new Map([[0x1d, descriptor(0x301, [0x39, 0x201])], [0x39, info("Air Conditioner")], [0x201, new Map([[0x1b, 0], [0x1c, 3]])]])],
+    [6, new Map([[0x1d, descriptor(0x13, [0x39], [9])], [0x39, info("H1 Pro")]])],
+    [9, new Map([[0x1d, descriptor(0x0100, [6])], [6, new Map([[0, true]])]])],
+    [12, new Map([[0x1d, descriptor(0x010a, [0x39, 6])], [0x39, info("Old scene")]])],
+    [13, new Map([[0x1d, descriptor(0x010a, [0x39, 6])], [0x39, info("Chigo Cool")]])],
+  ]);
+  assert.deepEqual(matterEndpoints(inventory).map(({ endpointId, name, parentEndpointId }) => [endpointId, name, parentEndpointId]), [
+    [3, "Air Conditioner", undefined], [6, "H1 Pro", undefined], [9, "H1 Pro · Channel 1", 6], [13, "Chigo Cool", undefined],
+  ]);
+  inventory.delete(13);
+  assert.throws(() => matterEndpoints(inventory), { status: 502 });
+});
+
+test("cooling mode can be supported independently of setpoint; missing bounds are not invented", () => {
+  const modeOnly = new Map([[0x1b, 0], [0x1c, 0]]);
+  assert.deepEqual(matterCoolingView(modeOnly), { mode: "off", canSetMode: true, setpoint: null, roomCelsius: null });
+  assert.deepEqual(matterCoolingView(new Map([...modeOnly, [0x11, 2600], [0x17, 2100]]))?.setpoint,
+    { celsius: 26, minimum: 21, maximum: null });
+  assert.equal(matterCoolingView(new Map([[0x1b, 2], [0x1c, 0]])), null);
+});
+
+test("Matter QR code uses its long discriminator even without product/vendor IDs", async () => {
+  const { QrPairingCodeCodec } = await import("@matter/types/schema");
+  const qr = QrPairingCodeCodec.encode([{ version: 0, flowType: 0, discoveryCapabilities: 4, discriminator: 3840, passcode: 20202021 }]);
+  assert.deepEqual(await parseMatterSetupCode(qr), { passcode: 20202021, identifier: { longDiscriminator: 3840 } });
+});

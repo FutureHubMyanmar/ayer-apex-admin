@@ -32,9 +32,9 @@ const requests = resource("maintenance-requests", "Service requests", "ဝန်
 const visitors = resource("visitors", "Visitors", "ဧည့်သည်များ", "/dashboard/visitors/registration");
 const documents = resource("documents", "Documents", "စာရွက်စာတမ်းများ", "/dashboard/documents/list");
 const roles = resource("roles", "Roles", "အသုံးပြုသူအဆင့်များ", "/dashboard/user-management/roles");
-const controllers: DashboardSource = {
-  id: "controllers", label: ["Smart controllers", "??????????????????"],
-  href: "/dashboard/controllers", url: "/api/controllers/summary",
+const aquara: DashboardSource = {
+  id: "aquara", label: ["Aqara hubs", "??????????????????"],
+  href: "/dashboard/aquara", url: "/api/aquara/summary",
 };
 
 /** Dashboard links are additive; existing list/detail URLs remain unchanged. */
@@ -154,10 +154,10 @@ export const menuDashboards: Record<string, MenuDashboard> = {
   },
   settings: {
     title: ["Settings Dashboard", "ဆက်တင် ဒက်ရှ်ဘုတ်"],
-    description: ["Saved configuration sections and registered smart controllers.", "သိမ်းထားသောဆက်တင်နှင့် စာရင်းသွင်းထားသော ထိန်းချုပ်ကိရိယာများ။ Device သို့ command မပို့ပါ။"],
+    description: ["Saved configuration sections and registered Aqara hubs.", "သိမ်းထားသောဆက်တင်နှင့် စာရင်းသွင်းထားသော ထိန်းချုပ်ကိရိယာများ။ Device သို့ command မပို့ပါ။"],
     sources: [
       { id: "saved-settings", label: ["Saved setting sections", "သိမ်းထားသောဆက်တင်ကဏ္ဍများ"], href: "/dashboard/settings", url: "/api/settings/summary" },
-      controllers,
+      aquara,
     ],
     links: [
       { label: ["Appearance & colours", "အသွင်အပြင်နှင့်အရောင်"], href: "/dashboard/settings" },

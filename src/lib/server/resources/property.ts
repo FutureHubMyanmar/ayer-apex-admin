@@ -119,6 +119,8 @@ export const propertyResources: Record<string, ResourceDef> = {
       // Units are identified by their unit number throughout the UI
       code: r.unitNumber,
       unitNumber: r.unitNumber,
+      interiorModelUrl: r.interiorModelFileId ? `/api/files/${r.interiorModelFileId}` : null,
+      buildingApartmentModelUrl: r.building?.modelKind === "unit" && r.building.modelFileId ? `/api/files/${r.building.modelFileId}` : null,
       building: r.building?.name ?? r.floor?.building?.name ?? "-",
       floor: r.floor?.level ?? "-",
       floorName: r.floor?.name ?? "-",

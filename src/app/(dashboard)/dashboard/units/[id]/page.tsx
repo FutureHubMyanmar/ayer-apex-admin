@@ -7,15 +7,23 @@ import { useCrud } from "@/components/crud/use-crud";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useParams } from "next/navigation";
 import { firstOwnerMoveInDate } from "@/lib/owner-move-in";
+import { unitDetailModelUrl } from "@/components/three/apartment-model";
+import { createInteriorPlan } from "@/components/three/unit-interior-plan";
 import {
   Title, Text, Stack, Paper, Group, Badge, Button,
-  Grid, Box, ActionIcon
+  Grid, Box, ActionIcon, Center, Loader
 } from "@mantine/core";
 import {
   IconChevronLeft,
   IconHome, IconUser, IconLayoutBoardSplit, IconBuilding, IconCalendarEvent
 } from "@tabler/icons-react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+
+const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
+  ssr: false,
+  loading: () => <Center h="100%"><Loader /></Center>,
+});
 
 export default function UnitDetailPage() {
   const params = useParams();
@@ -42,6 +50,7 @@ export default function UnitDetailPage() {
     moveIns.rows.map(({ residentName, date, phone }) => ({ residentName, date, phone })),
   );
   const firstMoveInLabel = moveIns.isLoading ? "Loading…" : moveIns.isError ? "Unavailable" : firstMoveIn ?? "—";
+  const modelUrl = unitDetailModelUrl(item.interiorModelUrl, item.floor, item.buildingApartmentModelUrl);
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -77,7 +86,12 @@ export default function UnitDetailPage() {
         </Stack>
 
         <Group gap="sm">
-
+          {item._raw.buildingId && (
+            <Button component={Link} variant="light"
+              href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: item._raw.buildingId, unit: id })}`}>
+              {lang === "mm" ? "အခန်း GLB သတ်မှတ်ရန်" : "Assign apartment GLB"}
+            </Button>
+          )}
         </Group>
       </Group>
 
@@ -127,6 +141,21 @@ export default function UnitDetailPage() {
         {/* Right Column: Details */}
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="xl">
+            {modelUrl && (
+              <Paper p="md" radius="md" withBorder>
+                <Title order={3} size="h4" mb="sm">
+                  {lang === "mm" ? "အခန်း 3D မြင်ကွင်း" : "3D Apartment View"}
+                </Title>
+                <Box h={{ base: 300, sm: 380 }}>
+                  <UnitInteriorPreview
+                    plan={createInteriorPlan({ layout: null, bedrooms: item.bedrooms, bathrooms: item.bathrooms, type: item.type, isOffice: false })}
+                    modelUrl={modelUrl}
+                    lang={lang === "mm" ? "mm" : "en"}
+                    view="3d"
+                  />
+                </Box>
+              </Paper>
+            )}
             {/* Stats Info Card */}
             <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
               <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Unit Specifications</Title>

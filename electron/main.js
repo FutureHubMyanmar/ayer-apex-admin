@@ -168,6 +168,7 @@ function startServer(port, config) {
       env: {
         ...process.env,
         ...config.env,
+        MATTER_STORAGE_PATH: config.env.MATTER_STORAGE_PATH || process.env.MATTER_STORAGE_PATH || path.join(config.userData, "matter"),
         // Run the Electron binary as plain Node for the child process.
         ELECTRON_RUN_AS_NODE: "1",
         NODE_ENV: "production",

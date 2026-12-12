@@ -36,6 +36,7 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=node:node /app/node_modules/@prisma/client ./node_modules/@prisma/client
+RUN mkdir -p /app/.local/matter && chown -R node:node /app/.local
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

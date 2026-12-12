@@ -61,8 +61,17 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
   const text = labels[lang];
   const plan = useMemo(() => createInteriorPlan(unit), [unit]);
   const [roomId, setRoomId] = useState(plan.rooms[0].id);
+  const [roomFocus, setRoomFocus] = useState<{ id: string } | null>(null);
   const [view, setView] = useState<"2d" | "3d">("3d");
   const [reset, setReset] = useState(0);
+  const selectRoom = (id: string) => {
+    setRoomId(id);
+    setRoomFocus({ id });
+  };
+  const resetAngle = () => {
+    setRoomFocus(null);
+    setReset((value) => value + 1);
+  };
   const activeRoom = plan.rooms.find((room) => room.id === roomId) ?? plan.rooms[0];
   const label = roomLabel(activeRoom, lang);
   const englishRoom = normalizeTitle(roomLabel(activeRoom, "en"));
@@ -72,7 +81,7 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
   const roomButtons = plan.rooms.map((room) => {
     const selected = room.id === activeRoom.id;
     return (
-      <button key={room.id} type="button" aria-pressed={selected} onClick={() => setRoomId(room.id)}>
+      <button key={room.id} type="button" aria-pressed={selected} onClick={() => selectRoom(room.id)}>
         {roomLabel(room, lang)}
         {!photoOpen && (selected ? <IconCheck size={16} aria-hidden="true" /> : <IconArrowRight size={14} aria-hidden="true" />)}
       </button>
@@ -113,14 +122,14 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
               classNames={{ root: styles.viewSwitch, label: styles.viewLabel }}
               data={[{ label: "2D", value: "2d" }, { label: "3D", value: "3d" }]}
               onChange={(value) => setView(value === "2d" ? "2d" : "3d")} />
-            {view === "3d" && <Button size="xs" className={styles.secondaryButton} onClick={() => setReset((value) => value + 1)}
+            {view === "3d" && <Button size="xs" className={styles.secondaryButton} onClick={resetAngle}
               leftSection={<IconRefresh size={15} />}>{text.reset}</Button>}
           </Group>
         </Group>
         <div className={styles.planMedia}>
           <div className={styles.planRoomLabel} role="status">{label}</div>
           <UnitInteriorPreview key={reset} plan={plan} modelUrl={modelUrl} lang={lang} view={view}
-            selectedRoom={activeRoom.id} onSelectRoom={setRoomId} />
+            selectedRoom={activeRoom.id} focusLabel={label} roomFocus={roomFocus} onSelectRoom={selectRoom} />
         </div>
       </div>
       <aside className={styles.explorerPanel} aria-label={unit.unitNumber}>

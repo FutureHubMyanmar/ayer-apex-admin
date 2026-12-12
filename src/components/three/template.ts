@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-export function createTranslucentMaterials(opacity: number) {
+export function createTranslucentMaterials(opacity: number, flatStatusTint?: number) {
   const copies = new Map<THREE.Material, Map<string | undefined, THREE.Material>>();
 
   function translucent(original: THREE.Material, statusTint?: string) {
@@ -9,11 +9,18 @@ export function createTranslucentMaterials(opacity: number) {
     const cached = variants.get(statusTint);
     if (cached) return cached;
 
-    const material = original.clone();
+    const materialColor = "color" in original && original.color instanceof THREE.Color ? original.color : new THREE.Color(0xc7bbaa);
+    const material = flatStatusTint !== undefined && statusTint
+      ? new THREE.MeshBasicMaterial({
+        color: materialColor.clone().lerp(new THREE.Color(statusTint), flatStatusTint),
+        side: original.side,
+        toneMapped: false,
+      })
+      : original.clone();
     material.transparent = true;
     material.opacity = Math.min(original.opacity, opacity);
     material.depthWrite = false;
-    if (statusTint && (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshBasicMaterial)) {
+    if (flatStatusTint === undefined && statusTint && (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshBasicMaterial)) {
       const tint = new THREE.Color(statusTint);
       material.color.lerp(tint, 0.8);
       if (material instanceof THREE.MeshStandardMaterial) material.emissive.lerp(tint, 0.18);
@@ -53,6 +60,63 @@ export function curtainWallSides(source: THREE.BufferGeometry) {
   geometry.clearGroups();
   geometry.setDrawRange(0, kept.length);
   return geometry;
+}
+
+/** GLTFLoader adds numeric suffixes to duplicate node names across storeys. */
+export function floorDividerSlab(floor: THREE.Object3D) {
+  const meshes = floor.getObjectsByProperty("isMesh", true) as THREE.Mesh[];
+  const names = (name: string) => name.replaceAll(" ", "_").replace(/_\d+$/, "");
+  return meshes.find((mesh) => {
+    const name = names(mesh.name);
+    return name === "Traced_structural_floor_plate" || name === "Setback_roof_terrace";
+  }) ?? meshes.find((mesh) => names(mesh.name) === "Warm_limestone_concrete"
+    && mesh.parent && names(mesh.parent.name) === "Floor_slab_and_circulation");
+}
+
+/** Follow the slab perimeter without tinting the top or filling its setbacks. */
+export function floorDividerGeometry(slab: THREE.BufferGeometry) {
+  const sides = curtainWallSides(slab);
+  if (!sides) return null;
+  const outline = sides.toNonIndexed();
+  sides.dispose();
+  if (!outline.hasAttribute("normal")) outline.computeVertexNormals();
+  const positions = outline.getAttribute("position");
+  const normals = outline.getAttribute("normal");
+  outline.computeBoundingBox();
+  const { min, max } = outline.boundingBox!;
+  if (max.y - min.y <= 0.001) {
+    outline.dispose();
+    return null;
+  }
+  const corners = new Map<string, Map<string, THREE.Vector2>>();
+  const key = (i: number) => `${positions.getX(i).toFixed(5)}:${positions.getZ(i).toFixed(5)}`;
+  for (let i = 0; i < positions.count; i++) {
+    const at = key(i);
+    const normal = new THREE.Vector2(normals.getX(i), normals.getZ(i)).normalize();
+    const corner = corners.get(at) ?? new Map<string, THREE.Vector2>();
+    corner.set(`${normal.x.toFixed(3)}:${normal.y.toFixed(3)}`, normal);
+    corners.set(at, corner);
+  }
+  const offsets = new Map<string, THREE.Vector2>();
+  for (const [at, corner] of corners) {
+    const directions = [...corner.values()];
+    const bisector = directions.reduce((sum, direction) => sum.add(direction), new THREE.Vector2()).normalize();
+    const projection = Math.min(...directions.map((direction) => bisector.dot(direction)));
+    offsets.set(at, bisector.multiplyScalar(0.26 / Math.max(projection, 0.5)));
+  }
+  for (let i = 0; i < positions.count; i++) {
+    const offset = offsets.get(key(i))!;
+    const progress = (positions.getY(i) - min.y) / (max.y - min.y);
+    positions.setXYZ(
+      i,
+      positions.getX(i) + offset.x,
+      THREE.MathUtils.lerp(min.y - 0.10, max.y + 0.045, progress),
+      positions.getZ(i) + offset.y,
+    );
+  }
+  outline.computeBoundingBox();
+  outline.computeBoundingSphere();
+  return outline;
 }
 
 /**
