@@ -1,0 +1,8 @@
+.heading:lang(my) h1, .heading:lang(my) p { line-height: 1.6; }
+.page:lang(my) dt, .page:lang(my) dd { line-height: 1.65; }
+@media (max-width: 767px) {
+  .page.page { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .page.page:not([data-has-actions]) { padding-bottom: 16px; }
+  .heading:lang(my) h1 { font-size: 25px; }
+  .mobileActions.mobileActions :global(.mantine-Button-root) { grid-column: 1 / -1; }
+}

@@ -14,14 +14,16 @@ type AdminModalProps = {
   lang?: string;
   size?: ModalProps["size"];
   yOffset?: ModalProps["yOffset"];
+  onExitTransitionEnd?: () => void;
   children: ReactNode;
 };
 
 /** Shared Mantine modal shell for the admin design system. */
-export function AdminModal({ opened, onClose, title, subtitle, closeLabel = "Close modal", closeDisabled = false, lang = "en", size = 480, yOffset, children }: AdminModalProps) {
+export function AdminModal({ opened, onClose, title, subtitle, closeLabel = "Close modal", closeDisabled = false, lang = "en", size = 480, yOffset, onExitTransitionEnd, children }: AdminModalProps) {
   return <Modal
     opened={opened}
     onClose={onClose}
+    onExitTransitionEnd={onExitTransitionEnd}
     title={<><span className={styles.titleText}>{title}</span>{subtitle && <span className={styles.subtitle}>{subtitle}</span>}</>}
     closeButtonProps={{ "aria-label": closeLabel, disabled: closeDisabled }}
     closeOnEscape={!closeDisabled}

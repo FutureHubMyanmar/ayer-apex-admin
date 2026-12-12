@@ -20,15 +20,16 @@ export type ConfirmDeleteModalProps = {
   closeLabel: string;
   lang?: string;
   loading?: boolean;
+  onExitTransitionEnd?: () => void;
 };
 
 /** Reusable confirmation; the caller owns deletion and handles any errors. */
 export function ConfirmDeleteModal({
   opened, onClose, onConfirm, title, subtitle, message, warning, recordCode, recordName,
-  confirmLabel, cancelLabel, closeLabel, lang = "en", loading = false,
+  confirmLabel, cancelLabel, closeLabel, lang = "en", loading = false, onExitTransitionEnd,
 }: ConfirmDeleteModalProps) {
   return <AdminModal opened={opened} onClose={onClose} title={title} subtitle={subtitle} closeLabel={closeLabel}
-    closeDisabled={loading} lang={lang}>
+    closeDisabled={loading} lang={lang} onExitTransitionEnd={onExitTransitionEnd}>
     {(recordCode || recordName) && <div className={styles.context}>
       {recordCode && <span className={styles.code}>{recordCode}</span>}
       {recordName && <span className={styles.name}>{recordName}</span>}

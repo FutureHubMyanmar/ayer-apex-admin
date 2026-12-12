@@ -144,7 +144,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
         </header>
         {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">{moduleLinks}<Link href="/dashboard/overview/settings" className={styles.moduleLink}><IconSettings size={20} />{lang === "mm" ? "ဆက်တင်" : "Settings"}</Link></nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
-        <main className={pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`}>{children}</main>
+        <main className={pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`}>{children}</main>
       </div>
     </div>
   );
