@@ -31,22 +31,24 @@ function snapshot({ building, floor, _count, ...unit }) {
   return unit;
 }
 
-async function planDemoStatuses(tx, homes) {
-  const floorBatches = await tx.floor.groupBy({ by: ["createdAt"], _count: { _all: true } });
-  const floorTimes = new Set(floorBatches.filter((batch) => batch._count._all === 8)
-    .map(({ createdAt }) => createdAt.toISOString()));
-  const batches = new Map();
+function planDemoStatuses(homes) {
+  const ordered = [...homes].sort((a, b) => a.unit.createdAt - b.unit.createdAt);
+  const earlier = ordered.slice(0, -432);
+  const added = ordered.slice(-432);
+  // The seed assigns consecutive UNT codes even when the individual inserts get different timestamps.
+  const codes = added.map(({ unit }) => Number(/^UNT-(\d+)$/.exec(unit.code)?.[1])).sort((a, b) => a - b);
+  const consecutive = codes.every((code, index) => Number.isSafeInteger(code) && code === codes[0] + index);
+  const separate = earlier.length === 2 && earlier.every(({ unit }) => unit.createdAt < added[0].unit.createdAt);
+  if (!consecutive || !separate || earlier.some(({ home }) => home.level >= 21)) {
+    throw new Error("Could not verify the 432 seeded homes by creation order and consecutive UNT codes. Review the residence records before applying demo statuses.");
+  }
+  const addedIds = new Set(added.map(({ unit }) => unit.id));
   const floors = new Map();
   for (const entry of homes) {
-    const time = entry.unit.createdAt.toISOString();
-    batches.set(time, (batches.get(time) ?? 0) + 1);
     const key = `${entry.home.tower}:${entry.home.level}`;
     if (!floors.has(key)) floors.set(key, []);
     floors.get(key).push(entry);
   }
-  const seedBatches = [...batches].filter(([time, count]) => count === 432 && floorTimes.has(time));
-  if (seedBatches.length !== 1) throw new Error("Expected one batch with 432 registered homes and 8 new floors for demo statuses.");
-  const [seedTime] = seedBatches[0];
 
   const changes = [];
   for (const floor of floors.values()) {
@@ -54,14 +56,15 @@ async function planDemoStatuses(tx, homes) {
     const offset = level * 3 + (tower === "B" ? 4 : 0);
     floor.forEach(({ unit }, index) => {
       const status = demoPattern[(offset + index) % demoPattern.length];
-      if (status !== "Available" && unit.createdAt.toISOString() === seedTime && unit.status === "Available" &&
+      if (status !== "Available" && addedIds.has(unit.id) && unit.status === "Available" &&
           !hasLinkedData(unit) && unit.unitTypeId === null && unit.layoutX === null && unit.layoutY === null &&
           Number(unit.monthlyFee) === 0) {
         changes.push({ before: snapshot(unit), status });
       }
     });
   }
-  return changes;
+  const codeRange = `${codes[0]}–${codes.at(-1)}`;
+  return { changes, codeRange };
 }
 
 async function buildPlan(tx, register, modelHash, demoStatuses = false) {
@@ -93,9 +96,11 @@ async function buildPlan(tx, register, modelHash, demoStatuses = false) {
   if (found.size !== register.size) throw new Error(`Expected all ${register.size} residences, found ${found.size}.`);
 
   const records = candidates.map(snapshot);
-  const statusChanges = demoStatuses ? await planDemoStatuses(tx, found.values()) : [];
-  const token = createHash("sha256").update(JSON.stringify({ modelHash, records, demoStatuses, statusChanges })).digest("hex");
-  return { total: units.length, homes: found.size, candidates, protectedUnits, records, statusChanges, modelHash, token };
+  const demo = demoStatuses ? planDemoStatuses([...found.values()]) : null;
+  const statusChanges = demo?.changes ?? [];
+  const seedCodeRange = demo?.codeRange ?? null;
+  const token = createHash("sha256").update(JSON.stringify({ modelHash, records, demoStatuses, seedCodeRange, statusChanges })).digest("hex");
+  return { total: units.length, homes: found.size, candidates, protectedUnits, records, statusChanges, seedCodeRange, modelHash, token };
 }
 
 function preview(plan) {
@@ -119,7 +124,7 @@ function preview(plan) {
   if (plan.statusChanges.length) {
     const counts = new Map();
     for (const { status } of plan.statusChanges) counts.set(status, (counts.get(status) ?? 0) + 1);
-    console.log("Demo status changes for newly seeded homes");
+    console.log(`Demo status changes for newly seeded homes (UNT ${plan.seedCodeRange})`);
     console.table([...counts].map(([status, units]) => ({ status, units })));
   }
   console.log(`Review token: ${plan.token}`);
@@ -134,6 +139,7 @@ function writeBackup(directory, plan) {
       modelSha256: plan.modelHash,
       reviewToken: plan.token,
       units: plan.records,
+      seedCodeRange: plan.seedCodeRange,
       demoStatusChanges: plan.statusChanges,
     }, null, 2));
     fsyncSync(file);
