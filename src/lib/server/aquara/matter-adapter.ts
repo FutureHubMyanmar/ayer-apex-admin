@@ -137,7 +137,7 @@ export const matterAdapter: MatterAdapter = {
       await new HubDiscovery(node, {
         ...decoded.identifier, passcode: decoded.passcode, nodeId: sdk.NodeId(BigInt(nodeId)),
         discoveryCapabilities: { onIpNetwork: true, ble: false },
-        timeout: sdk.Seconds(20), caseConnectionTimeout: sdk.Seconds(35),
+        timeout: sdk.Seconds(60), caseConnectionTimeout: sdk.Seconds(35),
         // Device import already does a bounded read after commissioning.
         autoSubscribe: false, autoStateInitialize: false,
         onAttestationFailure: findings => findings.every(finding => finding.level !== "error"),
@@ -145,7 +145,7 @@ export const matterAdapter: MatterAdapter = {
     } catch (error) {
       const failures = [
         { type: protocol.PasscodeMismatchError, status: 400, message: "The hub rejected the Matter code. Generate a new code in Aqara Home and try again." },
-        { type: sdk.DeviceNotDiscoveredError, status: 504, message: "No hub advertising for this setup code was found within 20 seconds. Open Third-Party Matter Ecosystems in Aqara Home and check that the hub and server are on the same local network." },
+        { type: sdk.DeviceNotDiscoveredError, status: 504, message: "No hub advertising for this setup code was found within 60 seconds. Open Third-Party Matter Ecosystems in Aqara Home and check that the hub and server are on the same local network." },
         { type: sdk.NoDiscoveryTransportError, status: 503, message: "Matter discovery is unavailable on the server. Check the active LAN interface and local IPv6 configuration." },
         { type: protocol.OperativeConnectionFailedError, status: 504, message: "The hub accepted the setup code, but the server could not establish the final Matter connection. Check IPv6 and mDNS on the local network." },
         { type: protocol.DeviceAttestationError, status: 502, message: "The hub was found, but its Matter certificate could not be verified. Check the hub firmware and server time." },

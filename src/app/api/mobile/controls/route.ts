@@ -10,12 +10,20 @@ export const GET = handle(async (request: Request) => {
   const unitId = requireUnit(await requireResident(request));
   const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active" };
   const hubs = await prisma.aquaraHub.findMany({
-    where: { status: "Active", commissionedAt: { not: null }, devices: { some: visible } },
+    where: { status: "Active", commissionedAt: { not: null }, OR: [{ condoUnitId: unitId }, { devices: { some: visible } }] },
     include: { devices: { where: visible, orderBy: { endpointId: "asc" } } }, orderBy: { name: "asc" },
   });
   return Response.json({ controllers: hubs.map(hub => ({
     id: hub.id, code: hub.code, name: hub.name, model: hub.model, status: hub.status, condoUnitId: unitId,
-    devices: hub.devices.map(({ cooling16SceneId, ...device }) => {
+    devices: [...(hub.condoUnitId === unitId ? [{
+      id: `hub:${hub.id}`, hubId: hub.id, controllerId: hub.id, condoUnitId: unitId,
+      name: hub.name, model: hub.model,
+      icon: /\bG410\b/i.test(hub.model) ? "doorbell" : "power",
+      deviceType: /\bG410\b/i.test(hub.model) ? "doorbell" : "hub",
+      kind: "hub", controlType: "read-only",
+      supportsOnOff: false, available: false, state: false, stateKnown: false,
+      reportedState: null, cooling: null, cooling16Preset: null, status: hub.status,
+    }] : []), ...hub.devices.map(({ cooling16SceneId, ...device }) => {
       const scene = device.icon === "scene";
       const controlType = scene ? "scene" : device.cooling ? "cooling" : device.supportsOnOff ? "on-off" : "read-only";
       const stateKnown = device.available && controlType === "on-off" && device.reportedState !== null;
@@ -30,7 +38,7 @@ export const GET = handle(async (request: Request) => {
         state: stateKnown && device.reportedState === true,
         stateKnown,
       };
-    }),
+    })],
   })) });
 });
 export const POST = handle(async (request: Request) => {

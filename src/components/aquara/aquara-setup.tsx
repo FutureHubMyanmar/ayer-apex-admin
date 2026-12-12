@@ -195,10 +195,10 @@ export function AquaraSetup() {
       {hubs.length > 0 && <Stack gap="sm">
         <Group gap="xs"><Title order={3}>Hubs</Title><Badge variant="light">{hubs.length}</Badge></Group>
         <Accordion variant="separated" value={selectedId} onChange={value => { setSelectedId(value); setEditingDeviceId(null); }}>
-          {hubs.map(item => <Accordion.Item key={item.id} value={item.id}>
+          {hubs.map(item => <Accordion.Item key={item.id} value={item.id} style={{ backgroundColor: "white", border: "1px solid #d9e2ea" }}>
             <Accordion.Control>
               <Group justify="space-between" pr="sm" wrap="wrap">
-                <Stack gap={2}><Text fw={700}>{item.name}</Text><Text size="sm" c="dimmed">{item.model} · Matter</Text></Stack>
+                <Stack gap={2}><Text fw={700}>{item.name}</Text><Text size="sm" c="#40566b">{item.model} · Matter</Text></Stack>
                 <Group gap="xs"><Badge color={item.busy ? "blue" : item.commissionedAt ? "teal" : "gray"}>{item.busy ? item.status === "Unpairing" ? "Unpairing…" : "Pairing…" : item.commissionedAt ? "Paired" : "Unpaired"}</Badge><Text size="sm">{item.devices.length} {item.devices.length === 1 ? "item" : "items"}</Text></Group>
               </Group>
             </Accordion.Control>
@@ -217,6 +217,7 @@ export function AquaraSetup() {
             <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove"} disabled={!!busy || hub.busy} onClick={removeHub}>{hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}</Button>
           </Group>
         </Group>
+        {hub.commissionedAt && <Alert color="blue" mb="md" title="Paired hub">{hub.name} is listed as a read-only hub. Pairing does not confirm camera, doorbell or device controls.</Alert>}
         {pairing && hub.pairingJob && <Alert color="blue" mb="md">{pairingStatus[hub.pairingJob.phase]}</Alert>}
         {hub.pairingJob?.state === "failed" && <Alert color="red" mb="md">{hub.pairingJob.error}</Alert>}
         {!hub.commissionedAt ? <Text c="dimmed" size="sm">Pair the hub to discover its Matter devices.</Text> : !hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
@@ -325,7 +326,7 @@ export function AquaraSetup() {
         <form onSubmit={saveHub}><Stack>
           <Text size="sm" c="dimmed">Aqara Hub M3 · Matter</Text>
           <TextInput label="Hub Name" placeholder="Hub 1" maxLength={120} required value={name} onChange={event => setName(event.currentTarget.value)} />
-          <Select label="Default Room" description="Used when new devices are imported." data={units} value={unitId ?? ""} allowDeselect={false} onChange={setUnitId} />
+          <Select label="Default Room" description="Used for new devices and to show this paired hub to residents of this room." data={units} value={unitId ?? ""} allowDeselect={false} onChange={setUnitId} />
           <Group justify="flex-end"><Button variant="default" onClick={() => setAddOpen(false)}>Cancel</Button><Button type="submit" loading={busy === "add"}>{editingHubId ? "Save" : "Add Hub"}</Button></Group>
         </Stack></form>
       </Modal>
