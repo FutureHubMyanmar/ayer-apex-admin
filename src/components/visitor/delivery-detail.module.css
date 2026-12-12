@@ -1,0 +1,35 @@
+.info { background: #e8f1fa; color: #102a43; }
+.summaryBody { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.summaryFrame { width: 230px; height: 230px; display: grid; place-items: center; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(26 28 28 / 4%); color: #b0163f; }
+.summaryText { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.summaryText strong { font: 600 15px/22px 'Reddit Mono', monospace; overflow-wrap: anywhere; }
+.summaryText p { max-width: 100%; color: #5d5f5f; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.utilities[data-single] { grid-template-columns: minmax(0, 1fr); }
+.unitLink { color: #b0163f; text-decoration: none; }
+.unitLink:hover { text-decoration: underline; }
+.confirmContext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 24px; border-bottom: 1px solid #e2e2e2; background: #f6f6f6; }
+.confirmCode { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; font: 500 12px/16px 'Reddit Mono', monospace; overflow-wrap: anywhere; }
+.confirmCompany { font-weight: 600; overflow-wrap: anywhere; }
+.confirmBody { padding: 24px; color: #1a1c1c; font: 500 14px/20px 'Commissioner', sans-serif; }
+.confirmBody p { margin: 0; }
+.confirmError { margin-top: 12px !important; color: #ba1a1a; }
+.confirmFooter .confirmCancel, .confirmFooter .confirmAction { min-height: 36px; height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px 'Commissioner', sans-serif; }
+.confirmFooter .confirmCancel { border: 1px solid #e2e2e2; background: #fff; color: #1a1c1c; }
+.confirmFooter .confirmCancel:hover { background: #f1f1f1; color: #1a1c1c; }
+.confirmFooter .confirmAction, .confirmFooter .confirmAction:hover { border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+.heading:lang(my) h1, .heading:lang(my) p, .page:lang(my) dt, .page:lang(my) dd { line-height: 1.65; }
+@media (max-width: 767px) {
+  .page.page { padding-bottom: calc(200px + env(safe-area-inset-bottom)); }
+  .summaryBody { gap: 12px; }
+  .summaryFrame { width: 182px; height: 182px; box-shadow: none; }
+  .summaryFrame svg { width: 76px; height: 76px; }
+  .heading:lang(my) h1 { font-size: 25px; }
+  .mobileActions.mobileActions .createAction, .mobileActions.mobileActions .editAction:last-child, .mobileActions.mobileActions .returnAction:last-child { grid-column: auto; }
+  .mobileActions.mobileActions .statusAction:last-child { grid-column: 1 / -1; }
+  .mobileActions:lang(my) :global(.mantine-Button-label) { line-height: 1.65; }
+}
+@media (max-width: 400px) {
+  .confirmContext, .confirmBody { padding-left: 16px; padding-right: 16px; }
+  .confirmFooter .confirmCancel, .confirmFooter .confirmAction { height: auto; min-height: 40px; padding-inline: 12px; }
+  .confirmFooter :global(.mantine-Button-label) { overflow: visible; white-space: normal; }
+}
