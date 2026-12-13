@@ -9,6 +9,7 @@
     "dev": "next dev",
     "hik:test": "node scripts/hik-isapi-test.cjs",
     "hik:simulate": "node scripts/hik-isapi-simulate.cjs",
+    "hik:qr": "node scripts/hik-qr-generate.cjs",
     "dev:host": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
