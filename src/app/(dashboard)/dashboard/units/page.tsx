@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./units-list.module.css";
+import tabStyles from "@/components/admin-ui/status-tabs.module.css";
 
 
 const translations = {
@@ -148,7 +149,7 @@ export default function UnitsPage() {
       </Stack>
 
       <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
-        <Tabs className={styles.statusTabs} value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} color="#b0163f">
+        <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} color="#b0163f">
           <Tabs.List>
             <Tabs.Tab value="All">
               <Group gap="xs">

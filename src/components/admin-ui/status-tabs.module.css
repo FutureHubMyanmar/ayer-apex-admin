@@ -1,0 +1,5 @@
+.statusTabs { overflow-x: auto; overscroll-behavior-x: contain; }
+.statusTabs :global(.mantine-Tabs-list) { width: max-content; min-width: 100%; height: 100%; justify-content: center; flex-wrap: nowrap; }
+.statusTabs :global(.mantine-Tabs-list)::before { content: none; }
+.statusTabs :global(.mantine-Tabs-tab) { flex: 0 0 auto; white-space: nowrap; }
+.statusTabs :global(.mantine-Tabs-tab .mantine-Group-root) { flex-wrap: nowrap; justify-content: center; }

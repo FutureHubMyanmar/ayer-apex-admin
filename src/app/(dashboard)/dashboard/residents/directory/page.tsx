@@ -16,6 +16,7 @@ import Link from "next/link";
 import dayjs from "dayjs";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./resident-directory.module.css";
+import tabStyles from "@/components/admin-ui/status-tabs.module.css";
 
 export default function ResidentDirectoryPage() {
   const [search, setSearch] = useState("");
@@ -177,8 +178,8 @@ export default function ResidentDirectoryPage() {
       ].map((card) => ({ ...card, value: crud.isLoading || crud.error ? "—" : card.value }))}
         classes={{ container: styles.summary, card: styles.stat, label: styles.statLabel, valueRow: styles.statValue, badge: styles.statLabel }} />
       </Stack>
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <Tabs value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} mb="md" color="#b0163f">
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
+        <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} color="#b0163f">
           <Tabs.List>
             {residentTypes.map(type => {
               const count = type === "All" ? mockData.length : mockData.filter(i => i.residentType === type).length;
@@ -192,7 +193,8 @@ export default function ResidentDirectoryPage() {
               );
             })}
           </Tabs.List>
-        </Tabs>
+        </Tabs>}
+      >
 
         <ListFilterPanel mb="md"
           onReset={() => {
