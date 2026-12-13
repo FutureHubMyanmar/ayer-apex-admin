@@ -7,6 +7,8 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
+    "hik:test": "node scripts/hik-isapi-test.cjs",
+    "hik:simulate": "node scripts/hik-isapi-simulate.cjs",
     "dev:host": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
