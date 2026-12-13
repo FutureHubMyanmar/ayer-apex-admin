@@ -14,6 +14,7 @@ import {
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
 
 export default function FloorDetailPage() {
@@ -33,7 +34,8 @@ export default function FloorDetailPage() {
   };
 
   return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
+    <Stack gap="xl" style={{ maxWidth: 1440, margin: '0 auto' }}>
+      <VisitorBreadcrumb items={[{ label: "Property", href: "/dashboard/overview/property" }, { label: "Floors", href: "/dashboard/floors" }, { label: "Details" }]} />
       {/* Header */}
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
@@ -47,7 +49,7 @@ export default function FloorDetailPage() {
             >
               <IconChevronLeft size={20} />
             </ActionIcon>
-            <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
+            <Title order={1}>
               Floor Details
             </Title>
           </Group>
@@ -90,7 +92,7 @@ export default function FloorDetailPage() {
             <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                <EditRecordButton resource="floors" row={item} variant="light" color="indigo" fullWidth>Edit Floor Info</EditRecordButton>
+                <EditRecordButton resource="floors" row={item} variant="light" color="#b0163f" fullWidth>Edit Floor Info</EditRecordButton>
                 <Button component={Link} href={`/dashboard/units?floor=${encodeURIComponent(String(item.level ?? ""))}`} variant="light" color="gray" fullWidth>View Unit List</Button>
               </Stack>
             </Paper>

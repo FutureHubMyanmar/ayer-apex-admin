@@ -41,6 +41,19 @@
 .avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffeced; color: #b0163f; font-size: 11px; font-weight: 600; }
 .overviewMain { flex: 1; min-width: 0; }
 .pageMain { flex: 1; min-width: 0; padding: 24px; }
+.residentMain {
+  --mantine-font-family: 'Commissioner', 'Myanmar Text', sans-serif;
+  --mantine-font-family-headings: 'Red Hat Display', 'Myanmar Text', sans-serif;
+  --mantine-font-family-monospace: 'Reddit Mono', monospace;
+  font-family: var(--mantine-font-family);
+}
+.residentMain :global(button), .residentMain :global(input), .residentMain :global(select), .residentMain :global(textarea) { font-family: var(--mantine-font-family); }
+.residentMain.residentMain :global(tbody > tr > td [data-visitor-mono]) {
+  font-family: var(--mantine-font-family-monospace) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+}
 .pageMain :global(h1.mantine-Title-root) { color: #1a1c1c; font-family: 'Red Hat Display', sans-serif; font-size: 36px; line-height: 1.25; font-weight: 700; letter-spacing: -.025em; }
 .pageMain :global(.mantine-Paper-root) { border-color: #e2e2e2; border-radius: 12px; }
 .pageMain :global(.mantine-Table-thead) { background: #f6f6f6 !important; }

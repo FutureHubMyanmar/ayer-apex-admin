@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
@@ -37,22 +38,24 @@ export default function MoveInOutDetailPage() {
   if (!mounted) return null;
 
   return (
+    <Stack gap="xl">
+      <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Move In / Move Out", href: "/dashboard/residents/move-in-out" }, { label: "Details" }]} />
     <Paper
       component="section"
       aria-labelledby="move-request-heading"
       w="100%"
       p={{ base: "md", sm: "xl" }}
-      radius="sm"
+      radius="md"
       withBorder
+      shadow="sm"
       style={{
-        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
         display: "flex",
         flexDirection: "column",
         gap: "var(--mantine-spacing-lg)",
       }}
     >
       <Group justify="space-between">
-        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="move-request-heading">Move In / Move Out Request</Title>
+        <Title order={1} id="move-request-heading">Move In / Move Out Request</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/move-in-out" 
@@ -115,7 +118,7 @@ export default function MoveInOutDetailPage() {
             {item.status === 'Pending' && (
               <>
                 <Button variant="light" color="red" radius="md" leftSection={<IconX size={16} aria-hidden="true" />} loading={busy === "Rejected"} onClick={() => update({ status: "Rejected" }, { confirm: "Reject this move request?" })}>Reject</Button>
-                <Button color="#014F86" radius="md" leftSection={<IconCheck size={16} aria-hidden="true" />} loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button>
+                <Button color="#b0163f" radius="md" leftSection={<IconCheck size={16} aria-hidden="true" />} loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button>
               </>
             )}
             {item.status === 'Approved' && (
@@ -127,5 +130,6 @@ export default function MoveInOutDetailPage() {
         <Text c="dimmed" ta="center" py="xl">Request record not found.</Text>
       )}
     </Paper>
+    </Stack>
   );
 }

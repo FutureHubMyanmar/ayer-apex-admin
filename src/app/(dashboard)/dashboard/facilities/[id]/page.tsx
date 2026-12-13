@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { BookFacilityButton } from "@/components/crud/book-facility-button";
@@ -22,7 +23,8 @@ export default function DetailPage() {
   if (isLoading) return <DetailLoader />;
 
   return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
+    <Stack gap="xl" style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <VisitorBreadcrumb items={[{ label: "Property", href: "/dashboard/overview/property" }, { label: "Facilities", href: "/dashboard/facilities" }, { label: "Details" }]} />
       <Group justify="space-between">
         <Button 
           component={Link} 
@@ -138,7 +140,7 @@ export default function DetailPage() {
                   <Text size="sm" c="dimmed" mb="xl">
                     Secure your time slot for {item.name}. Some facilities may require advance notice or carry a small maintenance fee.
                   </Text>
-                  <BookFacilityButton name={item.name} fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconCheck size={20} />}>
+                  <BookFacilityButton name={item.name} fullWidth size="lg" radius="md" color="#b0163f" leftSection={<IconCheck size={20} />}>
                     Book Now
                   </BookFacilityButton>
                 </Card>

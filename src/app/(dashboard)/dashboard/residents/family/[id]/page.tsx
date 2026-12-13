@@ -1,6 +1,7 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
@@ -33,22 +34,24 @@ export default function FamilyMemberDetailPage() {
   if (!mounted) return null;
 
   return (
+    <Stack gap="xl">
+      <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Family Members", href: "/dashboard/residents/family" }, { label: "Details" }]} />
     <Paper
       component="section"
       aria-labelledby="family-member-details-heading"
       w="100%"
       p={{ base: "md", sm: "xl" }}
-      radius="sm"
+      radius="md"
       withBorder
+      shadow="sm"
       style={{
-        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
         display: "flex",
         flexDirection: "column",
         gap: "var(--mantine-spacing-lg)",
       }}
     >
       <Group justify="space-between">
-        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="family-member-details-heading">Family Member Details</Title>
+        <Title order={1} id="family-member-details-heading">Family Member Details</Title>
         <Button 
           component={Link} 
           href="/dashboard/residents/family" 
@@ -117,7 +120,7 @@ export default function FamilyMemberDetailPage() {
           <Divider />
 
           <Group justify="flex-end" mt="auto">
-            <EditRecordButton resource="family-members" row={item} color="#014F86" radius="md" leftSection={<IconEdit size={16} aria-hidden="true" />}>Edit Member</EditRecordButton>
+            <EditRecordButton resource="family-members" row={item} color="#b0163f" radius="md" leftSection={<IconEdit size={16} aria-hidden="true" />}>Edit Member</EditRecordButton>
             <Button variant="light" color="red" radius="md" leftSection={<IconTrash size={16} aria-hidden="true" />} loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the family members?`, success: "Family member removed", redirect: "/dashboard/residents/family" })}>Remove Member</Button>
           </Group>
         </Stack>
@@ -125,5 +128,6 @@ export default function FamilyMemberDetailPage() {
         <Text c="dimmed" ta="center" py="xl">Family member record not found.</Text>
       )}
     </Paper>
+    </Stack>
   );
 }

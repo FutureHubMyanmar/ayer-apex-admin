@@ -1,5 +1,10 @@
 "use client";
 
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
@@ -13,6 +18,7 @@ import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./resident-directory.module.css";
 
 export default function ResidentDirectoryPage() {
+  const [search, setSearch] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [residentNameFilter, setResidentNameFilter] = useState<string | null>(null);
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
@@ -90,7 +96,7 @@ export default function ResidentDirectoryPage() {
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesPhone = !phoneDigits || String(item.phone ?? "").replace(/\D/g, "").includes(phoneDigits);
     const matchesMoveInDate = !moveInDate || item.moveInDate === moveInDate;
-    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesMoveInDate;
+    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesMoveInDate && matchesResourceSearch(item, search, ["code","name","unit","phone","residentType","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -123,30 +129,55 @@ export default function ResidentDirectoryPage() {
     }
   };
 
-  return (
-    <Stack gap="xl" className={styles.page}>
-      {crud.modal}
-      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />
-      <Group justify="space-between" className={styles.heading}>
-        <Stack gap={4}>
-          <Title order={1}>{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} className={styles.create} radius="md">
-          {t.addNew}
-        </Button>
-      </Group>
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: t.columns.id, sortKey: "code", render: (item) => <><Text data-visitor-mono size="sm">{item.code}</Text></> },
+    { key: "name", label: t.columns.name, sortKey: "name", render: (item) => <><Text size="sm">{item.name}</Text></> },
+    { key: "residentType", label: t.columns.residentType, sortKey: "residentType", render: (item) => <>
+                  <Badge color={getResidentTypeColor(item.residentType)} variant="light">
+                    {item.residentType}
+                  </Badge>
+                </> },
+    { key: "unit", label: t.columns.unit, sortKey: "unit", render: (item) => <><Text size="sm">{item.unit}</Text></> },
+    { key: "phone", label: t.columns.phone, sortKey: "phone", render: (item) => <>
+                  <Text size="sm" style={{ whiteSpace: "nowrap" }}>{item.phone}</Text>
+                  {item.appAccess === "Enabled" && (
+                    <Badge variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
+                  )}
+                </> },
+    { key: "moveInDate", label: t.columns.moveInDate, sortKey: "moveInDate", render: (item) => <><Text data-visitor-mono size="sm">{item.moveInDate}</Text></> },
+    { key: "status", label: t.columns.status, sortKey: "status", render: (item) => <>
+                  <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
+                    {item.status}
+                  </Badge>
+                </> },
+    { key: "actions", label: t.columns.actions, align: "right", render: (item) => <>
+                  <Group gap={8}>
+                    <ActionIcon component={Link} href={`/dashboard/residents/directory/${item.id}`} variant="light" color="blue" size="lg" aria-label={`View ${item.name}`}><IconEye size={16} /></ActionIcon>
+                    <ActionIcon variant="light" color="orange" size="lg" aria-label={`Edit ${item.name}`} onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon variant="light" color="red" size="lg" aria-label={`Delete ${item.name}`} onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                  </Group>
+                </> },
+  ];
 
-      <div className={styles.summary}>
-        {[
-          [lang === "mm" ? "စုစုပေါင်း" : "Total Residents", mockData.length],
-          [lang === "mm" ? "အသုံးပြုဆဲ" : "Active", mockData.filter((row) => row.status === "Active").length],
-          [lang === "mm" ? "အိမ်ရှင်" : "Owners", mockData.filter((row) => row.residentType === "Owner").length],
-          [lang === "mm" ? "အိမ်ငှား" : "Tenants", mockData.filter((row) => row.residentType === "Tenant").length],
-        ].map(([label, count]) => <div className={styles.stat} key={label}><div className={styles.statLabel}>{label}</div><div className={styles.statValue}>{crud.isLoading || crud.error ? "—" : count}</div></div>)}
-      </div>
-      <Paper p="md" radius="md" withBorder shadow="sm" className={styles.directory}>
-        <Group justify="space-between" mb="sm"><Text fw={600}>{lang === "mm" ? "နေထိုင်သူစာရင်း" : "Residents"}</Text></Group>
+  return (
+    <Stack gap={24} className={styles.page}>
+      {crud.modal}
+      <Stack gap={16}>
+      <PageHeading title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
+        action={<Button component={Link} href="/dashboard/residents/directory/create" leftSection={<IconPlus size={16} />} className={styles.create} radius="md">
+          {t.addNew}
+        </Button>} />
+
+      <StatisticCards cards={[
+        { label: lang === "mm" ? "စုစုပေါင်း" : "Total Residents", value: mockData.length },
+        { label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length },
+        { label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length },
+        { label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length },
+      ].map((card) => ({ ...card, value: crud.isLoading || crud.error ? "—" : card.value }))}
+        classes={{ container: styles.summary, card: styles.stat, label: styles.statLabel, valueRow: styles.statValue, badge: styles.statLabel }} />
+      </Stack>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <Tabs value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} mb="md" color="#b0163f">
           <Tabs.List>
             {residentTypes.map(type => {
@@ -243,64 +274,14 @@ export default function ResidentDirectoryPage() {
           </SimpleGrid>
         </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#f6f6f6">
-            <Table.Tr>
-              <Th sorted={sortConfig?.key === 'code'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('code')}>{t.columns.id}</Th>
-              <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
-              <Th sorted={sortConfig?.key === 'residentType'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('residentType')}>{t.columns.residentType}</Th>
-              <Th sorted={sortConfig?.key === 'unit'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('unit')}>{t.columns.unit}</Th>
-              <Th sorted={sortConfig?.key === 'phone'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('phone')}>{t.columns.phone}</Th>
-              <Th sorted={sortConfig?.key === 'moveInDate'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('moveInDate')}>{t.columns.moveInDate}</Th>
-              <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.columns.status}</Th>
-              <Table.Th data-actions-column c="white"><Text fw={600} size="sm">{t.columns.actions}</Text></Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {crud.isLoading && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="dimmed" py="md">{lang === "mm" ? "စာရင်းရယူနေသည်…" : "Loading residents…"}</Text></Table.Td></Table.Tr>}
-            {!crud.isLoading && crud.error && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="red" py="md">{lang === "mm" ? "စာရင်းရယူ၍မရပါ။" : "Residents could not be loaded."}</Text><Group justify="center"><Button variant="subtle" onClick={() => crud.refetch()}>{lang === "mm" ? "ပြန်စမ်းရန်" : "Try again"}</Button></Group></Table.Td></Table.Tr>}
-            {!crud.isLoading && !crud.error && sortedData.length === 0 && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="dimmed" py="md">{lang === "mm" ? "နေထိုင်သူ မတွေ့ပါ။" : "No residents found."}</Text></Table.Td></Table.Tr>}
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.code}</Text></Table.Td>
-                <Table.Td><Text size="sm">{item.name}</Text></Table.Td>
-                <Table.Td>
-                  <Badge color={getResidentTypeColor(item.residentType)} variant="light">
-                    {item.residentType}
-                  </Badge>
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.unit}</Text></Table.Td>
-                <Table.Td>
-                  <Text size="sm" style={{ whiteSpace: "nowrap" }}>{item.phone}</Text>
-                  {item.appAccess === "Enabled" && (
-                    <Badge variant="dot" color="blue" title={`Last app login: ${item.lastAppLogin}`}>Mobile app</Badge>
-                  )}
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.moveInDate}</Text></Table.Td>
-                <Table.Td>
-                  <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
-                    {item.status}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={8}>
-                    <ActionIcon component={Link} href={`/dashboard/residents/directory/${item.id}`} variant="light" color="blue" size="lg" aria-label={`View ${item.name}`}><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="orange" size="lg" aria-label={`Edit ${item.name}`} onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="red" size="lg" aria-label={`Delete ${item.name}`} onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">Showing {Math.min((activePage - 1) * itemsPerPage + 1, sortedData.length)} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>
-          <Pagination value={activePage} onChange={setPage} total={Math.ceil(sortedData.length / itemsPerPage)} color="#b0163f" radius="md" />
-        </Group>
-      </Paper>
+        <ResponsiveDataTable label={t.title}
+          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
+          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+        />
+      </ResourceListPanel>
     </Stack>
   );
 }

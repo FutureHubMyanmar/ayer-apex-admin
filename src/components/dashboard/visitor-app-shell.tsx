@@ -69,6 +69,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   const isVisitor = moduleKey === "visitors";
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
   const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
+  const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
   const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
   const sectionPages = isVisitor ? visitorPages : config ? [
@@ -155,7 +156,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>
               {expanded ? <IconLayoutSidebarLeftCollapse size={20} stroke={1.7} /> : <IconLayoutSidebarLeftExpand size={20} stroke={1.7} />}
             </UnstyledButton>
-            <div className={styles.context}><span className={styles.contextName}>{isVisitor ? (lang === "mm" ? "ဧည့်သည်" : "Visitor") : config?.title[locale] ?? "Dashboard"}</span></div>
+            <div className={styles.context}><span className={styles.contextName}>{selectedModule ? (lang === "mm" ? selectedModule.mm : selectedModule.en) : moduleKey === "settings" ? (lang === "mm" ? "ဆက်တင်" : "Settings") : "Dashboard"}</span></div>
             <div className={styles.desktopSubnav}>{navigation}</div>
           </div>
           <div className={styles.utilities}>
@@ -180,7 +181,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
         </header>
         {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">{moduleLinks}<Link href="/dashboard/overview/settings" className={styles.moduleLink}><IconSettings size={20} />{lang === "mm" ? "ဆက်တင်" : "Settings"}</Link></nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
-        <main className={pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`}>{children}</main>
+        <main className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
       </div>
     </div>
   );

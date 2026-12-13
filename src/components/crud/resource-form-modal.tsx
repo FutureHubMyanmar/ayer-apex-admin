@@ -81,6 +81,7 @@ export function ResourceFormModal({
   lockOverrides = false,
   titleContext,
   onSaved,
+  mode = "modal",
 }: {
   resource: string;
   opened: boolean;
@@ -92,6 +93,7 @@ export function ResourceFormModal({
   lockOverrides?: boolean;
   titleContext?: string;
   onSaved?: (row: ResourceRow) => void;
+  mode?: "modal" | "page";
 }) {
   const config = forms[resource] ?? { title: resource, fields: [] };
   const { create, update } = useResourceMutations(resource);
@@ -200,6 +202,24 @@ export function ResourceFormModal({
 
   if (!config.fields.length) return null;
 
+  const formContent = <form onSubmit={form.onSubmit(submit)}>
+        <Grid type="container" breakpoints={formBreakpoints}>
+          {config.fields
+            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
+            .map((f) => {
+              const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
+              return <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>{renderField(f)}</Grid.Col>;
+            })}
+        </Grid>
+        <Group justify="flex-end" mt="xl">
+          <Button {...cancelButtonProps} type="button" onClick={onClose}>{isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
+          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
+            {isPilotApproval ? lang === "mm" ? isEdit ? "ပြောင်းလဲမှုများ သိမ်းရန်" : "တောင်းဆိုချက် ဖန်တီးရန်" : isEdit ? "Save changes" : "Create request" : isEdit ? "Save Changes" : "Create"}
+          </Button>
+        </Group>
+      </form>;
+  if (mode === "page") return <div className={residentStyles.pageForm}>{formContent}</div>;
+
   return (
     <Modal
       opened={opened}
@@ -217,40 +237,9 @@ export function ResourceFormModal({
       }
       size={wideFormResources.has(resource) ? "xl" : "lg"}
       radius="md"
-      classNames={resource === "residents" ? { content: residentStyles.content, header: residentStyles.header, title: residentStyles.title, close: residentStyles.close, body: residentStyles.body } : undefined}
+      classNames={{ content: residentStyles.content, header: residentStyles.header, title: residentStyles.title, close: residentStyles.close, body: residentStyles.body }}
     >
-      <form onSubmit={form.onSubmit(submit)}>
-        <Grid type="container" breakpoints={formBreakpoints}>
-          {config.fields
-            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
-            .map((f) => {
-              const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
-              return (
-                <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>
-                  {renderField(f)}
-                </Grid.Col>
-              );
-            })}
-        </Grid>
-        <Group justify="flex-end" mt="xl">
-          <Button {...cancelButtonProps} type="button" onClick={onClose}>
-            {isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
-          </Button>
-          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
-            {isPilotApproval
-              ? lang === "mm"
-                ? isEdit
-                  ? "ပြောင်းလဲမှုများ သိမ်းရန်"
-                  : "တောင်းဆိုချက် ဖန်တီးရန်"
-                : isEdit
-                  ? "Save changes"
-                  : "Create request"
-              : isEdit
-                ? "Save Changes"
-                : "Create"}
-          </Button>
-        </Group>
-      </form>
+      {formContent}
     </Modal>
   );
 }

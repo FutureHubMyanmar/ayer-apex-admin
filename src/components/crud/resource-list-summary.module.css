@@ -1,0 +1,27 @@
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  overflow: hidden;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 2px #0000000d;
+}
+
+.stat {
+  min-width: 0;
+  padding: 16px;
+  border-right: 1px solid #e2e2e2;
+}
+
+.stat:last-child { border-right: 0; }
+.label { color: #5d5f5f; font: 600 13px/18px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.valueRow { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 4px; }
+.value { color: #1a1c1c; font: 700 24px/32px 'Red Hat Display', sans-serif; letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
+.badge { padding: 2px 8px; border-radius: 999px; background: #e8f1fa; color: #102a43; font: 600 11px/16px 'Commissioner', sans-serif; white-space: nowrap; }
+.totalBadge { background: #f1f1f1; color: #1a1c1c; }
+
+@media (max-width: 600px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 16px; border-bottom: 1px solid #e5e5e5; }
+}

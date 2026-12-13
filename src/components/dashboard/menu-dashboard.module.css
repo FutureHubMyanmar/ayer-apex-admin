@@ -1,15 +1,42 @@
-.hero {
-  color: white;
-  background: linear-gradient(115deg, #013a63, #014f86 65%, #087e9b);
-}
+.page { width: 100%; max-width: 1440px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: 24px; }
+.primary, .side { min-width: 0; }
+.side { display: flex; flex-direction: column; gap: 24px; }
+.createCard:global(.mantine-Paper-root), .quickAccess:global(.mantine-Paper-root) { border: 1px solid #e2e2e2; border-radius: 12px; box-shadow: 0 1px 2px #0000000d; }
+.createCard:global(.mantine-Paper-root) { border-color: #b0163f; background: linear-gradient(135deg, #ce214b, #b0163f); color: #fff; }
+.createCard :global(.mantine-Text-root) { color: rgba(255,255,255,.9) !important; }
+.quickAccess:global(.mantine-Paper-root) { background: white; }
+.createButton:global(.mantine-Button-root) { border: 0; border-radius: 8px; background: white; color: #b0163f; }
+.createButton:global(.mantine-Button-root):hover { background: #fff1f3; color: #b0163f; }
+.directory { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
+.directoryHeader { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
+.search { width: min(100%, 260px); }
+.tableScroll { overflow-x: auto; }
+.directoryTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }
+.directoryTable th { padding: 10px 16px; border-block: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
+.directoryTable td { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
+.directoryTable tbody tr:hover { background: #f6f6f6b3; }
+.directoryTable th:last-child, .directoryTable td:last-child { text-align: right; }
+.identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.identity strong, .identity small { display: block; }
+.identity small { color: #5d5f5f; }
+.avatar { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #ffeced; color: #b0163f; font-size: 11px; font-weight: 600; }
+.status { display: inline-block; border-radius: 999px; padding: 3px 9px; background: #e8f1fa; color: #102a43; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.empty { padding: 28px 16px !important; text-align: center; color: #5d5f5f; }
+.directoryFooter { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.hero:global(.mantine-Paper-root) { padding: 0 !important; color: #1a1c1c; background: transparent; border: 0; box-shadow: none; }
 
 .heroDescription {
-  color: rgba(255, 255, 255, 0.82);
-  line-height: 1.8;
+  color: #5d5f5f;
+  line-height: 1.5;
 }
 
-.card {
-  border-top: 3px solid var(--mantine-color-blue-5);
+.metrics { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
+.card:global(.mantine-Paper-root) {
+  border: 0;
+  border-right: 1px solid #e2e2e2;
+  border-bottom: 1px solid #e2e2e2;
+  border-radius: 0;
   transition: box-shadow 150ms ease;
 }
 
@@ -18,7 +45,7 @@
 }
 
 .metric {
-  font-size: 32px;
+  font-size: 24px;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -30,10 +57,12 @@
 }
 
 .shortcut:hover {
-  background: var(--mantine-color-blue-light);
+  background: #ffeced;
 }
 
 .shortcut:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-6);
+  outline: 2px solid #b0163f;
   outline-offset: 2px;
 }
+@media (max-width: 1100px) { .page { grid-template-columns: minmax(0, 1fr); } .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+@media (max-width: 767px) { .page, .side { display: flex; flex-direction: column; gap: 16px; } .side { width: 100%; } .directoryHeader { align-items: stretch; flex-direction: column; } .search { width: 100%; } }

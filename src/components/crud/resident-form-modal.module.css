@@ -11,4 +11,6 @@
 .body :global(.mantine-Button-root) { border-radius: 8px; font-family: 'Commissioner', sans-serif; font-weight: 600; }
 .body :global(.mantine-Button-root[type='submit']) { background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
 .body :global(.mantine-Button-root[type='submit']:hover) { opacity: .95; }
+.pageForm { padding: 24px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
+.pageForm :global(.mantine-Button-root[type='submit']) { border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
 @media (max-width: 767px) { .header:global(.mantine-Modal-header), .body:global(.mantine-Modal-body) { padding-left: 16px; padding-right: 16px; } }

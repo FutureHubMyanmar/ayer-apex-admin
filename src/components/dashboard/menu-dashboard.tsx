@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Alert, Badge, Box, Button, Center, Grid, Group, Paper, Progress, Select,
-  SimpleGrid, Skeleton, Stack, Text, ThemeIcon, Title, UnstyledButton,
+  SimpleGrid, Skeleton, Stack, Text, TextInput, ThemeIcon, Title, UnstyledButton,
 } from "@mantine/core";
-import { IconEye, IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh } from "@tabler/icons-react";
+import { IconEye, IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh, IconSearch, IconPlus } from "@tabler/icons-react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardChartContainer } from "./dashboard-chart-container";
@@ -17,8 +17,10 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api, ApiError } from "@/lib/client/api";
 import type { DashboardLabel, DashboardSource, MenuDashboard } from "@/lib/menu-dashboards";
 import classes from "./menu-dashboard.module.css";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { useResourceList } from "@/lib/client/use-resource";
 
-const colors = ["#014F86", "#00A676", "#F59F00", "#7950F2", "#E64980", "#1098AD", "#E8590C", "#5C7CFA"];
+const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const retry = (attempt: number, error: Error) =>
   !(error instanceof ApiError && [401, 403, 404].includes(error.status)) && attempt < 1;
 
@@ -82,6 +84,9 @@ export function MenuDashboardView({ menu, config, sources }: {
   const format = (value: number) => value.toLocaleString(lang === "mm" ? "my-MM" : "en-US");
   const client = useQueryClient();
   const [selected, setSelected] = useState(config.focus ?? sources[0]?.id ?? "");
+  const [search, setSearch] = useState("");
+  const units = useResourceList("units", { take: "100" }, menu === "property" && sources.some(source => source.id === "units"));
+  const residents = useResourceList("residents", { take: "100" }, menu === "residents" && sources.some(source => source.id === "residents"));
   const focus = sources.find(source => source.id === selected) ?? sources[0];
   const summaries = useQueries({
     queries: sources.map(source => ({
@@ -116,9 +121,21 @@ export function MenuDashboardView({ menu, config, sources }: {
   })) ?? [];
   const shortcuts = [...sources.map(source => ({ label: source.label, href: source.href })), ...(config.links ?? [])]
     .filter((link, index, links) => links.findIndex(item => item.href === link.href) === index);
+  const create = menu === "property" && sources.some(source => source.id === "buildings")
+    ? { href: "/dashboard/buildings/create", label: lang === "mm" ? "အဆောက်အအုံ အသစ်ထည့်ရန်" : "Create Building" }
+    : menu === "residents" && sources.some(source => source.id === "residents")
+      ? { href: "/dashboard/residents/directory/create", label: lang === "mm" ? "နေထိုင်သူ အသစ်ထည့်ရန်" : "Create Resident" }
+      : null;
+  const directory = menu === "property" ? units : menu === "residents" ? residents : null;
+  const directoryEnabled = menu === "property" ? sources.some(source => source.id === "units") : menu === "residents" && sources.some(source => source.id === "residents");
+  const directoryRows = (directory?.rows ?? []).filter((row) => [row.name, row.unitNumber, row.unit, row.building, row.code].some(value => String(value ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))).slice(0, 6);
+  const directoryTitle = menu === "property" ? (lang === "mm" ? "ယူနစ်စာရင်း" : "Unit Directory") : (lang === "mm" ? "နေထိုင်သူစာရင်း" : "Resident Directory");
+  const directoryHref = menu === "property" ? "/dashboard/units" : "/dashboard/residents/directory";
 
   return (
-    <Stack gap="lg">
+    <div className={classes.page}>
+    <Stack gap="xl" className={classes.primary}>
+      <VisitorBreadcrumb items={[{ label: label(config.title) }]} />
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
         <Group justify="space-between" align="flex-start" gap="lg">
           <Box maw={820}>
@@ -129,7 +146,7 @@ export function MenuDashboardView({ menu, config, sources }: {
             <Title order={1} size="h2" mb="xs">{label(config.title)}</Title>
             <Text size="md" className={classes.heroDescription}>{label(config.description)}</Text>
           </Box>
-          <Button variant="white" color="blue" leftSection={<IconRefresh size={16} />} loading={busy} onClick={() => void refresh()}>
+          <Button variant="default" leftSection={<IconRefresh size={16} />} loading={busy} onClick={() => void refresh()}>
             {t.refresh}
           </Button>
         </Group>
@@ -145,7 +162,7 @@ export function MenuDashboardView({ menu, config, sources }: {
           <Button size="xs" variant="light" color="orange" mt="xs" onClick={() => void refresh()}>{t.retry}</Button>
         </Alert>}
 
-        <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing={0} className={classes.metrics}>
           {sources.map((source, index) => {
             const query = summaries[index];
             const data = query.data;
@@ -175,6 +192,25 @@ export function MenuDashboardView({ menu, config, sources }: {
             );
           })}
         </SimpleGrid>
+
+        {directory && directoryEnabled && <section className={classes.directory} aria-label={directoryTitle}>
+          <div className={classes.directoryHeader}>
+            <div><Title order={2} size="h4">{directoryTitle}</Title><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေသည်" : "Searches the first 100 records"}</Text></div>
+            <TextInput type="search" aria-label={lang === "mm" ? "အမည် သို့မဟုတ် ယူနစ် ရှာရန်" : "Search name or unit"} placeholder={lang === "mm" ? "ရှာဖွေရန်..." : "Search name or unit..."} leftSection={<IconSearch size={16} />} value={search} onChange={event => setSearch(event.currentTarget.value)} className={classes.search} />
+          </div>
+          <div className={classes.tableScroll}><table className={classes.directoryTable}><thead><tr>
+            <th>{menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident")}</th>
+            <th>{lang === "mm" ? "အဆောက်အအုံ" : "Building"}</th><th>{lang === "mm" ? "အမျိုးအစား" : "Type"}</th><th>{lang === "mm" ? "အခြေအနေ" : "Status"}</th><th><span className={classes.srOnly}>{lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action"}</span></th>
+          </tr></thead><tbody>
+            {directoryRows.map(row => <tr key={row.id}>
+              <td><div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div></td>
+              <td>{row.building || "—"}</td><td>{menu === "property" ? row.type : row.residentType}</td><td><span className={classes.status}>{row.status || "—"}</span></td>
+              <td><Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button></td>
+            </tr>)}
+            {directoryRows.length === 0 && <tr><td colSpan={5} className={classes.empty}>{directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.")}</td></tr>}
+          </tbody></table></div>
+          <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၆ ခုကို ပြထားသည်" : "Showing up to 6 matches"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>
+        </section>}
 
         <Group justify="space-between" align="flex-end">
           <Box>
@@ -207,7 +243,7 @@ export function MenuDashboardView({ menu, config, sources }: {
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={45} />
                       <Tooltip cursor={{ fill: "var(--mantine-color-blue-light)" }} />
-                      <Bar dataKey="value" name={activityLabel} fill="#014F86" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+                      <Bar dataKey="value" name={activityLabel} fill="#b0163f" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
                     </BarChart>
                   </DashboardChartContainer>
                 )}
@@ -250,19 +286,23 @@ export function MenuDashboardView({ menu, config, sources }: {
           </Grid.Col>
         </Grid>
 
-        <Paper withBorder radius="lg" p="lg">
-          <Title order={2} size="h4" mb="md">{t.shortcuts}</Title>
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
-            {shortcuts.map(link => (
-              <UnstyledButton key={link.href} component={Link} href={link.href} className={classes.shortcut}>
-                <Group justify="space-between" wrap="nowrap" gap="sm">
-                  <Text size="sm" fw={500}>{label(link.label)}</Text><IconEye size={18} />
-                </Group>
-              </UnstyledButton>
-            ))}
-          </SimpleGrid>
-        </Paper>
       </>}
     </Stack>
+    {sources.length > 0 && <aside className={classes.side} aria-label={t.shortcuts}>
+      {create && <Paper withBorder radius="lg" p="lg" className={classes.createCard}>
+        <Title order={2} size="h4" mb="xs">{create.label}</Title>
+        <Text size="sm" c="dimmed" mb="md">{label(config.description)}</Text>
+        <Button component={Link} href={create.href} className={classes.createButton} leftSection={<IconPlus size={18} />} fullWidth>{create.label}</Button>
+      </Paper>}
+      <Paper withBorder radius="lg" p="lg" className={classes.quickAccess}>
+        <Title order={2} size="h4" mb="md">{t.shortcuts}</Title>
+        <Stack gap="xs">
+          {shortcuts.map(link => <UnstyledButton key={link.href} component={Link} href={link.href} className={classes.shortcut}>
+            <Group justify="space-between" wrap="nowrap" gap="sm"><Text size="sm" fw={500}>{label(link.label)}</Text><IconEye size={18} /></Group>
+          </UnstyledButton>)}
+        </Stack>
+      </Paper>
+    </aside>}
+    </div>
   );
 }

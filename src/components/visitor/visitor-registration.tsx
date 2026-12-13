@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { useCrud } from "@/components/crud/use-crud";
 import { ReactivatePassModal, type ReactivatePassValidity } from "@/components/visitor/reactivate-pass-modal";
@@ -221,14 +223,11 @@ export function VisitorRegistration() {
 
   return <div className={styles.page} lang={lang === "mm" ? "my" : "en"}>
     <section className={styles.hero} aria-labelledby="registration-title">
-      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "မှတ်ပုံတင်ခြင်း" : "Registration" }]} />
-      <div className={styles.heading}>
-        <div><h1 id="registration-title">{t.title}</h1><p>{t.subtitle}</p></div>
-        <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
-      </div>
-      <div className={styles.telemetry}>
-        {cards.map((card) => <div className={styles.stat} key={card.label}><span className={styles.statLabel}>{card.label}</span><div className={styles.statValue}><strong>{card.count?.toLocaleString() ?? "—"}</strong><span className={`${styles.statBadge} ${card.tone}`}>{card.note}</span></div></div>)}
-      </div>
+      <PageHeading titleId="registration-title" title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "မှတ်ပုံတင်ခြင်း" : "Registration" }]} />}
+        action={<Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>} />
+      <StatisticCards cards={cards.map((card) => ({ label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.note, tone: card.tone }))}
+        classes={{ container: styles.telemetry, card: styles.stat, label: styles.statLabel, valueRow: styles.statValue, badge: styles.statBadge }} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
