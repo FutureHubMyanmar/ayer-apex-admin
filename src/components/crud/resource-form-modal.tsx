@@ -4,6 +4,7 @@ import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/compone
 
 import { useEffect } from "react";
 import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
+import residentStyles from "./resident-form-modal.module.css";
 import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
@@ -216,6 +217,7 @@ export function ResourceFormModal({
       }
       size={wideFormResources.has(resource) ? "xl" : "lg"}
       radius="md"
+      classNames={resource === "residents" ? { content: residentStyles.content, header: residentStyles.header, title: residentStyles.title, close: residentStyles.close, body: residentStyles.body } : undefined}
     >
       <form onSubmit={form.onSubmit(submit)}>
         <Grid type="container" breakpoints={formBreakpoints}>

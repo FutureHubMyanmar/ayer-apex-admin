@@ -9,6 +9,8 @@ import { IconArrowLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconBu
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import styles from "./resident-detail.module.css";
 
 
 export default function ResidentDetailPage() {
@@ -34,6 +36,12 @@ export default function ResidentDetailPage() {
   if (!mounted) return null;
 
   return (
+    <div className={styles.page}>
+    <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Resident List", href: "/dashboard/residents/directory" }, { label: "Details" }]} />
+    <Group justify="space-between" className={styles.heading}>
+      <Title order={1} id="resident-details-heading">Resident Details</Title>
+      <Button component={Link} href="/dashboard/residents/directory" variant="subtle" color="gray" leftSection={<IconArrowLeft size={16} aria-hidden="true" />} radius="md">Back to Directory</Button>
+    </Group>
     <Paper
       component="section"
       aria-labelledby="resident-details-heading"
@@ -41,29 +49,13 @@ export default function ResidentDetailPage() {
       p={{ base: "md", sm: "xl" }}
       radius="sm"
       withBorder
+      className={styles.frame}
       style={{
-        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
         display: "flex",
         flexDirection: "column",
         gap: "var(--mantine-spacing-lg)",
       }}
     >
-      <Group justify="space-between">
-        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="resident-details-heading">Resident Details</Title>
-        <Button 
-          component={Link} 
-          href="/dashboard/residents/directory" 
-          variant="subtle" 
-          leftSection={<IconArrowLeft size={16} aria-hidden="true" />}
-          color="gray"
-          radius="md"
-        >
-          Back to Directory
-        </Button>
-      </Group>
-
-      <Divider />
-
       {item ? (
         <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
           <Group align="flex-start">
@@ -126,7 +118,7 @@ export default function ResidentDetailPage() {
           <Divider />
 
           <Stack gap="sm" mb="lg">
-            <Title order={4} c="light-dark(#123b59, var(--mantine-color-text))">Family Members</Title>
+            <Title order={4}>Family Members</Title>
             {family.isLoading ? <Text size="sm" c="dimmed">Loading family members…</Text>
               : family.isError ? <Text size="sm" c="red">Unable to load family members.</Text>
               : family.rows.length === 0 ? <Text size="sm" c="dimmed">No family members recorded.</Text>
@@ -150,7 +142,7 @@ export default function ResidentDetailPage() {
           </Stack>
 
           <Group justify="flex-end" mt="auto">
-            <EditRecordButton resource="residents" row={item} color="#014F86" radius="md" leftSection={<IconEdit size={16} aria-hidden="true" />}>Edit Resident</EditRecordButton>
+            <EditRecordButton resource="residents" row={item} className={styles.edit} radius="md" leftSection={<IconEdit size={16} aria-hidden="true" />}>Edit Resident</EditRecordButton>
             <Button variant="light" color="red" radius="md" leftSection={<IconTrash size={16} aria-hidden="true" />} loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
           </Group>
         </Stack>
@@ -158,5 +150,6 @@ export default function ResidentDetailPage() {
         <Text c="dimmed" ta="center" py="xl">Resident record not found.</Text>
       )}
     </Paper>
+    </div>
   );
 }

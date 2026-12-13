@@ -5,7 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
-  IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX,
+  IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
+  IconFileText, IconChartBar, IconKey, IconAdjustments,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
@@ -17,6 +18,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
+import { menuDashboards, visibleDashboardSources } from "@/lib/menu-dashboards";
+import { canReadServices } from "@/lib/service-permissions";
+import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
 import { LanguageFlag } from "./language-flag";
 import styles from "./visitor-app-shell.module.css";
@@ -30,7 +34,24 @@ const modules = [
   { en: "Visitor", mm: "ဧည့်သည်", href: "/dashboard/overview/visitors", icon: IconIdBadge2 },
   { en: "Amenities", mm: "အသုံးအဆောင်များ", href: "/dashboard/overview/amenities", icon: IconPool },
   { en: "Employee", mm: "ဝန်ထမ်း", href: "/dashboard/overview/staff", icon: IconCalendarStats },
+  { en: "Communication", mm: "ဆက်သွယ်ရေး", href: "/dashboard/overview/communication", icon: IconSpeakerphone },
+  { en: "Documents", mm: "စာရွက်စာတမ်း", href: "/dashboard/overview/documents", icon: IconFileText },
+  { en: "Reports", mm: "အစီရင်ခံစာ", href: "/dashboard/overview/reports", icon: IconChartBar },
+  { en: "Master Settings", mm: "အခြေခံဆက်တင်", href: "/dashboard/overview/master-setting", icon: IconAdjustments },
+  { en: "User Management", mm: "အသုံးပြုသူ", href: "/dashboard/overview/user-management", icon: IconKey },
 ];
+
+const moduleRoots: Record<string, string[]> = {
+  property: ["buildings", "floors", "units", "facilities", "3d-view"], residents: ["residents"],
+  billing: ["billing", "payments", "finance"], maintenance: ["maintenance"], visitors: ["visitors"],
+  amenities: ["amenities"], staff: ["staff"], communication: ["communication", "announcements"],
+  documents: ["documents"], reports: ["reports"], "master-setting": ["master-setting"],
+  settings: ["settings", "aquara"], "user-management": ["user-management"],
+};
+const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
+  property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
+  billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }],
+};
 
 const visitorPages = [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
@@ -43,13 +64,28 @@ const visitorPages = [
 export function VisitorAppShell({ children, session }: { children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
+  const segments = pathname.split("/").filter(Boolean);
+  const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
+  const isVisitor = moduleKey === "visitors";
+  const config = moduleKey ? menuDashboards[moduleKey] : undefined;
+  const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
+  const locale = lang === "mm" ? 1 : 0;
+  const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
+  const sectionPages = isVisitor ? visitorPages : config ? [
+    { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
+    ...visibleDashboardSources(config, session).filter((item) => item.id !== "aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+    ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+    ...extraPages,
+  ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
+  const activePage = sectionPages.filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
   const approvals = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
     queryFn: () => api<DashboardSummary>("/api/resources/visitor-approvals/summary"),
     staleTime: 60_000,
+    enabled: isVisitor,
   });
   const pending = approvals.data?.statuses.find((status) => status.name === "Pending")?.value ?? 0;
   const name = session?.user?.name || "Admin";
@@ -68,9 +104,9 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const moduleLinks = modules.map(({ en, mm, href, icon: Icon }) => (
-    <Link key={href} href={href} className={`${styles.moduleLink} ${en === "Visitor" ? styles.moduleActive : ""}`}
-      aria-current={en === "Visitor" ? "page" : undefined} aria-label={lang === "mm" ? mm : en} title={lang === "mm" ? mm : en}
+  const moduleLinks = modules.filter((item) => item.en !== "Maintenance" || canReadServices(session)).map(({ en, mm, href, icon: Icon }) => (
+    <Link key={href} href={href} className={`${styles.moduleLink} ${href === activeModule ? styles.moduleActive : ""}`}
+      aria-current={href === activeModule ? "page" : undefined} aria-label={lang === "mm" ? mm : en} title={lang === "mm" ? mm : en}
       onClick={() => setMobileOpen(false)}>
       <Icon size={20} stroke={1.7} aria-hidden="true" />
       <span className={styles.moduleLabel}>{lang === "mm" ? mm : en}</span>
@@ -78,12 +114,12 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   ));
 
   const navigation = (
-    <nav className={styles.subnav} aria-label={lang === "mm" ? "ဧည့်သည်ကဏ္ဍ စာမျက်နှာများ" : "Visitor module pages"}>
-      {visitorPages.map(({ en, mm, href }) => {
-        const active = href === "/dashboard/overview/visitors" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+    <nav className={styles.subnav} aria-label={config?.title[locale] ?? "Dashboard pages"}>
+      {sectionPages.map(({ en, mm, href }) => {
+        const active = href === activePage;
         return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${styles.subnavLink} ${active ? styles.subnavActive : ""}`}>
           {lang === "mm" ? mm : en}
-          {en === "Approvals" && pending > 0 && <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
+          {isVisitor && en === "Approvals" && pending > 0 && <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
         </Link>;
       })}
     </nav>
@@ -100,7 +136,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
           <nav className={styles.moduleNav} aria-label="Primary modules">{moduleLinks}</nav>
         </div>
         <div className={styles.railBottom}>
-          <Link href="/dashboard/overview/settings" className={styles.moduleLink} aria-label="System settings" title="Settings">
+          <Link href="/dashboard/overview/settings" className={`${styles.moduleLink} ${moduleKey === "settings" ? styles.moduleActive : ""}`} aria-label="System settings" title="Settings" aria-current={moduleKey === "settings" ? "page" : undefined}>
             <IconSettings size={20} stroke={1.7} /><span className={styles.moduleLabel}>Settings</span>
           </Link>
         </div>
@@ -119,7 +155,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>
               {expanded ? <IconLayoutSidebarLeftCollapse size={20} stroke={1.7} /> : <IconLayoutSidebarLeftExpand size={20} stroke={1.7} />}
             </UnstyledButton>
-            <div className={styles.context}><span className={styles.contextName}>{lang === "mm" ? "ဧည့်သည်" : "Visitor"}</span></div>
+            <div className={styles.context}><span className={styles.contextName}>{isVisitor ? (lang === "mm" ? "ဧည့်သည်" : "Visitor") : config?.title[locale] ?? "Dashboard"}</span></div>
             <div className={styles.desktopSubnav}>{navigation}</div>
           </div>
           <div className={styles.utilities}>

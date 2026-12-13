@@ -1,0 +1,8 @@
+.page { max-width: 1440px; width: 100%; margin: 0 auto; }
+.heading { margin-top: 20px; }
+.heading h1 { color: #1a1c1c; font: 700 36px/44px 'Red Hat Display', sans-serif; letter-spacing: -.5px; }
+.frame:global(.mantine-Paper-root) { margin-top: 24px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
+.frame :global(.mantine-Anchor-root) { color: #b0163f; }
+.frame :global(.mantine-Divider-root) { border-color: #e2e2e2; }
+.edit:global(.mantine-Button-root) { background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+@media (max-width: 767px) { .heading h1 { font-size: 28px; line-height: 34px; } .frame:global(.mantine-Paper-root) { margin-top: 16px; } }

@@ -9,6 +9,8 @@ import { IconAddressBook, IconChevronLeft, IconEye, IconEdit, IconTrash, IconPlu
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import dayjs from "dayjs";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import styles from "./resident-directory.module.css";
 
 export default function ResidentDirectoryPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -122,20 +124,30 @@ export default function ResidentDirectoryPage() {
   };
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack gap="xl" className={styles.page}>
       {crud.modal}
-      <Group justify="space-between">
+      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />
+      <Group justify="space-between" className={styles.heading}>
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={1}>{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} className={styles.create} radius="md">
           {t.addNew}
         </Button>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} mb="md" color="#014F86">
+      <div className={styles.summary}>
+        {[
+          [lang === "mm" ? "စုစုပေါင်း" : "Total Residents", mockData.length],
+          [lang === "mm" ? "အသုံးပြုဆဲ" : "Active", mockData.filter((row) => row.status === "Active").length],
+          [lang === "mm" ? "အိမ်ရှင်" : "Owners", mockData.filter((row) => row.residentType === "Owner").length],
+          [lang === "mm" ? "အိမ်ငှား" : "Tenants", mockData.filter((row) => row.residentType === "Tenant").length],
+        ].map(([label, count]) => <div className={styles.stat} key={label}><div className={styles.statLabel}>{label}</div><div className={styles.statValue}>{crud.isLoading || crud.error ? "—" : count}</div></div>)}
+      </div>
+      <Paper p="md" radius="md" withBorder shadow="sm" className={styles.directory}>
+        <Group justify="space-between" mb="sm"><Text fw={600}>{lang === "mm" ? "နေထိုင်သူစာရင်း" : "Residents"}</Text></Group>
+        <Tabs value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} mb="md" color="#b0163f">
           <Tabs.List>
             {residentTypes.map(type => {
               const count = type === "All" ? mockData.length : mockData.filter(i => i.residentType === type).length;
@@ -143,7 +155,7 @@ export default function ResidentDirectoryPage() {
                 <Tabs.Tab key={type} value={type}>
                   <Group gap="xs">
                     <span>{type}</span>
-                    <Badge size="xs" variant="filled" color={activeTab === type ? "#014F86" : "gray"}>{count}</Badge>
+                    <Badge size="xs" variant="filled" color={activeTab === type ? "#b0163f" : "gray"}>{count}</Badge>
                   </Group>
                 </Tabs.Tab>
               );
@@ -233,7 +245,7 @@ export default function ResidentDirectoryPage() {
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#f6f6f6">
             <Table.Tr>
               <Th sorted={sortConfig?.key === 'code'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('code')}>{t.columns.id}</Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
@@ -246,6 +258,9 @@ export default function ResidentDirectoryPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
+            {crud.isLoading && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="dimmed" py="md">{lang === "mm" ? "စာရင်းရယူနေသည်…" : "Loading residents…"}</Text></Table.Td></Table.Tr>}
+            {!crud.isLoading && crud.error && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="red" py="md">{lang === "mm" ? "စာရင်းရယူ၍မရပါ။" : "Residents could not be loaded."}</Text><Group justify="center"><Button variant="subtle" onClick={() => crud.refetch()}>{lang === "mm" ? "ပြန်စမ်းရန်" : "Try again"}</Button></Group></Table.Td></Table.Tr>}
+            {!crud.isLoading && !crud.error && sortedData.length === 0 && <Table.Tr><Table.Td colSpan={8}><Text ta="center" c="dimmed" py="md">{lang === "mm" ? "နေထိုင်သူ မတွေ့ပါ။" : "No residents found."}</Text></Table.Td></Table.Tr>}
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.code}</Text></Table.Td>
@@ -270,9 +285,9 @@ export default function ResidentDirectoryPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={8}>
-                    <ActionIcon component={Link} href={`/dashboard/residents/directory/${item.id}`} variant="light" color="blue" size="sm"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon component={Link} href={`/dashboard/residents/directory/${item.id}`} variant="light" color="blue" size="lg" aria-label={`View ${item.name}`}><IconEye size={16} /></ActionIcon>
+                    <ActionIcon variant="light" color="orange" size="lg" aria-label={`Edit ${item.name}`} onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon variant="light" color="red" size="lg" aria-label={`Delete ${item.name}`} onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>
@@ -283,7 +298,7 @@ export default function ResidentDirectoryPage() {
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">Showing {Math.min((activePage - 1) * itemsPerPage + 1, sortedData.length)} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>
-          <Pagination value={activePage} onChange={setPage} total={Math.ceil(sortedData.length / itemsPerPage)} color="#014F86" radius="md" />
+          <Pagination value={activePage} onChange={setPage} total={Math.ceil(sortedData.length / itemsPerPage)} color="#b0163f" radius="md" />
         </Group>
       </Paper>
     </Stack>

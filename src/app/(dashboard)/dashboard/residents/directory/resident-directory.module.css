@@ -1,0 +1,13 @@
+.page { max-width: 1440px; width: 100%; margin: 0 auto; color: #1a1c1c; }
+.heading h1 { margin: 0; font: 700 36px/44px 'Red Hat Display', sans-serif; letter-spacing: -.5px; }
+.heading p { color: #5d5f5f; }
+.create:global(.mantine-Button-root) { border: 0; border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
+.stat { min-width: 0; padding: 16px; border-right: 1px solid #e2e2e2; }
+.stat:last-child { border-right: 0; }
+.statLabel { color: #5d5f5f; font-size: 13px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.statValue { margin-top: 4px; font: 700 24px/32px 'Red Hat Display', sans-serif; }
+.directory:global(.mantine-Paper-root) { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
+.directory :global(.mantine-Tabs-tab[data-active]) { color: #b0163f; border-color: #b0163f; }
+.directory :global(.mantine-ActionIcon-root) { border-radius: 8px; }
+@media (max-width: 767px) { .heading h1 { font-size: 28px; line-height: 34px; } .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat:nth-child(2) { border-right: 0; } .stat:nth-child(-n+2) { border-bottom: 1px solid #e2e2e2; } }
