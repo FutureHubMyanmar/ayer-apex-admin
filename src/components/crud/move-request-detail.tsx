@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { Badge, Button } from "@mantine/core";
 import { IconBuilding, IconCalendar, IconCheck, IconEdit, IconHome, IconPhone, IconUser, IconUserPlus, IconX } from "@tabler/icons-react";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -51,11 +52,11 @@ export function MoveRequestDetail() {
       <div className={styles.identity}><span className={styles.avatar}><IconUserPlus size={25} aria-hidden="true" /></span><div><div className={styles.nameLine}><h1>{text(item.type)} Request</h1><Badge color={statusColor(item.status)} variant="light">{text(item.status)}</Badge></div><p>Request ID: {text(item.code)}</p></div></div>
       <div className={styles.actions}>{unitHref && <Button component={Link} href={unitHref} variant="default" className={styles.secondary} leftSection={<IconBuilding size={18} />}>View Unit</Button>}<EditRecordButton resource="move-requests" row={item} className={styles.primary} leftSection={<IconEdit size={18} />}>Edit Request</EditRecordButton></div>
     </div><div className={styles.metadata}><span><IconUser />{name}</span><span><IconHome />Unit {text(item.unit)}</span><span><IconPhone />{text(item._raw.phone)}</span><span><IconCalendar />{displayDate(item._raw.date)}</span></div></header>
-    <div className={styles.stats}>
-      <div className={styles.stat}><span className={styles.statIcon}><IconUser /></span><div><span>Resident</span><strong>{name}</strong><small>Request name</small></div></div>
-      <div className={styles.stat}><span className={styles.statIcon}><IconHome /></span><div><span>Unit</span><strong>{text(item.unit)}</strong><small>Requested residence</small></div></div>
-      <div className={styles.stat}><span className={styles.statIcon}><IconCalendar /></span><div><span>Move date</span><strong>{displayDate(item._raw.date)}</strong><small>Myanmar time</small></div></div>
-    </div>
+    <StatisticCards cards={[
+      { label: "Resident", value: name, description: "Request name" },
+      { label: "Unit", value: text(item.unit), description: "Requested residence" },
+      { label: "Move date", value: displayDate(item._raw.date), description: "Myanmar time" },
+    ]} />
     <div className={styles.grid}><SectionCard title="Move Request Information" variant="detail" icon={<IconUserPlus size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>
       <ResponsiveDataTable label="Move Request Information" rows={fields} columns={columns} rowKey={row => row.key} serialNumber={{ label: "No." }} />
     </SectionCard>

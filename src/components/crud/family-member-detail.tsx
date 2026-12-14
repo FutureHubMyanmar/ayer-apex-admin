@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Badge, Button, Tabs } from "@mantine/core";
 import { IconBuilding, IconEdit, IconHome, IconId, IconPhone, IconTrash, IconUser, IconUsers } from "@tabler/icons-react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -53,11 +54,11 @@ export function FamilyMemberDetail() {
       <div className={styles.actions}>{unitHref && <Button component={Link} href={unitHref} variant="default" className={styles.secondary} leftSection={<IconBuilding size={18} />}>View Unit</Button>}<EditRecordButton resource="family-members" row={item} className={styles.primary} leftSection={<IconEdit size={18} />}>Edit Profile</EditRecordButton></div>
     </div><div className={styles.metadata}><span><IconHome />Unit {value(item.unit)}</span><span><IconUser />Primary resident: {value(item.primaryResident)}</span><span><IconId />Relationship: {value(item.relation)}</span><span><IconPhone />{value(item.phone)}</span></div></header>
     <Tabs value={tab} onChange={value => { setTab(value); setSort(null); }} color="#b0163f" classNames={{ list: styles.tabList, tab: styles.tab }}><Tabs.List><Tabs.Tab value="overview">Overview</Tabs.Tab><Tabs.Tab value="household">Household</Tabs.Tab></Tabs.List></Tabs>
-    {tab === "overview" ? <><div className={styles.stats}>
-      <div className={styles.stat}><span className={styles.statIcon}><IconUser /></span><div><span>Primary resident</span><strong>{value(item.primaryResident)}</strong><small>{resident.isLoading ? "Loading…" : resident.data ? value(resident.data.status) : resident.isError ? "Unavailable" : "Resident record"}</small></div></div>
-      <div className={styles.stat}><span className={styles.statIcon}><IconId /></span><div><span>Age</span><strong>{value(item.age)}</strong><small>Years old</small></div></div>
-      <div className={styles.stat}><span className={styles.statIcon}><IconUsers /></span><div><span>Family members</span><strong>{!residentId ? "—" : family.isLoading ? "…" : family.isError ? "Unavailable" : family.rows.length}</strong><small>Linked to primary resident</small></div></div>
-    </div><div className={styles.grid}><SectionCard title="Family members" variant="detail" icon={<IconUsers size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>{familyTable}</SectionCard>
+    {tab === "overview" ? <><StatisticCards cards={[
+      { label: "Primary resident", value: value(item.primaryResident), description: resident.isLoading ? "Loading…" : resident.data ? value(resident.data.status) : resident.isError ? "Unavailable" : "Resident record" },
+      { label: "Age", value: value(item.age), description: "Years old" },
+      { label: "Family members", value: !residentId ? "—" : family.isLoading ? "…" : family.isError ? "Unavailable" : family.rows.length, description: "Linked to primary resident" },
+    ]} /><div className={styles.grid}><SectionCard title="Family members" variant="detail" icon={<IconUsers size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>{familyTable}</SectionCard>
       <div className={styles.side}><SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUser />{value(item.primaryResident)}</p><p><IconHome />Unit {value(item.unit)}</p><p><IconId />{value(item.relation)}</p>{residentHref && <Button component={Link} href={residentHref} variant="subtle" color="#b0163f">View Resident Details</Button>}</div></SectionCard></div></div></>
       : <SectionCard title="Family members" variant="detail" icon={<IconUsers size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>{familyTable}</SectionCard>}
     <div className={styles.remove}><Button variant="subtle" color="red" leftSection={<IconTrash size={16} />} onClick={() => setDeleting(true)}>Remove Member</Button></div>
