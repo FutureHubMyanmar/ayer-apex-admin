@@ -1,0 +1,11 @@
+import { prisma } from "@/lib/prisma";
+import { handle } from "@/lib/server/session";
+import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+import { visitorDoorQrResponse } from "@/lib/server/hikcentral/visitor-door";
+
+export const dynamic = "force-dynamic";
+
+export const GET = handle(async (req: Request, { params }: { params: { id: string } }) => {
+  const resident = await requireResident(req);
+  return visitorDoorQrResponse(prisma, params.id, requireUnit(resident));
+});

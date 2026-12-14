@@ -5,10 +5,10 @@ import { Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCopy, IconDownload, IconQrcode, IconRefresh } from "@tabler/icons-react";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
-import { VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
+import { downloadVisitorPassQr, VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
 import { useTranslation } from "@/hooks/useTranslation";
 import { detailText, visitorPassOptionalDetails } from "@/lib/admin-ui/visitor-pass-detail";
-import type { ResourceRow } from "@/lib/client/use-resource";
+import { useResourceItem, type ResourceRow } from "@/lib/client/use-resource";
 import styles from "./visitor-pass-qr-modal.module.css";
 
 export type VisitorPassQrModalProps = {
@@ -41,10 +41,13 @@ const labels = {
 };
 
 /** QR view for a serialized visitor pass; the parent owns status changes. */
-export function VisitorPassQrModal({ opened, onClose, pass, onReactivate, reactivating = false }: VisitorPassQrModalProps) {
+export function VisitorPassQrModal({ opened, onClose, pass: initialPass, onReactivate, reactivating = false }: VisitorPassQrModalProps) {
   const { lang } = useTranslation();
   const t = labels[lang === "mm" ? "mm" : "en"];
   const qrRef = useRef<HTMLDivElement>(null);
+  const detail = useResourceItem("visitor-passes", opened && initialPass?.doorQr ? initialPass.id : undefined);
+  const pass = detail.data ?? initialPass;
+  const doorQr = pass?.doorQr;
   const code = detailText(pass?.code);
   const name = detailText(pass?.visitor);
   const type = detailText(pass?.type);
@@ -54,7 +57,7 @@ export function VisitorPassQrModal({ opened, onClose, pass, onReactivate, reacti
   const statusLabel = status && ((t.status as Record<string, string>)[status] ?? status);
   const statusTone = status === "Active" || status === "Checked In" ? styles.success
     : status === "Expired" ? styles.error : status === "Pending" ? styles.warning : styles.neutral;
-  const canReactivate = !!onReactivate && (status === "Expired" || status === "Revoked");
+  const canReactivate = !doorQr && !!onReactivate && (status === "Expired" || status === "Revoked");
 
   const copyId = async () => {
     if (!code) return;
@@ -65,22 +68,14 @@ export function VisitorPassQrModal({ opened, onClose, pass, onReactivate, reacti
       notifications.show({ color: "red", message: t.copyFailed });
     }
   };
-  const downloadQr = () => {
+  const downloadQr = async () => {
     try {
-      const svg = qrRef.current?.querySelector("svg");
-      if (!svg) throw new Error("QR code unavailable");
-      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = (code ?? "visitor-pass").replace(/[^a-z0-9_-]/gi, "-") + ".svg";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadVisitorPassQr(qrRef.current, code ?? undefined, doorQr);
     } catch {
       notifications.show({ color: "red", message: t.downloadFailed });
     }
   };
-  const notice = [zones.length ? t.presentAt(zones.join(", ")) : t.present, status === "Expired" ? t.expiredNotice : undefined].filter(Boolean).join(" ");
+  const notice = [zones.length ? t.presentAt(zones.join(", ")) : t.present, !doorQr && status === "Expired" ? t.expiredNotice : undefined].filter(Boolean).join(" ");
 
   return <AdminModal opened={opened} onClose={onClose} title={t.title} subtitle={t.subtitle} closeLabel={t.close} lang={lang === "mm" ? "my" : "en"} yOffset="12px">
     {pass && <>
@@ -90,18 +85,18 @@ export function VisitorPassQrModal({ opened, onClose, pass, onReactivate, reacti
       </div>}
       <div className={styles.body}>
         {code && <div className={styles.qrFrame} ref={qrRef}>
-          <VisitorPassQrCode code={code} size={176} label={t.title + " " + code} />
+          <VisitorPassQrCode code={code} doorQr={doorQr} size={176} label={t.title + " " + code} />
         </div>}
         {(type || hostUnit) && <dl className={styles.metadata}>
           {type && <div><dt>{t.passType}</dt><dd>{type}</dd></div>}
           {hostUnit && <div><dt>{t.hostUnit}</dt><dd className={styles.mono}>{"Unit " + hostUnit}</dd></div>}
         </dl>}
-        <div className={styles.notice}><IconQrcode size={16} aria-hidden="true" /><p>{notice}</p></div>
+        {(!doorQr || doorQr.status === "ready") && <div className={styles.notice}><IconQrcode size={16} aria-hidden="true" /><p>{notice}</p></div>}
       </div>
       {(code || canReactivate) && <AdminModalFooter className={styles.footer}>
         {code && <div className={styles.utilities}>
           <Button type="button" variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={copyId}>{t.copy}</Button>
-          <Button type="button" variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>
+          {(!doorQr || doorQr.status === "ready") && <Button type="button" variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
         </div>}
         {canReactivate && <Button type="button" className={styles.reactivateButton} leftSection={<IconRefresh size={18} />} loading={reactivating} onClick={onReactivate}>{t.reactivate}</Button>}
       </AdminModalFooter>}

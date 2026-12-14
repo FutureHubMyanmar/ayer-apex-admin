@@ -1,0 +1,1315 @@
+{
+  "info": {
+    "name": "Sky Haven Visitor → HikCentral Person",
+    "description": "Test a Sky Haven Visitor with vehicleNo, then provision a HikCentral Person with cardNo in a deliberate Postman step. Read the README before issuing door access. Use Send on individual requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "function prepare() {",
+          "    const get = name => String(pm.variables.get(name) ?? \"\");",
+          "    const today = new Date(Date.now() + 390 * 60 * 1000).toISOString().slice(0, 10);",
+          "    const now = Date.now();",
+          "    const asMyanmarTime = value => new Date(value + 390 * 60 * 1000).toISOString().slice(0, 19) + \"+06:30\";",
+          "    const guid = pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\").toUpperCase();",
+          "    const defaultCard = String(10000000 + (parseInt(guid.slice(0, 8), 16) % 90000000));",
+          "    const visitor = pm.info.requestName.match(/Create Person from (Admin|Mobile) Visitor/);",
+          "    const prefix = visitor?.[1].toLowerCase();",
+          "    const passCode = prefix ? get(prefix + \"_pass_code\") : \"\";",
+          "    const passName = prefix ? get(prefix + \"_pass_name\") : \"\";",
+          "    const from = prefix ? get(prefix + \"_pass_from\") : \"\";",
+          "    const to = prefix ? get(prefix + \"_pass_to\") : \"\";",
+          "    if (visitor && (!passCode || !passName || !from || !to)) {",
+          "        throw new Error(\"Create the matching Sky Haven Visitor first.\");",
+          "    }",
+          "    const card = get(\"card_no\").trim();",
+          "    const fromToday = get(\"visit_from\") || today;",
+          "    const toToday = get(\"visit_to\") || fromToday.slice(0, 10);",
+          "    const visitTime = (value, fallback) => value.length === 10 ? value + fallback : asMyanmarTime(Date.parse(/(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value) ? value : value + \"+06:30\"));",
+          "    const mapped = {",
+          "        visit_from: fromToday,",
+          "        visit_to: toToday,",
+          "        person_code_new: get(\"person_code\") || (prefix ? \"SH\" + passCode.replace(/[^0-9A-Z]/gi, \"\").toUpperCase() : \"SH\" + guid.slice(0, 12)),",
+          "        person_code_lookup: get(\"person_code\") || get(\"hik_person_code\"),",
+          "        person_given_name: passName || get(\"person_given_name\"),",
+          "        person_family_name: prefix ? passCode : get(\"person_family_name\"),",
+          "        person_begin: from ? visitTime(from, \"T00:00:00+06:30\") : asMyanmarTime(now),",
+          "        person_end: to ? visitTime(to, \"T23:59:59+06:30\") : asMyanmarTime(now + 2 * 60 * 60 * 1000),",
+          "        card_no_new: card || defaultCard,",
+          "        card_no_qr: card || get(\"hik_card_no\"),",
+          "        hik_org_id: get(\"hik_org_id\") || get(\"hik_root_org_id\")",
+          "    };",
+          "    const raw = pm.request.body?.mode === \"raw\" ? pm.request.body.raw : \"\";",
+          "    const required = new Set([",
+          "        \"host_unit_id\", \"hik_org_id\", \"hik_person_id\", \"person_code_lookup\",",
+          "        \"mobile_login_phone\", \"mobile_login_password\", \"hik_face_base64\",",
+          "        \"visitor_name\", \"person_given_name\", \"person_family_name\"",
+          "    ]);",
+          "    for (const field of new Set([...raw.matchAll(/\\{\\{json_(\\w+)\\}\\}/g)].map(match => match[1]))) {",
+          "        const value = mapped[field] ?? get(field);",
+          "        if (required.has(field) && !value) throw new Error(\"Fill in \" + field + \" or run its preceding request.\");",
+          "        if (field.startsWith(\"card_no_\") && !/^[0-9a-f]{1,32}$/i.test(value)) {",
+          "            throw new Error(\"Provide a valid card_no, or create or look up a Person with a card.\");",
+          "        }",
+          "        if (field.startsWith(\"person_code_\") && !/^[0-9a-z]{1,16}$/i.test(value)) {",
+          "            throw new Error(\"Person code must contain 1–16 letters or digits.\");",
+          "        }",
+          "        if (field === \"hik_face_base64\" && !/^\\/9j\\/[A-Za-z0-9+/]+={0,2}$/.test(value)) {",
+          "            throw new Error(\"Set hik_face_base64 to raw JPEG Base64, starting with /9j/.\");",
+          "        }",
+          "        pm.variables.set(\"json_\" + field, JSON.stringify(value));",
+          "    }",
+          "    if (raw.includes(\"{{json_person_begin}}\") && Date.parse(mapped.person_end) <= Math.max(now, Date.parse(mapped.person_begin))) {",
+          "        throw new Error(\"Person end time must follow the start time and be in the future.\");",
+          "    }",
+          "    for (const match of pm.request.url.toString().matchAll(/\\{\\{(\\w+)\\}\\}/g)) {",
+          "        if (!get(match[1])) throw new Error(\"Fill in \" + match[1] + \" or run its preceding request.\");",
+          "    }",
+          "    if (pm.info.requestName === \"Admin login\") {",
+          "        for (const key of [\"admin_email\", \"admin_password\", \"admin_csrf_token\"]) {",
+          "            if (!get(key)) throw new Error(\"Fill in \" + key + \" or run Get CSRF token.\");",
+          "        }",
+          "    }",
+          "    if (pm.request.auth?.type === \"bearer\" && !get(\"mobile_token\")) {",
+          "        throw new Error(\"Run Mobile login before using a mobile invite request.\");",
+          "    }",
+          "    if (pm.info.requestName === \"Delete test Person\" && get(\"hik_created_person_id\") !== get(\"hik_person_id\")) {",
+          "        throw new Error(\"Select a Person created by this collection before deleting.\");",
+          "    }",
+          "}",
+          "try {",
+          "    prepare();",
+          "} catch (error) {",
+          "    console.warn(error.message);",
+          "    pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Sky Haven Admin Visitor",
+      "item": [
+        {
+          "name": "Get CSRF token",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/auth/csrf",
+            "header": [],
+            "description": "Run with the local Postman cookie jar enabled."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (typeof data.csrfToken === \"string\" && data.csrfToken) pm.environment.set(\"admin_csrf_token\", data.csrfToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/auth/callback/credentials",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "csrfToken",
+                  "value": "{{admin_csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{admin_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "callbackUrl",
+                  "value": "{{admin_base_url}}/",
+                  "type": "text"
+                },
+                {
+                  "key": "json",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Use the same origin as NEXTAUTH_URL. Postman receives the session cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Credentials accepted\", () => pm.expect(data.url).to.be.a(\"string\").and.not.match(/[?&]error=/));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm admin session",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/auth/session",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Signed in\", () => pm.expect(data.user).to.be.an(\"object\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List host units",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/resources/units?options=1",
+            "header": [],
+            "description": "Set host_unit_id to the selected option’s value."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Host unit options returned\", () => pm.expect(data).to.be.an(\"array\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Admin Visitor",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/visitor-dashboard/registration/create",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitorName\": {{json_visitor_name}},\n  \"phone\": {{json_visitor_phone}},\n  \"vehicleNo\": {{json_vehicle_no}},\n  \"hostUnitId\": {{json_host_unit_id}},\n  \"purpose\": {{json_visit_purpose}},\n  \"type\": {{json_visit_type}},\n  \"validFrom\": {{json_visit_from}},\n  \"validTo\": {{json_visit_to}},\n  \"status\": \"Active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set visit_from and visit_to to YYYY-MM-DD or YYYY-MM-DDTHH:mm in Myanmar time. This creates a Sky Haven Visitor with validFrom, validTo and vehicleNo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.equal(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "    if (typeof data.id === \"string\" && data.id) pm.environment.set(\"admin_pass_id\", data.id);",
+                  "    if (typeof data.code === \"string\" && data.code) pm.environment.set(\"admin_pass_code\", data.code);",
+                  "    if (typeof sent.visitorName === \"string\" && sent.visitorName) pm.environment.set(\"admin_pass_name\", sent.visitorName);",
+                  "    if (typeof sent.validFrom === \"string\" && sent.validFrom) pm.environment.set(\"admin_pass_from\", sent.validFrom);",
+                  "    if (typeof sent.validTo === \"string\" && sent.validTo) pm.environment.set(\"admin_pass_to\", sent.validTo);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Admin Visitor",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/resources/visitor-passes/{{admin_pass_id}}",
+            "header": [],
+            "description": "The response includes code, vehicleNo and doorQr whenever the server has a managed door credential."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Admin Visitor QR",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/visitor-dashboard/registration/{{admin_pass_id}}/qr",
+            "header": [],
+            "description": "Send when the Admin Visitor shows doorQr.status as ready. Returns the HikCentral Person QR image associated with the Visitor."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Visitor QR image returned\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\/(?:png|jpeg)\\b/i));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Admin Visitors",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/resources/visitor-passes?take=20",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke Admin Visitor",
+          "request": {
+            "method": "PATCH",
+            "url": "{{admin_base_url}}/api/resources/visitor-passes/{{admin_pass_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Revoked\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Revokes the Sky Haven record. For a Person created directly in this collection, remove its HikCentral access separately."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Sky Haven Mobile Visitor",
+      "item": [
+        {
+          "name": "Mobile login",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/mobile/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": {{json_mobile_login_phone}},\n  \"password\": {{json_mobile_login_password}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (typeof data.token === \"string\" && data.token) pm.environment.set(\"mobile_token\", data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Mobile Visitor",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/mobile/invites",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mobile_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitType\": \"Guest\",\n  \"name\": {{json_visitor_name}},\n  \"phone\": {{json_visitor_phone}},\n  \"vehicleNo\": {{json_vehicle_no}},\n  \"notes\": {{json_visit_purpose}},\n  \"validFrom\": {{json_visit_from}},\n  \"validTo\": {{json_visit_to}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set visit_from and visit_to to YYYY-MM-DD or YYYY-MM-DDTHH:mm in Myanmar time. The resident's assigned unit supplies the host."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.equal(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "    if (typeof data.id === \"string\" && data.id) pm.environment.set(\"mobile_pass_id\", data.id);",
+                  "    if (typeof data.code === \"string\" && data.code) pm.environment.set(\"mobile_pass_code\", data.code);",
+                  "    if (typeof sent.name === \"string\" && sent.name) pm.environment.set(\"mobile_pass_name\", sent.name);",
+                  "    pm.test(\"Mobile Visitor dates match the requested range\", () => {",
+                  "        if (sent.validFrom.length === 10) pm.expect(data.validFrom).to.equal(sent.validFrom);",
+                  "        if (sent.validTo.length === 10) pm.expect(data.validTo).to.equal(sent.validTo);",
+                  "        pm.expect(data.validFromAt).to.be.a(\"string\");",
+                  "        pm.expect(data.validToAt).to.be.a(\"string\");",
+                  "    });",
+                  "    if (typeof data.validFromAt === \"string\") pm.environment.set(\"mobile_pass_from\", data.validFromAt);",
+                  "    if (typeof data.validToAt === \"string\") pm.environment.set(\"mobile_pass_to\", data.validToAt);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List mobile invites",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/mobile/invites",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mobile_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit mobile invite",
+          "request": {
+            "method": "PATCH",
+            "url": "{{admin_base_url}}/api/mobile/invites/{{mobile_pass_id}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{mobile_token}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": {{json_visitor_name}},\n  \"phone\": {{json_visitor_phone}},\n  \"vehicleNo\": {{json_vehicle_no}},\n  \"validFrom\": {{json_visit_from}},\n  \"validTo\": {{json_visit_to}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "description": "Edit an active invite created by the signed-in resident. Wait for an issued Person QR before editing a HikCentral pass. The HikCentral worker applies the changes to the existing record."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"]
+            }
+          }]
+        },
+        {
+          "name": "Get Mobile Visitor QR",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/mobile/invites/{{mobile_pass_id}}/qr",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mobile_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Send when the mobile invite shows doorQr.status as ready. Returns that unit’s Visitor QR image."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Visitor QR image returned\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\/(?:png|jpeg)\\b/i));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel mobile invite",
+          "request": {
+            "method": "DELETE",
+            "url": "{{admin_base_url}}/api/mobile/invites/{{mobile_pass_id}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mobile_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Revokes the Sky Haven invite. For a Person created directly in this collection, remove its HikCentral access separately."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. HikCentral Person (direct)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function sign() {",
+              "    const key = pm.variables.get(\"hik_app_key\");",
+              "    const secret = pm.variables.get(\"hik_app_secret\");",
+              "    const user = pm.variables.get(\"hik_user_id\");",
+              "    if (!key || !secret || !user) throw new Error(\"Set the HikCentral partner key, secret and user ID locally.\");",
+              "    const target = pm.variables.replaceIn(pm.request.url.toString());",
+              "    const match = /^https:\\/\\/[A-Za-z0-9.[\\]:-]+(\\/artemis\\/api\\/[A-Za-z0-9_/-]+)$/.exec(target);",
+              "    if (!match || pm.request.method !== \"POST\") throw new Error(\"Use a HikCentral HTTPS origin and an Artemis POST path.\");",
+              "    const path = match[1];",
+              "    const body = pm.variables.replaceIn(pm.request.body.raw);",
+              "    JSON.parse(body);",
+              "    const CryptoJS = pm.require(\"npm:crypto-js@4.2.0\");",
+              "    const now = new Date();",
+              "    const date = now.toUTCString();",
+              "    const json = \"application/json\";",
+              "    const digest = CryptoJS.MD5(body).toString(CryptoJS.enc.Base64);",
+              "    const signed = [",
+              "        [\"userid\", user],",
+              "        [\"x-ca-key\", key],",
+              "        [\"x-ca-nonce\", pm.variables.replaceIn(\"{{$guid}}\")],",
+              "        [\"x-ca-timestamp\", String(now.getTime())]",
+              "    ];",
+              "    const canonical = [\"POST\", json, digest, json, date, ...signed.map(([name, value]) => name + \":\" + value), path].join(\"\\n\");",
+              "    const signature = CryptoJS.HmacSHA256(canonical, secret).toString(CryptoJS.enc.Base64);",
+              "    const headers = [",
+              "        ...signed,",
+              "        [\"accept\", json],",
+              "        [\"content-type\", json],",
+              "        [\"content-md5\", digest],",
+              "        [\"date\", date],",
+              "        [\"x-ca-signature-headers\", signed.map(([name]) => name).join(\",\")],",
+              "        [\"x-ca-signature\", signature]",
+              "    ];",
+              "    for (const [key, value] of headers) pm.request.headers.upsert({ key, value });",
+              "}",
+              "try {",
+              "    sign();",
+              "} catch {",
+              "    console.warn(\"HikCentral signing failed. Check the HTTPS origin, partner credentials and crypto-js package availability.\");",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+              "if (pm.response.code === 200) {",
+              "    const result = pm.response.json();",
+              "    const code = String(result.code ?? \"\");",
+              "    pm.test(\"HikCentral result code is 0\", () => pm.expect(code).to.equal(\"0\"));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Get root department",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/org/rootOrg",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Run once to populate the department fallback. Set hik_org_id explicitly to use a dedicated department."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        if (data?.orgIndexCode) pm.environment.set(\"hik_root_org_id\", String(data.orgIndexCode));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check Person QR mode",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/qrcodeconfig/get",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        pm.test(\"Static Person QR mode\", () => pm.expect(Number(data?.type)).to.equal(0));",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Person from Admin Visitor",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/single/add",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personCode\": {{json_person_code_new}},\n  \"personGivenName\": {{json_person_given_name}},\n  \"personFamilyName\": {{json_person_family_name}},\n  \"orgIndexCode\": {{json_hik_org_id}},\n  \"beginTime\": {{json_person_begin}},\n  \"endTime\": {{json_person_end}},\n  \"cards\": [\n    {\n      \"cardNo\": {{json_card_no_new}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reads the latest Admin Visitor code, name and dates. With card_no blank, creates an eight-digit test card number."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "        if (typeof data === \"string\" && data) {",
+                  "            pm.environment.set(\"hik_person_id\", data);",
+                  "            pm.environment.set(\"hik_created_person_id\", data);",
+                  "            pm.environment.set(\"hik_person_code\", sent.personCode);",
+                  "            pm.environment.set(\"hik_card_no\", sent.cards[0].cardNo);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Person from Mobile Visitor",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/single/add",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personCode\": {{json_person_code_new}},\n  \"personGivenName\": {{json_person_given_name}},\n  \"personFamilyName\": {{json_person_family_name}},\n  \"orgIndexCode\": {{json_hik_org_id}},\n  \"beginTime\": {{json_person_begin}},\n  \"endTime\": {{json_person_end}},\n  \"cards\": [\n    {\n      \"cardNo\": {{json_card_no_new}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Reads the latest mobile invite code, name, start date and end date."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "        if (typeof data === \"string\" && data) {",
+                  "            pm.environment.set(\"hik_person_id\", data);",
+                  "            pm.environment.set(\"hik_created_person_id\", data);",
+                  "            pm.environment.set(\"hik_person_code\", sent.personCode);",
+                  "            pm.environment.set(\"hik_card_no\", sent.cards[0].cardNo);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create standalone test Person",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/single/add",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personCode\": {{json_person_code_new}},\n  \"personGivenName\": {{json_person_given_name}},\n  \"personFamilyName\": {{json_person_family_name}},\n  \"orgIndexCode\": {{json_hik_org_id}},\n  \"beginTime\": {{json_person_begin}},\n  \"endTime\": {{json_person_end}},\n  \"cards\": [\n    {\n      \"cardNo\": {{json_card_no_new}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Independent Person test with a two-hour validity period."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "        if (typeof data === \"string\" && data) {",
+                  "            pm.environment.set(\"hik_person_id\", data);",
+                  "            pm.environment.set(\"hik_created_person_id\", data);",
+                  "            pm.environment.set(\"hik_person_code\", sent.personCode);",
+                  "            pm.environment.set(\"hik_card_no\", sent.cards[0].cardNo);",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Look up Person by code",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/personCode/personInfo",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personCode\": {{json_person_code_lookup}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        if (typeof data?.personId === \"string\") pm.environment.set(\"hik_person_id\", data.personId);",
+                  "        if (typeof data?.personCode === \"string\") pm.environment.set(\"hik_person_code\", data.personCode);",
+                  "        pm.environment.set(\"hik_card_no\", data?.cards?.[0]?.cardNo ?? \"\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Look up Person by ID",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/personId/personInfo",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personId\": {{json_hik_person_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        if (typeof data?.personId === \"string\") pm.environment.set(\"hik_person_id\", data.personId);",
+                  "        if (typeof data?.personCode === \"string\") pm.environment.set(\"hik_person_code\", data.personCode);",
+                  "        pm.environment.set(\"hik_card_no\", data?.cards?.[0]?.cardNo ?? \"\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set test Person card number",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/single/update",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personId\": {{json_hik_person_id}},\n  \"cards\": [\n    {\n      \"cardNo\": {{json_card_no_new}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Use for a test Person without a card, as the request supplies a replacement card list."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        const sent = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "        pm.environment.set(\"hik_card_no\", sent.cards[0].cardNo);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update face with JPEG Base64",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/face/update",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personId\": {{json_hik_person_id}},\n  \"faceData\": {{json_hik_face_base64}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Optional. Provide raw JPEG Base64. Check the gateway’s code and msg if the installed build returns code 12."
+          }
+        },
+        {
+          "name": "Get static QR by cardNo",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/staticqrcode/get",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cardNo\": {{json_card_no_qr}}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Open Visualize to see the image. Assign the Person to the correct door access level in HikCentral and confirm deployment to the device before scanning."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        const image = typeof data?.qrcode === \"string\" ? data.qrcode : \"\";",
+                  "        const type = image.startsWith(\"iVBORw0KGgo\") ? \"image/png\" : image.startsWith(\"/9j/\") ? \"image/jpeg\" : \"\";",
+                  "        pm.test(\"Person QR image returned\", () => {",
+                  "            pm.expect(type).to.be.oneOf([\"image/png\", \"image/jpeg\"]);",
+                  "            pm.expect(image).to.match(/^[A-Za-z0-9+/]+={0,2}$/);",
+                  "        });",
+                  "        if (type && /^[A-Za-z0-9+/]+={0,2}$/.test(image)) {",
+                  "            pm.visualizer.set('<img alt=\"Person QR\" width=\"320\" height=\"320\" src=\"{{source}}\">', { source: \"data:\" + type + \";base64,\" + image });",
+                  "        }",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test Person",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "url": "{{hik_base_url}}/artemis/api/resource/v1/person/single/delete",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personId\": {{json_hik_person_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Deletes the latest Person created by this Postman collection. Check that the change reaches the reader."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    if (String(result.code) === \"0\") {",
+                  "        const data = result.data;",
+                  "        for (const name of [\"hik_person_id\", \"hik_created_person_id\", \"hik_person_code\", \"hik_card_no\"]) pm.environment.set(name, \"\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Sky Haven Person API tests (optional)",
+      "item": [
+        {
+          "name": "Create Person through Sky Haven",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/hikcentral/persons",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"personCode\": {{json_person_code_new}},\n  \"personGivenName\": {{json_person_given_name}},\n  \"personFamilyName\": {{json_person_family_name}},\n  \"cardNo\": {{json_card_no_new}},\n  \"beginTime\": {{json_person_begin}},\n  \"endTime\": {{json_person_end}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Separate credential API test. Requires the admin session and INTEGRATION_HIKCENTRAL_PERSON_ENABLED=true."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.expect(pm.response.code).to.equal(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    if (typeof data.id === \"string\" && data.id) pm.environment.set(\"admin_person_id\", data.id);",
+                  "    if (typeof data.code === \"string\" && data.code) pm.environment.set(\"hik_person_code\", data.code);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Look up Person through Sky Haven",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/hikcentral/persons?code={{hik_person_code}}",
+            "header": [],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    if (typeof data.id === \"string\" && data.id) pm.environment.set(\"admin_person_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload face file through Sky Haven",
+          "request": {
+            "method": "POST",
+            "url": "{{admin_base_url}}/api/hikcentral/persons/{{admin_person_id}}/face",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "image/jpeg"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": null
+              }
+            },
+            "description": "Choose a local JPEG in Body → binary. The server sends raw Base64 to HikCentral."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Person QR through Sky Haven",
+          "request": {
+            "method": "GET",
+            "url": "{{admin_base_url}}/api/hikcentral/persons/{{admin_person_id}}/qr",
+            "header": [],
+            "description": "Returns the binary QR image. Use the response preview or Save Response."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.expect(pm.response.code).to.equal(200));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"PNG or JPEG QR\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\/(?:png|jpeg)\\b/i));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -31,5 +31,5 @@ export function VisitorPassEdit({ id, userId }: { id: string; userId: string }) 
     <Button component={Link} href="/dashboard/visitors/registration" variant="subtle">{mm ? "ပြန်သွားရန်" : "Back"}</Button>
   </div>;
   const initial = visitorPassDraftFromRecord(data._raw);
-  return <VisitorPassCreate key={id} userId={userId} edit={{ id, initial, code: data.code }} />;
+  return <VisitorPassCreate key={id} userId={userId} edit={{ id, initial, code: data.code, gateManaged: Boolean(data.doorQr) && !data.hikPersonManaged }} />;
 }

@@ -14,6 +14,12 @@ export function detailText(value: unknown): string | undefined {
   return text && text !== "-" && text !== "—" ? text : undefined;
 }
 
+export function visitorPassValidityLabel(row: PassDetailRow, field: "validFrom" | "validTo") {
+  const date = detailText(row[field]);
+  const time = detailText(row[`${field}Time`]);
+  return date && time ? `${date} ${time}` : date;
+}
+
 /** Optional fields are displayed only when the API supplies actual values. */
 export function visitorPassOptionalDetails(row: PassDetailRow) {
   const get = (key: string) => row[key] ?? row._raw?.[key];

@@ -338,6 +338,7 @@ model Resident {
   complaints Complaint[]
   bookings   AmenityBooking[]
   feedback   Feedback[]
+  visitorInvites VisitorPass[]
 }
 
 model FamilyMember {
@@ -749,6 +750,8 @@ model VisitorPass {
   phone       String?
   hostUnitId  String?
   hostUnit    Unit?    @relation(fields: [hostUnitId], references: [id], onDelete: SetNull)
+  invitedByResidentId String?
+  invitedByResident Resident? @relation(fields: [invitedByResidentId], references: [id], onDelete: SetNull)
   vehicleNo   String?
   purpose     String?
   validFrom   DateTime
@@ -757,6 +760,41 @@ model VisitorPass {
   status      String   @default("Active")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  doorCredential VisitorDoorCredential?
+
+  @@index([invitedByResidentId])
+}
+
+model VisitorDoorCredential {
+  id               String       @id @default(cuid())
+  passId           String?      @unique
+  pass             VisitorPass? @relation(fields: [passId], references: [id], onDelete: SetNull)
+  serverOrigin     String
+  accessLevelId    Int?
+  accessLevelName  String?
+  visitorGroup     String?
+  status           String       @default("Pending")
+  validTo          DateTime
+  nextAttemptAt    DateTime     @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  appointmentId    String?
+  visitorId        String?
+  personOrgIndexCode String?
+  personCode       String?
+  personCardNo     String?
+  personId         String?
+  personVehicleId  String?
+  personVehiclePlate String?
+  personVehicleGroupId String?
+  vehicleSyncPending Boolean @default(true)
+  vehicleNextAttemptAt DateTime @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  encryptedImage   String?      @db.Text
+  imageContentType String?
+
+  @@index([status, nextAttemptAt])
+  @@index([validTo])
+  @@index([vehicleSyncPending, vehicleNextAttemptAt], map: "VisitorDoorCredential_vehicleSync_pending_idx")
+  @@unique([serverOrigin, personCode])
+  @@unique([serverOrigin, personCardNo])
 }
 
 model Delivery {

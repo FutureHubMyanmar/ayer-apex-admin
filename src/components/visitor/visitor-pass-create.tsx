@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Radio, Select, TextInput } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
+import { DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,10 +15,10 @@ import { SectionCard } from "@/components/ui/section-card";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import {
-  emptyVisitorPassDraft, restoreVisitorPassDraft, validCalendarDate, visitorPassCreateSchema,
+  emptyVisitorPassDraft, restoreVisitorPassDraft, unchangedVisitorValidity, validCalendarDate,
+  validVisitorDateTime, visitorPassCreateSchema, visitorValidityTime,
   type VisitorPassDraft,
 } from "@/lib/admin-ui/visitor-pass-create";
-import { validityPresetEnd } from "@/lib/admin-ui/visitor-pass-validity";
 import { api, ApiError } from "@/lib/client/api";
 import type { Option, ResourceRow } from "@/lib/client/use-resource";
 import { appDayjs, fromPickerDate, toPickerDate } from "@/lib/date-time";
@@ -39,8 +39,9 @@ const words = {
     guest: "Guest Visit", delivery: "Delivery", maintenance: "Maintenance", type: "Pass Type",
     single: "Single Entry", multi: "Multi Entry", contractor: "Contractor", shortSingle: "Single", shortMulti: "Multi",
     singleHelp: "Single-entry pass", multiHelp: "Multiple-entry pass", contractorHelp: "Contractor visit",
-    validity: "Validity & Status", validityHelp: "Set active dates or pick a quick duration preset.",
-    today: "Today", plusThree: "+3 Days", plusSeven: "+7 Days", from: "Valid From", to: "Valid To",
+    validity: "Validity & Status", validityHelp: "Choose the start and end in Myanmar time (UTC+06:30).",
+    gateValidityHelp: "Revoke this HikCentral pass and issue a new one to change its validity.",
+    today: "Today", plusThree: "+3 Days", plusSeven: "+7 Days", from: "Start Date & Time", to: "End Date & Time",
     status: "Status", active: "Active", pending: "Pending Approval",
     pendingHelp: "This saves the pass as pending; approval requests are managed separately.", cancel: "Cancel", create: "Create Visitor",
     saved: "Visitor pass created.", failed: "The visitor pass could not be created.",
@@ -49,7 +50,7 @@ const words = {
     phoneInvalid: "Enter a valid phone number with 7–15 digits.", vehicleTooLong: "Use 40 characters or fewer.",
     hostRequired: "Select a host unit.", hostUnavailable: "This host unit is unavailable. Select another unit.",
     purposeTooLong: "Use 200 characters or fewer.", typeInvalid: "Select a pass type.",
-    dateRequired: "Select a valid date.", dateOrder: "Valid To must be on or after Valid From.",
+    dateRequired: "Select a valid date and time.", dateOrder: "The end must be after the start.",
     datePast: "Valid To cannot be before today.", statusInvalid: "Select a valid status.",
   },
   mm: {
@@ -64,8 +65,9 @@ const words = {
     guest: "ဧည့်လာရောက်ခြင်း", delivery: "ပို့ဆောင်မှု", maintenance: "ပြုပြင်ထိန်းသိမ်းမှု", type: "ဝင်ခွင့်အမျိုးအစား",
     single: "တစ်ကြိမ်ဝင်ခွင့်", multi: "အကြိမ်များစွာ", contractor: "ကန်ထရိုက်တာ", shortSingle: "တစ်ကြိမ်", shortMulti: "အကြိမ်များ",
     singleHelp: "တစ်ကြိမ်ဝင်ခွင့်", multiHelp: "အကြိမ်များစွာ ဝင်ခွင့်", contractorHelp: "ကန်ထရိုက်တာ လာရောက်မှု",
-    validity: "သက်တမ်းနှင့် အခြေအနေ", validityHelp: "သက်တမ်းရက်စွဲ သို့မဟုတ် အမြန်ရွေးစရာကို သတ်မှတ်ပါ။",
-    today: "ယနေ့", plusThree: "+၃ ရက်", plusSeven: "+၇ ရက်", from: "စတင်သည့်နေ့", to: "ကုန်ဆုံးသည့်နေ့",
+    validity: "သက်တမ်းနှင့် အခြေအနေ", validityHelp: "စတင်ချိန်နှင့် ကုန်ဆုံးချိန်ကို မြန်မာစံတော်ချိန် (UTC+06:30) ဖြင့် ရွေးပါ။",
+    gateValidityHelp: "HikCentral ဝင်ခွင့်အချိန် ပြောင်းရန် ဤ pass ကို ရုပ်သိမ်းပြီး pass အသစ် ထုတ်ပါ။",
+    today: "ယနေ့", plusThree: "+၃ ရက်", plusSeven: "+၇ ရက်", from: "စတင်ရက်နှင့် အချိန်", to: "ကုန်ဆုံးရက်နှင့် အချိန်",
     status: "အခြေအနေ", active: "အသုံးပြုဆဲ", pending: "အတည်ပြုရန် စောင့်ဆိုင်း",
     pendingHelp: "ဝင်ခွင့်ကို စောင့်ဆိုင်းဆဲအဖြစ် သိမ်းပါမည်။ အတည်ပြုတောင်းဆိုချက်များကို သီးခြားစီ စီမံရပါမည်။", cancel: "မလုပ်တော့ပါ", create: "ဧည့်သည်ဖန်တီးရန်",
     saved: "ဧည့်သည်ဝင်ခွင့် ဖန်တီးပြီးပါပြီ။", failed: "ဧည့်သည်ဝင်ခွင့် ဖန်တီး၍မရပါ။",
@@ -74,25 +76,26 @@ const words = {
     phoneInvalid: "ဂဏန်း ၇ လုံးမှ ၁၅ လုံးအတွင်း မှန်ကန်သော ဖုန်းနံပါတ် ထည့်ပါ။", vehicleTooLong: "စာလုံး ၄၀ ထက် မပိုစေရပါ။",
     hostRequired: "အိမ်ရှင်ယူနစ် ရွေးပါ။", hostUnavailable: "ဤယူနစ် မရှိတော့ပါ။ အခြားယူနစ် ရွေးပါ။",
     purposeTooLong: "စာလုံး ၂၀၀ ထက် မပိုစေရပါ။", typeInvalid: "ဝင်ခွင့်အမျိုးအစား ရွေးပါ။",
-    dateRequired: "မှန်ကန်သော ရက်စွဲ ရွေးပါ။", dateOrder: "ကုန်ဆုံးရက်သည် စတင်ရက်ထက် မစောရပါ။",
+    dateRequired: "မှန်ကန်သော ရက်စွဲနှင့် အချိန်ကို ရွေးပါ။", dateOrder: "ကုန်ဆုံးချိန်သည် စတင်ချိန်ထက် နောက်ကျရပါမည်။",
     datePast: "ကုန်ဆုံးရက်သည် ယနေ့ထက် မစောရပါ။", statusInvalid: "မှန်ကန်သော အခြေအနေ ရွေးပါ။",
   },
 } as const;
 
-function pickerValue(value: string) {
-  return validCalendarDate(value) ? toPickerDate(value) : null;
+function pickerValue(value: string, end = false) {
+  return validVisitorDateTime(value) ? toPickerDate(visitorValidityTime(value, end).toDate()) : null;
 }
 
 function dateValue(value: Date | null) {
-  return value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "";
+  return value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DDTHH:mm") : "";
 }
 
-export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { id: string; initial: VisitorPassDraft; code?: string } }) {
+export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { id: string; initial: VisitorPassDraft; code?: string; gateManaged?: boolean } }) {
   const { lang } = useTranslation();
   const t = words[lang === "mm" ? "mm" : "en"];
   const router = useRouter();
   const queryClient = useQueryClient();
   const storageKey = edit ? `sky-haven:visitor-pass-edit:v1:${userId}:${edit.id}` : "sky-haven:visitor-pass-create:v1:" + userId;
+  const gateManaged = Boolean(edit?.gateManaged);
   const initialRef = useRef(edit?.initial);
   const baselineRef = useRef<VisitorPassDraft | null>(null);
   const extra = lang === "mm"
@@ -130,7 +133,17 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
     try {
       const raw = window.sessionStorage.getItem(storageKey);
       if (raw) {
-        try { restored = restoreVisitorPassDraft(JSON.parse(raw), today, Boolean(initialRef.current)); setHasDraft(true); setRestoredDraft(true); } catch { /* Ignore an unreadable draft. */ }
+        try {
+          restored = restoreVisitorPassDraft(JSON.parse(raw), today, Boolean(initialRef.current));
+          const original = initialRef.current;
+          if (original) {
+            for (const field of ["validFrom", "validTo"] as const) {
+              if (gateManaged || unchangedVisitorValidity(restored[field], original[field])) restored[field] = original[field];
+            }
+          }
+          setHasDraft(true);
+          setRestoredDraft(true);
+        } catch { /* Ignore an unreadable draft. */ }
       }
     } catch {
       setStorageFailed(true);
@@ -138,7 +151,7 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
     draftRef.current = restored;
     setDraft(restored);
     setReady(true);
-  }, [storageKey]);
+  }, [gateManaged, storageKey]);
 
   const updateDraft = useCallback((patch: Partial<VisitorPassDraft>) => {
     const next = { ...draftRef.current, ...patch };
@@ -180,10 +193,13 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
     if (hasDraft || hasChanges) setConfirmDiscard(true);
     else discard();
   };
+  const today = appDayjs().format("YYYY-MM-DD");
+  const fromDay = draft.validFrom.slice(0, 10);
+  const toDay = draft.validTo.slice(0, 10);
+  const firstSelectableEndDay = validCalendarDate(fromDay) && fromDay > today ? fromDay : today;
   const setDuration = (days: number) => {
-    const today = appDayjs().format("YYYY-MM-DD");
-    const from = validCalendarDate(draft.validFrom) && draft.validFrom >= today ? draft.validFrom : today;
-    updateDraft({ validFrom: from, validTo: dateValue(validityPresetEnd(toPickerDate(from), days)) });
+    const endDay = appDayjs(firstSelectableEndDay).add(days, "day").format("YYYY-MM-DD");
+    updateDraft({ validFrom: firstSelectableEndDay + draft.validFrom.slice(10), validTo: endDay + draft.validTo.slice(10) });
   };
   const unitOptions = units.data ?? [];
   const missingUnit = Boolean(draft.hostUnitId && units.isSuccess && !unitOptions.some((unit) => unit.value === draft.hostUnitId));
@@ -191,9 +207,10 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
   const inputClasses = { label: styles.inputLabel, input: styles.input, description: styles.description, error: styles.inputError, required: styles.required, section: styles.inputSection };
   const selectClasses = { ...inputClasses, dropdown: styles.dropdown, option: styles.option };
   const disabled = !ready || create.isPending || create.isSuccess;
-  const preset = validCalendarDate(draft.validFrom) && validCalendarDate(draft.validTo)
-    ? [0, 3, 7].find((days) => appDayjs(draft.validFrom).add(days, "day").format("YYYY-MM-DD") === draft.validTo)
+  const preset = validCalendarDate(fromDay) && validCalendarDate(toDay)
+    ? [0, 3, 7].find((days) => appDayjs(fromDay).add(days, "day").format("YYYY-MM-DD") === toDay)
     : undefined;
+  const expired = edit && validVisitorDateTime(draft.validTo) && +visitorValidityTime(draft.validTo, true) <= Date.now();
 
   const submit = async () => {
     if (submitting.current || !ready || units.isPending || units.isError) return;
@@ -222,7 +239,10 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
       succeeded = true;
       try { window.sessionStorage.removeItem(storageKey); } catch { /* Saving succeeded even if storage is unavailable. */ }
       const message = edit ? editText.saved : t.saved;
-      notifications.show({ color: "green", message: saved.code ? message + " " + saved.code : message });
+      const syncMessage = edit && saved.doorQr?.status === "pending"
+        ? lang === "mm" ? " HikCentral သို့ အချက်အလက် ပို့နေပါသည်။" : " Syncing changes to HikCentral."
+        : "";
+      notifications.show({ color: "green", message: `${message}${saved.code ? ` ${saved.code}` : ""}${syncMessage}` });
       router.push(edit ? `/dashboard/visitors/registration/${encodeURIComponent(edit.id)}` : "/dashboard/visitors/registration");
     } catch (reason) {
       if (reason instanceof ApiError && reason.fieldErrors) {
@@ -304,21 +324,21 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
               </Radio.Group>
           </SectionCard>
 
-          <SectionCard headingId="validity-heading" title={t.validity} description={t.validityHelp} icon={<IconCalendar size={18} />} bodyClassName={styles.validityGrid}
+          <SectionCard headingId="validity-heading" title={t.validity} description={gateManaged ? t.gateValidityHelp : t.validityHelp} icon={<IconCalendar size={18} />} bodyClassName={styles.validityGrid}
             actions={<div className={styles.durationButtons}>{[{ days: 0, label: t.today }, { days: 3, label: t.plusThree }, { days: 7, label: t.plusSeven }].map(({ days, label }) =>
                 <Button key={days} type="button" variant="default" className={styles.durationButton} aria-pressed={preset === days}
-                  disabled={disabled} onClick={() => setDuration(days)}>{label}</Button>
+                  disabled={disabled || gateManaged} onClick={() => setDuration(days)}>{label}</Button>
               )}</div>}>
-              <DatePickerInput label={t.from} placeholder="YYYY-MM-DD" valueFormat="YYYY-MM-DD" withAsterisk required
+              <DateTimePicker label={t.from} placeholder="YYYY-MM-DD HH:mm" valueFormat="YYYY-MM-DD HH:mm" withAsterisk required
                 value={pickerValue(draft.validFrom)} onChange={(value) => updateDraft({ validFrom: dateValue(value) })}
-                minDate={toPickerDate(appDayjs().format("YYYY-MM-DD"))} onBlur={() => validateField("validFrom")}
+                minDate={toPickerDate(today)} onBlur={() => validateField("validFrom")}
                 rightSection={<IconCalendar size={16} />} rightSectionPointerEvents="none"
-                error={displayError(errors.validFrom)} disabled={disabled} classNames={inputClasses} />
-              <DatePickerInput label={t.to} placeholder="YYYY-MM-DD" valueFormat="YYYY-MM-DD" withAsterisk required
-                value={pickerValue(draft.validTo)} onChange={(value) => updateDraft({ validTo: dateValue(value) })}
-                minDate={toPickerDate(validCalendarDate(draft.validFrom) && draft.validFrom > appDayjs().format("YYYY-MM-DD") ? draft.validFrom : appDayjs().format("YYYY-MM-DD"))} onBlur={() => validateField("validTo")} rightSection={<IconCalendar size={16} />} rightSectionPointerEvents="none"
-                error={displayError(errors.validTo)} disabled={disabled} classNames={inputClasses} />
-              <Select label={t.status} data={[{ value: "Active", label: edit && validCalendarDate(draft.validTo) && draft.validTo < appDayjs().format("YYYY-MM-DD") ? `${t.active} (${editText.expired})` : t.active }, { value: "Pending", label: t.pending }, ...(edit ? [{ value: "Expired", label: editText.expired }, { value: "Revoked", label: editText.revoked }] : []), ...(edit && draft.status && !["Active", "Pending", "Expired", "Revoked"].includes(draft.status) ? [{ value: draft.status, label: draft.status }] : [])]}
+                error={displayError(errors.validFrom)} disabled={disabled || gateManaged} classNames={inputClasses} />
+              <DateTimePicker label={t.to} placeholder="YYYY-MM-DD HH:mm" valueFormat="YYYY-MM-DD HH:mm" withAsterisk required
+                value={pickerValue(draft.validTo, true)} onChange={(value) => updateDraft({ validTo: dateValue(value) })}
+                minDate={toPickerDate(firstSelectableEndDay)} onBlur={() => validateField("validTo")} rightSection={<IconCalendar size={16} />} rightSectionPointerEvents="none"
+                error={displayError(errors.validTo)} disabled={disabled || gateManaged} classNames={inputClasses} />
+              <Select label={t.status} data={[{ value: "Active", label: expired ? `${t.active} (${editText.expired})` : t.active }, { value: "Pending", label: t.pending }, ...(edit ? [{ value: "Expired", label: editText.expired }, { value: "Revoked", label: editText.revoked }] : []), ...(edit && draft.status && !["Active", "Pending", "Expired", "Revoked"].includes(draft.status) ? [{ value: draft.status, label: draft.status }] : [])]}
                 value={draft.status} onChange={(value) => { if (value) updateDraft({ status: value as VisitorPassDraft["status"] }); }}
                 description={draft.status === "Pending" ? t.pendingHelp : undefined} inputWrapperOrder={["label", "input", "description", "error"]}
                 error={displayError(errors.status)} disabled={disabled} allowDeselect={false}

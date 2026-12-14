@@ -23,6 +23,21 @@ export function validCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+export function validVisitorDateTime(value: string): boolean {
+  if (!validCalendarDate(value.slice(0, 10))) return false;
+  if (value.length === 10) return true;
+  return /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(value) && Number.isFinite(+appDayjs(value));
+}
+
+export function visitorValidityTime(value: string, end = false) {
+  const time = appDayjs(value);
+  return end && validCalendarDate(value) ? time.endOf("day") : time;
+}
+
+export function unchangedVisitorValidity(value: string, original?: string) {
+  return value === original || (validCalendarDate(value) && value === original?.slice(0, 10));
+}
+
 const optionalPhone = z.string().trim().max(32, "phoneInvalid").refine((value) => {
   if (!value) return true;
   const digits = value.replace(/\D/g, "");
@@ -38,19 +53,21 @@ export function visitorPassCreateSchema(today = appDayjs().format("YYYY-MM-DD"),
     hostUnitId: z.string().trim().min(1, "hostRequired"),
     purpose: z.string().trim().max(200, "purposeTooLong"),
     type: z.enum(visitorPassTypes, { errorMap: () => ({ message: "typeInvalid" }) }),
-    validFrom: z.string().refine(validCalendarDate, "dateRequired"),
-    validTo: z.string().refine(validCalendarDate, "dateRequired"),
+    validFrom: z.string().refine(validVisitorDateTime, "dateRequired"),
+    validTo: z.string().refine(validVisitorDateTime, "dateRequired"),
     status: edit ? z.enum(visitorPassEditStatuses, { errorMap: () => ({ message: "statusInvalid" }) }) : z.enum(visitorPassStatuses, { errorMap: () => ({ message: "statusInvalid" }) }),
   }).strict().superRefine((value, context) => {
-    for (const field of ["validFrom", "validTo"] as const) {
-      if (validCalendarDate(value[field]) && value[field] < today && (!edit || value[field] !== original?.[field])) {
+    const keepFrom = edit && original && unchangedVisitorValidity(value.validFrom, original.validFrom);
+    const keepTo = edit && original && unchangedVisitorValidity(value.validTo, original.validTo);
+    const from = keepFrom ? original.validFrom : value.validFrom;
+    const to = keepTo ? original.validTo : value.validTo;
+    for (const [field, time, keep] of [["validFrom", from, keepFrom], ["validTo", to, keepTo]] as const) {
+      if (!keep && validVisitorDateTime(time) && visitorValidityTime(time).format("YYYY-MM-DD") < today) {
         context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "datePast" });
       }
     }
-    if (validCalendarDate(value.validFrom) && validCalendarDate(value.validTo)) {
-      if (value.validTo < value.validFrom) {
-        context.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "dateOrder" });
-      }
+    if (!(keepFrom && keepTo) && validVisitorDateTime(from) && validVisitorDateTime(to) && +visitorValidityTime(to, true) <= +visitorValidityTime(from)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "dateOrder" });
     }
   });
 }
@@ -67,9 +84,10 @@ export function visitorPassDraftFromRecord(raw: Record<string, unknown>): Visito
   const text = (value: unknown) => typeof value === "string" ? value : "";
   const date = (value: unknown) => {
     if (typeof value !== "string" || !value) return "";
+    if (validCalendarDate(value)) return value;
     try {
       const parsed = appDayjs(value);
-      return parsed.isValid() ? parsed.format("YYYY-MM-DD") : "";
+      return parsed.isValid() ? parsed.format("YYYY-MM-DDTHH:mm") : "";
     } catch { return ""; }
   };
   return {

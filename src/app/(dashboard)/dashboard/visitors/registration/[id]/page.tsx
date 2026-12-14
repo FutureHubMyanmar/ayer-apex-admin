@@ -14,9 +14,9 @@ import {
 import { SectionCard } from "@/components/ui/section-card";
 import { ReactivatePassModal } from "@/components/visitor/reactivate-pass-modal";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
-import { VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
+import { downloadVisitorPassQr, VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
 import { useTranslation } from "@/hooks/useTranslation";
-import { detailText, visitorPassOptionalDetails } from "@/lib/admin-ui/visitor-pass-detail";
+import { detailText, visitorPassOptionalDetails, visitorPassValidityLabel } from "@/lib/admin-ui/visitor-pass-detail";
 import { ApiError } from "@/lib/client/api";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { appDayjs } from "@/lib/date-time";
@@ -51,7 +51,7 @@ const labels = {
     verified: "အထောက်အထားစစ်ပြီး", fullName: "အမည်အပြည့်အစုံ", contact: "ဆက်သွယ်ရန်ဖုန်း", mobileContact: "ဆက်သွယ်ရန်ဖုန်း", purpose: "လာရောက်ရသည့်အကြောင်း", mobilePurpose: "ရည်ရွယ်ချက်",
     vehicle: "ယာဉ်နံပါတ်", mobileVehicle: "ယာဉ်နံပါတ်", notes: "လုံခြုံရေးမှတ်ချက်", mobileNotes: "လုံခြုံရေးမှတ်ချက်",
     hostValidity: "အိမ်ရှင်နှင့် သက်တမ်း", hostUnit: "အိမ်ရှင်ယူနစ်", hostName: "အိမ်ရှင်အမည်",
-    validFrom: "စတင်သည့်နေ့", validTo: "ကုန်ဆုံးသည့်နေ့", timeline: "ဝင်ထွက်မှုနှင့် လုပ်ဆောင်ချက်များ",
+    validFrom: "စတင်ရက်နှင့် အချိန်", validTo: "ကုန်ဆုံးရက်နှင့် အချိန်", timeline: "ဝင်ထွက်မှုနှင့် လုပ်ဆောင်ချက်များ",
     mobileTimeline: "လုပ်ဆောင်ချက်မှတ်တမ်း", created: "ဝင်ခွင့်ဖန်တီးပြီး", auditId: "မှတ်တမ်း ID",
     copied: "ကူးယူပြီးပါပြီ။", copyFailed: "ကူးယူ၍မရပါ။", downloadFailed: "QR ကုဒ်ကို သိမ်း၍မရပါ။",
     saved: "ဝင်ခွင့်အချက်အလက် ပြင်ပြီးပါပြီ။", reactivated: "ဝင်ခွင့်ပြန်ဖွင့်ပြီးပါပြီ။", revoked: "ဝင်ခွင့်ပယ်ဖျက်ပြီးပါပြီ။",
@@ -105,6 +105,7 @@ export default function VisitorRegistrationDetailPage() {
   </div></div>;
 
   const code = detailText(item.code);
+  const doorQr = item.doorQr;
   const name = detailText(item.visitor);
   const phone = detailText(item.phone);
   const type = detailText(item.type);
@@ -113,8 +114,8 @@ export default function VisitorRegistrationDetailPage() {
   const vehicle = detailText(item.vehicleNo);
   const hostUnit = detailText(item.hostUnit);
   const hostName = detailText(item.hostName);
-  const from = detailText(item.validFrom);
-  const to = detailText(item.validTo);
+  const from = visitorPassValidityLabel(item, "validFrom");
+  const to = visitorPassValidityLabel(item, "validTo");
   const registeredAt = detailText(item.registeredAt);
   const optional = visitorPassOptionalDetails(item);
   const phoneLink = phone?.replace(/[^\d+]/g, "");
@@ -134,17 +135,9 @@ export default function VisitorRegistrationDetailPage() {
       notifications.show({ color: "red", message: t.copyFailed });
     }
   };
-  const downloadQr = () => {
+  const downloadQr = async () => {
     try {
-      const svg = qrRef.current?.querySelector("svg");
-      if (!svg) throw new Error("QR code unavailable");
-      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = (code ?? "visitor-pass").replace(/[^a-z0-9_-]/gi, "-") + ".svg";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await downloadVisitorPassQr(qrRef.current, code ?? undefined, doorQr);
     } catch {
       setFeedback({ text: t.downloadFailed, error: true });
     }
@@ -162,8 +155,9 @@ export default function VisitorRegistrationDetailPage() {
       setFeedback({ text: reason instanceof Error ? reason.message : t.error, error: true });
     }
   };
+  const canRevoke = status === "Active" || (doorQr && status === "Checked In");
   const onStatusAction = () => {
-    if (status === "Active") {
+    if (canRevoke) {
       modals.openConfirmModal({
         title: t.confirmTitle, centered: true, children: <p>{t.confirmRevoke}</p>,
         labels: { confirm: t.confirm, cancel: t.cancel }, confirmProps: { color: "red" },
@@ -171,8 +165,10 @@ export default function VisitorRegistrationDetailPage() {
       });
       return;
     }
-    const today = appDayjs().format("YYYY-MM-DD");
-    if (from && to && from <= today && to >= today) {
+    const start = detailText(item._raw?.validFrom);
+    const end = detailText(item._raw?.validTo);
+    const now = Date.now();
+    if (start && end && +appDayjs(start) <= now && +appDayjs(end) > now) {
       void updatePassWithFeedback({ status: "Active" }, "reactivate");
     } else {
       setReactivating(true);
@@ -181,8 +177,8 @@ export default function VisitorRegistrationDetailPage() {
   const actionButtons = <>
     <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} variant="default" leftSection={<IconUserPlus size={18} />}>{t.create}</Button>
     <Button component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(id)}/edit`} className={styles.editButton} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
-    {status && <Button className={styles.primaryButton} leftSection={status === "Active" ? <IconX size={18} /> : <IconRefresh size={18} />}
-      loading={update.isPending} onClick={onStatusAction}>{status === "Active" ? t.revoke : t.reactivate}</Button>}
+    {status && (!doorQr || canRevoke) && <Button className={styles.primaryButton} leftSection={canRevoke ? <IconX size={18} /> : <IconRefresh size={18} />}
+      loading={update.isPending} onClick={onStatusAction}>{canRevoke ? t.revoke : t.reactivate}</Button>}
   </>;
 
   return <div className={styles.page}>
@@ -211,7 +207,7 @@ export default function VisitorRegistrationDetailPage() {
       <SectionCard title={t.qr} ariaLabel={t.qr} icon={<IconQrcode size={18} />} actions={type && <span className={styles.typeBadge}>{type}</span>}
         bodyClassName={styles.qrBody} compactOnMobile>
           {code && <div className={styles.qrFrame} ref={qrRef}>
-            <VisitorPassQrCode code={code} size={196} label={t.qr + " " + code} />
+            <VisitorPassQrCode code={code} doorQr={doorQr} size={196} label={t.qr + " " + code} />
           </div>}
           {(code || status || hasDates) && <div className={styles.passSummary}>
             <div>{code && <strong className={styles.mono}>{code}</strong>}{status && <Status status={status} />}</div>
@@ -223,7 +219,7 @@ export default function VisitorRegistrationDetailPage() {
           </div>}
           {code && <div className={styles.qrUtilities}>
             <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => copy(code)}>{t.copyId}</Button>
-            <Button variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>
+            {(!doorQr || doorQr.status === "ready") && <Button variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
           </div>}
       </SectionCard>
 

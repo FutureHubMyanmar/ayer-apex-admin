@@ -14,7 +14,7 @@ import { ReactivatePassModal, type ReactivatePassValidity } from "@/components/v
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { VisitorPassQrModal } from "@/components/visitor/visitor-pass-qr-modal";
 import { useTranslation } from "@/hooks/useTranslation";
-import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
+import { detailText, visitorPassValidityLabel } from "@/lib/admin-ui/visitor-pass-detail";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import { hostUnitDetailHref, migrateVisitorRegistrationColumns, migrateVisitorValidityColumns } from "@/lib/admin-ui/visitor-registration-columns";
 import { api } from "@/lib/client/api";
@@ -38,7 +38,7 @@ const words = {
     singleEntry: "Single Entry", expired: "Expired", searchLabel: "Search Visitor", searchPlaceholder: "Search Pass ID or Visitor",
     searchButton: "Search", searchActive: "Search (active)", clearSearch: "Clear search", filterButton: "Filters", filterActive: "Filters (active)",
     unit: "Host Unit", allUnits: "All Units", type: "Pass Type", allTypes: "All Types", status: "Status", allStatuses: "All Status",
-    reset: "Reset", resetFilters: "Reset filters and search", serial: "No.", passId: "Pass ID", visitor: "Visitor", fromDate: "From Date", toDate: "To Date", actions: "Actions",
+    reset: "Reset", resetFilters: "Reset filters and search", serial: "No.", passId: "Pass ID", visitor: "Visitor", fromDate: "Start Date & Time", toDate: "End Date & Time", actions: "Actions",
     sortBy: "Sort by", sortDirection: "Sort direction", sortAscending: "Sort ascending", sortDescending: "Sort descending",
     registered: "Registered Passes", registeredCompact: "Registered Passes", host: "Host", from: "From", to: "To", viewQr: "View QR code", view: "View pass", edit: "Edit pass", remove: "Delete pass",
     loading: "Loading visitor passes…", empty: "No visitor passes yet.", noMatch: "No passes match these filters.",
@@ -58,7 +58,7 @@ const words = {
     singleEntry: "တစ်ကြိမ်ဝင်ခွင့်", expired: "သက်တမ်းကုန်", searchLabel: "ဧည့်သည်ရှာရန်", searchPlaceholder: "ကတ်နံပါတ် သို့မဟုတ် ဧည့်သည်အမည်",
     searchButton: "ရှာဖွေရန်", searchActive: "ရှာဖွေမှု ရှိနေသည်", clearSearch: "ရှာဖွေမှု ရှင်းရန်", filterButton: "စစ်ထုတ်ရန်", filterActive: "စစ်ထုတ်မှု ရှိနေသည်",
     unit: "အိမ်ရှင်အခန်း", allUnits: "အခန်းအားလုံး", type: "ကတ်အမျိုးအစား", allTypes: "အမျိုးအစားအားလုံး", status: "အခြေအနေ", allStatuses: "အခြေအနေအားလုံး",
-    reset: "ပြန်စရန်", resetFilters: "စစ်ထုတ်မှုနှင့် ရှာဖွေမှု ပြန်စရန်", serial: "စဉ်", passId: "ကတ်နံပါတ်", visitor: "ဧည့်သည်", fromDate: "စတင်ရက်", toDate: "ကုန်ဆုံးရက်", actions: "လုပ်ဆောင်ချက်များ",
+    reset: "ပြန်စရန်", resetFilters: "စစ်ထုတ်မှုနှင့် ရှာဖွေမှု ပြန်စရန်", serial: "စဉ်", passId: "ကတ်နံပါတ်", visitor: "ဧည့်သည်", fromDate: "စတင်ရက်နှင့် အချိန်", toDate: "ကုန်ဆုံးရက်နှင့် အချိန်", actions: "လုပ်ဆောင်ချက်များ",
     sortBy: "စီရန်", sortDirection: "စီစဉ်ပုံ", sortAscending: "ငယ်စဉ်ကြီးလိုက် စီရန်", sortDescending: "ကြီးစဉ်ငယ်လိုက် စီရန်",
     registered: "မှတ်ပုံတင်ထားသောကတ်များ", registeredCompact: "ဧည့်သည်ကတ်များ", host: "အိမ်ရှင်", from: "မှ", to: "အထိ", viewQr: "QR ကုဒ်ကြည့်ရန်", view: "ကတ်ကြည့်ရန်", edit: "ကတ်ပြင်ရန်", remove: "ကတ်ဖျက်ရန်",
     loading: "ဧည့်သည်ဝင်ခွင့်ကတ်များ ရယူနေသည်…", empty: "ဧည့်သည်ဝင်ခွင့်ကတ် မရှိသေးပါ။", noMatch: "ကိုက်ညီသော ဝင်ခွင့်ကတ် မရှိပါ။",
@@ -96,7 +96,7 @@ function PassActions({ row, lang, onQr, onDelete }: {
   </div>;
 }
 
-export function VisitorRegistration() {
+export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?: boolean }) {
   const { lang } = useTranslation();
   const t = words[lang];
   const crud = useCrud("visitor-passes");
@@ -136,7 +136,9 @@ export function VisitorRegistration() {
     const rows = crud.rows.filter((row) => (!query || `${value(row.code)} ${value(row.visitor)}`.toLowerCase().includes(query)) &&
       (!unit || row.hostUnit === unit) && (!type || row.type === type) && (!status || row.status === status));
     if (!sort) return rows;
-    return [...rows].sort((a, b) => value(a[sort.key]).localeCompare(value(b[sort.key]), undefined, { numeric: true, sensitivity: "base" }) * (sort.direction === "asc" ? 1 : -1));
+    const key = sort.key;
+    const sortValue = (row: ResourceRow) => key === "validFrom" || key === "validTo" ? row._raw?.[key] ?? row[key] : row[key];
+    return [...rows].sort((a, b) => value(sortValue(a)).localeCompare(value(sortValue(b)), undefined, { numeric: true, sensitivity: "base" }) * (sort.direction === "asc" ? 1 : -1));
   }, [crud.rows, search, unit, type, status, sort]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -155,10 +157,10 @@ export function VisitorRegistration() {
   };
   const reactivateQrPass = () => {
     if (!qrRow || update.isPending) return;
-    const today = appDayjs().format("YYYY-MM-DD");
-    const from = detailText(qrRow.validFrom);
-    const to = detailText(qrRow.validTo);
-    if (from && to && from <= today && to >= today) {
+    const now = Date.now();
+    const from = detailText(qrRow._raw?.validFrom);
+    const to = detailText(qrRow._raw?.validTo);
+    if (from && to && +appDayjs(from) <= now && +appDayjs(to) > now) {
       void saveQrPass(qrRow.id, { status: "Active" }).catch((error: unknown) => {
         notifications.show({ color: "red", message: error instanceof Error ? error.message : t.reactivateFailed });
       });
@@ -202,8 +204,8 @@ export function VisitorRegistration() {
     { key: "visitor", label: t.visitor, sortKey: "visitor", render: person },
     { key: "host", label: t.host, sortKey: "hostUnit", render: host },
     { key: "type", label: t.type, sortKey: "type", render: (row) => <span className={styles.nowrap}>{value(row.type)}</span> },
-    { key: "validFrom", label: t.fromDate, sortKey: "validFrom", render: (row) => <span className={`${styles.mono} ${styles.muted}`}>{value(row.validFrom)}</span> },
-    { key: "validTo", label: t.toDate, sortKey: "validTo", render: (row) => <span className={`${styles.mono} ${styles.muted}`}>{value(row.validTo)}</span> },
+    { key: "validFrom", label: t.fromDate, sortKey: "validFrom", render: (row) => <span className={`${styles.mono} ${styles.muted}`}>{value(visitorPassValidityLabel(row, "validFrom"))}</span> },
+    { key: "validTo", label: t.toDate, sortKey: "validTo", render: (row) => <span className={`${styles.mono} ${styles.muted}`}>{value(visitorPassValidityLabel(row, "validTo"))}</span> },
     { key: "status", label: t.status, sortKey: "status", render: (row) => <PassStatus status={value(row.status)} lang={lang} /> },
     { key: "actions", label: t.actions, align: "right", render: actions },
   ];
@@ -224,6 +226,7 @@ export function VisitorRegistration() {
       <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "မှတ်ပုံတင်ခြင်း" : "Registration" }]} />
       <div className={styles.heading}>
         <div><h1 id="registration-title">{t.title}</h1><p>{t.subtitle}</p></div>
+        {showHikPeople && <Button component={Link} href="/dashboard/visitors/hikcentral" variant="subtle">HikCentral Persons</Button>}
         <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
       </div>
       <div className={styles.telemetry}>
@@ -292,7 +295,7 @@ export function VisitorRegistration() {
             isVisible("code") ? value(row.code) : null,
           ].filter((part) => part !== null);
           const hostVisible = isVisible("host");
-          const details = [isVisible("type") ? value(row.type) : null, isVisible("validFrom") ? `${t.from}: ${value(row.validFrom)}` : null, isVisible("validTo") ? `${t.to}: ${value(row.validTo)}` : null].filter((part) => part !== null);
+          const details = [isVisible("type") ? value(row.type) : null, isVisible("validFrom") ? `${t.from}: ${value(visitorPassValidityLabel(row, "validFrom"))}` : null, isVisible("validTo") ? `${t.to}: ${value(visitorPassValidityLabel(row, "validTo"))}` : null].filter((part) => part !== null);
           return <div className={styles.passCard}>
             {(visitorVisible || meta.length > 0 || hostVisible || isVisible("status")) && <div className={styles.cardTop}>
               {(visitorVisible || meta.length > 0 || hostVisible) && <div className={styles.person}>{visitorVisible && avatar(row)}<div className={styles.personDetails}>

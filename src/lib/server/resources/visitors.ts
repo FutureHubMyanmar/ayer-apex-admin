@@ -3,6 +3,10 @@ import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server
 import { d, dt, tm } from "@/lib/server/format";
 import { HttpError } from "@/lib/server/session";
 import type { ResourceDef, Row } from "./types";
+import { describeVisitorDoorQr, visitorDoorQrSelection } from "@/lib/visitor-door-qr";
+import { guardVisitorDoorChange, visitorDoorCreate } from "@/lib/server/hikcentral/visitor-door";
+import { validCalendarDate } from "@/lib/admin-ui/visitor-pass-create";
+import { appDayjs, formatAppTime } from "@/lib/date-time";
 
 export const visitorResources: Record<string, ResourceDef> = {
   visitors: {
@@ -63,6 +67,7 @@ export const visitorResources: Record<string, ResourceDef> = {
   "visitor-passes": {
     model: "visitorPass",
     prefix: "VP",
+    permission: "visitors",
     schema: z.object({
       visitorName: str,
       phone: optStr,
@@ -70,26 +75,48 @@ export const visitorResources: Record<string, ResourceDef> = {
       vehicleNo: optStr,
       purpose: optStr,
       validFrom: date,
-      validTo: date,
+      validTo: z.preprocess((value) => typeof value === "string" && validCalendarDate(value)
+        ? appDayjs(value).endOf("day").toDate()
+        : value, date),
       type: str.default("Single Entry"),
       status: str.default("Active"),
     }),
-    include: { hostUnit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+    include: {
+      hostUnit: { include: { residents: { where: { status: "Active" }, take: 1 } } },
+      invitedByResident: { select: { name: true } },
+      doorCredential: visitorDoorQrSelection,
+    },
+    hidden: ["doorCredential"],
     orderBy: { validFrom: "desc" },
     label: (r) => `${r.code} ${r.visitorName}`,
+    toData: async (input, tx, existing) => {
+      if (existing) {
+        await guardVisitorDoorChange(tx, existing.id, input);
+        return input;
+      }
+      return { ...input, doorCredential: visitorDoorCreate({
+        hostUnitId: input.hostUnitId, status: input.status, validFrom: input.validFrom, validTo: input.validTo,
+      }) };
+    },
     serialize: (r) => ({
       code: r.code,
       visitor: r.visitorName,
       phone: r.phone ?? "-",
       hostUnit: r.hostUnit?.unitNumber ?? "-",
-      hostName: r.hostUnit?.residents?.[0]?.name ?? "-",
+      hostName: r.invitedByResident?.name ?? r.hostUnit?.residents?.[0]?.name ?? "-",
       vehicleNo: r.vehicleNo ?? "-",
       purpose: r.purpose ?? "-",
       registeredAt: dt(r.createdAt),
       validFrom: d(r.validFrom),
       validTo: d(r.validTo),
+      validFromTime: formatAppTime(r.validFrom, "HH:mm"),
+      validToTime: formatAppTime(r.validTo, "HH:mm"),
       type: r.type,
-      status: r.status === "Active" && d(r.validTo) < d(new Date()) ? "Expired" : r.status,
+      status: r.status === "Active" && r.validTo <= new Date() ? "Expired" : r.status,
+      hikPersonManaged: Boolean(r.doorCredential?.personOrgIndexCode),
+      doorQr: describeVisitorDoorQr({
+        status: r.status, type: r.type, validTo: r.validTo, doorCredential: r.doorCredential,
+      }, `/api/visitor-dashboard/registration/${encodeURIComponent(r.id)}/qr`),
     }),
   },
 

@@ -37,7 +37,11 @@ export function useResourceItem(resource: string, id?: string) {
     queryKey: [resource, "item", id],
     queryFn: () => api<ResourceRow>(`${base(resource)}/${id}`),
     enabled: !!id,
-    refetchInterval: LIVE_RESOURCES.has(resource) ? 5000 : false,
+    refetchInterval: (query) => {
+      if (LIVE_RESOURCES.has(resource)) return 5000;
+      const status = resource === "visitor-passes" ? query.state.data?.doorQr?.status : undefined;
+      return status === "pending" || status === "ready" ? 5000 : false;
+    },
   });
 }
 

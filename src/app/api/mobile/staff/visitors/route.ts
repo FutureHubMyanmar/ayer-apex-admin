@@ -6,6 +6,7 @@ import { d, dt } from "@/lib/server/format";
 import { handle, HttpError } from "@/lib/server/session";
 import { requireStaff } from "@/lib/server/mobile-auth";
 import { nextCode } from "@/lib/server/codes";
+import { appISOString } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,8 @@ export const GET = handle(async (req: Request) => {
       purpose: pass.purpose || "Visit",
       validFrom: d(pass.validFrom),
       validTo: d(pass.validTo),
+      validFromAt: appISOString(pass.validFrom),
+      validToAt: appISOString(pass.validTo),
       status: pass.status,
       checkInTime: vLog ? dt(vLog.checkIn) : (pass.status === "Checked In" ? dt(pass.updatedAt) : null),
       checkOutTime: vLog?.checkOut ? dt(vLog.checkOut) : (pass.status === "Checked Out" ? dt(pass.updatedAt) : null),
@@ -171,6 +174,8 @@ export const GET = handle(async (req: Request) => {
       purpose: pass.purpose || "Visit",
       validFrom: d(pass.validFrom),
       validTo: d(pass.validTo),
+      validFromAt: appISOString(pass.validFrom),
+      validToAt: appISOString(pass.validTo),
       status: pass.status,
       checkInTime: pass.status === "Checked In" ? dt(pass.updatedAt) : null,
       checkOutTime: pass.status === "Checked Out" ? dt(pass.updatedAt) : null,
@@ -202,7 +207,7 @@ export const POST = handle(async (req: Request) => {
 
   const pass = await prisma.visitorPass.findUnique({
     where: { id: input.id },
-    include: { hostUnit: true },
+    include: { hostUnit: true, doorCredential: { select: { id: true } } },
   });
 
   if (!pass) {
@@ -212,10 +217,14 @@ export const POST = handle(async (req: Request) => {
   const now = new Date();
   if (input.action === "check-in") {
     await prisma.$transaction(async (tx) => {
-      await tx.visitorPass.update({
-        where: { id: pass.id },
+      const updated = await tx.visitorPass.updateMany({
+        where: {
+          id: pass.id,
+          ...(pass.doorCredential ? { status: "Active", validFrom: { lte: now }, validTo: { gt: now } } : {}),
+        },
         data: { status: "Checked In" },
       });
+      if (!updated.count) throw new HttpError(409, "This pass cannot be checked in");
       await tx.visitor.create({
         data: {
           code: await nextCode(tx, "V"),
@@ -238,10 +247,14 @@ export const POST = handle(async (req: Request) => {
     });
   } else {
     await prisma.$transaction(async (tx) => {
-      await tx.visitorPass.update({
-        where: { id: pass.id },
+      const updated = await tx.visitorPass.updateMany({
+        where: {
+          id: pass.id,
+          ...(pass.doorCredential ? { status: { in: ["Active", "Checked In"] } } : {}),
+        },
         data: { status: "Checked Out" },
       });
+      if (!updated.count) throw new HttpError(409, "This pass cannot be checked out");
       await tx.visitor.updateMany({
         where: { name: pass.visitorName, unitId: pass.hostUnitId, status: "Checked In" },
         data: { status: "Checked Out", checkOut: now },
