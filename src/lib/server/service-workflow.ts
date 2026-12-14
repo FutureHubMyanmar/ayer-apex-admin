@@ -162,9 +162,9 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       code: await nextCode(tx, "NOT"), staffId, requestId: record.requestId,
       title: newlyAssigned ? "New service task assigned" : title, message, type,
     } });
-    push({ staffId, title, body: message,
+    await tx.pushDelivery.create({ data: { staffId, title, body: message,
       data: { type, taskId: record.id, taskCode: record.code, status: record.status },
-    }).catch(error => console.error("[PushNotification] Task notification failed:", error));
+    } });
   }
   for (const technicianId of new Set([record.technicianId, before?.technicianId, supersededTechnician].filter(Boolean))) {
     const open = await tx.workOrder.count({ where: { technicianId, status: { in: ["Pending", "In Progress"] } } });

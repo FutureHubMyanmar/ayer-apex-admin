@@ -66,13 +66,13 @@ export function initFirebaseAdmin(): boolean {
 
 export async function getStaffFcmToken(staffId: string, _client?: any): Promise<string | null> {
   try {
-    // Always use root prisma because background push promises run after transactions commit
-    const row = await prisma.setting.findUnique({
-      where: { key: `staff_fcm_${staffId}` },
-    });
-    if (!row || typeof row.value !== "object" || !row.value) return null;
-    const val = row.value as Record<string, unknown>;
-    return typeof val.token === "string" && val.token ? val.token : null;
+    const [current, row] = await Promise.all([
+      prisma.staffFcmToken.findUnique({ where: { staffId } }),
+      prisma.setting.findUnique({ where: { key: `staff_fcm_${staffId}` } }),
+    ]);
+    const val = row?.value && typeof row.value === "object" && !Array.isArray(row.value) ? row.value as Record<string, unknown> : null;
+    const legacy = typeof val?.token === "string" ? val.token : null;
+    return legacy && (!current || row!.updatedAt > current.updatedAt) ? legacy : current?.token || legacy || null;
   } catch (e) {
     console.error("[PushNotification] Error fetching FCM token for staff", staffId, e);
     return null;
@@ -129,7 +129,10 @@ export async function sendPushToStaff(opts: PushOptions): Promise<boolean> {
     console.error(`[PushNotification] Error sending to staff ${opts.staffId}:`, msg);
     // If token expired/unregistered, remove it
     if (msg.includes("registration-token-not-registered") || msg.includes("invalid-registration-token")) {
-      await prisma.setting.delete({ where: { key: `staff_fcm_${opts.staffId}` } }).catch(() => {});
+      await prisma.$transaction(async tx => {
+        await tx.staffFcmToken.deleteMany({ where: { staffId: opts.staffId, token } });
+        await tx.setting.deleteMany({ where: { key: `staff_fcm_${opts.staffId}`, value: { path: ["token"], equals: token } } });
+      }).catch(() => {});
     }
     return false;
   }
