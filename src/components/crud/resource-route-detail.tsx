@@ -17,7 +17,8 @@ export function ResourceRouteDetail() {
   const list = requestedReturn?.startsWith("/dashboard/") ? requestedReturn : "/dashboard";
   const item = useResourceItem(resource, id);
   const title = forms[resource]?.title ?? "Record";
-  const editLink = `/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(list)}`;
+  const detailLink = `/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(id)}?returnTo=${encodeURIComponent(list)}`;
+  const editLink = `/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(detailLink)}`;
 
   return <div className={styles.root}><div className={styles.workspace}>
     <section className={styles.heading}>
