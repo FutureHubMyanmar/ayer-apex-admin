@@ -11,6 +11,15 @@
   background: var(--sidebar-background);
 }
 
+.frame :global(.scene-floor-label) {
+  color: #b0163f !important;
+  font-family: 'Commissioner', sans-serif;
+}
+
+.frame :global(.scene-floor-line) {
+  border-top-color: rgb(176 22 63 / 55%) !important;
+}
+
 .layout {
   --scene-height: clamp(31rem, 70dvh, 46rem);
   position: relative;

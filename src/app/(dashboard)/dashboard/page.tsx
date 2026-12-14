@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { useState } from "react";
 import {
   Grid,
@@ -390,71 +391,18 @@ export default function DashboardPage() {
 
   const cards = stats.map((base) => {
     const live = dash?.stats?.[base.id];
-    const stat = { ...base, value: live?.value ?? "…", diff: live?.diff ?? 0, description: live?.description };
-    const Icon = stat.icon;
-    const DiffIcon = stat.diff > 0 ? IconArrowUpRight : IconArrowDownRight;
-    
-    // Map descriptions to translation keys
-    const descKey = stat.id === "occupancy_rate" ? "desc_occupancy" :
-                    stat.id === "active_residents" ? "desc_residents" :
-                    stat.id === "maintenance_tickets" ? "desc_maintenance" : "desc_payments";
-
-    return (
-      <Paper 
-        p="xl" 
-        radius="md" 
-        key={stat.id} 
-        style={{ 
-          border: '1px solid rgba(255,255,255,0.2)',
-          backgroundColor: stat.color,
-          color: 'white',
-          boxShadow: 'none',
-          transition: 'transform 0.2s ease',
-          cursor: 'pointer',
-          position: 'relative',
-          overflow: 'hidden'
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.transform = 'translateY(-4px)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.transform = 'translateY(0)';
-        }}
-      >
-        <Group justify="space-between" align="center" mb="lg" wrap="nowrap">
-          <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-            <Text size="sm" c="rgba(255,255,255,0.9)" fw={600} tt="uppercase" lts={1} truncate>
-              {t.stats[stat.id as keyof typeof t.stats] || stat.id}
-            </Text>
-            <Title order={2} c="white" style={{ fontSize: 'calc(1.5rem + 0.5vw)' }}>
-              {stat.value}
-            </Title>
-          </Stack>
-          <ThemeIcon
-            size="xl"
-            radius="md"
-            variant="transparent"
-            style={{ flexShrink: 0 }}
-          >
-            <Icon size={36} color="rgba(255,255,255,0.8)" stroke={1.5} />
-          </ThemeIcon>
-        </Group>
-
-        <Group justify="space-between" align="center" wrap="nowrap">
-          <Text c="rgba(255,255,255,0.8)" size="xs" fw={500} truncate style={{ flex: 1, minWidth: 0 }}>
-            {stat.description ?? t.stats[descKey as keyof typeof t.stats]}
-          </Text>
-          <Badge
-            variant="transparent"
-            size="sm"
-            leftSection={<DiffIcon size={12} />}
-            style={{ fontWeight: 700, color: 'white', backgroundColor: 'rgba(255,255,255,0.2)', flexShrink: 0 }}
-          >
-            {Math.abs(stat.diff)}%
-          </Badge>
-        </Group>
-      </Paper>
-    );
+    const descKey = base.id === "occupancy_rate" ? "desc_occupancy" :
+      base.id === "active_residents" ? "desc_residents" :
+      base.id === "maintenance_tickets" ? "desc_maintenance" : "desc_payments";
+    const diff = live?.diff ?? 0;
+    const DiffIcon = diff > 0 ? IconArrowUpRight : IconArrowDownRight;
+    return {
+      label: t.stats[base.id as keyof typeof t.stats] || base.id,
+      value: live?.value ?? "?",
+      description: live?.description ?? t.stats[descKey as keyof typeof t.stats],
+      note: <><DiffIcon size={12} />{Math.abs(diff)}%</>,
+      tone: "neutral",
+    };
   });
 
   return (
@@ -573,9 +521,7 @@ export default function DashboardPage() {
         </Grid.Col>
       </Grid>
 
-      <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="lg">
-        {cards}
-      </SimpleGrid>
+      <StatisticCards cards={cards} />
 
       <ElectricityGauges language={lang} linkToRecords />
 

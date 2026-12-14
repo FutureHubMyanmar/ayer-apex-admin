@@ -47,7 +47,7 @@ export const POST = handle(async (req: Request) => {
   const session = await requireSession(ADMIN_ROLES);
   const backup = await req.json().catch(() => null);
   // "sky-heaven" = backups made while the product was briefly named Sky Heaven
-  if (!["sky-haven", "sky-heaven"].includes(backup?.app) || !backup?.data) throw new HttpError(400, "This is not a Sky Haven backup file");
+  if (!["sky-haven", "sky-heaven"].includes(backup?.app) || !backup?.data) throw new HttpError(400, "This is not an Ayer Apex backup file");
 
   await prisma.$transaction(
     async (tx: any) => {

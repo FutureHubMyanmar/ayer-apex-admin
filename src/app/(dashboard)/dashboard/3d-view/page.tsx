@@ -384,7 +384,7 @@ function ThreeDView() {
                 <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
                   <Group gap="sm">
                     {STATUSES.map((st) => <Legend key={st} color={STATUS_COLOR[st]} label={st} square />)}
-                    <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs">{t.editColors}</Anchor>
+                    <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs" className={visualStyles.colorLink}>{t.editColors}</Anchor>
                   </Group>
                   {options.showMarkers && (
                     <Group gap="sm" mt={4}>

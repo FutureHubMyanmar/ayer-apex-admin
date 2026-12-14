@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PmsShowcase } from "./pms-showcase";
 
-const title = "Sky Haven PMS | Property & Hospitality Management";
-const description = "Explore Sky Haven’s property management platform, connected customer and service apps, shared workflows and supported integrations.";
+const title = "Ayer Apex PMS | Property & Hospitality Management";
+const description = "Explore Ayer Apex’s property management platform, connected customer and service apps, shared workflows and supported integrations.";
 
 export const metadata: Metadata = {
   title,
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title,
     description,
-    siteName: "Sky Haven PMS",
+    siteName: "Ayer Apex PMS",
     type: "website",
     images: ["/pms/hero-property-team.webp"],
   },

@@ -346,7 +346,7 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
         >
           {name}
         </div>
-        <div ref={lineRef} style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
+        <div ref={lineRef} className="scene-floor-line" style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
       </div>
     </Html>
   );

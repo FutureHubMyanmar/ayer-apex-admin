@@ -130,9 +130,9 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
     <div className={styles.shell}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <div>
-          <Link href="/dashboard" className={styles.brand} aria-label="Sky Haven CMS Home">
-            <span className={styles.brandMark}><Image src="/sky-haven-blue-gradient.png" alt="" width={40} height={27} /></span>
-            <span className={styles.moduleLabel}>Sky Haven</span>
+          <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
+            <span className={styles.brandMark}><Image src="/ayar-apex-emblem.jpg" alt="" width={40} height={27} /></span>
+            <span className={styles.moduleLabel}>Ayer Apex</span>
           </Link>
           <nav className={styles.moduleNav} aria-label="Primary modules">{moduleLinks}</nav>
         </div>
@@ -150,7 +150,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
               aria-expanded={mobileOpen} aria-controls="visitor-mobile-navigation" onClick={() => setMobileOpen(!mobileOpen)}>
               {mobileOpen ? <IconX size={20} /> : <IconMenu2 size={20} />}
             </ActionIcon>
-            <span className={styles.mobileBrand}><Image src="/sky-haven-blue-gradient.png" alt="" width={28} height={19} /></span>
+            <span className={styles.mobileBrand}><Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex" width={32} height={22} /></span>
             <UnstyledButton type="button" className={styles.railToggle} onClick={() => setExpanded(!expanded)}
               aria-expanded={expanded} aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>

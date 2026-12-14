@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { IconEye, IconFilter, IconRefresh, IconSearch, IconSortAscending, IconSortDescending, IconTrash, IconX } from "@tabler/icons-react";
 import { approvalStatusLabel } from "@/components/admin-ui/visitor-approval-status-badge";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { ApprovalStatus } from "@/components/visitor/approval-status";
@@ -178,10 +179,10 @@ export function ApprovalList() {
     : { button: "Columns", title: "Show columns", showAll: "Show all", storageError: "Column preferences could not be saved in this browser.", minimumOne: "Keep at least one data column visible." };
   const countStatus = (name: string) => summary.data?.statuses.find((entry) => entry.name === name)?.value ?? 0;
   const cards = [
-    { label: t.total, count: summary.data?.total, tone: styles.neutral },
-    { label: t.pending, count: summary.data ? countStatus("Pending") : undefined, tone: styles.warning },
-    { label: t.approved, count: summary.data ? countStatus("Approved") : undefined, tone: styles.success },
-    { label: t.rejected, count: summary.data ? countStatus("Rejected") : undefined, tone: styles.error },
+    { label: t.total, count: summary.data?.total, tone: "neutral" },
+    { label: t.pending, count: summary.data ? countStatus("Pending") : undefined, tone: "warning" },
+    { label: t.approved, count: summary.data ? countStatus("Approved") : undefined, tone: "success" },
+    { label: t.rejected, count: summary.data ? countStatus("Rejected") : undefined, tone: "error" },
   ];
   const message = !contextReady || approvals.isLoading ? t.loading : approvals.isError ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void approvals.refetch()}>{t.retry}</UnstyledButton></> : !filtered.length ? hasFilters ? t.noMatch : t.empty : undefined;
 
@@ -191,9 +192,7 @@ export function ApprovalList() {
       <div className={`${styles.heading} ${approvalStyles.heading}`}>
         <div><h1 id="approval-list-title">{t.title}</h1><p>{t.subtitle}</p></div>
       </div>
-      <div className={styles.telemetry}>{cards.map((card) => <div className={`${styles.stat} ${approvalStyles.stat}`} key={card.label}>
-        <span className={styles.statLabel}>{card.label}</span><div className={styles.statValue}><strong>{card.count?.toLocaleString() ?? "—"}</strong><span className={`${styles.statBadge} ${card.tone}`}>{card.count === undefined ? "—" : `${card.count} ${t.entries}`}</span></div>
-      </div>)}</div>
+      <StatisticCards cards={cards.map(card => ({ label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.count === undefined ? "—" : `${card.count} ${t.entries}`, tone: card.tone }))} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 

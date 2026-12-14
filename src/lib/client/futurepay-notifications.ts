@@ -5,7 +5,7 @@ type DeliveryResult = { requestId: string; delivered: boolean; error?: string };
 const bridge = () => (window as Window & { SkyHavenPayment?: NotificationBridge }).SkyHavenPayment;
 
 export function requireNativeOtpNotifications() {
-  if (!bridge()) throw new Error("Open FuturePay in the updated Sky Haven mobile app to receive your OTP notification.");
+  if (!bridge()) throw new Error("Open FuturePay in the updated Ayer Apex mobile app to receive your OTP notification.");
 }
 
 /** The code is forwarded once to the native notification service, never rendered. */
@@ -23,7 +23,7 @@ export function deliverOtpNotification(delivery: Delivery) {
       if (!result || result.requestId !== requestId) return;
       cleanup();
       if (result.delivered) resolve();
-      else reject(new Error(result.error || "Enable Sky Haven notifications in your phone settings, then request another code."));
+      else reject(new Error(result.error || "Enable Ayer Apex notifications in your phone settings, then request another code."));
     };
     const timeout = window.setTimeout(() => {
       cleanup();

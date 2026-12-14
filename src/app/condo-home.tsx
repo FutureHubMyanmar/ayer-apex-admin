@@ -684,7 +684,8 @@ export function CondoHome() {
         <div className={`${styles.shell} ${styles.footerGrid}`}>
           <div className={styles.footerBrand}>
             <a href="#top" className={styles.brand} aria-label={copy.home}>
-              <Image src="/sky-haven-logo-transparent.png" alt="" width={192} height={128} />
+              <Image src="/ayar-apex-emblem.jpg" alt="" width={108} height={72} />
+              <span>Ayer Apex</span>
             </a>
           </div>
           <div>
@@ -703,10 +704,10 @@ export function CondoHome() {
             <a href="#enquiries">{copy.enquire}</a>
             <a href={`mailto:${enquiryEmail}`}>{enquiryEmail}</a>
             <a href={`tel:${officePhone}`}>+95 9 950 502 777</a>
-            <a href={contactUrl}>Sky Haven</a>
+            <a href={contactUrl}>skyhaven.com</a>
           </div>
         </div>
-        <p className={`${styles.shell} ${styles.footerCopyright}`}>© {new Date().getFullYear()} Sky Haven</p>
+        <p className={`${styles.shell} ${styles.footerCopyright}`}>© {new Date().getFullYear()} Ayer Apex</p>
       </footer>
     </div>
   );

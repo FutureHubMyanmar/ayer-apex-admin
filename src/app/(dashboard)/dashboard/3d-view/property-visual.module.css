@@ -11,6 +11,9 @@
 .toolbar :global(.mantine-Button-root[data-variant="light"]) { background: #ffeced; color: #b0163f; }
 .toolbar :global(.mantine-Button-root[data-variant="light"]:hover) { background: #ffdce2; }
 .editorPreview :global(.scene-floor-label) { color: #b0163f !important; font-family: 'Commissioner', sans-serif; }
+.editorPreview :global(.scene-floor-line) { border-top-color: rgb(176 22 63 / 55%) !important; }
+.colorLink { color: #b0163f; }
+.colorLink:hover { color: #921235; }
 .summaryGrid > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .summaryGrid > div > div { border-right: 1px solid #e2e2e2; border-top: 0; }
 .summaryGrid > div > div:nth-child(3n) { border-right: 0; }

@@ -167,7 +167,7 @@ export function AquaraSetup() {
     modals.openConfirmModal({
       title: unpair ? "Unpair hub?" : "Remove hub?", centered: true,
       children: <Text size="sm">{hub.commissionedAt
-        ? "This removes Sky Haven's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
+        ? "This removes Ayer Apex's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
         : "Remove this unpaired hub from Aqara Setup?"}</Text>,
       labels: { confirm: unpair ? "Unpair" : "Remove", cancel: "Cancel" }, confirmProps: { color: "red" },
       onConfirm: () => void run("remove", async () => {

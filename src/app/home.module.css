@@ -115,19 +115,20 @@
 }
 
 .brand {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
   flex: none;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .brand img {
   display: block;
-  width: clamp(5.25rem, 9vw, 6.75rem);
+  width: 3.5rem;
   height: auto;
-}
-
-/* The blue asset has less transparent padding than the white logo. */
-.header[data-scrolled="true"] .brand img {
-  transform: translateX(.694%) scale(.8993, .9512);
+  border-radius: .4rem;
 }
 
 .nav {
@@ -1122,7 +1123,7 @@
 .footerGrid { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: clamp(1.25rem, 4vw, 3.5rem); }
 .footerGrid > div { display: grid; align-content: start; justify-items: start; gap: .6rem; }
 .footerCopyright { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px solid rgb(185 217 237 / .28); font-size: .8rem; }
-.footerBrand .brand img { width: clamp(8.5rem, 12vw, 12rem); }
+.footerBrand .brand img { width: 4.5rem; }
 .footer h2 { margin: .2rem 0 .35rem; font-size: 1rem; font-weight: 650; }
 .footer :is(a:not(.brand), p) { color: var(--on-dark-muted); font-size: .9rem; overflow-wrap: anywhere; }
 

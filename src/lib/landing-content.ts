@@ -2,7 +2,7 @@
 export const landingContent = {
   en: {
     nav: ["Platform", "Capabilities", "Workflows", "Integrations"],
-    signIn: "Login", eyebrow: "SKY HAVEN SMART SOLUTION",
+    signIn: "Login", eyebrow: "AYER APEX SMART SOLUTION",
     heroBadge: "Smart Property & Hospitality",
     heroCarousel: {
       label: "Hero photos",
@@ -25,7 +25,7 @@ export const landingContent = {
     shared: "Shared records · Authorised access · Status updates",
     platformTitle: "Four components, working together",
     commercialIntro: "Experience smarter property management in action",
-    commercialIntroDescription: "Watch how Sky Haven PMS unites resident services, hospitality bookings, real-time team workflows, and smart-room controls—delivering seamless daily experiences for every property.",
+    commercialIntroDescription: "Watch how Ayer Apex PMS unites resident services, hospitality bookings, real-time team workflows, and smart-room controls—delivering seamless daily experiences for every property.",
     platformDescription: "Bring daily operations and customer services together across a web portal, two mobile applications and central application services.",
     components: [
       { title: "Management Web Portal", audience: "Management · Reception · Finance · Security", description: "Manage units, people, reservations, approvals, service tasks, invoices, communication and operational reports." },
@@ -59,18 +59,18 @@ export const landingContent = {
     scopeTitle: "Connected through supported interfaces",
     scopeDescription: "Functions are configured to the approved project scope. Equipment integrations and payment acceptance depend on compatible interfaces and confirmed service arrangements.",
     boundaries: [
-      { title: "Parking & access", description: "The separate parking/access platform owns ANPR or QR gate validation, barrier control and parking-occupancy detection. Sky Haven exchanges approved visitor and availability information." },
+      { title: "Parking & access", description: "The separate parking/access platform owns ANPR or QR gate validation, barrier control and parking-occupancy detection. Ayer Apex exchanges approved visitor and availability information." },
       { title: "Building & specialist systems", description: "Common-area BMS, life-safety systems and specialist physical controls remain with their respective platforms. Agreed readings, events and authorised requests can be exchanged." },
       { title: "Payments & equipment", description: "Merchant onboarding, card acceptance and settlement require confirmation. Smart-room, intercom and EV interactions depend on documented supplier interfaces. IPTV stream control is outside the committed scope." },
     ],
     closingTitle: "One place to coordinate your operations",
-    closingDescription: "Connect management teams, customers and service workers through Sky Haven.",
+    closingDescription: "Connect management teams, customers and service workers through Ayer Apex.",
     footerDescription: "Integrated property, resident, smart-room and hospitality management.",
     copyright: "Futurehub Myanmar. All rights reserved.",
   },
   mm: {
     nav: ["စနစ်ဖွဲ့စည်းပုံ", "လုပ်ဆောင်ချက်များ", "လုပ်ငန်းစဉ်များ", "စနစ်ချိတ်ဆက်မှု"],
-    signIn: "ဝင်ရောက်ရန်", eyebrow: "SKY HAVEN SMART SOLUTION",
+    signIn: "ဝင်ရောက်ရန်", eyebrow: "AYER APEX SMART SOLUTION",
     heroBadge: "အိမ်ရာနှင့် ဧည့်ဝတ်ဝန်ဆောင်မှု စမတ်စနစ်",
     heroCarousel: {
       label: "ပင်မဓာတ်ပုံများ",
@@ -93,7 +93,7 @@ export const landingContent = {
     shared: "အချက်အလက်မျှဝေမှု · လုပ်ပိုင်ခွင့် · အခြေအနေအသိပေးမှု",
     platformTitle: "အတူတကွ အလုပ်လုပ်သော အစိတ်အပိုင်း လေးခု",
     commercialIntro: "စမတ်ကျတဲ့ အိမ်ရာစီမံခန့်ခွဲမှုကို လက်တွေ့ကြည့်ရှုခံစားပါ",
-    commercialIntroDescription: "နေထိုင်သူဝန်ဆောင်မှု၊ ဧည့်သည်ကြိုဆိုမှု၊ ဝန်ဆောင်မှုအဖွဲ့ ချိတ်ဆက်လုပ်ဆောင်မှုနဲ့ စမတ်အခန်းထိန်းချုပ်မှုတွေကို Sky Haven PMS တစ်ခုတည်းမှာ ဘယ်လိုချောမွေ့စွာ ပေါင်းစည်းထားသလဲ ကြည့်ရှုလိုက်ပါ။",
+    commercialIntroDescription: "နေထိုင်သူဝန်ဆောင်မှု၊ ဧည့်သည်ကြိုဆိုမှု၊ ဝန်ဆောင်မှုအဖွဲ့ ချိတ်ဆက်လုပ်ဆောင်မှုနဲ့ စမတ်အခန်းထိန်းချုပ်မှုတွေကို Ayer Apex PMS တစ်ခုတည်းမှာ ဘယ်လိုချောမွေ့စွာ ပေါင်းစည်းထားသလဲ ကြည့်ရှုလိုက်ပါ။",
     platformDescription: "နေ့စဉ်လုပ်ငန်းများနှင့် သုံးစွဲသူဝန်ဆောင်မှုကို web portal၊ mobile application နှစ်ခုနှင့် ဗဟိုစနစ်တို့မှ ချိတ်ဆက်ပေးသည်။",
     components: [
       { title: "စီမံခန့်ခွဲရေး Web Portal", audience: "စီမံခန့်ခွဲရေး · ဧည့်ကြို · ဘဏ္ဍာရေး · လုံခြုံရေး", description: "အခန်း၊ လူပုဂ္ဂိုလ်၊ ကြိုတင်မှာယူမှု၊ ခွင့်ပြုချက်၊ ဝန်ဆောင်မှုအလုပ်၊ ငွေတောင်းခံလွှာ၊ ဆက်သွယ်ရေးနှင့် အစီရင်ခံစာများကို စီမံနိုင်သည်။" },
@@ -127,12 +127,12 @@ export const landingContent = {
     scopeTitle: "ချိတ်ဆက်နိုင်သည့် interface များမှ ပေါင်းစည်းခြင်း",
     scopeDescription: "လုပ်ဆောင်ချက်များကို အတည်ပြု project scope အလိုက် သတ်မှတ်သည်။ Equipment integration နှင့် ငွေပေးချေမှုများသည် သင့်လျော်သော interface နှင့် အတည်ပြု ဝန်ဆောင်မှု သဘောတူညီချက်များပေါ် မူတည်သည်။",
     boundaries: [
-      { title: "Parking နှင့် ဝင်ထွက်စနစ်", description: "ANPR/QR စစ်ဆေးခြင်း၊ barrier ထိန်းချုပ်ခြင်းနှင့် ယာဉ်ရပ်နားနေရာ စစ်ဆေးခြင်းတို့ကို သီးခြား parking/access စနစ်က ဆောင်ရွက်သည်။ Sky Haven က ခွင့်ပြု visitor နှင့် နေရာလွတ် အချက်အလက်များ ဖလှယ်သည်။" },
+      { title: "Parking နှင့် ဝင်ထွက်စနစ်", description: "ANPR/QR စစ်ဆေးခြင်း၊ barrier ထိန်းချုပ်ခြင်းနှင့် ယာဉ်ရပ်နားနေရာ စစ်ဆေးခြင်းတို့ကို သီးခြား parking/access စနစ်က ဆောင်ရွက်သည်။ Ayer Apex က ခွင့်ပြု visitor နှင့် နေရာလွတ် အချက်အလက်များ ဖလှယ်သည်။" },
       { title: "အဆောက်အအုံနှင့် အထူးစနစ်များ", description: "အများသုံး BMS၊ life-safety နှင့် အထူးထိန်းချုပ်စနစ်များကို သက်ဆိုင်ရာ platform များက ဆောင်ရွက်သည်။ သဘောတူ reading၊ event နှင့် ခွင့်ပြု request များကို ဖလှယ်နိုင်သည်။" },
       { title: "ငွေပေးချေမှုနှင့် Equipment", description: "Merchant onboarding၊ card လက်ခံမှုနှင့် settlement ကို အတည်ပြုရန် လိုအပ်သည်။ Smart-room၊ intercom နှင့် EV တွင် supplier interface လိုအပ်ပြီး IPTV stream control သည် သတ်မှတ် scope မပါဝင်ပါ။" },
     ],
     closingTitle: "လုပ်ငန်းများကို တစ်နေရာတည်းမှ ညှိနှိုင်းစီမံပါ",
-    closingDescription: "စီမံခန့်ခွဲရေး၊ သုံးစွဲသူနှင့် ဝန်ဆောင်မှုဝန်ထမ်းများကို Sky Haven မှ ချိတ်ဆက်ပါ။",
+    closingDescription: "စီမံခန့်ခွဲရေး၊ သုံးစွဲသူနှင့် ဝန်ဆောင်မှုဝန်ထမ်းများကို Ayer Apex မှ ချိတ်ဆက်ပါ။",
     footerDescription: "အိမ်ရာ၊ နေထိုင်သူ၊ စမတ်အခန်းနှင့် ဧည့်ဝတ်ဝန်ဆောင်မှုအတွက် ပေါင်းစည်းထားသော စီမံခန့်ခွဲရေးစနစ်။",
     copyright: "Futurehub Myanmar. မူပိုင်ခွင့်အားလုံး ရယူထားသည်။",
   },

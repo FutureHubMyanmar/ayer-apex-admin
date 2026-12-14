@@ -6,6 +6,7 @@ import { IconEdit, IconEye, IconFilter, IconRefresh, IconSearch, IconSortAscendi
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -152,11 +153,11 @@ export function DeliveryLogs() {
         <div><h1 id="delivery-page-title">{t.title}</h1><p>{t.subtitle}</p></div>
         <Button component={Link} href="/dashboard/visitors/delivery/create" className={styles.createButton} leftSection={<IconTruck size={18} />}><span className={styles.desktopCreate}>{t.log}</span><span className={styles.mobileCreate}>{t.logMobile}</span></Button>
       </div>
-      <div className={`${styles.telemetry} ${deliveryStyles.telemetry}`}>
-        <div className={styles.stat}><span className={styles.statLabel}>{t.total}</span><div className={styles.statValue}><strong>{summary.data?.total.toLocaleString() ?? "—"}</strong><span className={`${styles.statBadge} ${styles.neutral}`}>{summary.data ? `${summary.data.total} ${t.entries}` : "—"}</span></div></div>
-        <div className={styles.stat}><span className={styles.statLabel}>{t.arrived}</span><div className={styles.statValue}><strong>{summary.data ? countStatus("Arrived").toLocaleString() : "—"}</strong><span className={`${styles.statBadge} ${styles.info}`}>{t.arrived}</span></div></div>
-        <div className={styles.stat}><span className={styles.statLabel}>{t.delivered}</span><div className={styles.statValue}><strong>{summary.data ? countStatus("Delivered").toLocaleString() : "—"}</strong><span className={`${styles.statBadge} ${styles.success}`}>{summary.data ? `${summary.data.total ? Math.round(countStatus("Delivered") / summary.data.total * 100) : 0}% ${t.done}` : "—"}</span></div></div>
-      </div>
+      <StatisticCards cards={[
+        { label: t.total, value: summary.data?.total.toLocaleString() ?? "—", note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },
+        { label: t.arrived, value: summary.data ? countStatus("Arrived").toLocaleString() : "—", note: t.arrived, tone: "info" },
+        { label: t.delivered, value: summary.data ? countStatus("Delivered").toLocaleString() : "—", note: summary.data ? `${summary.data.total ? Math.round(countStatus("Delivered") / summary.data.total * 100) : 0}% ${t.done}` : "—", tone: "success" },
+      ]} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
