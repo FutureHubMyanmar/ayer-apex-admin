@@ -262,3 +262,79 @@ body {
 h3 {
   color: rgb(18, 59, 89) !important;
 }
+
+/* Visitor list styling for dashboard lists that use the shared filter panel. */
+.mantine-AppShell-main .visitor-list-filter {
+  --dashboard-filter-height: 34px;
+  --dashboard-filter-border: #e2e2e2;
+  background: #fff;
+  padding: 12px 16px;
+}
+.mantine-AppShell-main .visitor-list-filter :is(label, .mantine-InputWrapper-label),
+.mantine-AppShell-main .visitor-list-filter .mantine-InputWrapper-label > .mantine-Text-root {
+  color: #5d5f5f;
+  font: 600 11px/16px 'Commissioner', sans-serif !important;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+.mantine-AppShell-main .visitor-list-filter :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
+  min-height: 34px;
+  background: #f6f6f6 !important;
+  border-color: #e2e2e2 !important;
+  font: 400 12px/16px 'Commissioner', sans-serif;
+}
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) {
+  border-radius: 12px;
+}
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) thead th {
+  background: #f6f6f6 !important;
+  color: #5d5f5f !important;
+  font: 600 11px/16px 'Commissioner', sans-serif !important;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) tbody td {
+  padding: 14px 16px;
+  border-color: #e2e2e2;
+}
+.mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) .mantine-Pagination-control[data-active] {
+  background: #b0163f;
+}
+
+/* Match the visitor list workspace and heading on shared resource lists. */
+.mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) {
+  max-width: 1440px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 24px;
+  gap: 24px;
+}
+.mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type {
+  align-items: flex-end;
+  gap: 12px;
+}
+.mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Title-root {
+  color: #1a1c1c !important;
+  font: 700 36px/44px 'Red Hat Display', sans-serif;
+  letter-spacing: -.5px;
+}
+.mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Button-root:has(.tabler-icon-plus, .tabler-icon-user-plus) {
+  min-height: 36px;
+  height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ce214b, #b0163f);
+  color: #fff;
+  font: 600 14px/20px 'Commissioner', sans-serif;
+}
+@media (max-width: 767px) {
+  .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) {
+    padding: 16px;
+    gap: 16px;
+  }
+  .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Title-root {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}

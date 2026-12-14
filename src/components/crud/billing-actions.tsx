@@ -47,7 +47,7 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
       <>
         {payments.modal}
         {settled ? (
-          <Button component={Link} href="/dashboard/billing/payments" fullWidth size="lg" radius="md" color="#014F86" leftSection={<IconReceipt size={20} />}>
+          <Button component={Link} href="/dashboard/billing/payments" fullWidth size="lg" radius="md" color="#b0163f" leftSection={<IconReceipt size={20} />}>
             View Payments
           </Button>
         ) : (
@@ -55,7 +55,7 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
             fullWidth
             size="lg"
             radius="md"
-            color="#014F86"
+            color="#b0163f"
             leftSection={<IconCreditCard size={20} />}
             // Opens the payment form pre-filled for this bill; saving it as Completed marks the bill Paid
             onClick={() => payments.openCreate({ [payField]: id, amount: amountOf(item.balance ?? item.amount), status: "Completed" })}
@@ -86,7 +86,7 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
             fullWidth
             size={i === 0 ? "lg" : "md"}
             radius="md"
-            color={step.color ?? "#014F86"}
+            color={step.color ?? "#b0163f"}
             variant={step.variant ?? "filled"}
             leftSection={step.variant === "outline" ? <IconX size={18} /> : <IconCheck size={20} />}
             loading={busy === step.status}

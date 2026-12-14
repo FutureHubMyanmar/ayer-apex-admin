@@ -24,7 +24,7 @@ export default function DetailPage() {
     <Stack gap="xl" p="md">
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">Unit Type Details</Title>
+          <Title order={2} c="#b0163f">Unit Type Details</Title>
           <Text c="dimmed" size="sm">Viewing details for ID: {id}</Text>
         </Stack>
         <Button 

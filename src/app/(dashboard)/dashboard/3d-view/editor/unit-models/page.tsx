@@ -80,7 +80,7 @@ function ApartmentModels() {
             size="sm" display="flex" style={{ alignItems: "center", gap: 6 }}>
             <IconArrowLeft size={16} />{t.back}
           </Anchor>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
         </Stack>
         <Select label={t.building} data={buildings} value={buildingId ?? null} allowDeselect={false}
           onChange={(value) => value && router.replace(`${PATH}?${new URLSearchParams({ building: value })}`)} />
@@ -191,7 +191,7 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
             <Text size="sm" role="status" c="dimmed">{t.selected(checked.size)}</Text>
             <Group gap="xs">
               <Button variant="default" disabled={busy || !canReset} onClick={() => save.mutate(null)}>{t.reset}</Button>
-              <Button color="#014F86" disabled={busy || !modelId || !checked.size} onClick={() => modelId && save.mutate(modelId)}>
+              <Button color="#b0163f" disabled={busy || !modelId || !checked.size} onClick={() => modelId && save.mutate(modelId)}>
                 {t.assign}
               </Button>
             </Group>

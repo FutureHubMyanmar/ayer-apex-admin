@@ -133,7 +133,7 @@ export default function PreventiveDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
-                  <Title order={2} c="#014F86">{t.details}: {task.code}</Title>
+                  <Title order={2} c="#b0163f">{t.details}: {task.code}</Title>
                   <Text size="sm" c="dimmed" mt={4}>{t.nextDue}: {task.nextDue}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(task.status)}>

@@ -3,6 +3,7 @@
 import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
 import residentStyles from "./resident-form-modal.module.css";
 import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
@@ -105,7 +106,8 @@ export function ResourceFormModal({
   const isEdit = !!row;
   const { lang } = useTranslation();
   const isPilotApproval = resource === "visitor-approvals";
-  const visitorStyled = visitorStyledResources.has(resource);
+  const pathname = usePathname();
+  const visitorStyled = visitorStyledResources.has(resource) || (!isPilotApproval && !pathname.startsWith("/dashboard/visitors"));
   const displayLabel = (f: Field) =>
     isPilotApproval && lang === "mm" ? PILOT_APPROVAL_LABELS_MM[f.name] ?? f.label : f.label;
 

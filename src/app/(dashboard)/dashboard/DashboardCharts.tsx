@@ -24,7 +24,7 @@ import {
 import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
 
 
-const COLORS = ['#014F86', '#FF6B6B', '#FFA94D', '#00AC79'];
+const COLORS = ['#b0163f', '#FF6B6B', '#FFA94D', '#00AC79'];
 const BILLING_KEYS = ['utilities', 'bills', 'maintenance', 'other'] as const;
 
 type ChartRow = Record<string, string | number>;
@@ -99,7 +99,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
+                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.financeSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
@@ -116,7 +116,7 @@ export function DashboardCharts({
                   cursor={{ fill: '#f8f9fa' }}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                <Bar dataKey="income" name={t.labels.income} fill="#014F86" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="income" name={t.labels.income} fill="#b0163f" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 <Bar dataKey="expense" name={t.labels.expense} fill={theme.colors.red[5]} radius={[4, 4, 0, 0]} maxBarSize={40} />
               </BarChart>
             </DashboardChartContainer>
@@ -130,7 +130,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
+                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.bookingSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
@@ -205,7 +205,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#014F86" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
+                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.billingSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>

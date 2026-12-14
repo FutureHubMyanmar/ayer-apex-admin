@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {
@@ -130,7 +131,7 @@ export default function AmenitiesPage() {
   const amenities = crud.rows;
   const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
-  const [showFilters, setShowFilters] = useState(false);
+  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
   const { lang, mounted } = useTranslation();
@@ -139,7 +140,10 @@ export default function AmenitiesPage() {
   
   const t = translations[lang as keyof typeof translations] || translations.en;
 
-  const rows = amenities.map((item) => {
+  const rows = amenities.filter((item) =>
+    (!statusFilter || item.status === statusFilter) &&
+    matchesResourceSearch(item, search, ["code", "title", "schedule"])
+  ).map((item) => {
     const id = item.code;
     const AmenityIcon = AMENITY_ICONS[item.icon] ?? IconBuilding;
     return (
@@ -212,12 +216,12 @@ export default function AmenitiesPage() {
       {crud.modal}
       <Group justify="space-between" align="flex-end">
         <Stack gap={4}>
-          <Title order={2} c="#014F86" style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '-1px' }}>{t.title}</Title>
+          <Title order={2} c="#b0163f" style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '-1px' }}>{t.title}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.subtitle}</Text>
         </Stack>
         <Button onClick={() => crud.openCreate()} 
           leftSection={<IconPlus size={18} />} 
-          color="#014F86" 
+          color="#b0163f" 
           radius="md" 
           size="md"
           style={{ boxShadow: '0 4px 15px rgba(1, 79, 134, 0.25)' }}
@@ -226,32 +230,11 @@ export default function AmenitiesPage() {
         </Button>
       </Group>
 
-      <Paper radius="md" style={{ border: '1px solid #e9ecef', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)' }}>
-        <Box p="lg">
-          <Group justify="space-between" mb="xs">
-            <TextInput
-              placeholder={t.searchPlaceholder}
-              leftSection={<IconSearch size={18} color="var(--mantine-color-blue-6)" />}
-              w={{ base: "100%", sm: 300 }}
-              radius="md"
-              size="md"
-            />
-            <ActionIcon 
-              variant={showFilters ? "filled" : "outline"} 
-              color={showFilters ? "#014F86" : "gray"} 
-              size="lg" 
-              radius="md"
-              style={{ border: '1px solid #dee2e6' }}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <IconFilter size={18} stroke={1.5} />
-            </ActionIcon>
-          </Group>
-
-          <Collapse in={showFilters}>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
             <ListFilterPanel mt="md" mb="md"
               onReset={() => {
                 setStatusFilter(null);
+                setSearch("");
                 setPage(1);
               }}
             >
@@ -264,16 +247,14 @@ export default function AmenitiesPage() {
                   radius="md"
                   clearable
                   value={statusFilter}
-                  onChange={setStatusFilter}
+                  onChange={(value) => { setStatusFilter(value); setPage(1); }}
                 />
               </SimpleGrid>
             </ListFilterPanel>
-          </Collapse>
-        </Box>
 
         <Table.ScrollContainer minWidth={800} mt="xs">
           <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
-            <Table.Thead bg="#014F86">
+            <Table.Thead bg="#b0163f">
               <Table.Tr>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.amenity}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.status}</Table.Th>
@@ -286,13 +267,13 @@ export default function AmenitiesPage() {
           </Table>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
         </Table.ScrollContainer>
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

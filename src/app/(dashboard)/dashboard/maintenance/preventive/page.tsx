@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -167,9 +168,6 @@ export default function PreventiveMaintenancePage() {
       <Paper component="header" withBorder radius="lg" className={styles.pageHeader}>
         <Group justify="space-between" gap="lg">
           <Group gap="md" wrap="nowrap" className={styles.pageHeading}>
-            <ThemeIcon radius="md" size={48} variant="gradient" gradient={{ from: "#014f86", to: "#117e86", deg: 140 }} className={styles.pageIcon}>
-              <IconCalendarStats size={26} stroke={1.65} aria-hidden="true" />
-            </ThemeIcon>
             <Stack gap={3}>
               <Title order={2} className={styles.pageTitle}>{t.title}</Title>
               <Text c="dimmed" size="sm">{t.subtitle}</Text>
@@ -179,7 +177,7 @@ export default function PreventiveMaintenancePage() {
             <Button component={Link} href="/dashboard/maintenance" variant="default" radius="md" leftSection={<IconChevronLeft size={16} />}>
               {t.back}
             </Button>
-            <Button color="#014F86" radius="md" className={styles.primaryAction} leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
+            <Button color="#b0163f" radius="md" className={styles.primaryAction} leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
               {t.add}
             </Button>
           </Group>
@@ -264,7 +262,9 @@ export default function PreventiveMaintenancePage() {
                 />
               )}
               <Box display={view === "list" ? undefined : "none"}>
-                <ScheduleList tasks={filteredTasks} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
+                <ResourceListPanel title={t.title} search={searchQuery} showFilters={false} onSearchChange={(value) => { setSearchQuery(value); setListPage(1); }}>
+                  <ScheduleList tasks={filteredTasks} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
+                </ResourceListPanel>
               </Box>
             </>
           )}

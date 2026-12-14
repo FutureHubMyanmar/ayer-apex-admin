@@ -11,7 +11,7 @@ import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
 export function ResourceCreatePage({ resource, section, listHref, title }: { resource: string; section: string; listHref: string; title: string }) {
   const router = useRouter();
   const { lang } = useTranslation();
-  if (visitorStyledResources.has(resource)) return <div className={visitorStyles.root} lang={lang === "mm" ? "my" : "en"}>
+  if (visitorStyledResources.has(resource) || resource !== "visitor-approvals") return <div className={visitorStyles.root} lang={lang === "mm" ? "my" : "en"}>
     <div className={visitorStyles.workspace}>
       <section className={visitorStyles.heading}>
         <VisitorBreadcrumb items={[{ label: section, href: listHref }, { label: lang === "mm" ? "အသစ်ထည့်ရန်" : "Create" }]} />

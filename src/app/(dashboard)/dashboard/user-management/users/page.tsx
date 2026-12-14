@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -72,7 +73,7 @@ export default function UsersPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#014F86">{t.title}</Title>
+          <Title order={2} fz={28} fw={700} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group>
@@ -85,13 +86,13 @@ export default function UsersPage() {
           >
             {t.back}
           </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
             Add User
           </Button>
         </Group>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
             setSearchQuery("");
@@ -106,7 +107,7 @@ export default function UsersPage() {
               placeholder="Search by ID, Name, Email..."
               leftSection={<IconSearch size={16} />}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -115,7 +116,7 @@ export default function UsersPage() {
               leftSection={<IconFilter size={16} />}
               data={roles}
               value={roleFilter}
-              onChange={setRoleFilter}
+              onChange={(value) => { setRoleFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -124,7 +125,7 @@ export default function UsersPage() {
               leftSection={<IconFilter size={16} />}
               data={["All", "Active", "Inactive", "Suspended"]}
               value={statusFilter}
-              onChange={statusFilter === "All" ? (val) => setStatusFilter(val) : setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
           </SimpleGrid>
@@ -132,7 +133,7 @@ export default function UsersPage() {
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -245,10 +246,10 @@ export default function UsersPage() {
           <Text size="sm" c="dimmed">
             Showing {filteredData.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
           </Text>
-          <Pagination total={Math.ceil(filteredData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

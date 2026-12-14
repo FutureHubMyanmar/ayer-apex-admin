@@ -24,7 +24,6 @@ function EmployeeHistory({ staffId, resource }: { staffId: string; resource: His
   const { lang } = useTranslation();
   const mm = lang === "mm";
   const { canManage } = useEmployeeAccess();
-  const [adding, setAdding] = useState(false);
   const history = useResourceList(resource, { staffId, take: "10" });
   const attendance = resource === "attendance";
   const title = attendance ? (mm ? "တက်ရောက်မှုမှတ်တမ်း" : "Attendance") : (mm ? "အလုပ်ချိန်ဇယား" : "Shifts");
@@ -37,7 +36,7 @@ function EmployeeHistory({ staffId, resource }: { staffId: string; resource: His
           <Title order={3} size="h4">{title}</Title>
           <Text size="xs" c="dimmed">{mm ? "ရက်စွဲအလိုက် နောက်ဆုံး ၁၀ ခု" : "Latest 10 by date"}</Text>
         </Box>
-        {canManage && <Button variant="light" size="xs" leftSection={<IconPlus size={15} />} onClick={() => setAdding(true)}>{addLabel}</Button>}
+        {canManage && <Button component={Link} href={`/dashboard/resource-form/${resource}/create?staffId=${encodeURIComponent(staffId)}&returnTo=${encodeURIComponent(`/dashboard/staff/list/${staffId}`)}`} variant="light" size="xs" leftSection={<IconPlus size={15} />}>{addLabel}</Button>}
       </Group>
       {history.isPending ? <Loader size="sm" /> : history.isError ? (
         <Alert color="red">
@@ -64,7 +63,6 @@ function EmployeeHistory({ staffId, resource }: { staffId: string; resource: His
           </Table>
         </Table.ScrollContainer>
       )}
-      {canManage && adding && <ResourceFormModal resource={resource} opened onClose={() => setAdding(false)} overrides={{ staffId }} lockOverrides />}
     </Paper>
   );
 }
@@ -75,7 +73,6 @@ export default function EmployeeProfilePage() {
   const { lang } = useTranslation();
   const mm = lang === "mm";
   const profile = useResourceItem("staff", id);
-  const [editing, setEditing] = useState(false);
   const employee = profile.data;
   const back = (
     <Button component={Link} href="/dashboard/staff/list" variant="subtle" color="gray" w="fit-content" leftSection={<IconArrowLeft size={16} />}>
@@ -115,10 +112,10 @@ export default function EmployeeProfilePage() {
       <Paper p="lg" radius="md" withBorder>
         <Group justify="space-between" mb="lg">
           <Group>
-            <Title order={2} c="#014F86">{employee.name}</Title>
+            <Title order={2} c="#b0163f">{employee.name}</Title>
             <Badge variant="light" color={employee.status === "Active" ? "green" : "gray"}>{mm ? statusLabels[employee.status] ?? employee.status : employee.status}</Badge>
           </Group>
-          {canManage && <Button variant="light" leftSection={<IconEdit size={16} />} onClick={() => setEditing(true)}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
+          {canManage && <Button component={Link} href={`/dashboard/resource-form/staff/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(`/dashboard/staff/list/${id}`)}`} variant="light" leftSection={<IconEdit size={16} />}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
         </Group>
         <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="md">
           {details.map(([label, value]) => <Box key={label}>
@@ -131,7 +128,6 @@ export default function EmployeeProfilePage() {
         <EmployeeHistory key={employee.id + "-attendance"} staffId={employee.id} resource="attendance" />
         <EmployeeHistory key={employee.id + "-shifts"} staffId={employee.id} resource="shifts" />
       </SimpleGrid>
-      {canManage && editing && <ResourceFormModal resource="staff" row={employee} opened onClose={() => setEditing(false)} />}
     </Stack>
   );
 }

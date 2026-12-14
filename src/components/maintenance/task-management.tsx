@@ -1,10 +1,12 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { TaskEditor } from "./task-editor";
 import { useServiceAccess } from "./service-access";
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Alert, Badge, Button, Group, Loader, Paper, Select, SimpleGrid,
   Stack, Table, Text, TextInput, Title, UnstyledButton,
@@ -29,7 +31,14 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
-  const [editor, setEditor] = useState<{ task?: ResourceRow } | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const openEditor = (task?: ResourceRow) => {
+    const query = new URLSearchParams({ returnTo: pathname + window.location.search, mode: task ? "edit" : "create" });
+    if (task) query.set("task", task.id);
+    else if (requestId) query.set("request", requestId);
+    router.push(`/dashboard/maintenance/task-form?${query}`);
+  };
   const currentRequest = requests.rows.find(r => r.id === requestId);
 
   const handleSort = (key: string) => {
@@ -52,7 +61,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       <Table.Th c="white">
         <UnstyledButton onClick={() => handleSort(sortKey)} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px" }}>
           <Text fw={600} size="sm">{children}</Text>
-          <Icon size={14} stroke={1.5} style={{ color: sorted ? "#014F86" : "gray" }} />
+          <Icon size={14} stroke={1.5} style={{ color: sorted ? "#b0163f" : "gray" }} />
         </UnstyledButton>
       </Table.Th>
     );
@@ -154,7 +163,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
             <IconEye size={16} />
           </ActionIcon>
           {canManage && (
-            <ActionIcon variant="subtle" color="blue" onClick={() => setEditor({ task: row })}>
+            <ActionIcon variant="subtle" color="blue" onClick={() => openEditor(row)}>
               <IconEdit size={16} />
             </ActionIcon>
           )}
@@ -165,11 +174,10 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
   return (
     <Stack gap="xl" p="md">
-      {editor && <TaskEditor task={editor.task} request={editor.task ? undefined : currentRequest} onClose={() => setEditor(null)} />}
       {/* Page Header */}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#014F86">
+          <Title order={2} fz={28} fw={700} c="#b0163f">
             {mm ? "လုပ်ငန်းတာဝန်ပေးရန်" : "Assign Tasks"}
           </Title>
           <Text c="dimmed" size="sm">
@@ -177,7 +185,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           </Text>
         </Stack>
         {canManage && (
-          <Button leftSection={<IconPlus size={16} />} color="#014F86" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => setEditor({})}>
+          <Button leftSection={<IconPlus size={16} />} color="#b0163f" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
             {mm ? "တာဝန်အသစ်ပေးရန်" : "New Task"}
           </Button>
         )}
@@ -189,7 +197,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {list.error && <Alert color="red">{list.error.message}</Alert>}
 
       {/* Table Card */}
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={mm ? "လုပ်ငန်းတာဝန်များ" : "Tasks"} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         {/* Filter Bar */}
         <ListFilterPanel mb="md"
           onReset={() => {
@@ -205,7 +213,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               placeholder={mm ? "လုပ်ငန်း ရှာရန်…" : "Search request, service, person…"}
               leftSection={<IconSearch size={16} />}
               value={search}
-              onChange={e => setSearch(e.currentTarget.value)}
+              onChange={e => { setSearch(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: "white" } }}
             />
             <Select
@@ -214,7 +222,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               data={categories}
               clearable
               value={categoryFilter}
-              onChange={setCategoryFilter}
+              onChange={(value) => { setCategoryFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: "white" } }}
             />
             <Select
@@ -223,7 +231,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               data={["Pending", "In Progress", "Completed", "Cancelled"]}
               clearable
               value={status}
-              onChange={setStatus}
+              onChange={(value) => { setStatus(value); setPage(1); }}
               styles={{ input: { backgroundColor: "white" } }}
             />
           </SimpleGrid>
@@ -236,7 +244,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           <>
             <Table.ScrollContainer minWidth={1000} mt="sm">
               <Table verticalSpacing="sm" highlightOnHover>
-                <Table.Thead bg="#014F86">
+                <Table.Thead bg="#b0163f">
                   <Table.Tr>
                     <Th sortKey="code">{mm ? "တာဝန်နံပါတ် (Task ID)" : "Task ID"}</Th>
                     <Th sortKey="requestCode">{mm ? "တောင်းဆိုမှုနံပါတ် (Request ID)" : "Request ID"}</Th>
@@ -269,11 +277,11 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Text size="sm" c="dimmed">
                 Showing {filteredRows.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
               </Text>
-              <Pagination total={Math.ceil(filteredRows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+              <Pagination total={Math.max(1, Math.ceil(filteredRows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
             </Group>
           </>
         )}
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

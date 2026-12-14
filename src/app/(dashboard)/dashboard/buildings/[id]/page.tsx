@@ -42,7 +42,7 @@ export default function BuildingDetailPage() {
         </Group>
         <Group gap="xs">
           <EditRecordButton resource="buildings" row={item} variant="light" color="#b0163f" leftSection={<IconEdit size={16} />}>Edit Building</EditRecordButton>
-          <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#014F86" leftSection={<IconCube size={16} />}>3D View</Button>
+          <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#b0163f" leftSection={<IconCube size={16} />}>3D View</Button>
         </Group>
       </Group>
 

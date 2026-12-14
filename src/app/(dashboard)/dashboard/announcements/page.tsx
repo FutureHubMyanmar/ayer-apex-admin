@@ -3,6 +3,11 @@
 import { useCrud } from "@/components/crud/use-crud";import { Title, Paper, Group, Button, TextInput, Stack, Card, Text, Badge, ThemeIcon, ActionIcon } from "@mantine/core";
 import { IconPlus, IconSearch, IconSpeakerphone, IconCalendar, IconEdit, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useState } from "react";
+import { matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import visitorStyles from "@/components/visitor/visitor-registration.module.css";
 
 
 const translations = {
@@ -35,21 +40,18 @@ const translations = {
 export default function AnnouncementsPage() {
   const crud = useCrud("announcements");
   const announcements = crud.rows;
+  const [search, setSearch] = useState("");
   const { lang, mounted } = useTranslation();
   const t = translations[lang];
 
   
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className={visitorStyles.page}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>
-      </Group>
+      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: t.title }]} />}
+        title={t.title} subtitle={t.subtitle}
+        action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
 
       <Paper p="md" radius="md" withBorder shadow="sm">
         <TextInput
@@ -57,9 +59,11 @@ export default function AnnouncementsPage() {
           leftSection={<IconSearch size={16} />}
           mb="xl"
           size="md"
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
         />
         <Stack gap="md">
-          {announcements.map((item) => (
+          {announcements.filter((item) => matchesResourceSearch(item, search, ["code", "title", "content", "priority", "date"])).map((item) => (
             <Card key={item.id} withBorder padding="lg" radius="md">
               <Group justify="space-between" align="flex-start" mb="xs">
                 <Group gap="sm">

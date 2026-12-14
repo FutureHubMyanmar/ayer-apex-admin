@@ -27,7 +27,7 @@ export function EditEvChargingModal({ id, onClose }: { id: string | null; onClos
   </Modal>;
 }
 
-function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => void }) {
+export function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => void }) {
   const [values, setValues] = useState(() => bill ? {
     chargingNo: bill.chargingNo, resident: bill.resident ? "Yes" : "No", vehicleNo: bill.vehicleNo, chargerNo: bill.chargerNo,
     startTime: appDayjs(bill.startTime).format("YYYY-MM-DDTHH:mm:ss.SSS"), endTime: bill.endTime ? appDayjs(bill.endTime).format("YYYY-MM-DDTHH:mm:ss.SSS") : "",
@@ -72,7 +72,7 @@ function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => void })
       </SimpleGrid>
       <Group justify="flex-end" mt="md">
         <Button {...cancelButtonProps} type="button" onClick={close} disabled={mutation.isPending}>Cancel</Button>
-        <Button {...(bill ? saveButtonProps : createButtonProps)} type="submit" loading={mutation.isPending}>
+        <Button {...(bill ? saveButtonProps : createButtonProps)} color="#b0163f" type="submit" loading={mutation.isPending}>
           {bill ? "Save Changes" : "Create"}
         </Button>
       </Group>

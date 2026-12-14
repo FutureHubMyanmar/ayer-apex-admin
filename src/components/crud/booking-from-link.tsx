@@ -1,24 +1,22 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ResourceFormModal } from "./resource-form-modal";
 
 function BookingForm({ resource }: { resource: string }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
   const facility = params.get("book")?.trim();
-  if (!facility) return null;
-
-  const close = () => {
+  useEffect(() => {
+    if (!facility) return;
     const remaining = new URLSearchParams(params.toString());
     remaining.delete("book");
-    router.replace(remaining.size ? `${pathname}?${remaining}` : pathname, { scroll: false });
-  };
-
-  return <ResourceFormModal key={facility} resource={resource} opened onClose={close}
-    overrides={{ room: facility }} lockOverrides titleContext={facility} />;
+    const returnTo = remaining.size ? `${pathname}?${remaining}` : pathname;
+    const query = new URLSearchParams({ returnTo, room: facility });
+    router.replace(`/dashboard/resource-form/${encodeURIComponent(resource)}/create?${query}`);
+  }, [facility, params, pathname, resource, router]);
+  return null;
 }
 
 export function BookingFromLink({ resource }: { resource: string }) {
