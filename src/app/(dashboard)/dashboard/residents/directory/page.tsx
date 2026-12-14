@@ -209,7 +209,7 @@ export default function ResidentDirectoryPage() {
         >
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <Select
-              label={<Text fw={700} size="xs" mb={5}>{t.columns.name}</Text>}
+              label={t.columns.name}
               placeholder="Select Resident"
               data={residentNames}
               size="sm"
@@ -221,7 +221,7 @@ export default function ResidentDirectoryPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
-              label={<Text fw={700} size="xs" mb={5}>{t.columns.unit}</Text>}
+              label={t.columns.unit}
               placeholder="Select Unit"
               data={unitNumbers}
               size="sm"
@@ -233,7 +233,7 @@ export default function ResidentDirectoryPage() {
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
-              label={<Text fw={700} size="xs" mb={5}>{t.columns.status}</Text>}
+              label={t.columns.status}
               placeholder="Select Status"
               data={["Active", "Inactive"]}
               size="sm"
