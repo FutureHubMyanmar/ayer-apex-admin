@@ -46,7 +46,7 @@ export default function ResidentDirectoryPage() {
       title: "Resident List",
       subtitle: "Comprehensive list of all owners and tenants across the property.",
       searchPlaceholder: "Search residents...",
-      addNew: "Add New",
+      addNew: "Create Resident",
       columns: {
         id: "ID",
         name: "Name",

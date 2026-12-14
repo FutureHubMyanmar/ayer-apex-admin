@@ -115,7 +115,7 @@ export default function MoveInOutPage() {
       <PageHeading title={t.title} subtitle={t.subtitle}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
         action={<Button component={Link} href="/dashboard/residents/move-in-out/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
-          Add New
+          Create Move In / Move Out
         </Button>} />
 
       <ResourceListSummary rows={mockData} loading={crud.isLoading} error={crud.error} statuses={["Pending", "Approved", "Completed"]} />
