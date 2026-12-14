@@ -1,6 +1,7 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useCrud } from "@/components/crud/use-crud";
@@ -19,6 +20,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
 const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
   ssr: false,
@@ -62,7 +64,8 @@ export default function UnitDetailPage() {
   };
 
   return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
+    <Stack gap="xl" style={{ maxWidth: 1440, margin: '0 auto' }}>
+      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: lang === "mm" ? "ယူနစ်များ" : "Units", href: "/dashboard/units" }, { label: lang === "mm" ? "အသေးစိတ်" : "Details" }]} />
       {/* Header */}
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
@@ -76,7 +79,7 @@ export default function UnitDetailPage() {
             >
               <IconChevronLeft size={20} />
             </ActionIcon>
-            <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
+            <Title order={1}>
               {lang === "mm" ? "အခန်းအသေးစိတ်" : "Unit Details"}
             </Title>
           </Group>
@@ -124,7 +127,7 @@ export default function UnitDetailPage() {
             <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                <EditRecordButton resource="units" row={item} variant="light" color="teal" fullWidth>Edit Unit Info</EditRecordButton>
+                <EditRecordButton resource="units" row={item} variant="light" color="#b0163f" fullWidth>Edit Unit Info</EditRecordButton>
                 {item.status === 'Available' ? (
                   <Button variant="light" color="blue" fullWidth onClick={() => residentForm.openCreate({ unitId: id })}>Assign Resident</Button>
                 ) : (
@@ -157,8 +160,7 @@ export default function UnitDetailPage() {
               </Paper>
             )}
             {/* Stats Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Unit Specifications</Title>
+            <SectionCard title="Unit Specifications" variant="detail">
 
               <Grid gutter="xl">
                 <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -217,15 +219,14 @@ export default function UnitDetailPage() {
                   </Grid.Col>
                 )}
               </Grid>
-            </Paper>
+            </SectionCard>
 
             {/* Additional Info */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="md" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Description & Notes</Title>
+            <SectionCard title="Description & Notes" variant="detail">
               <Text size="sm" style={{ color: '#495057' }}>
                 This unit features an open-concept living area, modern kitchen appliances, and large windows with ample natural light. Utilities are metered separately.
               </Text>
-            </Paper>
+            </SectionCard>
 
           </Stack>
         </Grid.Col>

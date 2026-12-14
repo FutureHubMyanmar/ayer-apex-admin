@@ -116,7 +116,7 @@ export function ResponsiveDataTable<Row>({
         <table className={styles.table} aria-label={label} style={{ minWidth }}>
           <thead><tr>{showSerial && <th scope="col" className={styles.serialHeader}>{serialNumber?.label}</th>}{shownColumns.map((column) => {
             const active = !!column.sortKey && sort?.key === column.sortKey;
-            return <th key={column.key} scope="col" style={{ textAlign: column.align }}
+            return <th key={column.key} scope="col" data-actions-column={column.key === "actions" || undefined} style={{ textAlign: column.align }}
               aria-sort={active ? (sort?.direction === "asc" ? "ascending" : "descending") : undefined}>
               {column.sortKey && onSort ? <UnstyledButton type="button" className={styles.sortButton} data-sorted={active || undefined} onClick={() => onSort(column.sortKey!)}>
                 {column.label}{active

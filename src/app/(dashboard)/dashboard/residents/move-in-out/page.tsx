@@ -1,14 +1,21 @@
 "use client";
 
+import { ResourceListSummary } from "@/components/crud/resource-list-summary";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconUserPlus, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import Link from "next/link";
 
 export default function MoveInOutPage() {
+  const [search, setSearch] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [requestTypeFilter, setRequestTypeFilter] = useState<string | null>(null);
   const [residentNameFilter, setResidentNameFilter] = useState<string | null>(null);
@@ -40,7 +47,7 @@ export default function MoveInOutPage() {
     const matchesName = !residentNameFilter || item.residentName === residentNameFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesType && matchesName && matchesUnit && matchesStatus;
+    return matchesType && matchesName && matchesUnit && matchesStatus && matchesResourceSearch(item, search, ["code","type","residentName","unit","status","date"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -66,20 +73,55 @@ export default function MoveInOutPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  return (
-    <Stack gap="xl" p="md">
-      {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
-          Add New
-        </Button>
-      </Group>
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: "Request ID", sortKey: "code", render: (item) => <>
+                  <Text data-visitor-mono size="sm" fw={700}>{item.code}</Text>
+                </> },
+    { key: "type", label: "Type", sortKey: "type", render: (item) => <>
+                  <Group gap="sm">
+                    <ThemeIcon size="md" variant="light" color={item.type === 'Move In' ? 'green' : 'orange'} radius="md">
+                      <IconUserPlus size={18} />
+                    </ThemeIcon>
+                    <Text size="sm" fw={500}>{item.type}</Text>
+                  </Group>
+                </> },
+    { key: "residentName", label: "Resident Name", sortKey: "residentName", render: (item) => <>
+                  <Text size="sm" fw={500}>{item.residentName}</Text>
+                </> },
+    { key: "unit", label: "Unit", sortKey: "unit", render: (item) => <>
+                  <Text size="sm">{item.unit}</Text>
+                </> },
+    { key: "column4", label: "Date", render: (item) => <>
+                  <Text data-visitor-mono size="sm">{item.date}</Text>
+                </> },
+    { key: "column5", label: "Status", render: (item) => <>
+                  <Badge variant="light" color={item.status === 'Approved' ? 'blue' : item.status === 'Completed' ? 'green' : item.status === 'Rejected' ? 'red' : 'yellow'} fw={700}>
+                    {item.status}
+                  </Badge>
+                </> },
+    { key: "actions", label: "Actions", align: "right", render: (item) => <>
+                  <Group gap={4} justify="flex-end">
+                    <ActionIcon component={Link} href={`/dashboard/residents/move-in-out/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                  </Group>
+                </> },
+  ];
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+  return (
+    <Stack gap={24}>
+      {crud.modal}
+      <Stack gap={16}>
+      <PageHeading title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
+        action={<Button component={Link} href="/dashboard/residents/move-in-out/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+          Create Move In / Move Out
+        </Button>} />
+
+      <ResourceListSummary rows={mockData} loading={crud.isLoading} error={crud.error} statuses={["Pending", "Approved", "Completed"]} />
+      </Stack>
+
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
             setRequestTypeFilter(null);
@@ -98,7 +140,7 @@ export default function MoveInOutPage() {
               radius="md"
               clearable
               value={requestTypeFilter}
-              onChange={setRequestTypeFilter}
+              onChange={(value) => { setRequestTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -110,7 +152,7 @@ export default function MoveInOutPage() {
               clearable
               searchable
               value={residentNameFilter}
-              onChange={setResidentNameFilter}
+              onChange={(value) => { setResidentNameFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -122,7 +164,7 @@ export default function MoveInOutPage() {
               clearable
               searchable
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => { setUnitFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -133,125 +175,20 @@ export default function MoveInOutPage() {
               radius="md"
               clearable
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
         </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Request ID</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('type')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Type</span>
-                    <Center>
-                      {sortConfig?.key === 'type' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('residentName')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Resident Name</span>
-                    <Center>
-                      {sortConfig?.key === 'residentName' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('unit')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Unit</span>
-                    <Center>
-                      {sortConfig?.key === 'unit' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Date</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700}>{item.code}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="sm">
-                    <ThemeIcon size="md" variant="light" color={item.type === 'Move In' ? 'green' : 'orange'} radius="md">
-                      <IconUserPlus size={18} />
-                    </ThemeIcon>
-                    <Text size="sm" fw={500}>{item.type}</Text>
-                  </Group>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm" fw={500}>{item.residentName}</Text>
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm">{item.unit}</Text>
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm">{item.date}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={item.status === 'Approved' ? 'blue' : item.status === 'Completed' ? 'green' : item.status === 'Rejected' ? 'red' : 'yellow'} fw={700}>
-                    {item.status}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href={`/dashboard/residents/move-in-out/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
-          </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
-      </Paper>
+        <ResponsiveDataTable label={t.title}
+          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
+          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+        />
+      </ResourceListPanel>
     </Stack>
   );
 }

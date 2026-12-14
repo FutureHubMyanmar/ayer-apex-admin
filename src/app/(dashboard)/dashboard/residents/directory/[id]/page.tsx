@@ -1,162 +1,101 @@
 "use client";
 
-import { EditRecordButton } from "@/components/crud/edit-record-button";
-import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
-import { DetailLoader } from "@/components/crud/detail-loader";
-import { useRecordActions } from "@/components/crud/record-actions";
-import { Anchor, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Avatar, Badge } from "@mantine/core";
-import { IconArrowLeft, IconUser, IconPhone, IconHome, IconCalendarEvent, IconBuilding, IconEdit, IconTrash } from "@tabler/icons-react";
-import { useTranslation } from "@/hooks/useTranslation";
+import { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { Badge, Button, Tabs } from "@mantine/core";
+import { IconBolt, IconBuilding, IconCalendar, IconCash, IconDeviceTv, IconEdit, IconHome, IconPhone, IconTools, IconTrash, IconUsers, IconWifi } from "@tabler/icons-react";
+import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
+import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
+import { DetailLoader } from "@/components/crud/detail-loader";
+import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { SectionCard } from "@/components/ui/section-card";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { useResourceItem, useResourceList, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+import { appDayjs } from "@/lib/date-time";
+import styles from "./resident-detail.module.css";
 
+type Activity = { id: string; date: string; sort: string; activity: string; reference: string; status: string };
+const value = (v: unknown) => v == null || v === "" || v === "-" ? "—" : String(v);
+const date = (v: unknown) => typeof v === "string" && v !== "-" && appDayjs(v).isValid() ? appDayjs(v).format("DD MMM YYYY") : "—";
+const openBill = (row: ResourceRow) => ["Unpaid", "Overdue"].includes(row.status);
+const typeOfBill = (row: ResourceRow) => /internet/i.test(String(row.type)) ? "internet" : /entertainment/i.test(String(row.type)) ? "entertainment" : "utility";
+const badgeColor = (status: string) => /paid|complete|active|checked in/i.test(status) && !/unpaid|inactive/i.test(status) ? "green" : /overdue|unpaid|cancel|reject/i.test(status) ? "red" : "yellow";
+const activityColumns: DataTableColumn<Activity>[] = [
+  { key: "date", label: "Date", sortKey: "sort", render: row => row.date },
+  { key: "activity", label: "Activity", sortKey: "activity", render: row => row.activity },
+  { key: "reference", label: "Reference", sortKey: "reference", render: row => row.reference },
+  { key: "status", label: "Status", sortKey: "status", render: row => <Badge color={badgeColor(row.status)} variant="light">{row.status}</Badge> },
+];
 
 export default function ResidentDetailPage() {
-  const { mounted } = useTranslation();
-  const params = useParams();
-  const id = params.id as string;
-
-  const { data: item, isLoading } = useResourceItem("residents", id);
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const [tab, setTab] = useState<string | null>("overview");
+  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const resident = useResourceItem("residents", id);
+  const item = resident.data;
+  const unitId = item?._raw.unitId as string | undefined | null;
   const family = useResourceList("family-members", { residentId: id }, !!item);
-  const { remove, busy } = useRecordActions("residents", id);
-  const unitId = item?._raw.unitId as string | null | undefined;
-  const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : null;
-  if (isLoading) return <DetailLoader />;
+  const bills = useResourceList("utility-bills", { unitId: unitId ?? undefined }, !!unitId);
+  const requests = useResourceList("maintenance-requests", { unitId: unitId ?? undefined }, !!unitId);
+  const visitors = useResourceList("visitors", { unitId: unitId ?? undefined }, !!unitId);
+  const { remove } = useResourceMutations("residents");
+  if (resident.isLoading) return <DetailLoader />;
+  if (!item) return <div role="alert">Resident could not be loaded. <Button variant="subtle" onClick={() => void resident.refetch()}>Try again</Button> <Button component={Link} href="/dashboard/residents/directory" variant="subtle">Back to residents</Button></div>;
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'active': return 'green';
-      case 'inactive': return 'gray';
-      default: return 'blue';
-    }
-  };
+  const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : undefined;
+  const today = appDayjs().format("YYYY-MM-DD");
+  const todayVisitors = visitors.rows.filter(row => row.date === today);
+  const openRequests = requests.rows.filter(row => ["Pending", "In Progress"].includes(row.status));
+  const pendingBills = bills.rows.filter(openBill);
+  const activities: Activity[] = [
+    ...bills.rows.map(row => ({ id: `bill-${row.id}`, sort: String(row._raw.createdAt ?? ""), date: date(row._raw.createdAt), activity: `${value(row.type)} bill`, reference: `${value(row.code)} · ${value(row.amount)}`, status: value(row.status) })),
+    ...requests.rows.map(row => ({ id: `request-${row.id}`, sort: String(row._raw.date ?? ""), date: date(row._raw.date), activity: value(row.category), reference: value(row.code), status: value(row.status) })),
+    ...visitors.rows.map(row => ({ id: `visitor-${row.id}`, sort: String(row._raw.checkIn ?? ""), date: date(row._raw.checkIn), activity: `Visitor: ${value(row.name)}`, reference: value(row.code), status: value(row.status) })),
+  ].sort((a, b) => b.sort.localeCompare(a.sort));
+  const allLoading = !!unitId && (bills.isLoading || requests.isLoading || visitors.isLoading);
+  const anyError = bills.isError || requests.isError || visitors.isError;
+  const sourceMessage = !unitId ? "No unit is assigned to this resident." : allLoading ? "Loading activity…" : anyError ? "Some activity could not be loaded; check your access and try again." : activities.length === 0 ? "No activity found for this unit." : undefined;
+  const history = (kind: string) => activities.filter(row => kind === "visitors" ? row.id.startsWith("visitor-") : kind === "requests" ? row.id.startsWith("request-") : bills.rows.some(bill => row.id === `bill-${bill.id}` && typeOfBill(bill) === kind));
+  const tabs = [{ id: "overview", label: "Overview" }, { id: "utility", label: "Utility Bills History" }, { id: "internet", label: "Internet Bills History" }, { id: "entertainment", label: "Entertainment Bills History" }, { id: "requests", label: "Service Requests History" }, { id: "visitors", label: "Visitor History" }, { id: "household", label: "Household" }];
+  const historyIcons: Record<string, React.ReactNode> = { utility: <IconBolt size={18} />, internet: <IconWifi size={18} />, entertainment: <IconDeviceTv size={18} />, requests: <IconTools size={18} />, visitors: <IconUsers size={18} /> };
+  const summaryValue = (loading: boolean, error: boolean, count: number) => !unitId ? "—" : loading ? "…" : error ? "Unavailable" : String(count);
+  const changeSort = (key: string) => setSort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }));
+  const sortRows = <T extends object>(rows: T[]) => !sort ? rows : [...rows].sort((a, b) => {
+    const left = String((a as Record<string, unknown>)[sort.key] ?? "");
+    const right = String((b as Record<string, unknown>)[sort.key] ?? "");
+    return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" }) * (sort.direction === "asc" ? 1 : -1);
+  });
+  const changeTab = (next: string | null) => { setTab(next); setSort(null); };
 
-  if (!mounted) return null;
-
-  return (
-    <Paper
-      component="section"
-      aria-labelledby="resident-details-heading"
-      w="100%"
-      p={{ base: "md", sm: "xl" }}
-      radius="sm"
-      withBorder
-      style={{
-        minHeight: "calc(100dvh - var(--app-shell-header-offset, 0px) - 2 * var(--app-shell-padding, 0px))",
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--mantine-spacing-lg)",
-      }}
-    >
-      <Group justify="space-between">
-        <Title order={2} c="light-dark(#123b59, var(--mantine-color-text))" id="resident-details-heading">Resident Details</Title>
-        <Button 
-          component={Link} 
-          href="/dashboard/residents/directory" 
-          variant="subtle" 
-          leftSection={<IconArrowLeft size={16} aria-hidden="true" />}
-          color="gray"
-          radius="md"
-        >
-          Back to Directory
-        </Button>
-      </Group>
-
-      <Divider />
-
-      {item ? (
-        <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
-          <Group align="flex-start">
-            <Avatar size="xl" radius="md" color="indigo">{item.name.charAt(0)}</Avatar>
-            <Stack gap="xs" style={{ flex: 1 }}>
-              <Group gap="xs">
-                <Title order={3}>{item.name}</Title>
-                <Badge size="md" variant="light" color={getStatusColor(item.status)}>{item.status}</Badge>
-              </Group>
-              <Text c="dimmed" size="sm">ID: {item.code}</Text>
-            </Stack>
-          </Group>
-
-          <Divider />
-
-          <SimpleGrid cols={{ base: 1, sm: 2, xl: 3 }} spacing="lg">
-            <Box>
-              <Group gap="sm" mb={4}>
-                <ThemeIcon variant="light" color="blue" size="sm"><IconPhone size={14} /></ThemeIcon>
-                <Text size="sm" fw={400} c="dimmed">Contact Phone</Text>
-              </Group>
-              <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.phone}</Text>
-            </Box>
-
-            <Box>
-              <Group gap="sm" mb={4}>
-                <ThemeIcon variant="light" color="cyan" size="sm"><IconCalendarEvent size={14} /></ThemeIcon>
-                <Text size="sm" fw={400} c="dimmed">Move In Date</Text>
-              </Group>
-              <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.moveInDate}</Text>
-            </Box>
-
-            <Box>
-              <Group gap="sm" mb={4}>
-                <ThemeIcon variant="light" color="indigo" size="sm"><IconUser size={14} /></ThemeIcon>
-                <Text size="sm" fw={400} c="dimmed">Resident Type</Text>
-              </Group>
-              <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.residentType}</Text>
-            </Box>
-
-            <Box>
-              <Group gap="sm" mb={4}>
-                <ThemeIcon variant="light" color="grape" size="sm"><IconHome size={14} /></ThemeIcon>
-                <Text size="sm" fw={400} c="dimmed">Assigned Unit</Text>
-              </Group>
-              {unitHref ? (
-                <Anchor component={Link} href={unitHref} size="md" fw={500} ml={34} underline="never">{item.unit}</Anchor>
-              ) : <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>—</Text>}
-            </Box>
-
-            <Box>
-              <Group gap="sm" mb={4}>
-                <ThemeIcon variant="light" color="blue" size="sm"><IconBuilding size={14} /></ThemeIcon>
-                <Text size="sm" fw={400} c="dimmed">Tower</Text>
-              </Group>
-              <Text size="sm" fw={500} c="light-dark(#253b4a, var(--mantine-color-text))" ml={34}>{item.building}</Text>
-            </Box>
-          </SimpleGrid>
-
-          <Divider />
-
-          <Stack gap="sm" mb="lg">
-            <Title order={4} c="light-dark(#123b59, var(--mantine-color-text))">Family Members</Title>
-            {family.isLoading ? <Text size="sm" c="dimmed">Loading family members…</Text>
-              : family.isError ? <Text size="sm" c="red">Unable to load family members.</Text>
-              : family.rows.length === 0 ? <Text size="sm" c="dimmed">No family members recorded.</Text>
-              : (
-                <Box component="ul" m={0} p={0} style={{ listStyle: "none" }}>
-                  {family.rows.map((member) => (
-                    <Box component="li" key={member.id} py="xs" style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
-                      <Group justify="space-between" gap="xs">
-                        <div>
-                          <Anchor component={Link} href={`/dashboard/residents/family/${encodeURIComponent(member.id)}`} fw={600}>
-                            {member.name}
-                          </Anchor>
-                          <Text size="sm" c="dimmed">{member.relation}{typeof member.age === "number" ? ` · ${member.age} years old` : ""}</Text>
-                        </div>
-                        <Text size="sm" fw={600} c={`${getStatusColor(member.status)}.8`}>{member.status}</Text>
-                      </Group>
-                    </Box>
-                  ))}
-                </Box>
-              )}
-          </Stack>
-
-          <Group justify="flex-end" mt="auto">
-            <EditRecordButton resource="residents" row={item} color="#014F86" radius="md" leftSection={<IconEdit size={16} aria-hidden="true" />}>Edit Resident</EditRecordButton>
-            <Button variant="light" color="red" radius="md" leftSection={<IconTrash size={16} aria-hidden="true" />} loading={busy === "delete"} onClick={() => remove({ confirm: `Remove ${item.name} from the residents list? Their bills and history stay on record.`, success: "Resident removed", redirect: "/dashboard/residents/directory" })}>Remove Resident</Button>
-          </Group>
-        </Stack>
-      ) : (
-        <Text c="dimmed" ta="center" py="xl">Resident record not found.</Text>
-      )}
-    </Paper>
-  );
+  return <div className={styles.page}>
+    <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Resident List", href: "/dashboard/residents/directory" }, { label: value(item.code) }]} />
+    <header className={styles.profile}>
+      <div className={styles.profileTop}>
+        <div className={styles.identity}><span className={styles.avatar}>{String(item.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase()}</span>
+          <div><div className={styles.nameLine}><h1>{value(item.name)}</h1><Badge color={item.status === "Active" ? "green" : "gray"} variant="light">{value(item.status)}</Badge><Badge color="red" variant="light">{value(item.residentType)}</Badge></div><p>Resident ID: {value(item.code)}</p></div>
+        </div>
+        <div className={styles.actions}>{unitHref && <Button component={Link} href={unitHref} variant="default" className={styles.secondary} leftSection={<IconBuilding size={18} />}>View Unit</Button>}
+          <EditRecordButton resource="residents" row={item} className={styles.primary} leftSection={<IconEdit size={18} />}>Edit Profile</EditRecordButton></div>
+      </div>
+      <div className={styles.metadata}><span><IconHome />Unit {value(item.unit)}</span><span><IconBuilding />{value(item.building)}</span><span><IconPhone />{value(item.phone)}</span><span><IconCalendar />Move-in: {date(item._raw.moveInDate)}</span><span><IconUsers />Household: {family.isLoading ? "…" : family.isError ? "Unavailable" : `${family.rows.length} family members`}</span></div>
+    </header>
+    <Tabs value={tab} onChange={changeTab} color="#b0163f" classNames={{ list: styles.tabList, tab: styles.tab }}><Tabs.List>{tabs.map(t => <Tabs.Tab key={t.id} value={t.id}>{t.label}</Tabs.Tab>)}</Tabs.List></Tabs>
+    {tab === "overview" ? <>
+      <div className={styles.stats}>
+        <div className={styles.stat}><span className={styles.statIcon}><IconCash /></span><div><span>Unpaid utility bills</span><strong>{summaryValue(bills.isLoading, bills.isError, pendingBills.length)}</strong><small>For the assigned unit</small></div></div>
+        <div className={styles.stat}><span className={styles.statIcon}><IconTools /></span><div><span>Open service requests</span><strong>{summaryValue(requests.isLoading, requests.isError, openRequests.length)}</strong><small>Pending and in progress</small></div></div>
+        <div className={styles.stat}><span className={styles.statIcon}><IconUsers /></span><div><span>Today's visitors</span><strong>{summaryValue(visitors.isLoading, visitors.isError, todayVisitors.length)}</strong><small>Checked in today · Myanmar time</small></div></div>
+      </div>
+      <div className={styles.grid}><SectionCard title="Recent activity" variant="detail" icon={<IconCalendar size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Recent activity" rows={sortRows(activities.slice(0, 8))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={sourceMessage} /></SectionCard>
+        <div className={styles.side}><SectionCard title="Billing overview" variant="detail" icon={<IconCash size={18} />} iconTone="pink"><div className={styles.billing}>{[["utility", "Utilities"], ["internet", "Internet"], ["entertainment", "Entertainment"]].map(([kind, label]) => <button type="button" key={kind} onClick={() => changeTab(kind)}><span>{label}</span><strong>{!unitId ? "No unit" : bills.isLoading ? "Loading…" : bills.isError ? "Unavailable" : `${pendingBills.filter(row => typeOfBill(row) === kind).length} unpaid`}</strong><span>View history ›</span></button>)}</div><p className={styles.note}>Based on utility bill types for this unit.</p></SectionCard>
+          <SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUsers />{family.isLoading ? "Loading family members…" : family.isError ? "Family members unavailable" : `${family.rows.length} family members`}</p><p><IconCalendar />Move-in: {date(item._raw.moveInDate)}</p><p><IconBuilding />{value(item.unit)} · {value(item.building)}</p><button type="button" onClick={() => changeTab("household")}>View household ›</button></div></SectionCard></div>
+      </div><p className={styles.note}>Activity and bills are associated with the current unit and may include other occupants. Results are limited to 5,000 records per category.</p>
+    </> : tab === "household" ? <SectionCard title="Family members" variant="detail" icon={<IconUsers size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Family members" rows={sortRows(family.rows)} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} columns={[{ key: "name", label: "Name", sortKey: "name", render: row => <Link href={`/dashboard/residents/family/${encodeURIComponent(row.id)}`}>{value(row.name)}</Link> }, { key: "relation", label: "Relationship", sortKey: "relation", render: row => value(row.relation) }, { key: "phone", label: "Phone", sortKey: "phone", render: row => value(row.phone) }, { key: "status", label: "Status", sortKey: "status", render: row => value(row.status) }]} message={family.isLoading ? "Loading family members…" : family.isError ? "Family members could not be loaded." : !family.rows.length ? "No family members recorded." : undefined} /></SectionCard>
+      : <SectionCard title={tabs.find(t => t.id === tab)?.label ?? "History"} variant="detail" icon={historyIcons[tab ?? ""]} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="History" rows={sortRows(history(tab ?? ""))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={!unitId ? "No unit is assigned to this resident." : (tab === "requests" ? requests.isLoading : tab === "visitors" ? visitors.isLoading : bills.isLoading) ? "Loading history…" : (tab === "requests" ? requests.isError : tab === "visitors" ? visitors.isError : bills.isError) ? "History could not be loaded." : history(tab ?? "").length === 0 ? "No records found for this unit." : undefined} /><p className={`${styles.note} ${styles.tableNote}`}>History belongs to the assigned unit and may include other occupants.</p></SectionCard>}
+    <div className={styles.remove}><Button variant="subtle" color="red" leftSection={<IconTrash size={16} />} onClick={() => setDeleting(true)}>Remove Resident</Button></div>
+    <ConfirmDeleteModal opened={deleting} onClose={() => setDeleting(false)} onConfirm={() => remove.mutate(id, { onSuccess: () => router.push("/dashboard/residents/directory") })} title="Remove resident?" message={`Remove ${value(item.name)} from the residents list?`} warning="Their bills and history stay on record." recordCode={item.code} recordName={item.name} confirmLabel="Remove Resident" cancelLabel="Cancel" closeLabel="Close modal" loading={remove.isPending} />
+  </div>;
 }

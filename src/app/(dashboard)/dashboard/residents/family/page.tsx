@@ -1,14 +1,21 @@
 "use client";
 
+import { ResourceListSummary } from "@/components/crud/resource-list-summary";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconUsers, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import Link from "next/link";
 
 export default function FamilyMembersPage() {
+  const [search, setSearch] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [memberNameFilter, setMemberNameFilter] = useState<string | null>(null);
   const [primaryResidentFilter, setPrimaryResidentFilter] = useState<string | null>(null);
@@ -38,7 +45,7 @@ export default function FamilyMembersPage() {
     const matchesName = !memberNameFilter || item.name === memberNameFilter;
     const matchesPrimary = !primaryResidentFilter || item.primaryResident === primaryResidentFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
-    return matchesName && matchesPrimary && matchesUnit;
+    return matchesName && matchesPrimary && matchesUnit && matchesResourceSearch(item, search, ["code","name","primaryResident","unit","relation","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -64,20 +71,58 @@ export default function FamilyMembersPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  return (
-    <Stack gap="xl" p="md">
-      {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
-          Add New
-        </Button>
-      </Group>
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: "ID", sortKey: "code", render: (item) => <>
+                  <Text data-visitor-mono size="sm" fw={700}>{item.code}</Text>
+                </> },
+    { key: "name", label: "Member Name", sortKey: "name", render: (item) => <>
+                  <Group gap="sm">
+                    <ThemeIcon size="md" variant="light" color="cyan" radius="md">
+                      <IconUsers size={18} />
+                    </ThemeIcon>
+                    <Stack gap={0}>
+                      <Text size="sm" fw={500}>{item.name}</Text>
+                      <Text size="xs" c="dimmed">Age: {item.age}</Text>
+                    </Stack>
+                  </Group>
+                </> },
+    { key: "relation", label: "Relation", sortKey: "relation", render: (item) => <>
+                  <Text size="sm">{item.relation}</Text>
+                </> },
+    { key: "primaryResident", label: "Primary Resident", sortKey: "primaryResident", render: (item) => <>
+                  <Text size="sm" fw={500}>{item.primaryResident}</Text>
+                </> },
+    { key: "column4", label: "Unit", render: (item) => <>
+                  <Text size="sm" fw={500}>{item.unit}</Text>
+                </> },
+    { key: "column5", label: "Status", render: (item) => <>
+                  <Badge variant="light" color={item.status === 'Active' ? 'green' : 'gray'} fw={700}>
+                    {item.status}
+                  </Badge>
+                </> },
+    { key: "actions", label: "Actions", align: "right", render: (item) => <>
+                  <Group gap={4} justify="flex-end">
+                    <ActionIcon component={Link} href={`/dashboard/residents/family/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                  </Group>
+                </> },
+  ];
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+  return (
+    <Stack gap={24}>
+      {crud.modal}
+      <Stack gap={16}>
+      <PageHeading title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
+        action={<Button component={Link} href="/dashboard/residents/family/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+          Create Family Member
+        </Button>} />
+
+      <ResourceListSummary rows={mockData} loading={crud.isLoading} error={crud.error} statuses={["Active", "Inactive"]} />
+      </Stack>
+
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
             setMemberNameFilter(null);
@@ -96,7 +141,7 @@ export default function FamilyMembersPage() {
               clearable
               searchable
               value={memberNameFilter}
-              onChange={setMemberNameFilter}
+              onChange={(value) => { setMemberNameFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -108,7 +153,7 @@ export default function FamilyMembersPage() {
               clearable
               searchable
               value={primaryResidentFilter}
-              onChange={setPrimaryResidentFilter}
+              onChange={(value) => { setPrimaryResidentFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -120,128 +165,20 @@ export default function FamilyMembersPage() {
               clearable
               searchable
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => { setUnitFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
         </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760}>
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>ID</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('name')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Member Name</span>
-                    <Center>
-                      {sortConfig?.key === 'name' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('relation')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Relation</span>
-                    <Center>
-                      {sortConfig?.key === 'relation' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('primaryResident')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Primary Resident</span>
-                    <Center>
-                      {sortConfig?.key === 'primaryResident' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Unit</Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700}>{item.code}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="sm">
-                    <ThemeIcon size="md" variant="light" color="cyan" radius="md">
-                      <IconUsers size={18} />
-                    </ThemeIcon>
-                    <Stack gap={0}>
-                      <Text size="sm" fw={500}>{item.name}</Text>
-                      <Text size="xs" c="dimmed">Age: {item.age}</Text>
-                    </Stack>
-                  </Group>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{item.relation}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm" fw={500}>{item.primaryResident}</Text>
-                </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={500}>{item.unit}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Badge variant="light" color={item.status === 'Active' ? 'green' : 'gray'} fw={700}>
-                    {item.status}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href={`/dashboard/residents/family/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
-          </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
-      </Paper>
+        <ResponsiveDataTable label={t.title}
+          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
+          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+        />
+      </ResourceListPanel>
     </Stack>
   );
 }

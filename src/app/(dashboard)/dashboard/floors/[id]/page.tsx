@@ -1,6 +1,7 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
@@ -14,6 +15,7 @@ import {
   IconHome, IconFileDescription
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
 
 export default function FloorDetailPage() {
@@ -33,7 +35,8 @@ export default function FloorDetailPage() {
   };
 
   return (
-    <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
+    <Stack gap="xl" style={{ maxWidth: 1440, margin: '0 auto' }}>
+      <VisitorBreadcrumb items={[{ label: "Property", href: "/dashboard/overview/property" }, { label: "Floors", href: "/dashboard/floors" }, { label: "Details" }]} />
       {/* Header */}
       <Group justify="space-between" align="flex-start">
         <Stack gap={8}>
@@ -47,7 +50,7 @@ export default function FloorDetailPage() {
             >
               <IconChevronLeft size={20} />
             </ActionIcon>
-            <Title order={2} c="#014F86" style={{ color: '#2C2E33', fontWeight: 700 }}>
+            <Title order={1}>
               Floor Details
             </Title>
           </Group>
@@ -90,7 +93,7 @@ export default function FloorDetailPage() {
             <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                <EditRecordButton resource="floors" row={item} variant="light" color="indigo" fullWidth>Edit Floor Info</EditRecordButton>
+                <EditRecordButton resource="floors" row={item} variant="light" color="#b0163f" fullWidth>Edit Floor Info</EditRecordButton>
                 <Button component={Link} href={`/dashboard/units?floor=${encodeURIComponent(String(item.level ?? ""))}`} variant="light" color="gray" fullWidth>View Unit List</Button>
               </Stack>
             </Paper>
@@ -101,8 +104,7 @@ export default function FloorDetailPage() {
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="xl">
             {/* Stats Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Floor Specifications</Title>
+            <SectionCard title="Floor Specifications" variant="detail">
 
               <Grid gutter="xl">
                 <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -135,11 +137,10 @@ export default function FloorDetailPage() {
                   </Stack>
                 </Grid.Col>
               </Grid>
-            </Paper>
+            </SectionCard>
 
             {/* Additional Info */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="md" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Description & Notes</Title>
+            <SectionCard title="Description & Notes" variant="detail">
               <Text size="sm" style={{ color: '#495057' }}>
                 This floor features shared access to high-speed elevators, fire exits, and a central trash disposal chute. Hallway cleaning is scheduled daily at 8:00 AM.
               </Text>
@@ -149,7 +150,7 @@ export default function FloorDetailPage() {
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Last inspected: 1 month ago</Text>
               </Group>
-            </Paper>
+            </SectionCard>
 
           </Stack>
         </Grid.Col>

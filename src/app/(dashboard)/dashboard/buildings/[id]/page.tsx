@@ -10,6 +10,9 @@ import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { useResourceItem, useResourceList, type ResourceRow } from "@/lib/client/use-resource";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
 
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
@@ -30,19 +33,20 @@ export default function BuildingDetailPage() {
   if (!item) return <Text p="md">Building could not be loaded.</Text>;
 
   return (
-    <Stack gap="lg" p={{ base: "sm", md: "lg" }} maw={1500} mx="auto">
+    <Stack gap="lg" maw={1440} mx="auto">
+      <VisitorBreadcrumb items={[{ label: "Property", href: "/dashboard/overview/property" }, { label: "Buildings", href: "/dashboard/buildings" }, { label: item.code ?? "Details" }]} />
       <Group justify="space-between" align="flex-start">
         <Group align="flex-start" gap="sm">
           <ActionIcon component={Link} href="/dashboard/buildings" variant="subtle" color="gray" aria-label="Back to buildings"><IconChevronLeft size={20} /></ActionIcon>
-          <Box><Text size="xs" fw={600}>PROPERTY / BUILDINGS / {item.code}</Text><Title order={2} c="#123b5d" mt={4}>{item.name}</Title><Text size="sm">Building record and related property details</Text></Box>
+          <Box><Title order={1} mt={4}>{item.name}</Title><Text size="sm" c="dimmed">Building record and related property details</Text></Box>
         </Group>
         <Group gap="xs">
-          <EditRecordButton resource="buildings" row={item} variant="light" color="blue" leftSection={<IconEdit size={16} />}>Edit Building</EditRecordButton>
+          <EditRecordButton resource="buildings" row={item} variant="light" color="#b0163f" leftSection={<IconEdit size={16} />}>Edit Building</EditRecordButton>
           <Button component={Link} href={`/dashboard/3d-view?building=${id}`} color="#014F86" leftSection={<IconCube size={16} />}>3D View</Button>
         </Group>
       </Group>
 
-      <Paper withBorder radius="md" shadow="xs" p={{ base: "md", md: "xl" }} style={{ fontSize: "var(--mantine-font-size-sm)", lineHeight: 1.55 }}>
+      <SectionCard title="Building Information" variant="detail" icon={<IconBuildingSkyscraper size={18} />} iconTone="pink">
         <Group justify="space-between" align="flex-start" mb="xl">
           <Group gap="md"><Box p="sm" bg="blue.0" c="blue.8" style={{ borderRadius: 10 }}><IconBuildingSkyscraper size={30} /></Box><Box><Text size="xs" fw={600}>BUILDING RECORD · {item.code}</Text><Title order={2} fw={600}>{item.name}</Title></Box></Group>
         </Group>
@@ -88,8 +92,8 @@ export default function BuildingDetailPage() {
                   <Button component={Link} href="/dashboard/3d-view/tours" variant="subtle" size="xs" mt="md">Manage 360° Photos</Button>
                 </Tabs.Panel>
               </Tabs>
-      </Paper>
-      <Modal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title} size="90%" centered>{viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}</Modal>
+      </SectionCard>
+      <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? "360° View"} size="90%">{viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}</AdminModal>
     </Stack>
   );
 }

@@ -1,5 +1,10 @@
 "use client";
 
+import { ResourceListSummary } from "@/components/crud/resource-list-summary";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
@@ -7,13 +12,14 @@ import {   Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon
 import {  IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconLayersIntersect , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
 
 const translations = {
   en: {
     title: "Floors",
     subtitle: "Manage and monitor individual floors across all buildings.",
-    addBtn: "Add Floor",
+    addBtn: "Create Floor",
     searchPlaceholder: "Search floors...",
     filterBuilding: "All Buildings",
     thFloor: "Floor Name",
@@ -47,6 +53,7 @@ const translations = {
 };
 
 export default function FloorsPage() {
+  const [search, setSearch] = useState("");
   const crud = useCrud("floors");
   const elements = crud.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -70,7 +77,7 @@ export default function FloorsPage() {
     const matchesBuilding = !buildingFilter || item.building === buildingFilter;
     const matchesName = !floorNameFilter || item.floor === floorNameFilter;
     const matchesType = !floorTypeFilter || item.type === floorTypeFilter;
-    return matchesBuilding && matchesName && matchesType;
+    return matchesBuilding && matchesName && matchesType && matchesResourceSearch(item, search, ["code","building","floor","type","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -91,9 +98,8 @@ export default function FloorsPage() {
 
   
 
-  const rows = sortedData.map((element) => (
-    <Table.Tr key={element.id}>
-      <Table.Td>
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "floor", label: t.thFloor, sortKey: "floor", render: (element) => <>
         <Group gap="sm">
           <ThemeIcon size="md" variant="light" color={element.color} radius="md">
             <IconLayersIntersect size={18} />
@@ -103,40 +109,39 @@ export default function FloorsPage() {
             <Text size="xs" c="dimmed">{element.code}</Text>
           </Stack>
         </Group>
-      </Table.Td>
-      <Table.Td>
+      </> },
+    { key: "building", label: t.thBuilding, sortKey: "building", render: (element) => <>
         <Text size="sm" fw={500}>{element.building}</Text>
-      </Table.Td>
-      <Table.Td>
+      </> },
+    { key: "units", label: t.thUnits, sortKey: "units", render: (element) => <>
         <Text size="sm" fw={500}>{element.units}</Text>
-      </Table.Td>
-      <Table.Td>
+      </> },
+    { key: "type", label: t.thType, sortKey: "type", render: (element) => <>
         <Badge variant="light" color={element.color} fw={700}>
           {t.types[element.type as keyof typeof t.types] || element.type}
         </Badge>
-      </Table.Td>
-      <Table.Td>
+      </> },
+    { key: "actions", label: t.thActions, align: "right", render: (element) => <>
         <Group gap={4} justify="flex-end">
-          <ActionIcon component={Link} href={`/dashboard/floors/${element.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
+          <ActionIcon component={Link} href={`/dashboard/floors/${element.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
+          <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
-      </Table.Td>
-    </Table.Tr>
-  ));
+      </> },
+  ];
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack gap={24}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm" fw={500}>{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">{t.addBtn}</Button>
-      </Group>
+      <Stack gap={16}>
+      <PageHeading title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
+        action={<Button component={Link} href="/dashboard/floors/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Active", "Empty"]} />
+      </Stack>
+
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
             setBuildingFilter(null);
@@ -155,7 +160,7 @@ export default function FloorsPage() {
               clearable
               searchable
               value={buildingFilter}
-              onChange={setBuildingFilter}
+              onChange={(value) => { setBuildingFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -167,7 +172,7 @@ export default function FloorsPage() {
               clearable
               searchable
               value={floorNameFilter}
-              onChange={setFloorNameFilter}
+              onChange={(value) => { setFloorNameFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -178,86 +183,20 @@ export default function FloorsPage() {
               radius="md"
               clearable
               value={floorTypeFilter}
-              onChange={setFloorTypeFilter}
+              onChange={(value) => { setFloorTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
         </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760} mt="sm">
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thFloor}</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('building')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thBuilding}</span>
-                    <Center>
-                      {sortConfig?.key === 'building' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('floor')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thUnits}</span>
-                    <Center>
-                      {sortConfig?.key === 'floor' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('units')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thType}</span>
-                    <Center>
-                      {sortConfig?.key === 'units' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">{t.thActions}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
-          </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
-      </Paper>
+        <ResponsiveDataTable label={t.title}
+          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
+          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+        />
+      </ResourceListPanel>
     </Stack>
   );
 }

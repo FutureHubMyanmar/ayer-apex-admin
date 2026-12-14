@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { useCrud } from "@/components/crud/use-crud";
 import { ReactivatePassModal, type ReactivatePassValidity } from "@/components/visitor/reactivate-pass-modal";

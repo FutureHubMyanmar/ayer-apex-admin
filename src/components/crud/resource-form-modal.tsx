@@ -4,6 +4,12 @@ import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/compone
 
 import { useEffect } from "react";
 import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
+import residentStyles from "./resident-form-modal.module.css";
+import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
+import { SectionCard } from "@/components/ui/section-card";
+import { IconCheck, IconPlus, IconX } from "@tabler/icons-react";
+import { visitorStyledResources } from "./visitor-styled-resources";
 import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
@@ -80,6 +86,7 @@ export function ResourceFormModal({
   lockOverrides = false,
   titleContext,
   onSaved,
+  mode = "modal",
 }: {
   resource: string;
   opened: boolean;
@@ -91,12 +98,14 @@ export function ResourceFormModal({
   lockOverrides?: boolean;
   titleContext?: string;
   onSaved?: (row: ResourceRow) => void;
+  mode?: "modal" | "page";
 }) {
   const config = forms[resource] ?? { title: resource, fields: [] };
   const { create, update } = useResourceMutations(resource);
   const isEdit = !!row;
   const { lang } = useTranslation();
   const isPilotApproval = resource === "visitor-approvals";
+  const visitorStyled = visitorStyledResources.has(resource);
   const displayLabel = (f: Field) =>
     isPilotApproval && lang === "mm" ? PILOT_APPROVAL_LABELS_MM[f.name] ?? f.label : f.label;
 
@@ -142,7 +151,7 @@ export function ResourceFormModal({
     const placeholder = f.placeholder ?? (
       f.type === "password" ? (isEdit ? "Keep current if blank" : "Enter password") : f.label
     );
-    const props = { label: displayLabel(f), placeholder, withAsterisk: f.required, ...form.getInputProps(f.name) };
+    const props = { label: displayLabel(f), placeholder, withAsterisk: f.required, ...(visitorStyled ? { classNames: { label: visitorStyles.inputLabel, input: visitorStyles.input, required: visitorStyles.required, error: visitorStyles.inputError, description: visitorStyles.description, section: visitorStyles.inputSection, dropdown: visitorStyles.dropdown, option: visitorStyles.option } } : {}), ...form.getInputProps(f.name) };
     switch (f.type) {
       case "textarea":
         return <Textarea autosize minRows={3} {...props} />;
@@ -199,6 +208,35 @@ export function ResourceFormModal({
 
   if (!config.fields.length) return null;
 
+  const formContent = <form className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit)}>
+        <Grid type="container" breakpoints={formBreakpoints}>
+          {config.fields
+            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
+            .map((f) => {
+              const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
+              return <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>{renderField(f)}</Grid.Col>;
+            })}
+        </Grid>
+        {visitorStyled ? <div className={visitorStyles.actionBar}><div>
+          <Button type="button" variant="default" className={visitorStyles.cancelButton} leftSection={<IconX size={18} aria-hidden="true" />} onClick={onClose}>Cancel</Button>
+          <Button type="submit" className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
+        </div></div> : <Group justify="flex-end" mt="xl">
+          <Button {...cancelButtonProps} type="button" onClick={onClose}>{isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
+          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
+            {isPilotApproval ? lang === "mm" ? isEdit ? "ပြောင်းလဲမှုများ သိမ်းရန်" : "တောင်းဆိုချက် ဖန်တီးရန်" : isEdit ? "Save changes" : "Create request" : isEdit ? "Save Changes" : "Create"}
+          </Button>
+        </Group>}
+      </form>;
+  if (mode === "page") return visitorStyled
+    ? <SectionCard title={`${config.title} Information`}>{formContent}</SectionCard>
+    : <div className={residentStyles.pageForm}>{formContent}</div>;
+
+  if (visitorStyled) return <AdminModal opened={opened} onClose={onClose}
+    title={[`${isEdit ? "Edit" : "Add"} ${config.title}`, row?.code, titleContext].filter(Boolean).join(" · ")}
+    size={wideFormResources.has(resource) ? "xl" : "lg"} lang={lang === "mm" ? "my" : "en"}>
+    <div className={residentStyles.visitorModalForm}>{formContent}</div>
+  </AdminModal>;
+
   return (
     <Modal
       opened={opened}
@@ -216,39 +254,9 @@ export function ResourceFormModal({
       }
       size={wideFormResources.has(resource) ? "xl" : "lg"}
       radius="md"
+      classNames={{ content: residentStyles.content, header: residentStyles.header, title: residentStyles.title, close: residentStyles.close, body: residentStyles.body }}
     >
-      <form onSubmit={form.onSubmit(submit)}>
-        <Grid type="container" breakpoints={formBreakpoints}>
-          {config.fields
-            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
-            .map((f) => {
-              const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
-              return (
-                <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>
-                  {renderField(f)}
-                </Grid.Col>
-              );
-            })}
-        </Grid>
-        <Group justify="flex-end" mt="xl">
-          <Button {...cancelButtonProps} type="button" onClick={onClose}>
-            {isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
-          </Button>
-          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
-            {isPilotApproval
-              ? lang === "mm"
-                ? isEdit
-                  ? "ပြောင်းလဲမှုများ သိမ်းရန်"
-                  : "တောင်းဆိုချက် ဖန်တီးရန်"
-                : isEdit
-                  ? "Save changes"
-                  : "Create request"
-              : isEdit
-                ? "Save Changes"
-                : "Create"}
-          </Button>
-        </Group>
-      </form>
+      {formContent}
     </Modal>
   );
 }

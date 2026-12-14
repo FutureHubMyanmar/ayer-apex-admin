@@ -3,6 +3,7 @@
 import { Badge, Button, Group, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { IconEdit } from "@tabler/icons-react";
 import type { ResourceRow } from "@/lib/client/use-resource";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
 
 /** Keys that are internal or only used for styling the list */
 const HIDDEN = new Set(["id", "_raw", "color", "icon", "fromApp"]);
@@ -31,14 +32,14 @@ function renderValue(value: unknown) {
  * Read-only details of a list row (the same fields the list page shows), opened from a
  * row's "View" (eye) button. Works for every resource without a dedicated detail page.
  */
-export function RecordViewModal({ row, onClose, onEdit }: { row: ResourceRow | null; onClose: () => void; onEdit?: (row: ResourceRow) => void }) {
+export function RecordViewModal({ row, onClose, onEdit, visitorStyled = false }: { row: ResourceRow | null; onClose: () => void; onEdit?: (row: ResourceRow) => void; visitorStyled?: boolean }) {
   const entries = row ? Object.entries(row).filter(([k, v]) => !HIDDEN.has(k) && typeof v !== "function") : [];
   const short = entries.filter(([k, v]) => !LONG.test(k) && !Array.isArray(v));
   const long = entries.filter(([k, v]) => LONG.test(k) || Array.isArray(v));
   const title = row ? [row.code, row.title ?? row.name ?? row.subject].filter(Boolean).join(" · ") : "";
 
-  return (
-    <Modal opened={!!row} onClose={onClose} title={<Text fw={700}>{title || "Details"}</Text>} centered size="lg">
+  const content = (
+    <>
       {row && (
         <Stack gap="md">
           <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" verticalSpacing="sm">
@@ -69,6 +70,8 @@ export function RecordViewModal({ row, onClose, onEdit }: { row: ResourceRow | n
           </Group>
         </Stack>
       )}
-    </Modal>
+    </>
   );
+  if (visitorStyled) return <AdminModal opened={!!row} onClose={onClose} title={title || "Details"} size="lg">{content}</AdminModal>;
+  return <Modal opened={!!row} onClose={onClose} title={<Text fw={700}>{title || "Details"}</Text>} centered size="lg">{content}</Modal>;
 }

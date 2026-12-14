@@ -1,5 +1,10 @@
 "use client";
 
+import { ResourceListSummary } from "@/components/crud/resource-list-summary";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
@@ -7,13 +12,16 @@ import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon
 import {  IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconBuildingCommunity , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import styles from "./units-list.module.css";
+import tabStyles from "@/components/admin-ui/status-tabs.module.css";
 
 
 const translations = {
   en: {
     title: "Units Management",
     subtitle: "Manage and monitor all property units and their status.",
-    addBtn: "Add Unit",
+    addBtn: "Create Unit",
     searchPlaceholder: "Search units by number, type or resident...",
     thUnitNumber: "Unit Number",
     thFloor: "Floor",
@@ -59,6 +67,7 @@ const translations = {
 };
 
 export default function UnitsPage() {
+  const [search, setSearch] = useState("");
   const crud = useCrud("units");
   const elements = crud.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -89,7 +98,7 @@ export default function UnitsPage() {
     const matchesUnitNumber = !unitNumberFilter || item.id === unitNumberFilter;
     const matchesType = !typeFilter || item.type === typeFilter;
     const matchesFloor = !floorFilter || item.floor.toString() === floorFilter;
-    return matchesTab && matchesUnitNumber && matchesType && matchesFloor;
+    return matchesTab && matchesUnitNumber && matchesType && matchesFloor && matchesResourceSearch(item, search, ["code","unitNumber","floor","building","type","resident","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -115,87 +124,60 @@ export default function UnitsPage() {
 
   
 
-  const rows = sortedData.map((element) => (
-    <Table.Tr key={element.id}>
-      <Table.Td>
-        <Group gap="sm">
-          <ThemeIcon size="sm" variant="light" color={element.color}>
-            <IconBuildingCommunity size={16} />
-          </ThemeIcon>
-          <Text size="sm" fw={500}>{element.code}</Text>
-        </Group>
-      </Table.Td>
-      <Table.Td style={{ whiteSpace: "nowrap" }}>{element.floor}</Table.Td>
-      <Table.Td>{t.types[element.type as keyof typeof t.types] || element.type}</Table.Td>
-      <Table.Td>
-        <Badge 
-          variant="dot" 
-          color={element.status === "Occupied" ? "blue" : element.status === "Available" ? "green" : "orange"}
-        >
-          {t.status[element.status as keyof typeof t.status] || element.status}
-        </Badge>
-      </Table.Td>
-      <Table.Td>
-        <Text size="sm" c={element.resident === "-" ? "dimmed" : "inherit"}>
-          {element.resident}
-        </Text>
-      </Table.Td>
-      <Table.Td>
-        <Group gap={4} justify="flex-end">
-          <ActionIcon component={Link} href={`/dashboard/units/${element.id}`} variant="subtle" color="gray">
-            <IconEye size={16} />
-          </ActionIcon>
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}>
-            <IconEdit size={16} />
-          </ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}>
-            <IconTrash size={16} />
-          </ActionIcon>
-        </Group>
-      </Table.Td>
-    </Table.Tr>
-  ));
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text size="sm" fw={500}>{item.code}</Text></Group> },
+    { key: "floor", label: t.thFloor, sortKey: "floor", render: (item) => item.floor },
+    { key: "type", label: t.thType, sortKey: "type", render: (item) => t.types[item.type as keyof typeof t.types] || item.type },
+    { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <Badge variant="dot" color={item.status === "Occupied" ? "blue" : item.status === "Available" ? "green" : "orange"}>{t.status[item.status as keyof typeof t.status] || item.status}</Badge> },
+    { key: "resident", label: t.thResident, render: (item) => <Text size="sm" c={item.resident === "-" ? "dimmed" : "inherit"}>{item.resident}</Text> },
+    { key: "actions", label: t.thActions, align: "right", render: (item) => <Group gap={4} justify="flex-end" wrap="nowrap">
+      <ActionIcon component={Link} href={`/dashboard/units/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
+      <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+      <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+    </Group> },
+  ];
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack gap={24} className={styles.page}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>
-      </Group>
+      <Stack gap={16}>
+      <PageHeading title={t.title} subtitle={t.subtitle}
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
+        action={<Button component={Link} href="/dashboard/units/create" leftSection={<IconPlus size={16} />} className={styles.createButton}>{t.addBtn}</Button>} />
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#014F86">
+      <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Occupied", "Available", "Maintenance"]} />
+      </Stack>
+
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
+        <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} color="#b0163f">
           <Tabs.List>
             <Tabs.Tab value="All">
               <Group gap="xs">
                 <span>All Units</span>
-                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#014F86" : "gray"}>{getCount("All")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#b0163f" : "gray"}>{getCount("All")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Occupied">
               <Group gap="xs">
                 <span>{t.status.Occupied}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Occupied" ? "#014F86" : "gray"}>{getCount("Occupied")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "Occupied" ? "#b0163f" : "gray"}>{getCount("Occupied")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Available">
               <Group gap="xs">
                 <span>{t.status.Available}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Available" ? "#014F86" : "gray"}>{getCount("Available")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "Available" ? "#b0163f" : "gray"}>{getCount("Available")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Maintenance">
               <Group gap="xs">
                 <span>{t.status.Maintenance}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Maintenance" ? "#014F86" : "gray"}>{getCount("Maintenance")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "Maintenance" ? "#b0163f" : "gray"}>{getCount("Maintenance")}</Badge>
               </Group>
             </Tabs.Tab>
           </Tabs.List>
-        </Tabs>
+        </Tabs>}
+      >
 
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -216,7 +198,7 @@ export default function UnitsPage() {
               clearable
               searchable
               value={unitNumberFilter}
-              onChange={setUnitNumberFilter}
+              onChange={(value) => { setUnitNumberFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -228,7 +210,7 @@ export default function UnitsPage() {
               clearable
               searchable
               value={floorFilter}
-              onChange={setFloorFilter}
+              onChange={(value) => { setFloorFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -239,87 +221,22 @@ export default function UnitsPage() {
               radius="md"
               clearable
               value={typeFilter}
-              onChange={setTypeFilter}
+              onChange={(value) => { setTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
         </ListFilterPanel>
 
-        <Table.ScrollContainer minWidth={760} mt="sm">
-        <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thUnitNumber}</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th c="white">
-                <UnstyledButton onClick={() => handleSort('floor')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thFloor}</span>
-                    <Center>
-                      {sortConfig?.key === 'floor' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th c="white">
-                <UnstyledButton onClick={() => handleSort('type')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thType}</span>
-                    <Center>
-                      {sortConfig?.key === 'type' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th c="white">
-                <UnstyledButton onClick={() => handleSort('status')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>{t.thStatus}</span>
-                    <Center>
-                      {sortConfig?.key === 'status' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th c="white">{t.thResident}</Table.Th>
-              <Table.Th data-actions-column c="white" ta="right">{t.thActions}</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
-          </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
-      </Paper>
+        <ResponsiveDataTable label={t.title}
+          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort}
+          serialNumber={{ label: "No." }}
+          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage,
+            label: "Units pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+        />
+      </ResourceListPanel>
     </Stack>
   );
 }

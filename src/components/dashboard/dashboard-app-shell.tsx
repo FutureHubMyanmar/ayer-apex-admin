@@ -84,6 +84,7 @@ import { NotificationBell } from "./notification-bell";
 import { APP_TIME_ZONE } from "@/lib/date-time";
 import { LanguageFlag } from "./language-flag";
 import { VisitorAppShell } from "./visitor-app-shell";
+import { ModuleNavigation } from "./module-navigation";
 
 function NavClock() {
   const [time, setTime] = useState<Date | null>(null);
@@ -410,7 +411,7 @@ export function DashboardAppShell({
       active={pathname === `/dashboard/overview/${menu}`} />
   );
 
-  if (pathname === "/dashboard/overview/visitors" || pathname.startsWith("/dashboard/visitors")) {
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     return <VisitorAppShell session={session}>{children}</VisitorAppShell>;
   }
 
@@ -428,11 +429,11 @@ export function DashboardAppShell({
         <Group h="100%" px={{ base: "xs", sm: "md" }} justify="space-between" wrap="nowrap" gap="xs">
           <Group gap="xs" wrap="nowrap">
             <Image src="/sky-haven-skyline.png" alt="Sky Haven logo" h={52} w={82} fit="contain" />
-            <Text fw={700} size="lg" c="#014F86" visibleFrom="sm">
+            <Text fw={700} size="lg" c="#1a1c1c" visibleFrom="sm">
               Sky Haven CMS
             </Text>
-            <Burger hiddenFrom="sm" opened={mobileOpened} onClick={toggleMobile} size="sm" color="#014F86" ml="xs" aria-label={mobileOpened ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpened} aria-controls="dashboard-navigation" />
-            <Burger visibleFrom="sm" opened={!desktopOpened} onClick={toggleDesktop} size="sm" color="#014F86" ml="xs" aria-label={desktopOpened ? "Collapse navigation" : "Expand navigation"} aria-expanded={desktopOpened} aria-controls="dashboard-navigation" />
+            <Burger hiddenFrom="sm" opened={mobileOpened} onClick={toggleMobile} size="sm" color="#5d5f5f" ml="xs" aria-label={mobileOpened ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpened} aria-controls="dashboard-navigation" />
+            <Burger visibleFrom="sm" opened={!desktopOpened} onClick={toggleDesktop} size="sm" color="#5d5f5f" ml="xs" aria-label={desktopOpened ? "Collapse navigation" : "Expand navigation"} aria-expanded={desktopOpened} aria-controls="dashboard-navigation" />
           </Group>
           <Group gap="xs" wrap="nowrap">
             <NavClock />
@@ -782,7 +783,7 @@ export function DashboardAppShell({
         </FocusTrap>
       </AppShell.Navbar>
 
-      <AppShell.Main className={classes.main}>{children}</AppShell.Main>
+      <AppShell.Main className={classes.main}><ModuleNavigation session={session} />{children}</AppShell.Main>
     </AppShell>
   );
 }
