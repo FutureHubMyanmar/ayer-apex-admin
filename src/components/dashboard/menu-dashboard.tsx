@@ -18,7 +18,8 @@ import { api, ApiError } from "@/lib/client/api";
 import type { DashboardLabel, DashboardSource, MenuDashboard } from "@/lib/menu-dashboards";
 import classes from "./menu-dashboard.module.css";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
-import { useResourceList } from "@/lib/client/use-resource";
+import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
+import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 
 const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const retry = (attempt: number, error: Error) =>
@@ -85,6 +86,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   const client = useQueryClient();
   const [selected, setSelected] = useState(config.focus ?? sources[0]?.id ?? "");
   const [search, setSearch] = useState("");
+  const [directorySort, setDirectorySort] = useState<DataTableSort | null>(null);
   const units = useResourceList("units", { take: "100" }, menu === "property" && sources.some(source => source.id === "units"));
   const residents = useResourceList("residents", { take: "100" }, menu === "residents" && sources.some(source => source.id === "residents"));
   const focus = sources.find(source => source.id === selected) ?? sources[0];
@@ -128,9 +130,17 @@ export function MenuDashboardView({ menu, config, sources }: {
       : null;
   const directory = menu === "property" ? units : menu === "residents" ? residents : null;
   const directoryEnabled = menu === "property" ? sources.some(source => source.id === "units") : menu === "residents" && sources.some(source => source.id === "residents");
-  const directoryRows = (directory?.rows ?? []).filter((row) => [row.name, row.unitNumber, row.unit, row.building, row.code].some(value => String(value ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))).slice(0, 6);
+  const directoryRows = (directory?.rows ?? []).filter((row) => [row.name, row.unitNumber, row.unit, row.building, row.code].some(value => String(value ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+  if (menu === "residents" && directorySort) directoryRows.sort((a, b) => String(a[directorySort.key] ?? "").localeCompare(String(b[directorySort.key] ?? ""), undefined, { numeric: true, sensitivity: "base" }) * (directorySort.direction === "asc" ? 1 : -1));
   const directoryTitle = menu === "property" ? (lang === "mm" ? "ယူနစ်စာရင်း" : "Unit Directory") : (lang === "mm" ? "နေထိုင်သူစာရင်း" : "Resident Directory");
   const directoryHref = menu === "property" ? "/dashboard/units" : "/dashboard/residents/directory";
+  const directoryColumns: DataTableColumn<ResourceRow>[] = [
+    { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
+    { key: "building", label: lang === "mm" ? "အဆောက်အအုံ" : "Building", sortKey: "building", render: row => row.building || "—" },
+    { key: "type", label: lang === "mm" ? "အမျိုးအစား" : "Type", sortKey: menu === "property" ? "type" : "residentType", render: row => menu === "property" ? row.type : row.residentType },
+    { key: "status", label: lang === "mm" ? "အခြေအနေ" : "Status", sortKey: "status", render: row => <span className={classes.status}>{row.status || "—"}</span> },
+    { key: "actions", label: lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action", align: "right", render: row => <Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button> },
+  ];
 
   return (
     <div className={classes.page}>
@@ -198,19 +208,13 @@ export function MenuDashboardView({ menu, config, sources }: {
             <div><Title order={2} size="h4">{directoryTitle}</Title><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေသည်" : "Searches the first 100 records"}</Text></div>
             <TextInput type="search" aria-label={lang === "mm" ? "အမည် သို့မဟုတ် ယူနစ် ရှာရန်" : "Search name or unit"} placeholder={lang === "mm" ? "ရှာဖွေရန်..." : "Search name or unit..."} leftSection={<IconSearch size={16} />} value={search} onChange={event => setSearch(event.currentTarget.value)} className={classes.search} />
           </div>
-          <div className={classes.tableScroll}><table className={classes.directoryTable}><thead><tr>
-            {menu === "property" && <th scope="col">No.</th>}
-            <th>{menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident")}</th>
-            <th>{lang === "mm" ? "အဆောက်အအုံ" : "Building"}</th><th>{lang === "mm" ? "အမျိုးအစား" : "Type"}</th><th>{lang === "mm" ? "အခြေအနေ" : "Status"}</th><th><span className={classes.srOnly}>{lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action"}</span></th>
-          </tr></thead><tbody>
-            {directoryRows.map((row, index) => <tr key={row.id}>
-              {menu === "property" && <td>{index + 1}</td>}
-              <td><div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div></td>
-              <td>{row.building || "—"}</td><td>{menu === "property" ? row.type : row.residentType}</td><td><span className={classes.status}>{row.status || "—"}</span></td>
-              <td><Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button></td>
-            </tr>)}
-            {directoryRows.length === 0 && <tr><td colSpan={menu === "property" ? 6 : 5} className={classes.empty}>{directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.")}</td></tr>}
-          </tbody></table></div>
+          {menu === "residents" ? <ResponsiveDataTable label={directoryTitle} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
+            serialNumber={{ label: "No." }} sort={directorySort} onSort={key => setDirectorySort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }))}
+            message={directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : directoryRows.length === 0 ? (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.") : undefined} /> :
+            <div className={classes.tableScroll}><table className={classes.directoryTable}><thead><tr><th scope="col">No.</th><th>{lang === "mm" ? "ယူနစ်" : "Unit"}</th><th>{lang === "mm" ? "အဆောက်အအုံ" : "Building"}</th><th>{lang === "mm" ? "အမျိုးအစား" : "Type"}</th><th>{lang === "mm" ? "အခြေအနေ" : "Status"}</th><th><span className={classes.srOnly}>{lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action"}</span></th></tr></thead><tbody>
+              {directoryRows.slice(0, 6).map((row, index) => <tr key={row.id}><td>{index + 1}</td><td><div className={classes.identity}><span className={classes.avatar}>{String(row.unitNumber ?? "U").slice(0, 2).toUpperCase()}</span><div><strong>{row.unitNumber}</strong><small>{row.floorName}</small></div></div></td><td>{row.building || "—"}</td><td>{row.type}</td><td><span className={classes.status}>{row.status || "—"}</span></td><td><Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button></td></tr>)}
+              {directoryRows.length === 0 && <tr><td colSpan={6} className={classes.empty}>{directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.")}</td></tr>}
+            </tbody></table></div>}
           <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၆ ခုကို ပြထားသည်" : "Showing up to 6 matches"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>
         </section>}
 
