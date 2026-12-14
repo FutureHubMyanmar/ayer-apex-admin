@@ -1,11 +1,13 @@
 "use client";
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { BookFacilityButton } from "@/components/crud/book-facility-button";
 import {  Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider , SimpleGrid, Badge, Box, Image, Container, Grid, Card } from "@mantine/core";
-import { IconChevronLeft, IconInfoCircle, IconMapPin, IconClock, IconUsers, IconCalendarEvent, IconCheck } from "@tabler/icons-react";
+import { IconChevronLeft, IconInfoCircle, IconMapPin, IconClock, IconUsers, IconCalendarEvent, IconCheck, IconEdit } from "@tabler/icons-react";
+import visitorStyles from "@/app/(dashboard)/dashboard/visitors/registration/[id]/visitor-pass-detail.module.css";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -36,6 +38,7 @@ export default function DetailPage() {
         >
           Back to Facilities
         </Button>
+        {item && <Button component={Link} href={`/dashboard/facilities/${encodeURIComponent(id)}/edit`} className={visitorStyles.editButton} leftSection={<IconEdit size={16} />}>Edit Facility</Button>}
       </Group>
 
       <Box>
@@ -77,17 +80,13 @@ export default function DetailPage() {
             <Grid gutter="xl">
               <Grid.Col span={{ base: 12, md: 8 }}>
                 <Stack gap="xl">
-                  <Box>
-                    <Title order={3} mb="sm" style={{ fontWeight: 600 }}>About</Title>
+                  <SectionCard title="About" variant="detail" icon={<IconInfoCircle size={18} />} iconTone="pink">
                     <Text size="lg" c="dimmed" lh={1.7}>
                       {item.description || "No description available for this facility."}
                     </Text>
-                  </Box>
+                  </SectionCard>
 
-                  <Divider color="gray.2" />
-
-                  <Box>
-                    <Title order={3} mb="lg" style={{ fontWeight: 600 }}>Quick Facts</Title>
+                  <SectionCard title="Quick Facts" variant="detail" icon={<IconMapPin size={18} />} iconTone="blue">
                     <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
                       <Group wrap="nowrap">
                         <ThemeIcon size={48} radius="md" variant="light" color="blue">
@@ -129,21 +128,20 @@ export default function DetailPage() {
                         </Box>
                       </Group>
                     </SimpleGrid>
-                  </Box>
+                  </SectionCard>
                 </Stack>
               </Grid.Col>
 
               <Grid.Col span={{ base: 12, md: 4 }}>
-                <Card shadow="sm" padding="xl" radius="md" withBorder style={{ position: 'sticky', top: 20 }}>
+                <SectionCard title="Reserve a spot" variant="detail" icon={<IconCalendarEvent size={18} />} iconTone="pink">
                   <Text size="sm" c="dimmed" tt="uppercase" fw={700} lts={1} mb="xs">Ready to use?</Text>
-                  <Title order={3} mb="md">Reserve a spot</Title>
                   <Text size="sm" c="dimmed" mb="xl">
                     Secure your time slot for {item.name}. Some facilities may require advance notice or carry a small maintenance fee.
                   </Text>
                   <BookFacilityButton name={item.name} fullWidth size="lg" radius="md" color="#b0163f" leftSection={<IconCheck size={20} />}>
                     Book Now
                   </BookFacilityButton>
-                </Card>
+                </SectionCard>
               </Grid.Col>
             </Grid>
           </Stack>

@@ -1,11 +1,13 @@
 "use client";
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Divider, SimpleGrid, Box, Badge } from "@mantine/core";
-import { IconArrowLeft, IconUserPlus, IconUser, IconHome, IconCalendarEvent, IconCheck, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconUserPlus, IconUser, IconHome, IconCalendarEvent, IconCheck, IconX, IconEdit } from "@tabler/icons-react";
+import visitorStyles from "@/app/(dashboard)/dashboard/visitors/registration/[id]/visitor-pass-detail.module.css";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -40,20 +42,7 @@ export default function MoveInOutDetailPage() {
   return (
     <Stack gap="xl">
       <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Move In / Move Out", href: "/dashboard/residents/move-in-out" }, { label: "Details" }]} />
-    <Paper
-      component="section"
-      aria-labelledby="move-request-heading"
-      w="100%"
-      p={{ base: "md", sm: "xl" }}
-      radius="md"
-      withBorder
-      shadow="sm"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--mantine-spacing-lg)",
-      }}
-    >
+    <SectionCard title="Move Request Information" variant="detail" icon={<IconUserPlus size={18} />} iconTone="pink">
       <Group justify="space-between">
         <Title order={1} id="move-request-heading">Move In / Move Out Request</Title>
         <Button 
@@ -66,6 +55,7 @@ export default function MoveInOutDetailPage() {
         >
           Back to List
         </Button>
+        {item && <Button component={Link} href={`/dashboard/residents/move-in-out/${encodeURIComponent(id)}/edit`} className={visitorStyles.editButton} leftSection={<IconEdit size={16} />}>Edit Request</Button>}
       </Group>
 
       <Divider />
@@ -129,7 +119,7 @@ export default function MoveInOutDetailPage() {
       ) : (
         <Text c="dimmed" ta="center" py="xl">Request record not found.</Text>
       )}
-    </Paper>
+    </SectionCard>
     </Stack>
   );
 }

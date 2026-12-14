@@ -19,7 +19,7 @@ const translations = {
   en: {
     title: "Buildings / Towers",
     subtitle: "Manage and monitor all building structures within the property.",
-    addBtn: "Add Building",
+    addBtn: "Create Building",
     searchPlaceholder: "Search buildings by name or ID...",
     thBuilding: "Building Name",
     thFloors: "Total Floors",

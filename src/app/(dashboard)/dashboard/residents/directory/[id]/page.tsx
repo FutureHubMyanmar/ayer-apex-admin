@@ -10,6 +10,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
 import styles from "./resident-detail.module.css";
 
 
@@ -42,20 +43,7 @@ export default function ResidentDetailPage() {
       <Title order={1} id="resident-details-heading">Resident Details</Title>
       <Button component={Link} href="/dashboard/residents/directory" variant="subtle" color="gray" leftSection={<IconArrowLeft size={16} aria-hidden="true" />} radius="md">Back to Directory</Button>
     </Group>
-    <Paper
-      component="section"
-      aria-labelledby="resident-details-heading"
-      w="100%"
-      p={{ base: "md", sm: "xl" }}
-      radius="sm"
-      withBorder
-      className={styles.frame}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--mantine-spacing-lg)",
-      }}
-    >
+    <SectionCard title="Resident Information" variant="detail" icon={<IconUser size={18} />} iconTone="pink">
       {item ? (
         <Stack gap="md" style={{ flex: 1, minWidth: 0 }}>
           <Group align="flex-start">
@@ -149,7 +137,7 @@ export default function ResidentDetailPage() {
       ) : (
         <Text c="dimmed" ta="center" py="xl">Resident record not found.</Text>
       )}
-    </Paper>
+    </SectionCard>
     </div>
   );
 }

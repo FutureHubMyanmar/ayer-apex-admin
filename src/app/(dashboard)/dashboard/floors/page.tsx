@@ -19,7 +19,7 @@ const translations = {
   en: {
     title: "Floors",
     subtitle: "Manage and monitor individual floors across all buildings.",
-    addBtn: "Add Floor",
+    addBtn: "Create Floor",
     searchPlaceholder: "Search floors...",
     filterBuilding: "All Buildings",
     thFloor: "Floor Name",

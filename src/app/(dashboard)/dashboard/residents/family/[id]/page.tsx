@@ -2,6 +2,7 @@
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
@@ -36,20 +37,7 @@ export default function FamilyMemberDetailPage() {
   return (
     <Stack gap="xl">
       <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Family Members", href: "/dashboard/residents/family" }, { label: "Details" }]} />
-    <Paper
-      component="section"
-      aria-labelledby="family-member-details-heading"
-      w="100%"
-      p={{ base: "md", sm: "xl" }}
-      radius="md"
-      withBorder
-      shadow="sm"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--mantine-spacing-lg)",
-      }}
-    >
+    <SectionCard title="Family Member Information" variant="detail" icon={<IconUser size={18} />} iconTone="pink">
       <Group justify="space-between">
         <Title order={1} id="family-member-details-heading">Family Member Details</Title>
         <Button 
@@ -127,7 +115,7 @@ export default function FamilyMemberDetailPage() {
       ) : (
         <Text c="dimmed" ta="center" py="xl">Family member record not found.</Text>
       )}
-    </Paper>
+    </SectionCard>
     </Stack>
   );
 }

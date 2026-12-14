@@ -11,6 +11,8 @@ import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { useResourceItem, useResourceList, type ResourceRow } from "@/lib/client/use-resource";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { SectionCard } from "@/components/ui/section-card";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
 
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
@@ -44,7 +46,7 @@ export default function BuildingDetailPage() {
         </Group>
       </Group>
 
-      <Paper withBorder radius="md" shadow="xs" p={{ base: "md", md: "xl" }} style={{ fontSize: "var(--mantine-font-size-sm)", lineHeight: 1.55 }}>
+      <SectionCard title="Building Information" variant="detail" icon={<IconBuildingSkyscraper size={18} />} iconTone="pink">
         <Group justify="space-between" align="flex-start" mb="xl">
           <Group gap="md"><Box p="sm" bg="blue.0" c="blue.8" style={{ borderRadius: 10 }}><IconBuildingSkyscraper size={30} /></Box><Box><Text size="xs" fw={600}>BUILDING RECORD · {item.code}</Text><Title order={2} fw={600}>{item.name}</Title></Box></Group>
         </Group>
@@ -90,8 +92,8 @@ export default function BuildingDetailPage() {
                   <Button component={Link} href="/dashboard/3d-view/tours" variant="subtle" size="xs" mt="md">Manage 360° Photos</Button>
                 </Tabs.Panel>
               </Tabs>
-      </Paper>
-      <Modal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title} size="90%" centered>{viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}</Modal>
+      </SectionCard>
+      <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? "360° View"} size="90%">{viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}</AdminModal>
     </Stack>
   );
 }

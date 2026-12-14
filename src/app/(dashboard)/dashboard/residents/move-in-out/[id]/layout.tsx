@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { DetailTypography } from "@/components/crud/detail-typography";
+import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
 
 export default function DetailLayout({ children }: { children: ReactNode }) {
-  return <DetailTypography>{children}</DetailTypography>;
+  return <VisitorDetailLayout>{children}</VisitorDetailLayout>;
 }

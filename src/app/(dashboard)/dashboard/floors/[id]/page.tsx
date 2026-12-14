@@ -1,6 +1,7 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useParams } from "next/navigation";
@@ -103,8 +104,7 @@ export default function FloorDetailPage() {
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="xl">
             {/* Stats Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Floor Specifications</Title>
+            <SectionCard title="Floor Specifications" variant="detail">
 
               <Grid gutter="xl">
                 <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -137,11 +137,10 @@ export default function FloorDetailPage() {
                   </Stack>
                 </Grid.Col>
               </Grid>
-            </Paper>
+            </SectionCard>
 
             {/* Additional Info */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="md" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Description & Notes</Title>
+            <SectionCard title="Description & Notes" variant="detail">
               <Text size="sm" style={{ color: '#495057' }}>
                 This floor features shared access to high-speed elevators, fire exits, and a central trash disposal chute. Hallway cleaning is scheduled daily at 8:00 AM.
               </Text>
@@ -151,7 +150,7 @@ export default function FloorDetailPage() {
               <Group justify="space-between">
                 <Text size="xs" c="dimmed">Last inspected: 1 month ago</Text>
               </Group>
-            </Paper>
+            </SectionCard>
 
           </Stack>
         </Grid.Col>

@@ -1,6 +1,7 @@
 "use client";
 
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useCrud } from "@/components/crud/use-crud";
@@ -159,8 +160,7 @@ export default function UnitDetailPage() {
               </Paper>
             )}
             {/* Stats Info Card */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="xl" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Unit Specifications</Title>
+            <SectionCard title="Unit Specifications" variant="detail">
 
               <Grid gutter="xl">
                 <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -219,15 +219,14 @@ export default function UnitDetailPage() {
                   </Grid.Col>
                 )}
               </Grid>
-            </Paper>
+            </SectionCard>
 
             {/* Additional Info */}
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#FFFFFF' }}>
-              <Title order={3} mb="md" style={{ color: '#2C2E33', fontSize: '1.25rem' }}>Description & Notes</Title>
+            <SectionCard title="Description & Notes" variant="detail">
               <Text size="sm" style={{ color: '#495057' }}>
                 This unit features an open-concept living area, modern kitchen appliances, and large windows with ample natural light. Utilities are metered separately.
               </Text>
-            </Paper>
+            </SectionCard>
 
           </Stack>
         </Grid.Col>

@@ -19,7 +19,7 @@ const translations = {
   en: {
     title: "Facilities / Common Areas",
     subtitle: "Manage and monitor all shared facilities and common areas.",
-    addBtn: "Add Facility",
+    addBtn: "Create Facility",
     searchPlaceholder: "Search facilities...",
     thFacility: "Facility Name",
     thLocation: "Location",
