@@ -1,0 +1,37 @@
+{
+  "info": {
+    "name": "Sky Haven Intercom - Readiness",
+    "description": "Implemented readiness endpoints only. Video preview, call setup, audio, and answer/end APIs are not implemented. Set baseUrl and residentToken as local Postman environment variables; never share real tokens or session cookies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Resident intercom readiness",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{residentToken}}", "type": "string" }] },
+        "url": "{{baseUrl}}/api/mobile/intercom",
+        "description": "Requires an active resident bearer token and assigned unit. Returns unavailable; it does not start a call or return a stream URL."
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Authenticated response', function () { pm.response.to.have.status(200); });",
+        "if (pm.response.code === 200) { const result = pm.response.json(); pm.test('Unconnected service stays unavailable', function () { pm.expect(result.available).to.eql(false); pm.expect(result.liveVideo).to.eql(false); pm.expect(result.twoWayAudio).to.eql(false); }); }"
+      ] } }]
+    },
+    {
+      "name": "Admin intercom readiness",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/intercom/status",
+        "description": "Requires an active NextAuth session for Super Admin, Admin or Manager. Use Postman's cookie jar after an authorized sign-in."
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Authenticated response', function () { pm.response.to.have.status(200); });",
+        "if (pm.response.code === 200) { pm.test('Unconnected service stays unavailable', function () { pm.expect(pm.response.json().available).to.eql(false); }); }"
+      ] } }]
+    }
+  ],
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000", "type": "string" }]
+}

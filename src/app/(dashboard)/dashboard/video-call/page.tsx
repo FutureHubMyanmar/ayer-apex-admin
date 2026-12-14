@@ -17,7 +17,17 @@ export default function VideoCallPage() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [intercomStatus, setIntercomStatus] = useState<"checking" | "unavailable" | "error">("checking");
   const staff = useResourceList("staff").rows;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/intercom/status", { cache: "no-store", signal: controller.signal })
+      .then((response) => { if (!response.ok) throw new Error("Intercom status unavailable"); return response.json(); })
+      .then(() => setIntercomStatus("unavailable"))
+      .catch(() => { if (!controller.signal.aborted) setIntercomStatus("error"); });
+    return () => controller.abort();
+  }, []);
 
   // Stop the camera when leaving the page
   useEffect(() => () => stream?.getTracks().forEach((t) => t.stop()), [stream]);
@@ -55,6 +65,7 @@ export default function VideoCallPage() {
       <Alert color="blue" variant="light" icon={<IconInfoCircle size={16} />}>
         Video calls with residents and the gate intercom will be available once the intercom service is connected. You can test your camera and
         microphone here, and call the departments below by phone.
+        <Text size="sm" mt="xs">{intercomStatus === "checking" ? "Checking intercom status…" : intercomStatus === "error" ? "Intercom status could not be checked for this account." : "Intercom service is not connected."}</Text>
       </Alert>
 
       <Paper p="xl" radius="md" withBorder shadow="lg" style={{ backgroundColor: "#141517", minHeight: "600px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center" }}>
