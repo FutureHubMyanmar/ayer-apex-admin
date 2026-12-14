@@ -21,7 +21,10 @@ export function withLineItemDefaults(item: LineItem): LineItem {
 
 export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
   const options = useResourceOptions(resource);
-  return <Select data={options} searchable clearable nothingFoundMessage="No records" {...props} />;
+  const displayedOptions = resource === "staff-types"
+    ? options.map(option => /^security\s+(guard|gurad)$/i.test(option.label.trim()) ? { ...option, label: "Security" } : option)
+    : options;
+  return <Select data={displayedOptions} searchable clearable nothingFoundMessage="No records" {...props} />;
 }
 
 export function StaffAssignmentSelect(props: Omit<React.ComponentProps<typeof Select>, "data">) {
