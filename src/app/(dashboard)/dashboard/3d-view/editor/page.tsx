@@ -1,6 +1,5 @@
 "use client";
 
-import { cancelButtonProps } from "@/components/crud/form-action-props";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -9,12 +8,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert, Anchor, Badge, Box, Button, Center, Grid, Group, List, Loader, NumberInput, Paper, Select,
-  SegmentedControl, Stack, Switch, Text, Title,
+  SegmentedControl, Stack, Switch, Text,
   RangeSlider, Slider,
 } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
-import { modals } from "@mantine/modals";
 import {
   IconArrowsMaximize, IconBuildingSkyscraper, IconCopy, IconCube, IconDeviceFloppy, IconEraser, IconEye, IconLayoutGrid,
   IconAlertTriangle, IconTrash,
@@ -22,16 +20,20 @@ import {
 import { api } from "@/lib/client/api";
 import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
+import { SectionCard } from "@/components/ui/section-card";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import visualStyles from "../property-visual.module.css";
 import { FileUploadField } from "@/components/crud/field-inputs";
 import { overlaps, resolveFloorLayout } from "@/components/three/layout";
-import { useStatusColors } from "@/components/three/status-colors";
 import { DEFAULT_OVERLAY, STATUS_COLORS, type Layout, type Overlay, type SceneData } from "@/components/three/types";
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
 import { towerFootprint } from "@/components/three/scene-layout";
 
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
   ssr: false,
-  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
+  loading: () => <Center h="100%"><Loader color="#b0163f" /></Center>,
 });
 
 const PREVIEW: SceneOptions = {
@@ -111,7 +113,7 @@ const byNumber = (a: { unitNumber: string }, b: { unitNumber: string }) => a.uni
 
 export default function LayoutEditorPage() {
   return (
-    <Suspense fallback={<Center py={120}><Loader color="#014F86" /></Center>}>
+    <Suspense fallback={<Center py={120}><Loader color="#b0163f" /></Center>}>
       <LayoutEditor />
     </Suspense>
   );
@@ -141,6 +143,7 @@ function LayoutEditor() {
   const [positions, setPositions] = useState<Record<string, Layout | null>>({});
   const [floorId, setFloorId] = useState<string | null>(null);
   const [selectedOverlapId, setSelectedOverlapId] = useState<string | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [modelScale, setModelScale] = useState<number | string>(1);
@@ -209,23 +212,16 @@ function LayoutEditor() {
   const autoArrange = () =>
     update(Object.fromEntries(Array.from(resolveFloorLayout(floorUnits.map((u) => ({ ...u, layout: null })), cols, rows)).map(([id, l]) => [id, l])));
   const clearFloor = () => update(Object.fromEntries(floorUnits.map((u) => [u.id, null])));
-  const copyToAll = () =>
-    modals.openConfirmModal({
-      cancelProps: cancelButtonProps,
-      title: t.copy,
-      centered: true,
-      children: <Text size="sm">{t.copyConfirm}</Text>,
-      labels: { confirm: t.copy, cancel: "Cancel" },
-      onConfirm: () => {
-        const source = floorUnits.map((u) => resolved.get(u.id)!);
-        const next: Record<string, Layout | null> = {};
-        for (const f of data?.floors ?? []) {
-          if (f.id === floorId) continue;
-          data!.units.filter((u) => u.floorId === f.id).sort(byNumber).forEach((u, i) => (next[u.id] = source[i] ? { ...source[i] } : null));
-        }
-        update(next);
-      },
-    });
+  const copyToAll = () => {
+    const source = floorUnits.map((u) => resolved.get(u.id)!);
+    const next: Record<string, Layout | null> = {};
+    for (const f of data?.floors ?? []) {
+      if (f.id === floorId) continue;
+      data!.units.filter((u) => u.floorId === f.id).sort(byNumber).forEach((u, i) => (next[u.id] = source[i] ? { ...source[i] } : null));
+    }
+    update(next);
+    setCopyOpen(false);
+  };
 
   const save = async () => {
     if (!data || !buildingId) return;
@@ -279,13 +275,9 @@ function LayoutEditor() {
   const noFloorUnits = data?.units.filter((u) => !u.floorId) ?? [];
 
   return (
-    <Stack gap="lg" p="md">
-      <Group justify="space-between" align="flex-end">
-        <Stack gap={4} maw={720}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Group>
+    <Stack gap="lg" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
+      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle} />
+      <Group className={visualStyles.toolbar}>
           <Select
             w={220}
             placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
@@ -302,19 +294,18 @@ function LayoutEditor() {
               {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
             </Button>
           )}
-          <Button color="#014F86" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
+          <Button color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
             {t.save}
           </Button>
-        </Group>
       </Group>
 
       {buildings.length === 0 && !isLoading && <Alert color="blue">{t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link></Alert>}
-      {isLoading && <Center py="xl"><Loader color="#014F86" /></Center>}
+      {isLoading && <Center py="xl"><Loader color="#b0163f" /></Center>}
 
       {data && (
         <Grid gutter="lg">
           <Grid.Col span={{ base: 12, lg: 7 }} miw={0}>
-            <Paper withBorder radius="md" p="md">
+            <SectionCard title={t.grid} icon={<IconLayoutGrid size={18} />} iconTone="pink" variant="detail">
               <Group justify="space-between" mb="sm" align="flex-end">
                 <Group gap="sm" align="flex-end">
                   <NumberInput w={90} label={t.cols} placeholder={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
@@ -331,7 +322,7 @@ function LayoutEditor() {
                       key={f.id}
                       size="xs"
                       radius="xl"
-                      color="#014F86"
+                      color="#b0163f"
                       variant={f.id === floorId ? "filled" : "default"}
                       onClick={() => { setFloorId(f.id); setSelectedOverlapId(null); }}
                     >
@@ -342,9 +333,9 @@ function LayoutEditor() {
               )}
 
               <Group gap="xs" mb="sm">
-                <Button size="xs" variant="light" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
-                <Button size="xs" variant="light" color="gray" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
-                <Button size="xs" variant="light" color="grape" leftSection={<IconCopy size={14} />} onClick={copyToAll} disabled={data.floors.length < 2}>{t.copy}</Button>
+                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
+                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
+                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconCopy size={14} />} onClick={() => setCopyOpen(true)} disabled={data.floors.length < 2}>{t.copy}</Button>
                 {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
               </Group>
 
@@ -392,12 +383,12 @@ function LayoutEditor() {
                   <Text size="xs">{t.noFloor} {noFloorUnits.map((u) => u.unitNumber).join(", ")}</Text>
                 </Alert>
               )}
-            </Paper>
+            </SectionCard>
           </Grid.Col>
 
           <Grid.Col span={{ base: 12, lg: 5 }} miw={0}>
             <Stack gap="lg">
-              <Paper withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
+              <Paper className={visualStyles.editorPreview} withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
                 {previewData && previewData.floors.length > 0 ? (
                   <BuildingScene data={previewData} options={previewOptions} selectedId={null} highlightIds={null} onSelect={() => {}} onModelMatch={onModelMatch} resetKey={0} />
                 ) : (
@@ -412,19 +403,15 @@ function LayoutEditor() {
                     value={previewMode}
                     onChange={(v) => setPreviewMode(v as "blocks" | "model")}
                     data={[{ value: "blocks", label: t.previewBlocks }, { value: "model", label: t.previewModel }]}
-                    color="#014F86"
+                    color="#b0163f"
                   />
                 )}
                 <Paper pos="absolute" top={10} right={10} px={8} py={4} radius="sm" shadow="xs" style={{ background: "rgba(255,255,255,.9)" }}>
-                  <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#014F86" />
+                  <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#b0163f" />
                 </Paper>
               </Paper>
 
-              <Paper withBorder radius="md" p="md">
-                <Group gap="xs" mb="xs">
-                  <IconCube size={18} color="#014F86" />
-                  <Text fw={700}>{t.model}</Text>
-                </Group>
+              <SectionCard title={t.model} icon={<IconCube size={18} />} iconTone="pink" variant="detail">
                 <Text size="xs" c="dimmed" mb="sm">{t.modelHelp}</Text>
                 <Text size="sm" fw={600} mb={6}>{t.kind}</Text>
                 <SegmentedControl
@@ -434,7 +421,7 @@ function LayoutEditor() {
                   value={data.building.modelKind ?? "building"}
                   onChange={(v) => saveModel({ modelKind: v as "unit" | "building" })}
                   data={[{ value: "unit", label: t.kindUnit }, { value: "building", label: t.kindBuilding }]}
-                  color="#014F86"
+                  color="#b0163f"
                 />
                 <Text size="xs" c="dimmed" mb="sm">{data.building.modelKind === "unit" ? t.kindUnitHelp : t.kindBuildingHelp}</Text>
                 {data.building.modelKind !== "unit" && (
@@ -470,13 +457,13 @@ function LayoutEditor() {
                     <Button size="xs" variant="light" onClick={() => saveModel({ modelScale: Number(modelScale) || 1, modelOverlay: overlay })}>{t.saveModel}</Button>
                   </Group>
                 )}
-              </Paper>
+              </SectionCard>
 
               {data.building.modelKind !== "unit" && data.building.modelUrl && zonesActive && (
                 <Paper withBorder radius="md" p="md">
                   <Group justify="space-between" mb={4}>
                     <Group gap="xs">
-                      <IconArrowsMaximize size={18} color="#014F86" />
+                      <IconArrowsMaximize size={18} color="#b0163f" />
                       <Text fw={700}>{t.align}</Text>
                     </Group>
                     {!overlay && <Badge variant="light" color="teal">{t.autoBadge2}</Badge>}
@@ -499,7 +486,7 @@ function LayoutEditor() {
                     value={[effectiveOverlay.bottom * 100, effectiveOverlay.top * 100]}
                     onChange={([b, tp]) => changeOverlay({ bottom: b / 100, top: tp / 100 })}
                     label={(v) => `${v}%`}
-                    color="#014F86"
+                    color="#b0163f"
                     mb={4}
                   />
                   <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="sm">{t.bandHelp(data.floors.length)}</Text>
@@ -521,7 +508,7 @@ function LayoutEditor() {
                     {([["left", t.insetLeft], ["right", t.insetRight], ["front", t.insetFront], ["back", t.insetBack]] as const).map(([k, label]) => (
                       <Grid.Col key={k} span={6}>
                         <Text size="xs" fw={500} mb={4}>{label}: {Math.round(effectiveOverlay[k] * 100)}%</Text>
-                        <Slider min={0} max={Math.max(0, 95 - effectiveOverlay[k === "left" ? "right" : k === "right" ? "left" : k === "front" ? "back" : "front"] * 100)} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#014F86" />
+                        <Slider min={0} max={Math.max(0, 95 - effectiveOverlay[k === "left" ? "right" : k === "right" ? "left" : k === "front" ? "back" : "front"] * 100)} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#b0163f" />
                       </Grid.Col>
                     ))}
                   </Grid>
@@ -533,11 +520,11 @@ function LayoutEditor() {
                     value={String(effectiveOverlay.rotation)}
                     onChange={(v) => changeOverlay({ rotation: Number(v) as Overlay["rotation"] })}
                     data={["0", "90", "180", "270"].map((v) => ({ value: v, label: `${v}°` }))}
-                    color="#014F86"
+                    color="#b0163f"
                   />
 
                   <Group gap="xs">
-                    <Button size="sm" color="#014F86" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay, modelScale: Number(modelScale) || 1 }).then((saved) => saved && setOverlayDirty(false))}>
+                    <Button size="sm" color="#b0163f" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay, modelScale: Number(modelScale) || 1 }).then((saved) => saved && setOverlayDirty(false))}>
                       {t.saveAlign}
                     </Button>
                     <Button size="sm" variant="subtle" color="gray" onClick={() => (setOverlay(null), setOverlayDirty(false), saveModel({ modelOverlay: null }))}>
@@ -550,6 +537,10 @@ function LayoutEditor() {
           </Grid.Col>
         </Grid>
       )}
+      <AdminModal opened={copyOpen} onClose={() => setCopyOpen(false)} title={t.copy} lang={lang === "mm" ? "my" : "en"}>
+        <Text p="lg" size="sm">{t.copyConfirm}</Text>
+        <AdminModalFooter><Button variant="default" onClick={() => setCopyOpen(false)}>{lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button><Button color="#b0163f" onClick={copyToAll}>{t.copy}</Button></AdminModalFooter>
+      </AdminModal>
     </Stack>
   );
 }
@@ -580,7 +571,6 @@ function FloorGrid({
   onChange: (id: string, l: Layout) => void;
 }) {
   const { ref, width } = useElementSize();
-  const { color: statusColor } = useStatusColors();
   const rectangles = Array.from(resolved.values());
   const extraCols = Math.max(cols, ...rectangles.map((l) => l.x + l.w));
   const extraRows = Math.max(rows, ...rectangles.map((l) => l.y + l.d));
@@ -651,13 +641,12 @@ function FloorGrid({
               h={l.d * cell - 4}
               onPointerDown={(e) => onPointerDown(e, u.id, "move")}
               style={{
-                background: statusColor(u.status),
-                opacity: isAuto ? 0.7 : 0.95,
+                background: isAuto ? "#fff4f5" : "#ffeced",
                 zIndex: focused ? 1 : undefined,
                 outline: focused ? "2px solid #c92a2a" : undefined,
-                border: bad ? "2px solid #e03131" : isAuto ? "2px dashed rgba(255,255,255,.9)" : "2px solid rgba(255,255,255,.6)",
+                border: bad ? "2px solid #c92a2a" : isAuto ? "2px dashed #b0163f" : "2px solid #efcbd2",
                 borderRadius: 6,
-                color: "white",
+                color: "#b0163f",
                 cursor: "grab",
                 display: "flex",
                 flexDirection: "column",
@@ -667,8 +656,8 @@ function FloorGrid({
                 boxShadow: "0 1px 3px rgba(0,0,0,.25)",
               }}
             >
-              <Text size="xs" fw={800} c="white" lh={1.1}>{u.unitNumber}</Text>
-              {isAuto && cell >= 40 && <Text size="9px" c="white" opacity={0.85}>{autoLabel}</Text>}
+              <Text size="xs" fw={800} c="#b0163f" lh={1.1}>{u.unitNumber}</Text>
+              {isAuto && cell >= 40 && <Text size="9px" c="#921235">{autoLabel}</Text>}
               <Box
                 pos="absolute"
                 right={0}
@@ -676,7 +665,7 @@ function FloorGrid({
                 w={12}
                 h={12}
                 onPointerDown={(e) => onPointerDown(e, u.id, "resize")}
-                style={{ cursor: "nwse-resize", background: "rgba(255,255,255,.85)", borderTopLeftRadius: 4 }}
+                style={{ cursor: "nwse-resize", background: "#b0163f", borderTopLeftRadius: 4 }}
               />
             </Box>
           );
