@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Group, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { useCrud } from "@/components/crud/use-crud";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
@@ -27,7 +27,11 @@ export default function VipIdentitiesPage() {
           <Table.Tbody>{rows.map(row => <Table.Tr key={row.id}>
             <Table.Td>{row.displayName}</Table.Td><Table.Td>{row.type}</Table.Td><Table.Td>{row.identifier}</Table.Td>
             <Table.Td>{row.active ? "Active" : "Inactive"}</Table.Td><Table.Td>{row.count}</Table.Td>
-            <Table.Td><Button size="xs" variant="light" leftSection={<IconEdit size={16} aria-hidden="true" />} onClick={() => crud.openEdit(row)}>Edit</Button></Table.Td>
+            <Table.Td>
+              <ActionIcon variant="light" aria-label={`Edit ${row.displayName}`} title={`Edit ${row.displayName}`} onClick={() => crud.openEdit(row)}>
+                <IconEdit size={16} aria-hidden="true" />
+              </ActionIcon>
+            </Table.Td>
           </Table.Tr>)}
           {!rows.length && <Table.Tr><Table.Td colSpan={6}>{crud.isLoading ? "Loading…" : "No VIP identities found."}</Table.Td></Table.Tr>}
           </Table.Tbody>
