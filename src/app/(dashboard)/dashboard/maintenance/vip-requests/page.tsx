@@ -42,7 +42,7 @@ export default function VipRequestsPage() {
                 <Table.Th c="white">No.</Table.Th><Table.Th c="white">Image</Table.Th><Table.Th c="white">Request ID</Table.Th><Table.Th c="white">Unit</Table.Th>
                 <Table.Th c="white">Description</Table.Th><Table.Th c="white">Assigned Staff</Table.Th>
                 <Table.Th c="white">Priority</Table.Th><Table.Th c="white">Status</Table.Th>
-                <Table.Th c="white">Date</Table.Th><Table.Th data-actions-column c="white" ta="right">Actions</Table.Th>
+                <Table.Th c="white" aria-sort="descending">Date ↓</Table.Th><Table.Th data-actions-column c="white" ta="right">Actions</Table.Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {pageRows.map((row, index) => <Table.Tr key={row.id}>
