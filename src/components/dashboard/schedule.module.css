@@ -1,15 +1,18 @@
 .schedulePage {
-  --schedule-accent: light-dark(#014f86, #9bccf0);
-  --schedule-surface: light-dark(#f3f7fb, #202c38);
-  --schedule-border: light-dark(#dbe6f0, #384756);
-  --schedule-inset: light-dark(#edf5fc, #203748);
+  --schedule-accent: light-dark(#b0163f, #ffb3c3);
+  --schedule-surface: light-dark(#f6f6f6, #292429);
+  --schedule-border: light-dark(#e2e2e2, #52454b);
+  --schedule-inset: light-dark(#ffeced, #3d252d);
   min-width: 0;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
 }
 
 .pageHeader {
-  padding: clamp(1rem, 2.25vw, 1.65rem);
-  border-color: var(--schedule-border);
-  background: radial-gradient(ellipse at 100% 0%, var(--schedule-inset), transparent 64%), var(--mantine-color-body);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .pageHeading {
@@ -22,15 +25,21 @@
 }
 
 .pageTitle {
-  color: var(--schedule-accent);
-  font-size: clamp(1.35rem, 2.3vw, 1.9rem);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  color: #1a1c1c;
+  font: 700 36px/44px 'Red Hat Display', sans-serif;
+  letter-spacing: -.5px;
+}
+
+@media (max-width: 767px) {
+  .pageTitle {
+    font-size: 28px;
+    line-height: 34px;
+  }
 }
 
 .primaryAction {
-  box-shadow: 0 3px 9px light-dark(#014f862b, #0004);
+  background: linear-gradient(90deg, #ce214b, #b0163f);
+  border-radius: 8px;
 }
 
 .schedulePanel {

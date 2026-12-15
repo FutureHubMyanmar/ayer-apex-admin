@@ -6,16 +6,16 @@ import type { ResourceRow } from "@/lib/client/use-resource";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
 
 /** Keys that are internal or only used for styling the list */
-const HIDDEN = new Set(["id", "_raw", "color", "icon", "fromApp"]);
+export const HIDDEN = new Set(["id", "_raw", "color", "icon", "fromApp"]);
 const LONG = /message|description|content|note|remark|comment|purpose|address|reason/i;
 
-const label = (key: string) =>
+export const label = (key: string) =>
   key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
 
-function renderValue(value: unknown) {
+export function renderValue(value: unknown) {
   if (value == null || value === "") return "-";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) {

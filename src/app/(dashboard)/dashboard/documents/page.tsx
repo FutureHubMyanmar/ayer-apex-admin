@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import Link from "next/link";
 import { useState } from "react";
@@ -59,6 +60,7 @@ const getFileIcon = (type: string) => {
 export default function DocumentsPage() {
   const crud = useCrud("documents");
   const elements = crud.rows;
+  const [search, setSearch] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
   const handleSort = (key: string) => {
@@ -69,7 +71,7 @@ export default function DocumentsPage() {
     setSortConfig({ key, direction });
   };
 
-  const sortedData = [...elements].sort((a, b) => {
+  const sortedData = elements.filter((row) => matchesResourceSearch(row, search, ["code", "name", "type", "date"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -126,23 +128,16 @@ export default function DocumentsPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f">{t.addBtn}</Button>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <ListFilterPanel resetUncontrolled onReset={() => setPage(1)}>
-          <TextInput
-            placeholder={t.searchPlaceholder}
-            leftSection={<IconSearch size={16} />}
-            size="md"
-          />
-        </ListFilterPanel>
+      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -208,12 +203,12 @@ export default function DocumentsPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

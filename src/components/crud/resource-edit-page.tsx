@@ -10,13 +10,15 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceFormModal } from "./resource-form-modal";
 import { visitorResourcePaths } from "./visitor-styled-resources";
 
-export function ResourceEditPage({ resource }: { resource: string }) {
+export function ResourceEditPage({ resource, listHref, resourceLabel }: { resource: string; listHref?: string; resourceLabel?: string }) {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { lang } = useTranslation();
   const { data, isLoading, refetch } = useResourceItem(resource, id);
-  const { list, label } = visitorResourcePaths[resource];
-  const detail = `${list}/${encodeURIComponent(id)}`;
+  const destination = visitorResourcePaths[resource];
+  const list = listHref ?? destination.list;
+  const label = resourceLabel ?? destination.label;
+  const detail = listHref ? list : `${list}/${encodeURIComponent(id)}`;
   return <div className={styles.root} lang={lang === "mm" ? "my" : "en"}>
     <div className={styles.workspace}>
       <section className={styles.heading}>

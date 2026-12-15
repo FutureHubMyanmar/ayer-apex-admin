@@ -64,7 +64,17 @@ const visitorPages = [
 export function VisitorAppShell({ children, session }: { children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
-  const segments = pathname.split("/").filter(Boolean);
+  const [contextPath, setContextPath] = useState(pathname);
+  useEffect(() => {
+    if (pathname.startsWith("/dashboard/resource-form/") || pathname === "/dashboard/maintenance/task-form") {
+      let returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      if (returnTo?.startsWith("/dashboard/resource-form/")) {
+        returnTo = new URL(returnTo, window.location.origin).searchParams.get("returnTo");
+      }
+      setContextPath(returnTo?.startsWith("/dashboard/") ? returnTo.split("?")[0] : pathname);
+    } else setContextPath(pathname);
+  }, [pathname]);
+  const segments = contextPath.split("/").filter(Boolean);
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const isVisitor = moduleKey === "visitors";
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
@@ -78,7 +88,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
     ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...extraPages,
   ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
-  const activePage = sectionPages.filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+  const activePage = sectionPages.filter((item) => contextPath === item.href || contextPath.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [now, setNow] = useState<Date | null>(null);

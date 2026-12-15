@@ -3,6 +3,7 @@
 import { cancelButtonProps } from "@/components/crud/form-action-props";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useQueryClient } from "@tanstack/react-query";
@@ -69,6 +70,7 @@ const translations = {
 export default function BillingPage() {
   const crud = useCrud("invoices");
   const elements = crud.rows;
+  const [search, setSearch] = useState("");
   const qc = useQueryClient();
   const [generating, setGenerating] = useState(false);
   const generateInvoices = () =>
@@ -110,7 +112,7 @@ export default function BillingPage() {
     setSortConfig({ key, direction });
   };
 
-  const sortedData = [...elements].sort((a, b) => {
+  const sortedData = elements.filter((row) => matchesResourceSearch(row, search, ["code","type","unit","status","date"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -162,25 +164,18 @@ export default function BillingPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button color="#014F86" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
+        <Button color="#b0163f" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
       </Group>
 
       <ElectricityGauges language={lang} linkToRecords />
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <ListFilterPanel resetUncontrolled onReset={() => setPage(1)}>
-          <TextInput
-            placeholder={t.searchPlaceholder}
-            leftSection={<IconSearch size={16} />}
-            size="md"
-          />
-        </ListFilterPanel>
+      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -248,12 +243,12 @@ export default function BillingPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
 
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

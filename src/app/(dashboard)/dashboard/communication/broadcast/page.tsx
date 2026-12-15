@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select, Modal, Divider, Tooltip } from "@mantine/core";
@@ -13,7 +14,6 @@ export default function BroadcastPage() {
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewing, setViewing] = useState<Record<string, any> | null>(null);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -83,31 +83,9 @@ export default function BroadcastPage() {
   return (
     <Stack gap="xl" p="md">
       {crud.modal}
-      <Modal opened={!!viewing} onClose={() => setViewing(null)} title={<Text fw={700}>{viewing?.code} · {viewing?.title}</Text>} centered size="lg">
-        {viewing && (
-          <Stack gap="sm">
-            <Group gap="xs">
-              <ChannelIcon channel={viewing.channel} />
-              <Text size="sm">{viewing.channel}</Text>
-              <Badge variant="light" color={statusColor(viewing.status)}>{viewing.status}</Badge>
-            </Group>
-            <SimpleGrid cols={2}>
-              <div><Text size="xs" c="dimmed">Target Audience</Text><Text size="sm">{viewing.audience}</Text></div>
-              <div><Text size="xs" c="dimmed">Date</Text><Text size="sm">{viewing.sentAt}</Text></div>
-            </SimpleGrid>
-            <Divider />
-            <Text size="xs" c="dimmed">Message</Text>
-            <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{viewing.message || "-"}</Text>
-            <Group justify="flex-end" mt="sm">
-              <Button variant="default" onClick={() => setViewing(null)}>Close</Button>
-              <Button color="#014F86" leftSection={<IconEdit size={16} />} onClick={() => { crud.openEdit(viewing as any); setViewing(null); }}>Edit</Button>
-            </Group>
-          </Stack>
-        )}
-      </Modal>
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group gap="sm">
@@ -120,14 +98,14 @@ export default function BroadcastPage() {
           >
             {t.back}
           </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
             Add New
           </Button>
         </Group>
       </Group>
 
       
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
             setSearchQuery("");
@@ -168,7 +146,7 @@ export default function BroadcastPage() {
 
         <Table.ScrollContainer minWidth={860} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -265,7 +243,7 @@ export default function BroadcastPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end" wrap="nowrap">
-                    <Tooltip label="View"><ActionIcon variant="subtle" color="gray" onClick={() => setViewing(item)}><IconEye size={16} /></ActionIcon></Tooltip>
+                    <Tooltip label="View"><ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon></Tooltip>
                     <Tooltip label="Edit"><ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon></Tooltip>
                     <Tooltip label="Delete"><ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon></Tooltip>
                   </Group>
@@ -279,10 +257,10 @@ export default function BroadcastPage() {
           <Text size="sm" c="dimmed">
             {sortedData.length === 0 ? "No entries" : `Showing ${(page - 1) * itemsPerPage + 1} to ${Math.min(page * itemsPerPage, sortedData.length)} of ${sortedData.length} entries`}
           </Text>
-          <Pagination total={pageCount} value={page} onChange={setPage} color="#014F86" />
+          <Pagination total={pageCount} value={page} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

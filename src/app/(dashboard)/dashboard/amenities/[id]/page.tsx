@@ -99,7 +99,6 @@ export default function AmenityDetailPage() {
   
   const amenityId = Array.isArray(id) ? id[0] : id;
   const { data: found, isLoading } = useResourceItem("amenities", amenityId);
-  const [editing, setEditing] = useState(false);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Amenity not found.</Text>;
   const data: any = {
@@ -124,17 +123,16 @@ export default function AmenityDetailPage() {
           </Button>
           <Button 
             variant="filled" 
-            color="#014F86" 
+            color="#b0163f" 
             leftSection={<IconEdit size={18} />}
             radius="md"
             size="md"
             style={{ boxShadow: '0 4px 15px rgba(1, 79, 134, 0.25)' }}
-            onClick={() => setEditing(true)}
+            onClick={() => router.push(`/dashboard/resource-form/amenities/${encodeURIComponent(amenityId)}/edit?returnTo=${encodeURIComponent(`/dashboard/amenities/${amenityId}`)}`)}
           >
             {t.edit}
           </Button>
         </Group>
-        <ResourceFormModal resource="amenities" opened={editing} onClose={() => setEditing(false)} row={found} />
 
         {/* Hero Section */}
         <Paper 
@@ -179,7 +177,7 @@ export default function AmenityDetailPage() {
                 >
                   {t.idLabel}: {amenityId}
                 </Badge>
-                <Title order={2} c="#014F86" style={{ fontSize: '3.5rem', fontWeight: 900, letterSpacing: '-2px' }}>
+                <Title order={2} c="#b0163f" style={{ fontSize: '3.5rem', fontWeight: 900, letterSpacing: '-2px' }}>
                   {t.amenityTitles[data.title as keyof typeof t.amenityTitles] || data.title}
                 </Title>
               </Stack>
@@ -187,7 +185,7 @@ export default function AmenityDetailPage() {
                 name={data.title}
                 size="xl" 
                 color="white" 
-                c="#014F86" 
+                c="#b0163f" 
                 radius="md"
                 style={{ 
                   boxShadow: '0 10px 20px rgba(0,0,0,0.2)',
@@ -205,14 +203,14 @@ export default function AmenityDetailPage() {
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack gap={40}>
               <Box>
-                <Title order={2} c="#014F86" mb="xl" style={{ fontWeight: 800, letterSpacing: '-0.5px' }}>Amenities Details</Title>
+                <Title order={2} c="#b0163f" mb="xl" style={{ fontWeight: 800, letterSpacing: '-0.5px' }}>Amenities Details</Title>
                 <Text size="xl" c="gray.7" style={{ lineHeight: 1.8, fontWeight: 500 }}>
                   {data.description}
                 </Text>
               </Box>
 
               <Paper radius="md" p="xl" style={{ border: '1px solid #e9ecef', backgroundColor: '#fafafa' }}>
-                <Title order={2} c="#014F86" mb="xl" style={{ fontWeight: 800, letterSpacing: '-0.5px' }}>{t.rules}</Title>
+                <Title order={2} c="#b0163f" mb="xl" style={{ fontWeight: 800, letterSpacing: '-0.5px' }}>{t.rules}</Title>
                 <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
                   {data.rules.map((rule: any, index: number) => (
                     <Group key={index} gap="md" align="flex-start" wrap="nowrap">
@@ -264,7 +262,7 @@ export default function AmenityDetailPage() {
                 </Stack>
               </Paper>
 
-              <Paper radius="md" p="xl" style={{ backgroundColor: '#014F86', color: 'white' }}>
+              <Paper radius="md" p="xl" style={{ backgroundColor: '#b0163f', color: 'white' }}>
                 <Stack gap="lg">
                   <Group gap="xs">
                     <IconUsers size={20} />
@@ -277,7 +275,7 @@ export default function AmenityDetailPage() {
                   <Divider opacity={0.2} />
                   <Group justify="space-between">
                     <Text size="sm" fw={600}>Available Today</Text>
-                    <Badge color="white" c="#014F86" fw={900}>High</Badge>
+                    <Badge color="white" c="#b0163f" fw={900}>High</Badge>
                   </Group>
                 </Stack>
               </Paper>

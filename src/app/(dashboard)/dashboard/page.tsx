@@ -81,7 +81,7 @@ const stats = [
     value: "85%",
     diff: 5,
     icon: IconBuilding,
-    color: "#014F86",
+    color: "#b0163f",
     description: "Up from 80% last month",
   },
   {
@@ -410,7 +410,7 @@ export default function DashboardPage() {
       {visitorCrud.modal}
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Stack gap={4}>
-          <Title order={1} c="#014F86" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
+          <Title order={1} c="#b0163f" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
         </Stack>
         <Group gap="xs" wrap="wrap">
@@ -427,7 +427,7 @@ export default function DashboardPage() {
               </Text>
             </Group>
           </Paper>
-          <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#014F86" radius="md">
+          <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#b0163f" radius="md">
             {t.registerVisitor}
           </Button>
         </Group>
@@ -537,7 +537,7 @@ export default function DashboardPage() {
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
-                    <Title order={3} c="#014F86">{t.expenses.title}</Title>
+                    <Title order={3} c="#b0163f">{t.expenses.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.expenses.subtitle}</Text>
                   </Stack>
                   <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" color="blue" radius="md">{t.expenses.viewReport}</Button>
@@ -555,7 +555,7 @@ export default function DashboardPage() {
                       formatter={(value: any, name: any) => [`$${value}`, t.expenses.categories[name as keyof typeof t.expenses.categories] || name]}
                     />
                     <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                    <Bar dataKey="maintenance" name={t.expenses.categories.maintenance} stackId="1" fill="#014F86" maxBarSize={40} />
+                    <Bar dataKey="maintenance" name={t.expenses.categories.maintenance} stackId="1" fill="#b0163f" maxBarSize={40} />
                     <Bar dataKey="utilities" name={t.expenses.categories.utilities} stackId="1" fill="#FF6B6B" maxBarSize={40} />
                     <Bar dataKey="salary" name={t.expenses.categories.salary} stackId="1" fill="#00AC79" maxBarSize={40} />
                     <Bar dataKey="marketing" name={t.expenses.categories.marketing} stackId="1" fill="#FFA94D" maxBarSize={40} />
@@ -574,7 +574,7 @@ export default function DashboardPage() {
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
-                    <Title order={3} c="#014F86">{t.occupancy.title}</Title>
+                    <Title order={3} c="#b0163f">{t.occupancy.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.occupancy.subtitle}</Text>
                   </Stack>
                   <Button component={Link} href="/dashboard/reports/occupancy" variant="light" size="xs" color="blue" radius="md">{t.occupancy.viewDetail}</Button>
@@ -632,7 +632,7 @@ export default function DashboardPage() {
       <Paper p="lg" radius="md" style={{ border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)' }}>
         <Group justify="space-between" mb="md">
           <Stack gap={0}>
-            <Title order={3} c="#014F86">Active Visitors</Title>
+            <Title order={3} c="#b0163f">Active Visitors</Title>
             <Text size="xs" c="dimmed" fw={500}>Currently on premises</Text>
           </Stack>
           <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
@@ -698,7 +698,7 @@ export default function DashboardPage() {
         <ScrollArea mt="sm">
           <Table.ScrollContainer minWidth={760}>
           <Table verticalSpacing="md" horizontalSpacing="md" highlightOnHover>
-            <Table.Thead bg="#014F86">
+            <Table.Thead bg="#b0163f">
               <Table.Tr>
                 <Th 
                   sorted={sortConfig?.key === 'name'} 
@@ -786,7 +786,7 @@ export default function DashboardPage() {
           <Text size="sm" c="dimmed">
             Showing {sortedVisitors.length === 0 ? 0 : (activePage - 1) * itemsPerPage + 1} to {Math.min(activePage * itemsPerPage, sortedVisitors.length)} of {sortedVisitors.length} entries
           </Text>
-          <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       </Paper>
     </Stack>

@@ -1,13 +1,13 @@
-﻿"use client";
+"use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ActionIcon, Badge, Box, Button, Group, Pagination, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconEdit, IconEye, IconPlus, IconSelector } from "@tabler/icons-react";
 import Link from "next/link";
 import { api } from "@/lib/client/api";
-import { CreateEvChargingModal, EditEvChargingModal } from "./create-modal";
 
 type RecordRow = { id: string; chargingNo: string; resident: boolean; vehicleNo: string; chargerNo: string; energy: number; amount: number; status: string };
 type ListResponse = { records: RecordRow[]; total: number; pageSize: number };
@@ -21,13 +21,12 @@ const columns: { key: Key; label: string }[] = [
 ];
 
 export default function EvChargingBillsPage() {
-  const [creating, setCreating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [tab, setTab] = useState<string | null>("All");
   const [resident, setResident] = useState<string | null>(null);
   const [vehicle, setVehicle] = useState<string | null>(null);
   const [charger, setCharger] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{ key: Key; direction: "asc" | "desc" } | null>(null);
   const params = new URLSearchParams({ page: String(page) });
@@ -36,6 +35,7 @@ export default function EvChargingBillsPage() {
   if (vehicle) params.set("vehicle", vehicle);
   if (charger) params.set("charger", charger);
   if (status) params.set("status", status);
+  if (search.trim()) params.set("search", search.trim());
   if (sort) { params.set("sort", sort.key); params.set("direction", sort.direction); }
   const query = params.toString();
   const { data, isLoading, isError } = useQuery({ queryKey: ["ev-charging", "list", query], queryFn: () => api<ListResponse>(`/api/ev-charging?${query}`), staleTime: 30_000 });
@@ -44,12 +44,10 @@ export default function EvChargingBillsPage() {
   const toggleSort = (key: Key) => { setPage(1); setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" })); };
 
   return <Stack gap="xl" p="md">
-    <CreateEvChargingModal opened={creating} onClose={() => setCreating(false)} />
-    <EditEvChargingModal id={editingId} onClose={() => setEditingId(null)} />
-    <Group justify="space-between"><Stack gap={4}><Title order={2} c="#014F86">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button onClick={() => setCreating(true)} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">Add New</Button></Group>
-    <Paper p="md" radius="md" withBorder shadow="sm">
-      <Tabs value={tab} onChange={(value) => { setTab(value); setPage(1); }} mb="md" color="#014F86"><Tabs.List>
-        {["All", "Resident", "Visitor"].map((item) => <Tabs.Tab key={item} value={item}><Group gap="xs"><span>{item}</span><Badge size="xs" color={tab === item ? "#014F86" : "gray"}>{!metadata || metadataError ? "—" : item === "All" ? metadata.counts.all : item === "Resident" ? metadata.counts.resident : metadata.counts.visitor}</Badge></Group></Tabs.Tab>)}
+    <Group justify="space-between"><Stack gap={4}><Title order={2} c="#b0163f">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">Add New</Button></Group>
+    <ResourceListPanel title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <Tabs value={tab} onChange={(value) => { setTab(value); setPage(1); }} mb="md" color="#b0163f"><Tabs.List>
+        {["All", "Resident", "Visitor"].map((item) => <Tabs.Tab key={item} value={item}><Group gap="xs"><span>{item}</span><Badge size="xs" color={tab === item ? "#b0163f" : "gray"}>{!metadata || metadataError ? "—" : item === "All" ? metadata.counts.all : item === "Resident" ? metadata.counts.resident : metadata.counts.visitor}</Badge></Group></Tabs.Tab>)}
       </Tabs.List></Tabs>
       <ListFilterPanel mb="xl"
         onReset={() => {
@@ -57,6 +55,7 @@ export default function EvChargingBillsPage() {
           setVehicle(null);
           setCharger(null);
           setStatus(null);
+          setSearch("");
           setTab("All");
           setPage(1);
         }}
@@ -67,14 +66,14 @@ export default function EvChargingBillsPage() {
         <Select label={<Text fw={700} size="xs" mb={5}>Status</Text>} placeholder="Select Status" data={["Charging", "Completed", "Cancelled"]} value={status} onChange={(v) => { setStatus(v); setPage(1); }} size="sm" radius="md" clearable styles={{ input: { backgroundColor: "#fff" } }} />
       </SimpleGrid></ListFilterPanel>
       {metadataError && <Text size="sm" c="red" mb="md">Could not load filter options. Please refresh the page.</Text>}
-      <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#014F86"><Table.Tr>
+      <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#b0163f"><Table.Tr>
         {columns.map(({ key, label }) => <Table.Th key={key} c="white" fz="sm" style={{ whiteSpace: "nowrap" }} aria-sort={sort?.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><UnstyledButton onClick={() => toggleSort(key)} style={{ width: "100%", color: "inherit" }}><Group justify="space-between" gap="xs" wrap="nowrap"><span>{label}</span>{sort?.key === key ? sort.direction === "asc" ? <IconChevronUp size={14} /> : <IconChevronDown size={14} /> : <IconSelector size={14} color="#adb5bd" />}</Group></UnstyledButton></Table.Th>)}
         <Table.Th data-actions-column c="white" fz="sm" ta="right">Actions</Table.Th>
       </Table.Tr></Table.Thead><Table.Tbody>
-        {rows.map((row) => <Table.Tr key={row.id}><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td>{row.amount.toLocaleString()} MMK</Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`} onClick={() => setEditingId(row.id)}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
+        {rows.map((row) => <Table.Tr key={row.id}><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td>{row.amount.toLocaleString()} MMK</Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}/edit`} variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
         {rows.length === 0 && <Table.Tr><Table.Td colSpan={columns.length + 1}><Text ta="center" c="dimmed" py="xl">{isLoading ? "Loading records..." : isError ? "Could not load EV charging records." : "No records found."}</Text></Table.Td></Table.Tr>}
       </Table.Tbody></Table></Table.ScrollContainer>
-      <Group justify="space-between" mt="md"><Text size="sm" c="dimmed">{isLoading ? "Loading records..." : isError ? "Unable to load records." : `Showing ${rows.length ? (page - 1) * (data?.pageSize ?? 25) + 1 : 0} to ${(page - 1) * (data?.pageSize ?? 25) + rows.length} of ${data?.total ?? 0} records`}</Text>{data && data.total > data.pageSize && <Pagination total={Math.ceil(data.total / data.pageSize)} value={page} onChange={setPage} color="#014F86" />}</Group>
-    </Paper>
+      <Group justify="space-between" mt="md"><Text size="sm" c="dimmed">{isLoading ? "Loading records..." : isError ? "Unable to load records." : `Showing ${rows.length ? (page - 1) * (data?.pageSize ?? 25) + 1 : 0} to ${(page - 1) * (data?.pageSize ?? 25) + rows.length} of ${data?.total ?? 0} records`}</Text>{data && data.total > data.pageSize && <Pagination total={Math.ceil(data.total / data.pageSize)} value={page} onChange={setPage} color="#b0163f" />}</Group>
+    </ResourceListPanel>
   </Stack>;
 }

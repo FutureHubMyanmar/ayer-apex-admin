@@ -68,7 +68,7 @@ export function ReportTableToolbar({
         </Group>
         <Button
           leftSection={<IconDownload size={16} />}
-          color="#014F86"
+          color="#b0163f"
           size="xs"
           radius="md"
           h="var(--dashboard-filter-height)"

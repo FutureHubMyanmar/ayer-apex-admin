@@ -88,7 +88,7 @@ export default function ReportsPage() {
   return (
     <Stack gap="xl">
       <Stack gap={0}>
-        <Title order={2} c="#014F86">{t.title}</Title>
+        <Title order={2} c="#b0163f">{t.title}</Title>
         <Text c="dimmed" size="sm">{t.subtitle}</Text>
       </Stack>
 

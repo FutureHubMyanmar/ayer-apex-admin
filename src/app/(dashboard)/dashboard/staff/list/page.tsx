@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -92,17 +93,17 @@ export default function EmployeeDirectoryPage() {
       <Button component={Link} href="/dashboard/overview/staff" variant="subtle" size="compact-sm"
         w="fit-content" leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>
       <Group justify="space-between">
-        <Title order={2} c="#014F86">{t.title}</Title>
-        {canManage && <Button color="#014F86" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
+        <Title order={2} c="#b0163f">{t.title}</Title>
+        {canManage && <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
       </Group>
       {crud.error && <Alert color="red" title={t.error}>
         <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
       </Alert>}
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <Tabs value={type === null ? "all" : `type:${type}`} onChange={value => {
           setType(value?.startsWith("type:") ? value.slice(5) : null);
           setPage(1);
-        }} color="#014F86" mb="md">
+        }} color="#b0163f" mb="md">
           <Tabs.List aria-label={t.staffType}>
             <Tabs.Tab value="all" rightSection={<Badge size="xs" variant="light">{crud.rows.length}</Badge>}>{t.all}</Tabs.Tab>
             {Array.from(typeCounts, ([name, count]) => <Tabs.Tab key={name} value={`type:${name}`}
@@ -152,7 +153,7 @@ export default function EmployeeDirectoryPage() {
 
         <Table.ScrollContainer minWidth={800}>
           <Table verticalSpacing="md" highlightOnHover>
-            <Table.Thead bg="#014F86">
+            <Table.Thead bg="#b0163f">
               <Table.Tr>
                 {columns.map(key => {
                   const selected = sort.key === key;
@@ -175,7 +176,7 @@ export default function EmployeeDirectoryPage() {
                 return <Table.Tr key={employee.id}>
                   <Table.Td>{employee.code}</Table.Td>
                   <Table.Td>
-                    <Text component={Link} href={href} fw={600} c="#014F86" size="sm">{employee.name}</Text>
+                    <Text component={Link} href={href} fw={600} c="#b0163f" size="sm">{employee.name}</Text>
                     {employee.email !== "-" && <Text c="dimmed" size="xs">{employee.email}</Text>}
                   </Table.Td>
                   <Table.Td><Badge variant="light" color={typeColors[employee.staffType] ?? "blue"}>{employee.staffType === "-" ? t.unassigned : employee.staffType}</Badge></Table.Td>
@@ -204,9 +205,9 @@ export default function EmployeeDirectoryPage() {
         </Stack>}
         {!!filtered.length && <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">{t.range(offset + 1, Math.min(offset + pageSize, filtered.length), filtered.length)}</Text>
-          {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="#014F86" radius="md" />}
+          {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="#b0163f" radius="md" />}
         </Group>}
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

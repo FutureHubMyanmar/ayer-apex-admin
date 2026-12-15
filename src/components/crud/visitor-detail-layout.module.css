@@ -1,4 +1,5 @@
 .detail :global(.mantine-Title-root) { color: #1a1c1c; font-family: 'Red Hat Display', sans-serif; }
+.detail :global(h3) { color: #1a1c1c !important; }
 .detail :global(h1.mantine-Title-root) { font-size: 36px; line-height: 44px; letter-spacing: -.5px; }
 .detail :global(.mantine-Text-root), .detail :global(.mantine-Button-root) { font-family: 'Commissioner', sans-serif; }
 .detail :global(.mantine-Button-root) { border-radius: 8px; font-weight: 600; }

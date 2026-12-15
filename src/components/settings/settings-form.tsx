@@ -65,7 +65,7 @@ export function SettingsForm({
     <Stack gap="xl" p="md">
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{title[l]}</Title>
+          <Title order={2} c="#b0163f">{title[l]}</Title>
           <Text c="dimmed" size="sm">{subtitle[l]}</Text>
         </Stack>
         <Button component={Link} href="/dashboard/settings" variant="subtle" leftSection={<IconChevronLeft size={16} />} color="gray">
@@ -75,7 +75,7 @@ export function SettingsForm({
 
       <Paper p="xl" radius="md" withBorder shadow="sm">
         {query.isLoading ? (
-          <Center py="xl"><Loader color="#014F86" /></Center>
+          <Center py="xl"><Loader color="#b0163f" /></Center>
         ) : (
           <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
             <Grid>
@@ -96,7 +96,7 @@ export function SettingsForm({
               ))}
             </Grid>
             <Group justify="flex-end" mt="xl">
-              <Button type="submit" color="#014F86" leftSection={<IconDeviceFloppy size={16} />} loading={save.isPending} disabled={!form.isDirty()}>
+              <Button type="submit" color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} loading={save.isPending} disabled={!form.isDirty()}>
                 {l === "mm" ? "သိမ်းဆည်းမည်" : "Save Changes"}
               </Button>
             </Group>

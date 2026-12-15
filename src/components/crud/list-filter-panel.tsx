@@ -4,6 +4,7 @@ import { Box, Button, Group, type BoxProps } from "@mantine/core";
 import { IconRefresh, IconRotate } from "@tabler/icons-react";
 import { Fragment, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePathname } from "next/navigation";
 import { ResourceListFilterContext } from "./resource-list-context";
 
 type ListFilterPanelProps = BoxProps & {
@@ -21,6 +22,7 @@ export function ListFilterPanel({
   ...props
 }: ListFilterPanelProps) {
   const { lang } = useTranslation();
+  const pathname = usePathname();
   const filtersOpen = useContext(ResourceListFilterContext);
   const [revision, setRevision] = useState(0);
   const reset = (
@@ -43,7 +45,7 @@ export function ListFilterPanel({
   );
 
   const panel = (
-    <Box {...props} className="dashboard-filter-panel">
+    <Box {...props} className={`dashboard-filter-panel${pathname.startsWith("/dashboard/visitors") ? "" : " visitor-list-filter"}`}>
       {inline ? (
         <Group justify="space-between" align="flex-end" wrap="nowrap" gap="xs">
           <Fragment key={revision}>{children}</Fragment>
