@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ActionIcon, Badge, Group, Image, Pagination, Select, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
-import { IconEye, IconSearch } from "@tabler/icons-react";
+import { ActionIcon, Alert, Anchor, Badge, Group, Image, Pagination, Select, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
+import { IconBell, IconEye, IconSearch } from "@tabler/icons-react";
 import { useResourceList } from "@/lib/client/use-resource";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -15,7 +15,19 @@ export default function VipRequestsPage() {
   const [priority, setPriority] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const { rows, isLoading, isError } = useResourceList("maintenance-requests", { category: "VIP-Visitor" });
+  const { data, rows, isLoading, isError } = useResourceList("maintenance-requests", { category: "VIP-Visitor" });
+  const seen = useRef<Set<string> | null>(null);
+  const [arrivals, setArrivals] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => {
+    if (!data) return;
+    const previous = seen.current;
+    if (previous) {
+      const added = data.filter((row) => !previous.has(row.id))
+        .map((row) => ({ id: row.id, label: row.code || row.id }));
+      if (added.length) setArrivals((current) => [...added, ...current]);
+    }
+    seen.current = new Set(data.map((row) => row.id));
+  }, [data]);
   const query = search.trim().toLowerCase();
   const unitLabel = (unit: unknown) => typeof unit === "string" && unit.trim() && unit !== "-" ? unit : "Condo";
   const filtered = rows.filter((row) => [row.code, unitLabel(row.unit), row.assignedStaff, row.status, row.description]
@@ -31,6 +43,17 @@ export default function VipRequestsPage() {
           <Text c="dimmed" size="sm">Track VIP visitor requests and their assignments.</Text>
         </Stack>
       </Group>
+      {arrivals.length > 0 && (
+        <Alert title={arrivals.length === 1 ? "New VIP request" : "New VIP requests"} color="orange"
+          icon={<IconBell size={20} />} withCloseButton closeButtonLabel="Dismiss new VIP request alert"
+          onClose={() => setArrivals([])}>
+          <Group gap="sm">
+            {arrivals.map(({ id, label }) => (
+              <Anchor key={id} component={Link} href={`/dashboard/maintenance/vip-requests/${id}`}>{label}</Anchor>
+            ))}
+          </Group>
+        </Alert>
+      )}
       <ResourceListPanel title="VIP Request List" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl" onReset={() => { setSearch(""); setPriority(null); setStatus(null); setPage(1); }}>
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
