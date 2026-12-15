@@ -1,0 +1,8 @@
+# Same Docker host only. Apply alongside compose.ec2.yml after starting the PBX.
+services:
+  proxy:
+    networks: [default, intercom]
+networks:
+  intercom:
+    external: true
+    name: sky-haven-asterisk-pilot_pilot

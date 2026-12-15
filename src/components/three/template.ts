@@ -74,7 +74,7 @@ export function floorDividerSlab(floor: THREE.Object3D) {
 }
 
 /** Follow the slab perimeter without tinting the top or filling its setbacks. */
-export function floorDividerGeometry(slab: THREE.BufferGeometry) {
+export function floorDividerGeometry(slab: THREE.BufferGeometry, overhang = 0.26) {
   const sides = curtainWallSides(slab);
   if (!sides) return null;
   const outline = sides.toNonIndexed();
@@ -102,7 +102,7 @@ export function floorDividerGeometry(slab: THREE.BufferGeometry) {
     const directions = [...corner.values()];
     const bisector = directions.reduce((sum, direction) => sum.add(direction), new THREE.Vector2()).normalize();
     const projection = Math.min(...directions.map((direction) => bisector.dot(direction)));
-    offsets.set(at, bisector.multiplyScalar(0.26 / Math.max(projection, 0.5)));
+    offsets.set(at, bisector.multiplyScalar(overhang / Math.max(projection, 0.5)));
   }
   for (let i = 0; i < positions.count; i++) {
     const offset = offsets.get(key(i))!;

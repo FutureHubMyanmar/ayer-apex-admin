@@ -152,6 +152,7 @@ function ThreeDView() {
     };
     return data;
   }, [data, siteModel]);
+  const residenceDusk = options.mode === "model" && sceneData?.building.modelUrl === RESIDENCE_MODEL.modelUrl;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -346,12 +347,12 @@ function ThreeDView() {
           )}
 
           <Box id="scene-box" className={styles.frame}>
-            <div className={styles.layout} data-stage={stage} onPointerLeave={(event) => {
+            <div className={styles.layout} data-stage={stage} data-dusk={residenceDusk} onPointerLeave={(event) => {
               if (!event.currentTarget.contains(document.activeElement)) setHoveredId(null);
             }}>
               {selected ? (
                 <UnitExplorer key={selected.id} unit={selected} lang={l}
-                  modelUrl={unitModelUrl}
+                  modelUrl={unitModelUrl} floor={selectedFloor?.level}
                   photoOpen={photoOpen} onPhoto={() => setPhotoOpen(true)}
                   onBackToPlan={() => setPhotoOpen(false)} onBackToTower={() => selectUnit(null)}
                   onShowInfo={() => setShowInfo(true)} />
@@ -362,6 +363,7 @@ function ThreeDView() {
                   <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
                 ) : (
                   <BuildingScene
+                    residenceDusk={residenceDusk}
                     data={sceneData ?? data}
                     options={options}
                     selectedId={pinnedId}

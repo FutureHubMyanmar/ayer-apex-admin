@@ -2,3 +2,8 @@
 *.sh text eol=lf
 Dockerfile.ec2 text eol=lf
 deploy/ec2/Caddyfile text eol=lf
+
+# Bundled viewer HTML contains the encoded model, textures and room renders.
+public/floor-plans/Penthouse-417d46dd.html binary
+public/floor-plans/Unit07.html binary
+public/floor-plans/Unit11.html binary

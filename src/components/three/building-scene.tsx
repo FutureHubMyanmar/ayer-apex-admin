@@ -11,6 +11,7 @@ import { SceneBoundary } from "./scene-boundary";
 import { DaylightBalconies, DaylightFacade, DaylightGlazing, DaylightGlazingTexture, DaylightInteriors, DaylightPool, DaylightStatusGlazing, DaylightSurface, applyDaylightFinishes } from "./daylight-facade";
 import { normalizeName, resolveFloorLayout } from "./layout";
 import { matchModelTowers, readModelTowers } from "./model-layout";
+import { createResidenceExterior } from "./residence-exterior";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildTemplate, createTranslucentMaterials, detectFloorBand, detectTowerFootprints, findStrayMeshes, floorDividerGeometry, floorDividerSlab, visibleBounds } from "./template";
 import { useStatusColors } from "./status-colors";
@@ -58,6 +59,7 @@ export type ModelMatch = {
 };
 
 type Props = {
+  residenceDusk?: boolean;
   data: SceneData;
   options: SceneOptions;
   selectedId: string | null;
@@ -95,7 +97,7 @@ export default function BuildingScene(props: Props) {
 }
 
 function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
-  const { data, options } = props;
+  const { data, options, residenceDusk } = props;
   const daylight = options.appearance === "daylight";
   const sun = useRef<THREE.DirectionalLight>(null);
   const checkedCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -110,7 +112,7 @@ function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
 
   if (unavailable) return fallback;
   const buildings = (
-    <Bounds fit clip observe maxDuration={daylight ? 0.65 : 1} margin={options.showLabels ? 1.3 : 1.15}>
+    <Bounds fit clip observe maxDuration={daylight ? 0.65 : 1} margin={residenceDusk ? 1.11 : options.showLabels ? 1.3 : 1.15}>
       <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
       {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
     </Bounds>
@@ -119,7 +121,7 @@ function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
   return (
     <Canvas ref={checkCanvas} events={canvasEvents} gl={WEBGL_OPTIONS} shadows={daylight}
       frameloop={props.paused ? "never" : daylight && !options.autoRotate ? "demand" : "always"}
-      camera={{ position: daylight ? [42, 49, 100] : [60, 45, 60], fov: 45, near: 0.1, far: 10000 }}
+      camera={{ position: residenceDusk ? [26, 44, 100] : daylight ? [42, 49, 100] : [60, 45, 60], fov: residenceDusk ? 27 : 45, near: 0.1, far: 10000 }}
       dpr={daylight ? [1, 1.65] : [1, 2]} style={{ touchAction: "none" }}>
       <BuildingFrame onContextLost={onContextLost} />
       {!daylight && <color attach="background" args={["#eef3f8"]} />}
@@ -136,14 +138,14 @@ function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
       <OrbitControls makeDefault enableDamping autoRotate={options.autoRotate} autoRotateSpeed={0.8} maxPolarAngle={Math.PI / 2 - 0.02} />
       <UnitHover.Provider value={props.onUnitHover}><Suspense fallback={<LoadingProgress />}>
         {options.showLabels && data.building.id !== "all" && <LabelGutter />}
-        {daylight ? (
+        {daylight && !residenceDusk ? (
           <DaylightGlazing>
             {buildings}
             <RefreshSunShadow sun={sun} data={data} options={options} />
           </DaylightGlazing>
         ) : buildings}
       </Suspense></UnitHover.Provider>
-      {daylight ? (
+      {residenceDusk ? null : daylight ? (
         <>
           <DaylightSurface />
           <DaylightSurface width={110} depth={38} position={[6, -0.395, -3]} shadow />
@@ -759,7 +761,7 @@ function TemplateInstance({
 // Uploaded .glb model: objects named after unit numbers are coloured by status
 // ---------------------------------------------------------------------------
 
-function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
+function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames, residenceDusk }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
   const { lang } = useTranslation();
@@ -776,7 +778,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
   const byName = useMemo(() => new Map(data.units.map((u) => [normalizeName(u.unitNumber), u])), [data.units]);
 
   // Clone, hide floating light panels / stray leftovers, then ground and centre the model once per file
-  const { root, size, autoOverlay: modelOverlay, finishes, translucent, modelTowers, modelFloorBounds, floorDividers } = useMemo(() => {
+  const { root, size, autoOverlay: modelOverlay, finishes, exterior, translucent, modelTowers, modelFloorBounds, floorDividers } = useMemo(() => {
     const scene = gltf.scene.clone(true);
     const modelTowers = readModelTowers(scene);
     // The standalone model includes the basements. Keep the dashboard above grade.
@@ -792,7 +794,8 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     const modelFloorBounds = new Map(modelTowers.flatMap((tower) => tower.floors.map((floor) => (
       [floor.node, visibleBounds(floor.node)] as const
     ))));
-    const dividerMaterial = new THREE.MeshBasicMaterial({
+    const exterior = residenceDusk ? createResidenceExterior(scene) : null;
+    const dividerMaterial = exterior?.edge ?? new THREE.MeshBasicMaterial({
       color: "#bcb8aa", toneMapped: false, transparent: true, opacity: 0.94, depthWrite: false,
     });
     const dividerGeometries = new Map<THREE.BufferGeometry, THREE.BufferGeometry | null>();
@@ -801,7 +804,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         const structure = floorDividerSlab(floor.node);
         if (!structure) continue;
         if (!dividerGeometries.has(structure.geometry)) {
-          dividerGeometries.set(structure.geometry, floorDividerGeometry(structure.geometry));
+          dividerGeometries.set(structure.geometry, floorDividerGeometry(structure.geometry, exterior ? .72 : undefined));
         }
         const geometry = dividerGeometries.get(structure.geometry);
         if (!geometry) continue;
@@ -815,6 +818,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
     }
     return {
       root: group,
+      exterior,
       size: box.getSize(new THREE.Vector3()),
       autoOverlay: { ...DEFAULT_OVERLAY, ...band },
       finishes: glazing ? applyDaylightFinishes(scene, glazing) : null,
@@ -829,17 +833,18 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           : createTranslucentMaterials(INTERIOR_OPACITY),
       },
     };
-  }, [gltf, glazing]);
+  }, [gltf, glazing, residenceDusk]);
   useEffect(() => {
     return () => {
       finishes?.dispose();
+      exterior?.dispose();
       translucent.shell.dispose();
       translucent.glass.dispose();
       translucent.room.dispose();
       floorDividers.material.dispose();
       for (const geometry of floorDividers.geometries.values()) geometry?.dispose();
     };
-  }, [finishes, translucent, floorDividers]);
+  }, [finishes, exterior, translucent, floorDividers]);
 
   const authoredLayout = modelTowers.length > 0;
   const towerCount = parts ? sourceScenes.length : data.siteTower?.count ?? 1;
@@ -921,7 +926,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       if (mesh.userData.floorDivider) {
-        mesh.visible = options.ghostModel;
+        mesh.visible = !!exterior || options.ghostModel;
         return;
       }
       const unit = mesh.userData.unitId ? units.get(mesh.userData.unitId) : undefined;
@@ -935,7 +940,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           || authoredLayout && material.transparent);
         if (authoredLayout && modelFloorId && outsideFilter) {
           mesh.material = translucent.glass.forMesh(original);
-        } else if (authoredLayout && modelFloorId) {
+        } else if (exterior || (authoredLayout && modelFloorId)) {
           mesh.material = original;
         } else if (options.ghostModel && (authoredLayout || matchedCount > 0 || zones) && (!furnished || clearGlass)) {
           mesh.material = (clearGlass ? translucent.glass : translucent.shell).forMesh(original);
@@ -948,6 +953,10 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       const selected = selectedId === unit.id;
       const lit = selected || highlightIds?.has(unit.id) || hoverId === unit.id;
       mesh.userData.hidden = hidden;
+      if (exterior && mesh.userData.residenceGlass && !hidden) {
+        mesh.material = exterior.windows(options.ghostModel || lit ? statusColor(unit.status) : null, selected ? 2 : lit ? 1 : 0);
+        return;
+      }
       if ((daylight || authoredLayout) && !hidden && !lit) {
         mesh.material = options.ghostModel ? translucent.room.forMesh(original, statusColor(unit.status)) : original;
         return;
@@ -962,7 +971,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       mesh.material = m;
     });
     invalidate();
-  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, authoredLayout, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, translucent, invalidate]);
+  }, [root, data.units, options.floorFilter, options.visibleStatuses, options.ghostModel, authoredLayout, matchedCount, zones, selectedId, highlightIds, hoverId, statusColor, daylight, furnished, translucent, exterior, invalidate]);
 
   const unitAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
     const id = e.object.userData.unitId as string | null;

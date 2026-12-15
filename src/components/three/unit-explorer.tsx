@@ -6,6 +6,10 @@ import { Button, Center, Group, Loader, SegmentedControl, Text } from "@mantine/
 import { IconArrowLeft, IconArrowRight, IconCheck, IconPhoto, IconRefresh } from "@tabler/icons-react";
 import { createInteriorPlan, type InteriorRoom } from "./unit-interior-plan";
 import type { SceneUnit } from "./types";
+import { isPenthouse } from "./penthouse-plan";
+import { PenthousePreview } from "./penthouse-preview";
+import { residencePlan } from "./residence-plan";
+import { ResidencePreview } from "./residence-preview";
 import styles from "./unit-inspection.module.css";
 
 const UnitInteriorPreview = dynamic(() => import("./unit-interior-preview"), {
@@ -48,8 +52,9 @@ function roomLabel(room: InteriorRoom, lang: keyof typeof labels) {
 
 const normalizeTitle = (title: string) => title.toLowerCase().replace(/[^a-z\d]+/g, " ").trim();
 
-export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToPlan, onBackToTower, onShowInfo }: {
+type ExplorerProps = {
   unit: SceneUnit;
+  floor?: number;
   modelUrl?: string | null;
   lang: keyof typeof labels;
   photoOpen: boolean;
@@ -57,12 +62,46 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
   onBackToPlan: () => void;
   onBackToTower: () => void;
   onShowInfo: () => void;
-}) {
+};
+
+export function UnitExplorer(props: ExplorerProps) {
+  const { unit, lang, onBackToTower, onShowInfo } = props;
+  const [showPresentation, setShowPresentation] = useState(true);
+  const plan = residencePlan(unit, props.floor);
+  if (!plan && !isPenthouse(unit)) return <ApartmentExplorer {...props} />;
   const text = labels[lang];
+  if (!showPresentation) {
+    return <ApartmentExplorer {...props} modelUrl={unit.interiorModelUrl} backToPresentation onBackToTower={() => {
+      props.onBackToPlan();
+      setShowPresentation(true);
+    }} />;
+  }
+  return (
+    <section className={styles.furnished} aria-label={text.floorPlan}>
+      <Group className={styles.planControls} justify="space-between" gap="xs">
+        <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower} leftSection={<IconArrowLeft size={15} />}>{text.tower}</Button>
+        <Text size="sm" fw={600}>{unit.unitNumber}{plan && ` · ${plan.code}`}</Text>
+        <Group gap="xs">
+          {(!plan || unit.interiorModelUrl || unit.panoramas.length > 0) && (
+            <Button size="xs" className={styles.secondaryButton} onClick={() => setShowPresentation(false)}>
+              {plan ? (lang === "mm" ? "တင်ထားသောဖိုင်များ" : "Unit media") : (lang === "mm" ? "2D နှင့် ဓာတ်ပုံများ" : "2D & photos")}
+            </Button>
+          )}
+          <Button size="xs" className={styles.primaryButton} onClick={onShowInfo}>{text.records}</Button>
+        </Group>
+      </Group>
+      {plan ? <ResidencePreview plan={plan} sample={plan.sample} lang={lang} /> : <PenthousePreview lang={lang} />}
+    </section>
+  );
+}
+
+function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToPlan, onBackToTower, onShowInfo, backToPresentation }: ExplorerProps & { backToPresentation?: boolean }) {
+  const text = labels[lang];
+  const backLabel = backToPresentation ? (lang === "mm" ? "အခန်းပုံစံသို့ ပြန်ရန်" : "Back to floor plan") : text.tower;
   const plan = useMemo(() => createInteriorPlan(unit), [unit]);
   const [roomId, setRoomId] = useState(plan.rooms[0].id);
   const [roomFocus, setRoomFocus] = useState<{ id: string } | null>(null);
-  const [view, setView] = useState<"2d" | "3d">("3d");
+  const [view, setView] = useState<"2d" | "3d">(backToPresentation && !modelUrl ? "2d" : "3d");
   const [reset, setReset] = useState(0);
   const selectRoom = (id: string) => {
     setRoomId(id);
@@ -98,7 +137,7 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
         ) : <Center className={styles.photoMedia} c="white">{text.noPhoto}</Center>}
         <div className={styles.photoTop}>
           <Button size="xs" className={styles.secondaryButton} onClick={onBackToPlan} leftSection={<IconArrowLeft size={15} />}>{text.floorPlan}</Button>
-          <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower}>{text.tower}</Button>
+          <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower}>{backLabel}</Button>
         </div>
         <div className={styles.photoFooter}>
           <div>
@@ -116,12 +155,15 @@ export function UnitExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackT
     <section className={styles.explorer} aria-label={text.floorPlan}>
       <div className={styles.planStage}>
         <Group justify="space-between" gap="xs" className={styles.planControls}>
-          <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower} leftSection={<IconArrowLeft size={15} />}>{text.tower}</Button>
+          <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower} leftSection={<IconArrowLeft size={15} />}>{backLabel}</Button>
           <Group gap="xs">
             <SegmentedControl size="xs" aria-label={text.view} value={view}
               classNames={{ root: styles.viewSwitch, label: styles.viewLabel }}
               data={[{ label: "2D", value: "2d" }, { label: "3D", value: "3d" }]}
-              onChange={(value) => setView(value === "2d" ? "2d" : "3d")} />
+              onChange={(value) => {
+                if (value === "3d" && backToPresentation && !modelUrl) onBackToTower();
+                else setView(value === "2d" ? "2d" : "3d");
+              }} />
             {view === "3d" && <Button size="xs" className={styles.secondaryButton} onClick={resetAngle}
               leftSection={<IconRefresh size={15} />}>{text.reset}</Button>}
           </Group>

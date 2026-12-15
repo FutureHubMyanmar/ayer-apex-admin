@@ -715,6 +715,30 @@
 
 .planSwitch button[aria-pressed="true"] { background: var(--blue); color: var(--on-dark); }
 
+.plotToggle {
+  display: block;
+  margin: 0 auto 1rem;
+  padding: .5rem .85rem;
+  background: white;
+  border: 1px solid var(--blue);
+  border-radius: 1rem;
+  color: var(--blue);
+}
+
+.furnishedPlan {
+  display: grid;
+  grid-template-rows: clamp(496px, 68dvh, 840px) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  justify-items: center;
+}
+
+.furnishedPlan > :first-child {
+  width: 100%;
+  border-radius: 1rem;
+  box-shadow: 0 .5rem 2rem rgb(1 42 74 / 10%);
+}
+
 .planGrid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr);
@@ -1299,7 +1323,7 @@
     transform: none;
   }
   .planGrid { grid-template-columns: 1fr; }
-  .planSwitch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin-bottom: 1.2rem; }
+  .planSwitch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin-bottom: 1.2rem; }
   .planSwitch button { min-height: 2.75rem; padding-inline: .35rem; font-size: .85rem; }
   .planDrawing {
     width: min(88%, 20rem);
@@ -1352,7 +1376,6 @@
 
 @media (max-width: 30em) {
   .site { --section-pad: 2.75rem; }
-  .planSwitch button span { display: inline-block; max-width: 7ch; }
   .specificationGrid { grid-template-columns: 1fr; }
   .specificationGrid figure:nth-child(n) { min-height: clamp(13rem, 59vw, 17rem); }
 }

@@ -2,6 +2,32 @@
     encode zstd gzip
     header -Server
 
+    @sip {
+        protocol https
+        path /intercom/ws
+        method GET
+        header Upgrade websocket
+        header Sec-WebSocket-Protocol sip
+    }
+    handle @sip {
+        route {
+            forward_auth app:3000 {
+                uri /api/mobile/intercom/authorize
+                header_up -Upgrade
+                header_up -Connection
+                header_up -Sec-WebSocket-*
+                header_up -Cookie
+                header_up -X-Sky-Haven-Network-Access
+            }
+            rewrite * /ws
+            reverse_proxy sky-haven-pbx:8088 {
+                header_up -Authorization
+                header_up -Cookie
+                stream_timeout 1h
+            }
+        }
+    }
+
     @dashboard_network {
         path /login /api/auth/callback/credentials
         protocol https

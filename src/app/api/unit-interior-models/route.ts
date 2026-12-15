@@ -33,7 +33,7 @@ export const GET = handle(async (req: Request) => {
           orderBy: { unitNumber: "asc" },
           select: {
             id: true, unitNumber: true, floorId: true, interiorModelFileId: true,
-            unitType: { select: { name: true } },
+            unitType: { select: { name: true, isOffice: true } },
           },
         },
       },

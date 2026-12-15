@@ -9,6 +9,10 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useParams } from "next/navigation";
 import { firstOwnerMoveInDate } from "@/lib/owner-move-in";
 import { unitDetailModelUrl } from "@/components/three/apartment-model";
+import { isPenthouse } from "@/components/three/penthouse-plan";
+import { PenthousePreview } from "@/components/three/penthouse-preview";
+import { residencePlan } from "@/components/three/residence-plan";
+import { ResidencePreview } from "@/components/three/residence-preview";
 import { createInteriorPlan } from "@/components/three/unit-interior-plan";
 import {
   Title, Text, Stack, Paper, Group, Badge, Button,
@@ -53,6 +57,11 @@ export default function UnitDetailPage() {
   );
   const firstMoveInLabel = moveIns.isLoading ? "Loading…" : moveIns.isError ? "Unavailable" : firstMoveIn ?? "—";
   const modelUrl = unitDetailModelUrl(item.interiorModelUrl, item.floor, item.buildingApartmentModelUrl);
+  const unit = {
+    unitNumber: item.unitNumber, type: item.type, isOffice: item._raw?.unitType?.isOffice ?? false,
+  };
+  const penthouse = isPenthouse(unit);
+  const plan = residencePlan(unit, item.floor);
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -144,18 +153,25 @@ export default function UnitDetailPage() {
         {/* Right Column: Details */}
         <Grid.Col span={{ base: 12, md: 8 }}>
           <Stack gap="xl">
-            {modelUrl && (
+            {(penthouse || plan || modelUrl) && (
               <Paper p="md" radius="md" withBorder>
                 <Title order={3} size="h4" mb="sm">
                   {lang === "mm" ? "အခန်း 3D မြင်ကွင်း" : "3D Apartment View"}
+                  {plan && ` · ${plan.code}`}
                 </Title>
-                <Box h={{ base: 300, sm: 380 }}>
-                  <UnitInteriorPreview
-                    plan={createInteriorPlan({ layout: null, bedrooms: item.bedrooms, bathrooms: item.bathrooms, type: item.type, isOffice: false })}
-                    modelUrl={modelUrl}
-                    lang={lang === "mm" ? "mm" : "en"}
-                    view="3d"
-                  />
+                <Box h={plan ? "clamp(500px, 65dvh, 700px)" : penthouse ? "clamp(388px, min(98vw, 60dvh), 680px)" : { base: 300, sm: 380 }}>
+                  {plan ? (
+                    <ResidencePreview key={id} sample={plan.sample} plan={plan} lang={lang} />
+                  ) : penthouse ? (
+                    <PenthousePreview key={id} lang={lang} />
+                  ) : (
+                    <UnitInteriorPreview
+                      plan={createInteriorPlan({ layout: null, bedrooms: item.bedrooms, bathrooms: item.bathrooms, type: item.type, isOffice: false })}
+                      modelUrl={modelUrl}
+                      lang={lang}
+                      view="3d"
+                    />
+                  )}
                 </Box>
               </Paper>
             )}

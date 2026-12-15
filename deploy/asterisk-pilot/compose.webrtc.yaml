@@ -1,0 +1,13 @@
+services:
+  pbx:
+    hostname: sky-haven-pbx
+    environment:
+      SIP_WEBRTC: "1"
+    ports:
+      - "127.0.0.1:8088:8088/tcp"
+    secrets:
+      - browser_password
+
+secrets:
+  browser_password:
+    file: ./.env.browser-password

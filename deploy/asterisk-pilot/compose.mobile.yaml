@@ -1,0 +1,13 @@
+# Layer on top of compose.yaml and compose.webrtc.yaml.
+services:
+  pbx:
+    environment:
+      SIP_MOBILE: "1"
+    networks:
+      pilot:
+        aliases: [sky-haven-pbx]
+    secrets:
+      - mobile_password
+secrets:
+  mobile_password:
+    file: ./.env.mobile-password

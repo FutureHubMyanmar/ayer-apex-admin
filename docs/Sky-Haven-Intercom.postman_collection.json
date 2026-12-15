@@ -1,10 +1,42 @@
 {
   "info": {
     "name": "Sky Haven Intercom - Readiness",
-    "description": "Implemented readiness endpoints only. Video preview, call setup, audio, and answer/end APIs are not implemented. Set baseUrl and residentToken as local Postman environment variables; never share real tokens or session cookies.",
+    "description": "Implemented readiness and pilot gate status endpoints. Select a local Postman environment with baseUrl, residentPhone and residentPassword. Run Resident login first, then Resident intercom readiness. Use a resident of the configured pilot unit to check stationStatus.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "Resident login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "noauth" },
+        "url": "{{baseUrl}}/api/mobile/login",
+        "body": { "mode": "raw", "raw": "{{intercomLoginBody}}", "options": { "raw": { "language": "json" } } },
+        "description": "Use the Sky Haven resident app phone number and password. A successful login saves residentToken and residentUnitId in the active environment. Keep credentials and tokens local."
+      },
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+          "const phone = String(pm.environment.get('residentPhone') ?? '');",
+          "const password = String(pm.environment.get('residentPassword') ?? '');",
+          "pm.variables.set('intercomLoginBody', JSON.stringify({ phone, password }));"
+        ] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": [
+          "pm.environment.set('residentToken', '');",
+          "pm.environment.set('residentUnitId', '');",
+          "pm.test('Resident login succeeded', () => pm.response.to.have.status(200));",
+          "if (pm.response.code === 200) {",
+          "  const result = pm.response.json();",
+          "  pm.test('Resident token and unit are present', () => {",
+          "    pm.expect(result.token).to.be.a('string').and.not.empty;",
+          "    pm.expect(result.resident?.unit?.id).to.be.a('string').and.not.empty;",
+          "  });",
+          "  if (typeof result.token === 'string' && result.token) pm.environment.set('residentToken', result.token);",
+          "  if (typeof result.resident?.unit?.id === 'string') pm.environment.set('residentUnitId', result.resident.unit.id);",
+          "}"
+        ] } }
+      ]
+    },
     {
       "name": "Resident intercom readiness",
       "request": {
@@ -12,11 +44,11 @@
         "header": [{ "key": "Accept", "value": "application/json" }],
         "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{residentToken}}", "type": "string" }] },
         "url": "{{baseUrl}}/api/mobile/intercom",
-        "description": "Requires an active resident bearer token and assigned unit. Returns unavailable; it does not start a call or return a stream URL."
+        "description": "Requires an active resident bearer token and assigned unit. The configured pilot unit can also get stationStatus (idle, ring, onCall, or unreachable). The call and media readiness fields remain unavailable."
       },
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
         "pm.test('Authenticated response', function () { pm.response.to.have.status(200); });",
-        "if (pm.response.code === 200) { const result = pm.response.json(); pm.test('Unconnected service stays unavailable', function () { pm.expect(result.available).to.eql(false); pm.expect(result.liveVideo).to.eql(false); pm.expect(result.twoWayAudio).to.eql(false); }); }"
+        "if (pm.response.code === 200) { const result = pm.response.json(); pm.test('Call and media readiness', function () { pm.expect(result.available).to.eql(false); pm.expect(result.liveVideo).to.eql(false); pm.expect(result.twoWayAudio).to.eql(false); }); if ('stationStatus' in result) pm.test('Pilot station status', function () { pm.expect(['idle', 'ring', 'onCall', 'unreachable']).to.include(result.stationStatus); }); }"
       ] } }]
     },
     {

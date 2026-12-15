@@ -1,0 +1,11 @@
+{
+  "name": "sky-haven-intercom-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "sip.js": "0.21.2"
+  }
+}

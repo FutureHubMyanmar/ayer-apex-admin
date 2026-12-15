@@ -1,9 +1,15 @@
-# Hikvision intercom integration: current status and proposed flow
+# Hikvision intercom integration in sky-haven-admin
 
 This document is an integration plan, not a claim that video or calling works.
 The existing Sky Haven admin and resident mobile video-call screens are placeholders.
 The readiness endpoints below always report unavailable until a separately implemented,
 authorized media and call service is installed and verified. No terminal is contacted.
+
+The door station in the current HikCentral pilot is `DS-KV6113-WPE1(C)` at `192.168.16.53`.
+The Control Client rang, answered, and ended a test call. For the pilot results, the project
+server relay, and the proposed resident mobile call API, see the [HikCentral mobile intercom
+handoff](HIKCENTRAL_MOBILE_INTERCOM.md). For the official app test, use the
+[HikCentral Mobile guide in Burmese](HIKCENTRAL_MOBILE_CALL_TEST_MY.md).
 
 ## Equipment and boundaries
 
@@ -27,8 +33,7 @@ supports the desired use.
 
 ```mermaid
 flowchart LR
-  QR[DS-K1109DKFB-QR reader] -->|RS-485, compatibility to verify| T[DS-K1T673TDWX terminal]
-  PALM[DS-KAB673-P palm module] -->|USB| T
+  T[DS-KV6113-WPE1 C pilot door station]
   T -->|private LAN: device integration| H[HikCentral Professional / OpenAPI]
   T -->|private media network, verified stream| G[Media gateway]
   H -->|signed API events and resources| S[Sky Haven backend]
@@ -37,7 +42,6 @@ flowchart LR
   G -->|short-lived authorized WebRTC session| M
   M -.->|two-way audio only after compatibility verified| G
   G -.->|supported audio transport| T
-  S -.->|optional, explicit purpose and consent| AI[OpenAI service]
 ```
 
 The actual media path may use HikCentral rather than a direct device stream; confirm against
@@ -49,7 +53,7 @@ this implementation. Define a separate use case and authorization before any AI 
 
 ## Implemented readiness APIs
 
-Both endpoints return `Cache-Control: no-store`. Their response is deliberately fixed:
+Both endpoints return `Cache-Control: no-store`. Their call and media readiness fields stay unavailable until the call service is connected:
 
 ```json
 {"available":false,"liveVideo":false,"twoWayAudio":false,"reason":"Intercom service is not connected."}
@@ -58,7 +62,9 @@ Both endpoints return `Cache-Control: no-store`. Their response is deliberately 
 * Admin: `GET /api/intercom/status` with an active NextAuth session and Super Admin,
   Admin, or Manager role.
 * Mobile: `GET /api/mobile/intercom` with the existing resident bearer token; the
-  resident must be active and linked to a unit.
+  resident must be active and linked to a unit. When the gate status pilot is configured,
+  only a resident of the configured unit gets `stationStatus`. Use this field to show the
+  bell test independently of call and media readiness.
 
 Admin browser code (same-origin session):
 
@@ -81,9 +87,71 @@ to the Sky Haven server and `residentToken` as a local, secret Postman environme
 variable. The collection contains only endpoints implemented here; it does not contain
 device credentials, a live stream request, or a call API.
 
-These APIs do not call HikCentral, authenticate a terminal, issue playback URLs, start
-calls, provide incoming notifications, or open doors. In particular, a `false` response
-is not proof of the device's online/offline state.
+The pilot mobile route reads the configured door station's call status on the private network.
+The call and media readiness flags indicate whether Sky Haven can handle a call. Station
+reachability is reported through `stationStatus`.
+
+## Mobile gate bell pilot
+
+The pilot confirmed that `GET /api/mobile/intercom` read `idle` before the bell press and
+`ring` while the HikCentral Call Center was ringing. Sky Haven reads the door station's
+status while the Call Center handles the call. The next check is to display this state in
+the Flutter app. From the server running `sky-haven-admin`, verify the private route to the station.
+Set these in the server's `.env` for local development or `.env.ec2` for Compose:
+
+| Variable | Value |
+| --- | --- |
+| `INTERCOM_PILOT_UNIT_ID` | `unit.id` from `GET /api/mobile/me` with the test resident's bearer token. |
+| `INTERCOM_STATION_ORIGIN` | Station origin, for example `http://192.168.16.53`. Use HTTPS if configured with a trusted certificate. |
+| `INTERCOM_STATION_USERNAME` | Door station account permitted to read call status. |
+| `INTERCOM_STATION_PASSWORD` | Door station account password stored on the server. |
+
+In the [Postman collection](Sky-Haven-Intercom.postman_collection.json), select a local
+environment and set `baseUrl`, `residentPhone`, and `residentPassword` for an active test
+resident. Run **Resident login** (`POST /api/mobile/login`) first. It saves `residentToken`
+and `residentUnitId` in the active environment. Set `INTERCOM_PILOT_UNIT_ID` to that unit ID,
+then run **Resident intercom readiness** on the same backend. For a local test, start it
+with `npm run dev` and use `http://localhost:3000` as `baseUrl`. A fresh login restores the
+bearer token after a `401 Please sign in again` response. [Postman local environment variables](https://learning.postman.com/docs/use/send-requests/variables/environment-variables/)
+
+```dotenv
+INTERCOM_PILOT_UNIT_ID=REPLACE_WITH_RESIDENT_UNIT_ID
+INTERCOM_STATION_ORIGIN=http://192.168.16.53
+INTERCOM_STATION_USERNAME=admin
+INTERCOM_STATION_PASSWORD=REPLACE_WITH_STATION_PASSWORD
+```
+
+Restart the local backend or recreate the EC2 `app` container with the updated settings.
+Call `GET /api/mobile/intercom` with
+the test resident bearer token. Press the gate bell while the HikCentral client is ringing.
+The result should change from `stationStatus: "idle"` to `"ring"`. `"onCall"` means the
+station is already in a call. `"unreachable"` means the backend could not read a valid state.
+
+### Flutter foreground test
+
+Use the same Sky Haven base URL and test resident as Postman. In the existing Flutter API
+client, `Api.get('/intercom')` requests `GET /api/mobile/intercom` with the resident bearer
+token. Poll about every two seconds while the resident's test screen is visible. Wait for
+each request to finish before starting the next and stop polling when the screen closes.
+
+```dart
+final status = await Api.get('/intercom') as Map<String, dynamic>;
+final gateRinging = status['stationStatus'] == 'ring';
+```
+
+Render **Gate bell ringing** while `gateRinging` is true and clear the indicator when the
+state leaves `ring`. Use the `available` flag for call controls. In this pilot, the API can
+return `available: false` and `stationStatus: "ring"` together. Other units and deployments
+without pilot settings receive no `stationStatus` field. In the app, press the bell once,
+verify the ring indicator appears, then let the call end and verify it clears. Background
+rings, Answer, Hang Up, live video and two-way audio require the call integration described
+in the [mobile handoff](HIKCENTRAL_MOBILE_INTERCOM.md).
+
+## PC-only test
+
+1. Sign in to `sky-haven-admin` as Super Admin, Admin, or Manager. Open `/api/intercom/status` on the same origin. Check for HTTP 200 and the unavailable JSON shown above. This confirms the project server's current authenticated readiness route.
+2. Open `/dashboard/video-call` on the same origin. Use the camera button and grant browser permissions to test the PC's camera and microphone access.
+3. To test the actual gate media on PC, keep the signed-in HikCentral Control Client open, press the `DS-KV6113-WPE1(C)` bell, and click **Answer** in the Control Client. Check that the gate video displays and that each side can hear the other. End the call there. The pilot already confirmed the station's `ring → onCall → idle` transitions in the Control Client.
 
 ## Addresses and configuration to obtain
 

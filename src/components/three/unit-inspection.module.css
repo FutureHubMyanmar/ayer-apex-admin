@@ -31,6 +31,10 @@
     #bedbf0;
 }
 
+.layout[data-stage="building"][data-dusk="true"] {
+  background: #65799f url("/exteriors/residence-dusk.webp") center / max(100%, var(--scene-height)) 100% no-repeat;
+}
+
 .overview {
   position: relative;
   isolation: isolate;
@@ -148,6 +152,15 @@
   grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 23rem);
   height: 100%;
   color: white;
+}
+
+.furnished {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(388px, 1fr);
+  height: var(--scene-height);
+  color: white;
+  background: #102c3a;
 }
 
 .planStage {
@@ -427,6 +440,12 @@
 }
 
 @container (max-width: 56rem) {
+  .layout[data-stage="building"][data-dusk="true"] {
+    background-position: center top;
+    background-size: max(100%, var(--scene-height)) var(--scene-height);
+    background-color: #383544;
+  }
+
   .layout[data-stage="building"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--scene-height) auto;
@@ -444,6 +463,11 @@
 }
 
 @container (max-width: 43rem) {
+  .furnished {
+    height: auto;
+    grid-template-rows: auto clamp(492px, 68dvh, 640px);
+  }
+
   .layout[data-stage="plan"] {
     height: auto;
   }

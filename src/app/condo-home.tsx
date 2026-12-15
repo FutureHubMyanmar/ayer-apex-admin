@@ -33,6 +33,8 @@ import {
 } from "./marketing-shared";
 import styles from "./home.module.css";
 import { ResidenceFloorPlan } from "./residence-floor-plan";
+import { PenthousePreview } from "@/components/three/penthouse-preview";
+import { ResidencePreview } from "@/components/three/residence-preview";
 import { Condo3DShowcase } from "./condo-3d-showcase";
 import { PmsVideoSection } from "./pms-video-section";
 
@@ -437,10 +439,21 @@ export function CondoHome() {
   const number = new Intl.NumberFormat(lang === "mm" ? "my-MM" : "en");
   const mainRef = useMarketingMotion();
   const [activePlan, setActivePlan] = useState(0);
+  const [showPlot, setShowPlot] = useState(false);
   const [heroIntroFinished, setHeroIntroFinished] = useState(false);
   const [preference, setPreference] = useState("");
-  const { plan: currentPlan } = residences[activePlan];
-  const planStatus = currentPlan.reserved ? copy.reserved : copy.available;
+  const currentPlan = residences[activePlan]?.plan;
+  const bedrooms = residences[activePlan]?.bedrooms;
+  const sample = bedrooms === 2 ? "07" : bedrooms === 3 ? "11" : null;
+  const selectPlan = (index: number) => {
+    setShowPlot(false);
+    setActivePlan(index);
+  };
+  const planCount = residences.length + 1;
+  const planControls = (
+    <StepControls previous={copy.previousPlan} next={copy.nextPlan}
+      onStep={(direction) => selectPlan((activePlan + direction + planCount) % planCount)} />
+  );
   const primaryLinks = [
     ["development", copy.development],
     ["residences", copy.residences],
@@ -533,7 +546,7 @@ export function CondoHome() {
         <section id="residences" className={styles.darkSection} aria-labelledby="residences-title">
           <div className={styles.shell}>
             <SectionHeading id="residences-title" label={copy.residences} title={copy.residencesTitle} align="right" />
-            <ResidenceList copy={copy} number={number} onSelectPlan={setActivePlan} />
+            <ResidenceList copy={copy} number={number} onSelectPlan={selectPlan} />
           </div>
         </section>
 
@@ -542,39 +555,58 @@ export function CondoHome() {
             <SectionHeading id="floor-plan-title" label={copy.floorPlans} align="center" />
             <div className={styles.planSwitch} role="group" aria-label={copy.floorPlans}>
               {residences.map(({ id }, index) => (
-                <button key={id} type="button" aria-pressed={index === activePlan} onClick={() => setActivePlan(index)}>
+                <button key={id} type="button" aria-pressed={index === activePlan} onClick={() => selectPlan(index)}>
                   <span>{copy.residenceTypes[index].title}</span>
                 </button>
               ))}
+              <button type="button" aria-pressed={!currentPlan} onClick={() => selectPlan(residences.length)}>
+                {lang === "mm" ? "နှစ်ထပ် ပင့်ဟောက်စ်" : "Duplex penthouse"}
+              </button>
             </div>
-            <div className={styles.planGrid} data-reveal>
-              <div className={styles.planDrawing}>
-                <ResidenceFloorPlan
-                  key={currentPlan.plot}
-                  plot={currentPlan.plot}
-                  label={`${copy.layoutLabel} · ${copy.residenceTypes[activePlan].title} · ${copy.plot} ${currentPlan.plot}`}
-                />
-              </div>
-              <div className={styles.planDetails}>
-                <h3 aria-live="polite">{copy.plot}: {currentPlan.plot}</h3>
-                <dl>
-                  <div><dt>{copy.floor}</dt><dd>{copy.availabilityFloors[currentPlan.floor]}</dd></div>
-                  <div><dt>{copy.internalArea}</dt><dd>{number.format(currentPlan.area)} m²</dd></div>
-                  <div><dt>{copy.externalArea}</dt><dd>{number.format(currentPlan.externalArea)} m²</dd></div>
-                  <div><dt>{copy.orientation}</dt><dd>{copy.orientations[currentPlan.orientation]}</dd></div>
-                  <div><dt>{copy.price}</dt><dd>{currentPlan.price ?? copy.reserved}</dd></div>
-                  <div>
-                    <dt>{copy.planStatus}</dt>
-                    <dd className={styles.availabilityStatus} data-reserved={currentPlan.reserved}>{planStatus}</dd>
+            <div data-reveal>
+              {sample && (
+                <button className={styles.plotToggle} type="button" onClick={() => setShowPlot(!showPlot)}>
+                  {showPlot ? (lang === "mm" ? "3D နမူနာ ကြည့်ရန်" : "Explore 3D sample")
+                    : (lang === "mm" ? "2D ပုံစံနှင့် အချက်အလက်" : "View 2D plan & plot details")}
+                </button>
+              )}
+              {sample && !showPlot ? (
+                <div className={styles.furnishedPlan}>
+                  <ResidencePreview key={sample} sample={sample} lang={lang} />
+                  {planControls}
+                </div>
+              ) : !currentPlan ? (
+                <div className={styles.furnishedPlan}>
+                  <PenthousePreview lang={lang} />
+                  {planControls}
+                </div>
+              ) : (
+                <div className={styles.planGrid}>
+                  <div className={styles.planDrawing}>
+                    <ResidenceFloorPlan
+                      key={currentPlan.plot}
+                      plot={currentPlan.plot}
+                      label={`${copy.layoutLabel} · ${copy.residenceTypes[activePlan].title} · ${copy.plot} ${currentPlan.plot}`}
+                    />
                   </div>
-                </dl>
-                <p>{copy.planNote}</p>
-                <StepControls
-                  previous={copy.previousPlan}
-                  next={copy.nextPlan}
-                  onStep={(direction) => setActivePlan((index) => (index + direction + residences.length) % residences.length)}
-                />
-              </div>
+                  <div className={styles.planDetails}>
+                    <h3 aria-live="polite">{copy.plot}: {currentPlan.plot}</h3>
+                    <dl>
+                      <div><dt>{copy.floor}</dt><dd>{copy.availabilityFloors[currentPlan.floor]}</dd></div>
+                      <div><dt>{copy.internalArea}</dt><dd>{number.format(currentPlan.area)} m²</dd></div>
+                      <div><dt>{copy.externalArea}</dt><dd>{number.format(currentPlan.externalArea)} m²</dd></div>
+                      <div><dt>{copy.orientation}</dt><dd>{copy.orientations[currentPlan.orientation]}</dd></div>
+                      <div><dt>{copy.price}</dt><dd>{currentPlan.price ?? copy.reserved}</dd></div>
+                      <div>
+                        <dt>{copy.planStatus}</dt>
+                        <dd className={styles.availabilityStatus} data-reserved={currentPlan.reserved}>{currentPlan.reserved ? copy.reserved : copy.available}</dd>
+                      </div>
+                    </dl>
+                    <p>{copy.planNote}</p>
+                    {planControls}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>

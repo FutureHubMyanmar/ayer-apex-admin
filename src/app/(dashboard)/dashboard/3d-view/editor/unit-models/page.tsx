@@ -11,6 +11,8 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconArrowLeft, IconSearch, IconUpload } from "@tabler/icons-react";
 import { standardApartmentModel } from "@/components/three/apartment-model";
+import { isPenthouse } from "@/components/three/penthouse-plan";
+import { residencePlan } from "@/components/three/residence-plan";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import { useResourceOptions } from "@/lib/client/use-resource";
@@ -26,6 +28,7 @@ const copy = {
     search: "Search unit number", selectVisible: "Select visible units", empty: "No matching units.",
     selected: (n: number) => `${n} selected`, assign: "Assign GLB", reset: "Use default model",
     sample: "Shared sample GLB", illustrative: "Illustrative layout",
+    penthouse: "PH-DUPLEX · Furnished penthouse", alternative: "Additional GLB",
     uploaded: "GLB uploaded", saved: "Models updated", updated: (n: number) => `${n} unit(s) updated`,
     error: "Unable to update apartment models", loadError: "Unable to load apartment models", retry: "Try again",
   },
@@ -37,6 +40,7 @@ const copy = {
     search: "အခန်းနံပါတ် ရှာရန်", selectVisible: "မြင်ရတဲ့ အခန်းအားလုံး ရွေးရန်", empty: "ကိုက်ညီတဲ့ အခန်း မရှိပါ။",
     selected: (n: number) => `${n} ခန်း ရွေးထားပါတယ်`, assign: "GLB သတ်မှတ်ရန်", reset: "မူလ မော်ဒယ်သုံးရန်",
     sample: "အထပ်များအတွက် နမူနာ GLB", illustrative: "နမူနာ အခန်းပုံစံ",
+    penthouse: "PH-DUPLEX · ပရိဘောဂပါ ပင့်ဟောက်စ်", alternative: "ထပ်ဆောင်း GLB",
     uploaded: "GLB တင်ပြီးပါပြီ", saved: "မော်ဒယ် သတ်မှတ်ပြီးပါပြီ", updated: (n: number) => `${n} ခန်း ပြင်ပြီးပါပြီ`,
     error: "အခန်း မော်ဒယ် မသတ်မှတ်နိုင်ပါ", loadError: "အခန်း မော်ဒယ်များ ဖတ်မရပါ", retry: "ပြန်စမ်းရန်",
   },
@@ -46,7 +50,7 @@ type Model = { id: string; name: string; size: number; createdAt: string };
 type EditorData = {
   buildingModelName: string | null;
   floors: { id: string; name: string; level: number }[];
-  units: { id: string; unitNumber: string; floorId: string | null; interiorModelFileId: string | null; unitType: { name: string } | null }[];
+  units: { id: string; unitNumber: string; floorId: string | null; interiorModelFileId: string | null; unitType: { name: string; isOffice: boolean } | null }[];
   models: Model[];
 };
 
@@ -215,6 +219,11 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
                 {visible.map((unit) => {
                   const floor = unit.floorId ? floorById.get(unit.floorId) : undefined;
                   const assigned = unit.interiorModelFileId ? modelById.get(unit.interiorModelFileId) : undefined;
+                  const identity = {
+                    unitNumber: unit.unitNumber, type: unit.unitType?.name ?? "", isOffice: unit.unitType?.isOffice ?? false,
+                  };
+                  const plan = residencePlan(identity, floor?.level);
+                  const presentation = plan ? `${plan.code} · Unit ${plan.sample} (3D)` : isPenthouse(identity) ? t.penthouse : null;
                   const defaultName = standardApartmentModel(floor?.level) ? t.sample : data.buildingModelName ?? t.illustrative;
                   return (
                     <Table.Tr key={unit.id} bg={checked.has(unit.id) ? "var(--mantine-color-blue-light)" : undefined}>
@@ -230,7 +239,14 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
                       </Table.Td>
                       <Table.Td>{floor?.name ?? "—"}</Table.Td>
                       <Table.Td>{unit.unitType?.name ?? "—"}</Table.Td>
-                      <Table.Td style={{ overflowWrap: "anywhere" }}>{assigned?.name ?? <Text size="sm" c="dimmed">{defaultName}</Text>}</Table.Td>
+                      <Table.Td style={{ overflowWrap: "anywhere" }}>
+                        {presentation ? (
+                          <>
+                            {presentation}
+                            {assigned && <Text size="xs" c="dimmed">{t.alternative} · {assigned.name}</Text>}
+                          </>
+                        ) : assigned?.name ?? <Text size="sm" c="dimmed">{defaultName}</Text>}
+                      </Table.Td>
                     </Table.Tr>
                   );
                 })}

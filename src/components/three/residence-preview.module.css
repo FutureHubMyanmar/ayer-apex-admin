@@ -1,0 +1,64 @@
+.presentation, .media {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #f3f2f0;
+  color: #123747;
+  overflow: hidden;
+}
+
+.scene { min-height: 0; }
+
+.media {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: white;
+}
+
+.notice {
+  position: absolute;
+  inset: 0 0 44px;
+  display: grid;
+  place-items: center;
+  background: white;
+}
+
+.media svg, .picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: center / contain no-repeat;
+}
+
+.tabs, .controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  background: #e3eaeb;
+}
+
+.presentation button, .presentation select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  padding: 5px clamp(7px, 1vw, 14px);
+  color: inherit;
+  font: 600 13px/1.45 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.presentation select { max-width: 65%; }
+.presentation button:hover, .presentation select { background: white; }
+.presentation button[aria-pressed="true"] { background: #123d50; color: white; }
+.presentation button:focus-visible { outline: 2px solid #bc8238; }

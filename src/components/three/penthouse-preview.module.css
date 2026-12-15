@@ -1,0 +1,33 @@
+.viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #f3f2f0;
+}
+
+.viewer iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: 1rem;
+  background: #f3f2f0 center / contain no-repeat;
+}
+
+.poster span {
+  border-radius: 6px;
+  padding: .35rem .75rem;
+  background: #10384a;
+  color: white;
+  font-size: .8rem;
+}
+

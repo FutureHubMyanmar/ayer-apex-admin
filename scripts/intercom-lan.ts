@@ -1,0 +1,135 @@
+// Single-building pilot. Run from the project root with node --env-file=.env --import tsx.
+import { readFileSync } from "node:fs";
+import { createServer } from "node:https";
+import { request as upstream } from "node:http";
+import type { Duplex } from "node:stream";
+import { createHash } from "node:crypto";
+import { pilotNetworks } from "./intercom-networks";
+
+const host = "192.168.16.137";
+const port = 8443;
+const origin = `https://${host}:${port}`;
+const tls = ".local/mobile-lan-tls/";
+const db = new URL(process.env.DATABASE_URL!);
+if (!["localhost", "127.0.0.1"].includes(db.hostname) || db.pathname !== "/skyhaven") throw Error("Local pilot database required");
+db.hostname = "127.0.0.1";
+db.port = "55432";
+process.env.DATABASE_URL = db.href;
+process.env.NEXTAUTH_URL = origin;
+const clients = new Map<string, number[]>();
+const permitted = pilotNetworks(process.env.INTERCOM_EXTRA_CLIENTS);
+function allowed(ip: string, limit: number, kind: string) {
+  const key = kind + ip;
+  const recent = (clients.get(key) ?? []).filter(t => t > Date.now() - 60000);
+  if (recent.length >= limit) return false;
+  clients.set(key, [...recent, Date.now()]);
+  return true;
+}
+
+async function main() {
+  const { prisma } = await import("../src/lib/prisma");
+  const { normalizePhone, requireResident } = await import("../src/lib/server/mobile-auth");
+  const { mobileIntercomEnabled, validIntercomTicket } = await import("../src/lib/server/mobile-intercom");
+  const login = await import("../src/app/api/mobile/login/route");
+  const intercom = await import("../src/app/api/mobile/intercom/route");
+  const door = await import("../src/app/api/mobile/access-control/door/route");
+  const me = await import("../src/app/api/mobile/me/route");
+  const home = await import("../src/app/api/mobile/home/route");
+  const pilot = await prisma.resident.findFirst({
+    where: { id: process.env.INTERCOM_PILOT_RESIDENT_ID, status: "Active", appPassword: { not: null } },
+    select: { id: true, unitId: true, phone: true },
+  });
+  if (!pilot?.phone || !pilot.unitId || !mobileIntercomEnabled(pilot.id, pilot.unitId) ||
+    readFileSync("deploy/asterisk-pilot/.env.mobile-password", "utf8").trim() !== process.env.INTERCOM_MOBILE_PASSWORD) {
+    throw Error("Check the pilot mapping and PBX secret");
+  }
+  const phone = normalizePhone(pilot.phone);
+  const routes: Record<string, (req: Request) => Promise<Response>> = {
+    "POST /api/mobile/login": login.POST,
+    "GET /api/mobile/me": me.GET,
+    "GET /api/mobile/home": home.GET,
+    "GET /api/mobile/intercom": intercom.GET,
+    "POST /api/mobile/intercom": intercom.POST,
+    "POST /api/mobile/access-control/door": door.POST,
+  };
+  const server = createServer({
+    cert: readFileSync(tls + "server.pem"), key: readFileSync(tls + "server.key"),
+    minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,
+  }, async (req, res) => {
+    const ip = req.socket.remoteAddress ?? "";
+    const send = (status: number, body: unknown) => {
+      res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(body));
+    };
+    try {
+      if (!permitted(ip)) return send(403, { error: "Network outside pilot", clientIp: ip });
+      if (!allowed(ip, 90, "http")) return send(429, { error: "Try later" });
+      if (req.url === "/health" && req.method === "GET") return send(200, { status: "ok" });
+      const path = req.url?.split("?")[0];
+      const handler = routes[req.method + " " + path];
+      if (!handler) return send(404, { error: "Unknown pilot route" });
+      const headers = { authorization: req.headers.authorization ?? "", "x-real-ip": ip, "content-type": "application/json" };
+      const isLogin = handler === login.POST;
+      if (isLogin && !allowed(ip, 6, "login")) return send(429, { error: "Try later" });
+      let data = "";
+      req.setEncoding("utf8");
+      for await (const chunk of req) {
+        data += chunk;
+        if (data.length > 8192) return send(413, { error: "Body too large" });
+      }
+      const input = new Request(origin + path, { method: req.method, headers, body: isLogin || handler === door.POST ? data : undefined });
+      if (isLogin) {
+        const payload = JSON.parse(data);
+        if (typeof payload?.phone !== "string" || normalizePhone(payload.phone) !== phone) {
+          return send(401, { error: "Wrong phone number or password" });
+        }
+      } else if (handler !== door.POST) {
+        const resident = await requireResident(input);
+        if (!resident.unitId || !mobileIntercomEnabled(resident.id, resident.unitId)) return send(403, { error: "Outside pilot" });
+      }
+      const result = await handler(input);
+      const body = await result.json();
+      if (isLogin && result.ok && body.resident?.id !== pilot.id) return send(403, { error: "Outside pilot" });
+      send(result.status, body);
+    } catch (error) {
+      if (error instanceof SyntaxError) return send(400, { error: "Invalid JSON" });
+      if ((error as { status?: number })?.status === 401) return send(401, { error: "Sign in again" });
+      send(503, { error: "Pilot unavailable" });
+    }
+  });
+  server.on("upgrade", (req, socket: Duplex, head) => {
+    const deny = (reason: string) => socket.end("HTTP/1.1 " + reason + "\r\nConnection: close\r\n\r\n");
+    socket.on("error", () => socket.destroy());
+    if (!permitted(req.socket.remoteAddress ?? "")) return deny("403 Forbidden");
+    if (req.method !== "GET" || req.url !== "/intercom/ws" || req.headers.upgrade?.toLowerCase() !== "websocket" ||
+        req.headers["sec-websocket-protocol"] !== "sip" || req.headers["sec-websocket-version"] !== "13") return deny("400 Bad Request");
+    const key = req.headers["sec-websocket-key"];
+    if (typeof key !== "string" || !/^[A-Za-z0-9+/]{22}==$/.test(key)) return deny("400 Bad Request");
+    if (!allowed(req.socket.remoteAddress ?? "", 20, "ws") || !validIntercomTicket(req.headers.authorization ?? null)) return deny("401 Unauthorized");
+    const proxy = upstream({ host: "127.0.0.1", port: 8088, path: "/ws", agent: false,
+      headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Protocol": "sip",
+        "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": key } });
+    const timeout = setTimeout(() => proxy.destroy(), 5000);
+    proxy.once("error", () => deny("502 Bad Gateway"));
+    proxy.once("response", response => { response.resume(); deny("502 Bad Gateway"); });
+    proxy.once("upgrade", (res, peer, extra) => {
+      clearTimeout(timeout);
+      const accept = createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+      if (socket.destroyed || res.headers["sec-websocket-accept"] !== accept || res.headers["sec-websocket-protocol"] !== "sip") {
+        peer.destroy();
+        return deny("502 Bad Gateway");
+      }
+      const expiry = setTimeout(() => peer.destroy(), 3600000);
+      peer.on("error", () => peer.destroy());
+      peer.once("close", () => { clearTimeout(expiry); socket.destroy(); });
+      socket.once("close", () => peer.destroy());
+      socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Protocol: sip\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+      if (extra.length) socket.write(extra);
+      if (head.length) peer.write(head);
+      socket.pipe(peer).pipe(socket);
+    });
+    proxy.end();
+  });
+  server.listen(port, host, () => console.log("Sky Haven mobile pilot listening on", origin));
+}
+main().catch(error => { console.error("Pilot startup failed", error.code ?? error.name); process.exit(1); });

@@ -1,0 +1,44 @@
+name: sky-haven-asterisk-pilot
+
+services:
+  pbx:
+    build: .
+    environment:
+      SIP_LAN_IP: ${SIP_LAN_IP:?Set SIP_LAN_IP to the Windows LAN IPv4 address}
+    ports:
+      - "${SIP_LAN_IP}:5062:5062/udp"
+      - "${SIP_LAN_IP}:16000-16031:16000-16031/udp"
+    networks:
+      pilot:
+        ipv4_address: 172.30.231.2
+    secrets:
+      - gate_password
+      - receiver_password
+    read_only: true
+    tmpfs:
+      - /run/asterisk:mode=0755,nosuid,nodev,noexec
+      - /tmp:mode=1777,nosuid,nodev,noexec
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "asterisk -C /run/asterisk/asterisk.conf -rx 'pjsip show transport pilot-udp' | grep -Eq '^[[:space:]]*Transport:[[:space:]]+pilot-udp[[:space:]]+udp'"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+networks:
+  pilot:
+    ipam:
+      config:
+        - subnet: 172.30.231.0/28
+
+secrets:
+  gate_password:
+    file: ./.env.gate-password
+  receiver_password:
+    file: ./.env.receiver-password

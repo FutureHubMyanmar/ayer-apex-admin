@@ -11,6 +11,63 @@ import { createTranslucentMaterials, curtainWallSides, detectFloorBand, detectTo
 import { arrangeSceneGroups, assignTowerFootprints, autoTowerOverlay, gridToFootprint, groupBuildingScenes, hasSceneModels, modelScaleForScenes, splitBuildingScenes, statusGlazing, towerFootprint, zoneStoreyHeight, type InteriorVolume } from "../src/components/three/scene-layout";
 import { DEFAULT_OVERLAY, type SceneData, type SceneUnit } from "../src/components/three/types";
 import { createInteriorPlan } from "../src/components/three/unit-interior-plan";
+import { isPenthouse } from "../src/components/three/penthouse-plan";
+import { residencePlan } from "../src/components/three/residence-plan";
+
+test("every apartment matches its architectural code and presentation in the tower GLB", () => {
+  const model = readFileSync(new URL("../public/condo/max-residence-towers-plan.glb", import.meta.url));
+  const scene = JSON.parse(model.toString("utf8", 20, 20 + model.readUInt32LE(12)));
+  const counts = { "07": 0, "11": 0, penthouse: 0 };
+  for (const { extras } of scene.nodes) {
+    if (!extras?.unitNumber || !extras.architectLayout) continue;
+    const unit = { unitNumber: extras.unitNumber, type: "-", isOffice: false };
+    const plan = residencePlan(unit, extras.level);
+    if (isPenthouse(unit)) {
+      assert.equal(plan, null);
+      counts.penthouse++;
+      continue;
+    }
+    assert.ok(plan, unit.unitNumber);
+    assert.equal(plan.code, extras.architectLayout, unit.unitNumber);
+    assert.equal(plan.sample === "07" ? "TA-2F" : "TA-3C", extras.activeView, unit.unitNumber);
+    assert.ok(plan.bounds);
+    counts[plan.sample]++;
+  }
+  assert.deepEqual(counts, { "07": 308, "11": 122, penthouse: 4 });
+});
+
+test("architectural sheets exclude offices, unknown stacks and mismatched floors", () => {
+  const lookup = (unitNumber: string, floor?: number, isOffice = false) =>
+    residencePlan({ unitNumber, type: "-", isOffice }, floor);
+  assert.equal(lookup("A-407")?.sheet, "09");
+  assert.equal(lookup("Unit B_2211")?.sheet, "10");
+  assert.equal(lookup("B-2306")?.sheet, "11");
+  assert.equal(lookup("A-23-TA-JP3")?.sample, "11");
+  for (const id of ["A-307", "B-2305", "A-2307", "B-2411", "B-23-TA-JP1", "A-412", "C-411"]) {
+    assert.equal(lookup(id), null, id);
+  }
+  assert.equal(lookup("A-411", 5), null);
+  assert.equal(lookup("A-411", 4, true), null);
+});
+
+test("all four penthouses in the tower model open the furnished viewer even without a unit type", () => {
+  for (const unitNumber of [
+    "A-24-LUXURY-PENTHOUSE", "B-24-TB-PENTHOUSE-01", "B-24-TB-PENTHOUSE-02", "B-24-TB-PENTHOUSE-03",
+  ]) {
+    const unit = { unitNumber, type: "-", isOffice: false, interiorModelUrl: "/api/files/custom" };
+    assert.ok(isPenthouse(unit), unitNumber);
+  }
+});
+
+test("penthouse types use the duplex regardless of floor without affecting other units", () => {
+  const unit = { unitNumber: "A-401", type: "Penthouse", isOffice: false };
+  for (const type of ["Penthouse", "Luxury Penthouse", "Duplex Penthouse", "PH-DUPLEX", "ပင့်ဟောက်စ်"]) {
+    assert.ok(isPenthouse({ ...unit, type }), type);
+  }
+  assert.equal(isPenthouse({ ...unit, isOffice: true }), false);
+  assert.equal(isPenthouse({ ...unit, type: "3 Bedroom", unitNumber: "B-2401" }), false);
+  assert.equal(isPenthouse({ ...unit, type: "Duplex" }), false);
+});
 
 test("Unit 07 camera frames the furnished rooms in the displayed apartment coordinates", () => {
   const model = new THREE.Box3(new THREE.Vector3(-5, -1.6, -5), new THREE.Vector3(5, 1.6, 5));

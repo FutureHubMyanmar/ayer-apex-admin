@@ -1,0 +1,284 @@
+openapi: 3.0.3
+info:
+  title: Sky Haven Mobile Intercom API
+  version: 0.1.0
+  description: Proposed sky-haven-admin call API. The staging hostname is a placeholder. The existing readiness endpoints are documented in the Sky Haven Intercom Postman collection.
+servers:
+  - url: https://sky-haven-staging.example
+security:
+  - residentBearer: []
+paths:
+  /api/mobile/intercom/devices/{installationId}:
+    parameters:
+      - in: path
+        name: installationId
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      operationId: registerIntercomDevice
+      summary: Register or update this installation's push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceRegistration' }
+            example: { platform: android, pushToken: '<test FCM token>' }
+      responses:
+        '204': { description: Installation registered }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+    delete:
+      operationId: unregisterIntercomDevice
+      summary: Unregister this installation during resident sign-out
+      responses:
+        '204': { description: Installation removed or already absent for this resident }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/mobile/intercom/calls:
+    parameters:
+      - $ref: '#/components/parameters/InstallationId'
+    get:
+      operationId: listCurrentIntercomCalls
+      summary: Recover current calls after launch or resume
+      responses:
+        '200':
+          description: Eligible ringing calls and any connecting or active call claimed by this installation
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [calls]
+                properties:
+                  calls:
+                    type: array
+                    items: { $ref: '#/components/schemas/Call' }
+              example: { calls: [] }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/mobile/intercom/calls/{callId}:
+    parameters:
+      - $ref: '#/components/parameters/CallId'
+      - $ref: '#/components/parameters/InstallationId'
+    get:
+      operationId: getIntercomCall
+      summary: Read this call's latest state for this installation
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/mobile/intercom/calls/{callId}/answer:
+    parameters:
+      - $ref: '#/components/parameters/CallId'
+      - $ref: '#/components/parameters/InstallationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      operationId: answerIntercomCall
+      summary: Atomically claim the call before connecting media
+      responses:
+        '200':
+          description: Call claimed. Complete the SDP exchange by connectBy.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [call, connectBy, iceServers]
+                properties:
+                  call: { $ref: '#/components/schemas/Call' }
+                  connectBy:
+                    type: string
+                    format: date-time
+                    description: Deadline to finish setup, bounded by the vendor call and claim lease.
+                  iceServers:
+                    type: array
+                    items: { $ref: '#/components/schemas/IceServer' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/mobile/intercom/calls/{callId}/media:
+    parameters:
+      - $ref: '#/components/parameters/CallId'
+      - $ref: '#/components/parameters/InstallationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      operationId: connectIntercomMedia
+      summary: Connect the claiming installation to the vendor call
+      description: Send a complete SDP offer with gathered ICE candidates. Reuse the same key and offer if the request times out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offerSdp]
+              properties:
+                offerSdp: { type: string, minLength: 1, description: Complete WebRTC SDP offer. }
+      responses:
+        '200':
+          description: SDP answer for this call and installation
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answerSdp]
+                properties:
+                  answerSdp: { type: string, description: Complete WebRTC SDP answer. }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/mobile/intercom/calls/{callId}/end:
+    parameters:
+      - $ref: '#/components/parameters/CallId'
+      - $ref: '#/components/parameters/InstallationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      operationId: endIntercomCall
+      summary: Decline a local ring or hang up a claimed call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [decline, hangup]
+                  description: Decline dismisses this installation's ring. Hangup ends the call and requires the claim.
+            example: { action: hangup }
+      responses:
+        '200': { $ref: '#/components/responses/Call' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    residentBearer: { type: http, scheme: bearer }
+  parameters:
+    InstallationId:
+      in: header
+      name: X-Installation-Id
+      required: true
+      description: The persisted UUID for this app installation, registered under the current resident.
+      schema: { type: string, format: uuid }
+    CallId:
+      in: path
+      name: callId
+      required: true
+      description: Sky Haven call UUID from the push or call list.
+      schema: { type: string, format: uuid, example: '41298e8f-2f5e-4cba-8856-17bf091678ee' }
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      description: UUID for this action. Reuse it with the same body only when retrying the same action.
+      schema: { type: string, format: uuid }
+  headers:
+    PrivateNoStore:
+      description: The response is private and must not be stored.
+      schema: { type: string, example: 'private, no-store' }
+  responses:
+    Call:
+      description: Current intercom call state
+      headers:
+        Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Call' }
+          example:
+            callId: '41298e8f-2f5e-4cba-8856-17bf091678ee'
+            stationLabel: Main Gate
+            state: ringing
+            canAnswer: true
+            answeredHere: false
+            expiresAt: '2026-12-14T10:30:30+06:30'
+            endReason: null
+    Error:
+      description: Request failed. Use the HTTP status and code to decide the UI action.
+      headers:
+        Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    DeviceRegistration:
+      type: object
+      required: [platform, pushToken]
+      properties:
+        platform: { type: string, enum: [android, ios] }
+        pushToken:
+          type: string
+          minLength: 1
+          description: FCM token for Android or hex-encoded VoIP PushKit token for iOS.
+    Call:
+      type: object
+      required: [callId, stationLabel, state, canAnswer, answeredHere, expiresAt, endReason]
+      properties:
+        callId: { type: string, format: uuid }
+        stationLabel: { type: string }
+        state: { type: string, enum: [ringing, connecting, active, ended] }
+        canAnswer:
+          type: boolean
+          description: True only if the call is ringing and this installation is still eligible to answer.
+        answeredHere:
+          type: boolean
+          description: True if this installation holds the answer claim or established the call.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Deadline for answering a ringing call.
+        endReason:
+          type: string
+          nullable: true
+          enum: [remote_hangup, resident_hangup, no_answer, media_failed, null]
+          description: Present for ended calls and null while the call is in progress.
+    IceServer:
+      type: object
+      required: [urls]
+      properties:
+        urls:
+          type: array
+          minItems: 1
+          items: { type: string }
+        username: { type: string, description: Temporary TURN username when required. }
+        credential: { type: string, description: Temporary TURN password when required. }
+    Error:
+      type: object
+      required: [code, error]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_REQUEST
+            - UNAUTHENTICATED
+            - INSTALLATION_NOT_REGISTERED
+            - NO_ASSIGNED_UNIT
+            - CALL_NOT_FOUND
+            - ANSWERED_ELSEWHERE
+            - CALL_STATE_CONFLICT
+            - IDEMPOTENCY_CONFLICT
+            - CALL_ENDED
+            - INTERCOM_UNAVAILABLE
+        error: { type: string }
