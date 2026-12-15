@@ -84,7 +84,7 @@ const translations = {
 export default function MaintenancePage() {
   const { canManage } = useServiceAccess();
   const crud = useCrud("maintenance-requests");
-  const elements = crud.rows;
+  const elements = crud.rows.filter((row) => row._raw?.category !== "VIP-Visitor");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);

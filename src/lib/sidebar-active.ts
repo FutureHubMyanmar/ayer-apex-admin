@@ -22,6 +22,7 @@ export const sidebarPaths = [
   "/dashboard/billing/expenses",
   "/dashboard/billing/reports",
   "/dashboard/maintenance",
+  "/dashboard/maintenance/vip-requests",
   "/dashboard/maintenance/orders",
   "/dashboard/maintenance/preventive",
   "/dashboard/maintenance/complaints",

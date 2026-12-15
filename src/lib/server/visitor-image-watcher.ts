@@ -39,10 +39,20 @@ export function startVisitorImageWatcher() {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
           if (existing.length) return;
-          const unit = await tx.unit.findUnique({ where: { unitNumber: "A-101" }, select: { id: true } });
-          if (!unit) throw new Error("Default unit A-101 was not found; visitor request was not created.");
           const code = await nextCode(tx, "REQ");
-          const request = await tx.maintenanceRequest.create({ data: { code, unitId: unit.id, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", cost: null, date: new Date() } });
+          const staff = await tx.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", OR: [{ name: { equals: "Security", mode: "insensitive" } }, { name: { equals: "Manager", mode: "insensitive" } }] } } }, select: { id: true }, orderBy: { id: "asc" } });
+          const request = await tx.maintenanceRequest.create({ data: { code, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: new Date() } });
+          const task = await tx.workOrder.create({ data: {
+            code: await nextCode(tx, "WO"), requestId: request.id, task: "VIP visitor", category: "VIP-Visitor",
+            location: "Condo", priority: "High", status: "Pending", staffId: staff[0]?.id,
+            assignees: { create: staff.map(({ id }) => ({ staffId: id })) },
+          } });
+          for (const person of staff) {
+            const title = "New VIP Request";
+            const message = `${code}: VIP visitor at Condo`;
+            await tx.notification.create({ data: { code: await nextCode(tx, "NOT"), staffId: person.id, requestId: request.id, title, message, type: "VIP_REQUEST_ASSIGNED" } });
+            await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: { type: "VIP_REQUEST_ASSIGNED", taskId: task.id, taskCode: task.code, requestId: request.id, status: task.status } } });
+          }
           await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;
           console.info(`[visitor image] Created ${code} for ${entry.name}`);
         });

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
-import { requireServiceStaff } from "@/lib/server/mobile-auth";
+import { requireStaff } from "@/lib/server/mobile-auth";
 
 export const dynamic = "force-dynamic";
 
 export const POST = handle(async (req: Request) => {
-  const { staff } = await requireServiceStaff(req);
+  const { staff } = await requireStaff(req);
   const body = await req.json().catch(() => ({}));
   const fcmToken = typeof body?.fcmToken === "string" ? body.fcmToken.trim() : "";
 

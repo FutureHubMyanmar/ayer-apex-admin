@@ -69,7 +69,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     label: (r) => r.code,
     serialize: (r, ctx) => ({
       code: r.code,
-      unit: r.unit?.unitNumber ?? "-",
+      unit: r.unit?.unitNumber ?? (r.category === "VIP-Visitor" ? "Condo" : "-"),
       resident: r.unit?.residents?.[0]?.name ?? "-",
       residentName: r.unit?.residents?.[0]?.name ?? "-",
       residentPhone: r.unit?.residents?.[0]?.phone ?? "-",

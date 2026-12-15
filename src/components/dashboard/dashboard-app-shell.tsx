@@ -615,6 +615,7 @@ export function DashboardAppShell({
           >
             {overviewLink("maintenance")}
             <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance")} />
+            <NavLink component={Link} href="/dashboard/maintenance/vip-requests" label="VIP Requests" leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/vip-requests")} />
             <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/orders")} />
             {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/preventive")} />
             <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/complaints")} /></>}
