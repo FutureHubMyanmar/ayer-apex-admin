@@ -210,7 +210,7 @@ export default function MaintenanceDetailPage() {
               {canManage && <>
                 <Group gap="sm" justify="flex-end" mt="lg">
                   <Button color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-green-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
-                  <Button component={Link} href="/dashboard/maintenance/orders" color="var(--sidebar-blue)" radius="md" leftSection={<IconClipboardList size={16} />}>Assign Tasks</Button>
+                  {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders" color="var(--sidebar-blue)" radius="md" leftSection={<IconClipboardList size={16} />}>Assign Tasks</Button>}
                   <Button color="red" radius="md" leftSection={<IconX size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-red-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>{t.reject}</Button>
                 </Group>
               </>}

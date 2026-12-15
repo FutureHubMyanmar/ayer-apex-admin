@@ -277,11 +277,20 @@ h3 {
   letter-spacing: .4px;
   text-transform: uppercase;
 }
-.mantine-AppShell-main .visitor-list-filter :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
+.mantine-AppShell-main .visitor-list-filter :is(.mantine-Input-input, .mantine-InputBase-input) {
   min-height: 34px;
   background: #f6f6f6 !important;
   border-color: #e2e2e2 !important;
   font: 400 12px/16px 'Commissioner', sans-serif;
+}
+.mantine-AppShell-main .dashboard-filter-reset-button:not(:disabled) {
+  background: #b0163f !important;
+  border-color: #b0163f !important;
+  color: #fff !important;
+}
+.mantine-AppShell-main .dashboard-filter-reset-button:not(:disabled):hover {
+  background: #8f1233 !important;
+  border-color: #8f1233 !important;
 }
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) {
   border-radius: 12px;

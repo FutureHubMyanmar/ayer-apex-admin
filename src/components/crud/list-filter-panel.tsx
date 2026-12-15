@@ -29,7 +29,8 @@ export function ListFilterPanel({
     <Button
       className="dashboard-filter-reset-button"
       type="button"
-      variant="default"
+      variant="filled"
+      color="#b0163f"
       size="xs"
       radius="md"
       leftSection={filtersOpen === null ? <IconRotate size={14} /> : <IconRefresh size={16} />}
