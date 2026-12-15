@@ -18,7 +18,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
-import { menuDashboards, visibleDashboardSources } from "@/lib/menu-dashboards";
+import { menuDashboards, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
 import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
@@ -84,7 +84,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
   const sectionPages = isVisitor ? visitorPages : config ? [
     { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
-    ...visibleDashboardSources(config, session).filter((item) => item.id !== "aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+    ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...extraPages,
   ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];

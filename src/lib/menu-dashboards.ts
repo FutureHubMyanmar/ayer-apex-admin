@@ -184,3 +184,13 @@ export function visibleDashboardSources(config: MenuDashboard, session: Session 
     (!source.permission || session.user.permissions?.includes(source.permission)) &&
     (!source.managersOnly || canManageServices(session)));
 }
+
+/** Navigation-only links do not create duplicate dashboard summary cards. */
+export function visibleDashboardNavigation(config: MenuDashboard, session: Session | null): { href: string; label: DashboardLabel }[] {
+  return visibleDashboardSources(config, session).flatMap((source) => {
+    const link = { href: source.href, label: source.label };
+    return config === menuDashboards.maintenance && source.href === "/dashboard/maintenance"
+      ? [link, { href: "/dashboard/maintenance/vip-requests", label: ["VIP Requests", "VIP တောင်းဆိုချက်များ"] as const }]
+      : [link];
+  });
+}
