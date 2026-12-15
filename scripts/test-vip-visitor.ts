@@ -1,0 +1,96 @@
+// Run with node --env-file=.env --import tsx --test scripts/test-vip-visitor.ts
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, utimes, unlink, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../src/lib/prisma";
+import { createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
+
+test("VIP camera imports, deduplication and assignment notifications (rollback)", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "vip-test-"));
+  const name = randomUUID().toUpperCase();
+  const files = [name + "_CH1_20261215_120000_000_test.jpg", name + "_plate.jpg"];
+  const rollback = new Error("rollback");
+  delete process.env.VIP_LPR_SINCE;
+  delete process.env.ZTECH_VIP_SINCE;
+  try {
+    for (const file of files) {
+      const path = join(folder, file);
+      await writeFile(path, Buffer.from([255, 216, 255, 217]));
+      await utimes(path, 1700000000, 1700000000);
+    }
+    await assert.rejects(prisma.$transaction(async tx => {
+      const db = { $transaction: (run: (client: Prisma.TransactionClient) => Promise<boolean>) => run(tx) } as unknown as typeof prisma;
+      for (const [index, type] of (["FACE", "ALPR"] as const).entries()) {
+        const id = await tx.vipIdentity.create({ data: { type, code: type + name, identifier: name, displayName: name } });
+        const kind = type === "FACE" ? "ztech" : "lpr";
+        const other = join(folder, files[1 - index]);
+        await utimes(other, new Date(), new Date(Date.now() + 60000));
+        await utimes(join(folder, files[index]), 1700000000, 1700000000);
+        for (let i = 0; i < 2; i++) await createVisitorScanner([{ folder, kind }], db)();
+        const rows = await tx.vipVisitor.findMany({ where: { vipIdentityId: id.id } });
+        assert.equal(rows.length, 1);
+        const [row] = rows;
+        assert.match(row.code, /^VIP-\d+$/);
+        assert.equal(row.host, index ? "LPR" : "Face");
+        assert.equal(row.registeredAt.toISOString(), index ? "2023-11-14T22:13:20.000Z" : "2026-12-15T05:30:00.000Z");
+        const tasks = await tx.workOrder.findMany({ where: { requestId: row.requestId }, include: { assignees: true } });
+        assert.equal(tasks.length, 1);
+        const notices = await tx.notification.findMany({ where: { requestId: row.requestId } });
+        assert.equal(notices.length, tasks[0].assignees.length);
+        const pushes = await tx.pushDelivery.findMany({ where: { data: { path: ["requestId"], equals: row.requestId } } });
+        assert.equal(pushes.length, notices.length);
+        for (const push of pushes) {
+          assert.ok(push.body.startsWith(row.code + ":"));
+          assert.ok(push.body.includes(row.host!));
+          assert.ok(push.body.includes(name));
+          assert.equal((push.data as Prisma.JsonObject).visitorName, name);
+          assert.equal((push.data as Prisma.JsonObject).requestCode, row.code);
+          assert.equal((push.data as Prisma.JsonObject).location, tasks[0].location);
+          assert.ok(Object.values(push.data as Prisma.JsonObject).every(value => typeof value === "string"));
+          assert.equal((push.data as Prisma.JsonObject).capturedAt, row.registeredAt.toISOString());
+        }
+        console.log(row.host, notices.length, "staff notifications queued in test transaction");
+      }
+      const expected = await tx.staff.findMany({
+        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager", "Security", "Security Guard"], mode: "insensitive" } } } },
+        select: { id: true },
+      });
+      for (const [index, kind] of (["face-image", "lpr-image"] as const).entries()) {
+        const file = name + index + "_gate_image.jpg";
+        const path = join(folder, file);
+        files.push(file);
+        await writeFile(path, Buffer.from([255, 216, 255, 217]));
+        await utimes(path, 1700000000, 1700000000);
+        const before = await tx.vipVisitor.count();
+        for (let i = 0; i < 2; i++) await createVisitorScanner([{ folder, kind }], db)();
+        assert.equal(await tx.vipVisitor.count(), before + 1);
+        const [link] = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${path.toLowerCase()}`;
+        const where = { requestId: link.requestId };
+        const row = await tx.vipVisitor.findUniqueOrThrow({ where });
+        assert.equal(row.host, index ? "LPR" : "Face");
+        assert.equal(row.vipIdentityId, null);
+        const task = await tx.workOrder.findFirstOrThrow({ where, include: { assignees: true } });
+        assert.deepEqual(task.assignees.map(a => a.staffId).sort(), expected.map(s => s.id).sort());
+        assert.equal(await tx.notification.count({ where }), expected.length);
+        const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
+        assert.equal(jobs.length, expected.length);
+        for (const job of jobs) {
+          assert.equal((job.data as Prisma.JsonObject).visitorName, name + index);
+          assert.equal((job.data as Prisma.JsonObject).host, row.host);
+          assert.ok(job.body.includes(row.code + ": " + name + index + " · "));
+        }
+        await tx.maintenanceRequest.update({ where: { id: row.requestId }, data: { status: "Completed" } });
+        assert.equal((await tx.vipVisitor.findUniqueOrThrow({ where })).host, row.host);
+      }
+      throw rollback;
+    }, { timeout: 20000 }), error => error === rollback);
+  } finally {
+    for (const file of files) await unlink(join(folder, file));
+    await rmdir(folder);
+    await prisma.$disconnect();
+  }
+});

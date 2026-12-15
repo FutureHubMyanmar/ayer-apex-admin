@@ -18,7 +18,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
-import { menuDashboards, visibleDashboardNavigation } from "@/lib/menu-dashboards";
+import { menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
 import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
@@ -53,9 +53,10 @@ const additionalPages: Record<string, { en: string; mm: string; href: string }[]
   billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }],
 };
 
-const visitorPages = [
+const visitorPages = (session: Session | null) => [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
   { en: "Registration", mm: "မှတ်ပုံတင်ခြင်း", href: "/dashboard/visitors/registration" },
+  ...(canReadServices(session) ? [vipVisitor] : []),
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
   { en: "History", mm: "မှတ်တမ်း", href: "/dashboard/visitors/history" },
@@ -82,7 +83,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
   const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
-  const sectionPages = isVisitor ? visitorPages : config ? [
+  const sectionPages = isVisitor ? visitorPages(session) : config ? [
     { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
     ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),

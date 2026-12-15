@@ -1,3 +1,4 @@
+import { visitorNameFromImage } from "@/lib/server/vip-recognition";
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
 import { money as fmtMoney, d, dt } from "@/lib/server/format";
@@ -53,6 +54,9 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       cost: optMoney,
     }),
     include: {
+      visitorImage: { select: { fileName: true } },
+      vipIdentity: { select: { displayName: true } },
+      vipVisitor: { select: { host: true, registeredAt: true } },
       unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
       technician: true,
       staff: { select: { id: true, name: true, department: true, position: true } },
@@ -61,6 +65,9 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     writeRoles: MANAGER_ROLES,
     whereForSession: (session) => canManageServices(session) ? {} : { workOrders: { some: taskAssignedToUser(session.user.id) } },
     includeForSession: (session) => ({
+      visitorImage: { select: { fileName: true } },
+      vipIdentity: { select: { displayName: true } },
+      vipVisitor: { select: { host: true, registeredAt: true } },
       unit: { include: { residents: { where: { status: "Active" }, take: 1, select: { name: true, phone: true } } } },
       workOrders: { where: canManageServices(session) ? {} : taskAssignedToUser(session.user.id), include: { ...taskStaffInclude, technician: true }, orderBy: { createdAt: "asc" } },
     }),
@@ -69,6 +76,10 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     label: (r) => r.code,
     serialize: (r, ctx) => ({
       code: r.code,
+      visitorName: r.category === "VIP-Visitor" ? visitorNameFromImage(r.visitorImage?.fileName, r.vipIdentity?.displayName) : undefined,
+      host: r.vipVisitor?.host ?? null,
+      // Work orders are scoped to the viewer and ordered oldest first.
+      destination: r.category === "VIP-Visitor" ? r.workOrders?.at(-1)?.location?.trim() || null : undefined,
       unit: r.unit?.unitNumber ?? (r.category === "VIP-Visitor" ? "Condo" : "-"),
       resident: r.unit?.residents?.[0]?.name ?? "-",
       residentName: r.unit?.residents?.[0]?.name ?? "-",
@@ -88,7 +99,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       priority: r.priority,
       status: r.status,
       date: d(r.date),
-      requestDateTime: r.date ? formatAppTime(r.date, "YYYY-MM-DD HH:mm:ss") : "-",
+      requestDateTime: r.date ? formatAppTime(r.vipVisitor?.registeredAt ?? r.date, "YYYY-MM-DD HH:mm:ss") : "-",
       technician: r.technician?.name ?? "Unassigned",
       assignedStaff: [...new Set((r.workOrders ?? []).map((t: any) => serializeTask(t).assignedTo).filter((name: string) => name !== "Unassigned"))].join(", ") || "Unassigned",
       staffId: r.staffId ?? null,

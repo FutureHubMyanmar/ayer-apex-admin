@@ -1,3 +1,4 @@
+import { visitorNameFromImage } from "@/lib/server/vip-recognition";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -13,11 +14,14 @@ export const GET = handle(async (req: Request) => {
   const { staff } = await requireStaff(req);
   const tasks = await prisma.workOrder.findMany({
     where: { ...taskAssignedTo(staff.id), request: { is: { category: "VIP-Visitor" } } },
-    include: { request: { include: { unit: true } }, ...taskStaffInclude },
-    orderBy: { createdAt: "desc" }, take: 100,
+    include: { request: { include: { unit: true, visitorImage: { select: { fileName: true } },
+      vipIdentity: { select: { displayName: true } }, vipVisitor: { select: { host: true, registeredAt: true } } } }, ...taskStaffInclude },
+    orderBy: [{ request: { date: "desc" } }, { createdAt: "desc" }], take: 100,
   });
   return NextResponse.json(tasks.map((task) => ({
     ...serializeTask(task), requestId: task.requestId, requestCode: task.request?.code,
+    visitorName: visitorNameFromImage(task.request?.visitorImage?.fileName, task.request?.vipIdentity?.displayName),
+    host: task.request?.vipVisitor?.host ?? null, capturedAt: task.request?.vipVisitor?.registeredAt ?? task.request?.date,
     description: task.request?.description, unit: task.request?.unit?.unitNumber ?? "Condo",
     imageUrl: task.requestId ? `/api/vip-requests/${task.requestId}/image` : null,
   })));

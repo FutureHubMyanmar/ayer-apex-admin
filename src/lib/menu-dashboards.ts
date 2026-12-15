@@ -1,5 +1,5 @@
 import type { Session } from "next-auth";
-import { canManageServices } from "@/lib/service-permissions";
+import { canManageServices, canReadServices } from "@/lib/service-permissions";
 
 export type DashboardLabel = readonly [string, string];
 export type DashboardSource = {
@@ -185,12 +185,14 @@ export function visibleDashboardSources(config: MenuDashboard, session: Session 
     (!source.managersOnly || canManageServices(session)));
 }
 
+export const vipVisitor = { href: "/dashboard/visitors/vip-visitor", en: "VIP Visitor", mm: "VIP ဧည့်သည်" };
+
 /** Navigation-only links do not create duplicate dashboard summary cards. */
 export function visibleDashboardNavigation(config: MenuDashboard, session: Session | null): { href: string; label: DashboardLabel }[] {
   return visibleDashboardSources(config, session).flatMap((source) => {
     const link = { href: source.href, label: source.label };
-    return config === menuDashboards.maintenance && source.href === "/dashboard/maintenance"
-      ? [link, { href: "/dashboard/maintenance/vip-requests", label: ["VIP Requests", "VIP တောင်းဆိုချက်များ"] as const }]
+    return config === menuDashboards.visitors && source === visitors && canReadServices(session)
+      ? [link, { href: vipVisitor.href, label: [vipVisitor.en, vipVisitor.mm] as const }]
       : [link];
   });
 }

@@ -53,11 +53,14 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
     if (!session) throw new HttpError(401, "Unauthorized");
     assertCan(def, session, "read");
   }
+  const filters = filterFromParams(def, params);
+  const vipList = def.model === "maintenanceRequest" && filters.category === "VIP-Visitor";
+  if (vipList) filters.vipVisitor = { isNot: null };
   const records = await delegate(prisma, def).findMany({
-    where: { ...filterFromParams(def, params), ...def.where, ...(session && def.whereForSession?.(session)) },
+    where: { ...filters, ...def.where, ...(session && def.whereForSession?.(session)) },
     include: session && def.includeForSession ? def.includeForSession(session) : def.include,
-    orderBy: def.model === "maintenanceRequest" && params.get("category") === "VIP-Visitor"
-      ? [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }]
+    orderBy: vipList
+      ? [{ vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" }]
       : def.orderBy ?? { createdAt: "desc" },
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
