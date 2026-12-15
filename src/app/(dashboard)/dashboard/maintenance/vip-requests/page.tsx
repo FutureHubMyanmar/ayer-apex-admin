@@ -23,10 +23,12 @@ export default function VipRequestsPage() {
 
   return (
     <Stack gap="xl">
-      <div>
-        <Title order={2} c="#b0163f">VIP Requests</Title>
-        <Text c="dimmed" size="sm">Track VIP visitor requests and their assignments.</Text>
-      </div>
+      <Group justify="space-between">
+        <Stack gap={0}>
+          <Title order={2}>VIP Requests</Title>
+          <Text c="dimmed" size="sm">Track VIP visitor requests and their assignments.</Text>
+        </Stack>
+      </Group>
       <ResourceListPanel title="VIP Request List" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl" onReset={() => { setSearch(""); setPriority(null); setStatus(null); setPage(1); }}>
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
