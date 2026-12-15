@@ -11,9 +11,34 @@
 
 ## VIP mobile assignment workflow
 
+### Configure the Windows FTP watcher
+
+Set these values in the server's `.env`, using the two actual FTP destination folders and the identifiers already enrolled on your recognition devices. The comma-separated lists define active VIPs. Restart the server after changes.
+
+```dotenv
+VIP_FACE_FOLDER="C:/CondoRequest/incoming/face"
+VIP_ALPR_FOLDER="C:/CondoRequest/incoming/alpr"
+VIP_FACE_IDS="P-0017,P-0042"
+VIP_ALPR_PLATES="YGN/1A-2345"
+```
+
+Use one unique filename stem per device event (for example, camera ID plus event ID). Upload the image first, then publish the matching UTF-8 JSON file last by renaming a temporary file after transfer completes. Example pairs:
+
+| Folder | Image | Matching file | JSON contents |
+| --- | --- | --- | --- |
+| face | `gate1-1042.jpg` | `gate1-1042.json` | `{"personId":"P-0017"}` |
+| alpr | `gate2-781.png` | `gate2-781.json` | `{"plateNumber":"YGN/1A-2345"}` |
+
+Either recognition folder enables identity matching and disables the legacy filename-only import. Each folder uses its own list and JSON field. Facial IDs are case-sensitive. Plates ignore letter case and surrounding whitespace; keep internal punctuation and region consistent. The scheduler checks every two seconds. A missing identity, missing metadata or empty list produces no request. Keep only pending events in the incoming folders when changing the lists: unmatched files are reconsidered on later scans. Keep imported images available for the dashboard and mobile image endpoint.
+
+One matching image path creates one request. If both cameras report the same arrival, they create separate events. Devices that export only images need their recognition system or FTP adapter to supply the JSON identity.
+
 ```mermaid
 flowchart TD
-    F["VISITOR_IMAGE_FOLDER"] --> V{"VIP + 16 digits + .png, valid PNG header, and file ready?"}
+    F["Face / ALPR FTP folder + JSON"] --> M{"Recognized identity in its VIP list?"}
+    M -->|Yes| V{"Image ready and header valid?"}
+    M -->|No| Skip
+    L["Legacy folder only: VIP + 16 digits + .png"] --> V
     V -->|No| Skip["Skip this scan"]
     V -->|Yes| I{"Path already imported?"}
     I -->|Yes| End["Skip duplicate"]
@@ -78,7 +103,7 @@ Example response showing the fields needed for the list:
 | Screen field | Value |
 | --- | --- |
 | No. | Position in the filtered list, starting at 1 |
-| Image | Fetch `imageUrl` from the server origin with the staff bearer header. Render the PNG bytes, or show a placeholder for a missing image (404). |
+| Image | Fetch `imageUrl` from the server origin with the staff bearer header. Render the JPEG or PNG bytes, or show a placeholder for a missing image (404). |
 | Request ID | Display `requestCode`. Use `requestId` to match an incoming notification. |
 | Unit | Display `unit`. The server returns `Condo` when no unit is linked. |
 | Description, assigned staff, priority, status | `description`, `assignedStaff`, `priority`, `status` |

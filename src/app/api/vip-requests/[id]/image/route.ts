@@ -21,5 +21,6 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
   if (!images[0]) throw new HttpError(404, "Image not found");
   const bytes = await readFile(images[0].path).catch(() => null);
   if (!bytes) throw new HttpError(404, "Image not found");
-  return new NextResponse(new Uint8Array(bytes), { headers: { "Content-Type": "image/png", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+  const contentType = /\.jpe?g$/i.test(images[0].path) ? "image/jpeg" : "image/png";
+  return new NextResponse(new Uint8Array(bytes), { headers: { "Content-Type": contentType, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 });

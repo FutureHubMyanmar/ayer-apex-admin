@@ -1,9 +1,22 @@
-import { readdir, stat, open } from "node:fs/promises";
+import { readdir, stat, open, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 
-const folder = process.env.VISITOR_IMAGE_FOLDER?.trim();
+import { vipIdentityMatches, type RecognitionSource } from "./vip-recognition";
+
+type Source = { folder: string; kind: RecognitionSource | "legacy"; ids: string };
+function configuredSources(): Source[] {
+  const sources: Source[] = [];
+  function add(folder: string | undefined, kind: Source["kind"], ids = "") {
+    const dir = folder?.trim();
+    if (dir && dir.toLowerCase() !== "null") sources.push({ folder: path.resolve(dir), kind, ids });
+  }
+  add(process.env.VIP_FACE_FOLDER, "face", process.env.VIP_FACE_IDS);
+  add(process.env.VIP_ALPR_FOLDER, "alpr", process.env.VIP_ALPR_PLATES);
+  if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
+  return sources;
+}
 const visitorImageName = /^VIP\d{16}\.png$/i;
 const globalWatcher = globalThis as typeof globalThis & { visitorImageWatcher?: boolean };
 
@@ -12,29 +25,37 @@ async function isImage(file: string) {
   try {
     const bytes = Buffer.alloc(12);
     const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
+    if (/\.jpe?g$/i.test(file)) return bytesRead >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
     return bytesRead >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   } finally { await handle.close(); }
 }
 
 export function startVisitorImageWatcher() {
-  if (!folder || folder.toLowerCase() === "null") return;
+  const sources = configuredSources();
+  if (!sources.length) return;
   if (globalWatcher.visitorImageWatcher) return;
   globalWatcher.visitorImageWatcher = true;
   let running = false;
   const processed = new Set<string>();
-  const scan = async () => {
-    if (running) return;
-    running = true;
+  const scanFolder = async ({ folder, kind, ids }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       for (const entry of entries) {
-        if (!entry.isFile() || !visitorImageName.test(entry.name)) continue;
+        const accepted = kind === "legacy" ? visitorImageName : /\.(png|jpe?g)$/i;
+        if (!entry.isFile() || !accepted.test(entry.name)) continue;
         const file = path.join(folder, entry.name);
         const key = file.toLowerCase();
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
+        if (kind !== "legacy") {
+          const metadata = path.join(folder, path.parse(entry.name).name + ".json");
+          const details = await lstat(metadata);
+          if (!details.isFile() || details.size > 65536 || Date.now() - details.mtimeMs < 2000) continue;
+          const event: unknown = JSON.parse((await readFile(metadata, "utf8")).replace(/^\uFEFF/, ""));
+          if (!vipIdentityMatches(kind, event, ids)) continue;
+        }
         await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
@@ -57,10 +78,21 @@ export function startVisitorImageWatcher() {
           console.info(`[visitor image] Created ${code} for ${entry.name}`);
         });
         processed.add(key);
-        } catch (error) { console.error(`[visitor image] Could not import ${entry.name}:`, error); }
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT" && !(error instanceof SyntaxError)) {
+            console.error(`[visitor image] Could not import ${entry.name}:`, error);
+          }
+        }
       }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error("[visitor image] Scan failed:", error);
+    }
+  };
+  const scan = async () => {
+    if (running) return;
+    running = true;
+    try {
+      for (const source of sources) await scanFolder(source);
     } finally { running = false; }
   };
   void scan();
