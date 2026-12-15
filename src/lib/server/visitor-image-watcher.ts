@@ -44,7 +44,7 @@ export function startVisitorImageWatcher() {
       const entries = await readdir(folder, { withFileTypes: true });
       for (const entry of entries) {
         const accepted = kind === "legacy" ? visitorImageName
-          : kind === "ztech" ? /_CH\d+_\d{8}_\d{6}_\d{3}_[a-f\d]{8}\.jpg$/i
+          : kind === "ztech" ? /^[^_]+_.+\.jpe?g$/i
           : /\.(png|jpe?g)$/i;
         if (!entry.isFile() || !accepted.test(entry.name)) continue;
         const file = path.join(folder, entry.name);
@@ -57,6 +57,8 @@ export function startVisitorImageWatcher() {
           if (!Number.isFinite(since) || info.mtimeMs < since) continue;
         }
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
+        const ztechName = kind === "ztech" ? entry.name.split("_")[0].trim() : null;
+        if (kind === "ztech" && !ztechName) continue;
         let identityKey: ReturnType<typeof recognitionKey> = null;
         if (kind === "face" || kind === "alpr") {
           const metadata = path.join(folder, path.parse(entry.name).name + ".json");
@@ -70,7 +72,12 @@ export function startVisitorImageWatcher() {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
           if (existing.length) return true;
-          const identity = identityKey ? await tx.vipIdentity.findUnique({
+          const namedIdentities = ztechName ? await tx.vipIdentity.findMany({
+            where: { active: true, displayName: { equals: ztechName, mode: "insensitive" } },
+            select: { id: true, active: true }, take: 2,
+          }) : [];
+          if (ztechName && namedIdentities.length !== 1) return false;
+          const identity = ztechName ? namedIdentities[0] : identityKey ? await tx.vipIdentity.findUnique({
             where: { type_identifier: identityKey }, select: { id: true, active: true },
           }) : null;
           if (identityKey && !identity?.active) return false;

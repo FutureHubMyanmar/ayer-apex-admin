@@ -147,7 +147,6 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       resource("payment-types", "Payment types", "ငွေပေးချေမှုအမျိုးအစားများ", "/dashboard/master-setting/payment-type"),
       resource("document-types", "Document types", "စာရွက်စာတမ်းအမျိုးအစားများ", "/dashboard/master-setting/document-type"),
       resource("staff-types", "Staff types", "ဝန်ထမ်းအမျိုးအစားများ", "/dashboard/master-setting/staff-type"),
-      resource("vip-identities", "VIP identities", "VIP စာရင်း", "/dashboard/master-setting/vip-identities", { permission: "maintenance", managersOnly: true }),
       resource("resident-types", "Resident types", "နေထိုင်သူအမျိုးအစားများ", "/dashboard/master-setting/resident-type"),
       resource("utility-bill-types", "Utility bill types", "ယူတီလီတီဘေလ်အမျိုးအစားများ", "/dashboard/master-setting/utility-bills-type"),
       resource("request-types", "Request types", "တောင်းဆိုမှုအမျိုးအစားများ", "/dashboard/master-setting/request-type"),
