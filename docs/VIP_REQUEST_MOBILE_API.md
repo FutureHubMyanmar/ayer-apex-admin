@@ -1,5 +1,43 @@
 ﻿# VIP Request List — staff mobile API
 
+## Maintenance Requests နှင့် VIP Requests
+
+| အဆင့် | Maintenance Requests | VIP Requests (ပုံမှ import လုပ်သော request) |
+| --- | --- | --- |
+| ဖန်တီးခြင်း | Resident သို့မဟုတ် office က ပြုပြင်ရန် request တင်သည်။ | Windows watcher က သတ်မှတ်ထားသော VIP ပုံအသစ်ကို တွေ့လျှင် request ဖန်တီးသည်။ |
+| Approval | တာဝန်ရှိသူက approve လုပ်သောအခါ ရွေးထားသော service type တစ်ခုစီအတွက် task ဖန်တီးသည်။ | Import လုပ်ချိန်မှာ approve လုပ်ပြီးသား request နှင့် shared task တစ်ခု ဖန်တီးသည်။ |
+| Assignment | တာဝန်ရှိသူက task အလိုက် သက်ဆိုင်ရာ staff သို့မဟုတ် technician ကို ရွေးပေးသည်။ | Active Security နှင့် Manager staff အားလုံးကို တူညီသော task သို့ auto assign လုပ်သည်။ ကိုက်ညီသူ မရှိလျှင် Unassigned ဖြစ်သည်။ |
+| Completion | လုပ်ဆောင်ရမည့် task အားလုံး ပြီးလျှင် request ပြီးသည်။ | Shared task ကို တစ်ယောက်က Done နှိပ်ရုံဖြင့် ထို task ပြီးသည်။ အခြားလုပ်ဆောင်ဆဲ task ရှိသေးလျှင် request က In Progress ဖြစ်နေမည်။ |
+
+## VIP mobile assignment workflow
+
+```mermaid
+flowchart TD
+    F["VISITOR_IMAGE_FOLDER"] --> V{"VIP + 16 digits + .png, valid PNG header, and file ready?"}
+    V -->|No| Skip["Skip this scan"]
+    V -->|Yes| I{"Path already imported?"}
+    I -->|Yes| End["Skip duplicate"]
+    I -->|No| R["Create VIP request and one shared task: Pending, High, Condo"]
+    R --> List["Admin VIP Requests list"]
+    R --> S{"Active Security or Manager staff?"}
+    S -->|None| U["Task remains unassigned"]
+    S -->|A, B and C| Assign["Assign the same task to A, B and C"]
+    Assign --> Notice["Create inbox entry and queue VIP_REQUEST_ASSIGNED for each"]
+    Assign --> Mobile["Signed-in staff open their assigned VIP list"]
+    Mobile --> Done["A taps Done and sends PATCH with task ID and Completed"]
+    Done --> Saved["Server commits shared task status and notifications"]
+    Saved --> A["A receives success response"]
+    Saved --> Peers["B and C each get an inbox entry and a queued VIP_TASK_COMPLETED push"]
+    Peers --> Refresh["Mobile refreshes the VIP list and displays Completed"]
+    Saved --> Bell["Admin bell records which staff member completed the task"]
+    Bell --> Alert["Open dashboard shows a green popup on the next notification poll"]
+    Saved --> All{"All non-cancelled tasks completed?"}
+    All -->|Yes| Completed["Admin list shows request Completed"]
+    All -->|No| Progress["Admin list shows request In Progress"]
+```
+
+Assignment အတွက် mobile login မလိုပါ။ ဖုန်းပေါ်တွင် push ရောက်ဖို့ device token မှတ်ပုံတင်ထားရမည်။ A ကို completion push ပြန်မပို့ပါ။ Dashboard ကို ဖွင့်ထားစဉ် notification အသစ်တွေ့လျှင် popup ကို ၅ စက္ကန့်ပြသည်။ နောက်မှ dashboard ဖွင့်လျှင် unread notification ကို bell ထဲတွင် ကြည့်နိုင်သည်။
+
 ## Sign in
 
 Use the Sky Haven server origin reachable from the device for all paths below. Send JSON bodies with `Content-Type: application/json`.
