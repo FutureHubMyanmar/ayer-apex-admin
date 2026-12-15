@@ -5,7 +5,7 @@ import { nextCode } from "@/lib/server/codes";
 
 import { recognitionKey, type RecognitionSource } from "./vip-recognition";
 
-type Source = { folder: string; kind: RecognitionSource | "legacy" };
+type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" };
 function configuredSources(): Source[] {
   const sources: Source[] = [];
   function add(folder: string | undefined, kind: Source["kind"]) {
@@ -14,6 +14,8 @@ function configuredSources(): Source[] {
   }
   add(process.env.VIP_FACE_FOLDER, "face");
   add(process.env.VIP_ALPR_FOLDER, "alpr");
+  const ztech = process.env.ZTECH_VIP_FOLDER?.trim();
+  if (ztech && path.basename(path.resolve(ztech)).toUpperCase() === "VIP") add(ztech, "ztech");
   if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
   return sources;
 }
@@ -41,16 +43,22 @@ export function startVisitorImageWatcher() {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       for (const entry of entries) {
-        const accepted = kind === "legacy" ? visitorImageName : /\.(png|jpe?g)$/i;
+        const accepted = kind === "legacy" ? visitorImageName
+          : kind === "ztech" ? /_CH\d+_\d{8}_\d{6}_\d{3}_[a-f\d]{8}\.jpg$/i
+          : /\.(png|jpe?g)$/i;
         if (!entry.isFile() || !accepted.test(entry.name)) continue;
         const file = path.join(folder, entry.name);
         const key = file.toLowerCase();
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
+        if (kind === "ztech" && process.env.ZTECH_VIP_SINCE) {
+          const since = Date.parse(process.env.ZTECH_VIP_SINCE);
+          if (!Number.isFinite(since) || info.mtimeMs < since) continue;
+        }
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
         let identityKey: ReturnType<typeof recognitionKey> = null;
-        if (kind !== "legacy") {
+        if (kind === "face" || kind === "alpr") {
           const metadata = path.join(folder, path.parse(entry.name).name + ".json");
           const details = await lstat(metadata);
           if (!details.isFile() || details.size > 65536 || Date.now() - details.mtimeMs < 2000) continue;

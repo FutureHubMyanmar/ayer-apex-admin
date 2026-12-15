@@ -13,6 +13,10 @@
 
 ### Configure the Windows FTP watcher
 
+**Z-Tech Face Save v9:** Set `ZTECH_VIP_FOLDER="//192.168.16.150/ftp/VIP"` to consume the JPGs already classified by the NVR. Use the final VIP share, accessible to the Windows account running Sky Haven. Z-Tech writes names such as `Example_CH1_20261215_110800_123_a1b2c3d4.jpg`. No sidecar is required: the NVR's VIP group determines eligibility. These requests have no database VIP identity link. Each distinct final path feeds the existing request, task assignment, image and notification flow once. Pending, Guest and Strangers folders are outside this watch.
+
+To skip old captures, set `ZTECH_VIP_SINCE` to the UTC activation time in ISO format. Without a cutoff all matching JPGs are eligible. Keep the JPGs on the share for image viewing. Restart Sky Haven after changing watcher settings. With Z-Tech enabled, the legacy filename-only input is disabled; independently configured FACE/ALPR metadata inputs remain available.
+
 Set the FTP destination folders in the server's `.env` and restart after changing a folder. In **Master Settings → VIP identities**, add a display name, recognition type and the identifier already enrolled on the device. Enable **Active** to match new events. Copy any previously configured `VIP_FACE_IDS` and `VIP_ALPR_PLATES` into this table when upgrading. Changes to the database list take effect on the next scan.
 
 ```dotenv
