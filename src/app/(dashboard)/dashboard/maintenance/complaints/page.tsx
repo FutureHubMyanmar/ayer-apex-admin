@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -74,7 +75,7 @@ export default function ComplaintManagementPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group gap="sm">
@@ -87,13 +88,13 @@ export default function ComplaintManagementPage() {
           >
             {t.back}
           </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
             Add New
           </Button>
         </Group>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
             setSearchQuery("");
@@ -108,7 +109,7 @@ export default function ComplaintManagementPage() {
               placeholder="Search by ID, Resident or Subject"
               leftSection={<IconSearch size={16} />}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -116,7 +117,7 @@ export default function ComplaintManagementPage() {
               placeholder="Select Unit"
               data={unitNumbers}
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => { setUnitFilter(value); setPage(1); }}
               clearable
               searchable
               styles={{ input: { backgroundColor: 'white' } }}
@@ -126,7 +127,7 @@ export default function ComplaintManagementPage() {
               placeholder="Select Status"
               data={['Resolved', 'In Progress', 'Pending']}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
@@ -135,7 +136,7 @@ export default function ComplaintManagementPage() {
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -246,12 +247,12 @@ export default function ComplaintManagementPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
+            Showing {filteredData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
           </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

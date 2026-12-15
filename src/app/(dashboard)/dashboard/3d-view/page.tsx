@@ -6,13 +6,19 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Alert, Anchor, Box, Button, Center, Chip, Group, Loader, Modal, Paper, Select, SegmentedControl, SimpleGrid,
-  Slider, Stack, Switch, Text, TextInput, Title, Tooltip, ActionIcon,
+  Alert, Anchor, Box, Button, Center, Chip, Group, Loader, Paper, Select, SegmentedControl,
+  Slider, Stack, Switch, Text, TextInput, Tooltip, ActionIcon,
 } from "@mantine/core";
 import { IconBuildingSkyscraper, IconFocus2, IconLayoutGrid, IconMaximize, IconSearch, IconView360, IconInfoCircle, IconCube } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
+import { SectionCard } from "@/components/ui/section-card";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import visualStyles from "./property-visual.module.css";
 import { ResourceFormModal } from "@/components/crud/resource-form-modal";
 import { UnitExploreCard } from "@/components/three/unit-explore-card";
 import { UnitExplorer } from "@/components/three/unit-explorer";
@@ -27,7 +33,7 @@ import { hasSceneModels } from "@/components/three/scene-layout";
 // WebGL only runs in the browser
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
   ssr: false,
-  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
+  loading: () => <Center h="100%"><Loader color="#b0163f" /></Center>,
 });
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
@@ -89,7 +95,7 @@ const T = {
 
 export default function ThreeDViewPage() {
   return (
-    <Suspense fallback={<Center py={120}><Loader color="#014F86" /></Center>}>
+    <Suspense fallback={<Center py={120}><Loader color="#b0163f" /></Center>}>
       <ThreeDView />
     </Suspense>
   );
@@ -229,13 +235,9 @@ function ThreeDView() {
   const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
 
   return (
-    <Stack gap="lg" p="md">
-      <Group justify="space-between" align="flex-end">
-        <Stack gap={4} maw={720}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Group>
+    <Stack gap="lg" className={visualStyles.page} lang={l === "mm" ? "my" : "en"}>
+      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: l === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle} />
+      <Group className={visualStyles.toolbar}>
           <Select
             w={220}
             leftSection={<IconBuildingSkyscraper size={16} />}
@@ -247,7 +249,6 @@ function ThreeDView() {
           />
           <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
           <Button component={Link} href="/dashboard/3d-view/tours" variant="light" color="teal" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
-        </Group>
       </Group>
 
       {!data && isError ? (
@@ -262,17 +263,19 @@ function ThreeDView() {
       ) : (
         <>
           {s && (
-            <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="sm">
-              <Stat label={t.total} value={s.total} />
-              <Stat label={t.occupancy} value={`${s.total ? Math.round((s.Occupied / s.total) * 100) : 0}%`} color={STATUS_COLOR.Occupied} />
-              <Stat label="Occupied" value={s.Occupied} color={STATUS_COLOR.Occupied} />
-              <Stat label="Available" value={s.Available} color={STATUS_COLOR.Available} />
-              <Stat label={t.unpaidUnits} value={s.unpaidUnits} color="#e03131" />
-              <Stat label={t.maintenanceUnits} value={s.maintenanceUnits} color="#fd7e14" />
-            </SimpleGrid>
+            <div className={visualStyles.summaryGrid}>
+            <StatisticCards cards={[
+              { label: t.total, value: s.total },
+              { label: t.occupancy, value: `${s.total ? Math.round((s.Occupied / s.total) * 100) : 0}%` },
+              { label: l === "mm" ? "နေထိုင်သူရှိ" : "Occupied", value: s.Occupied },
+              { label: l === "mm" ? "အားလပ်" : "Available", value: s.Available },
+              { label: t.unpaidUnits, value: s.unpaidUnits },
+              { label: t.maintenanceUnits, value: s.maintenanceUnits },
+            ]} />
+            </div>
           )}
 
-          <Paper withBorder radius="md" p="sm">
+          <SectionCard title={l === "mm" ? "မြင်ကွင်း ဆက်တင်များ" : "View settings"}>
             <Group gap="md" wrap="wrap" align="flex-end">
               <SegmentedControl
                 value={options.mode}
@@ -285,7 +288,7 @@ function ThreeDView() {
                   { label: t.blocks, value: "blocks" },
                   { label: t.model, value: "model", disabled: !hasModel },
                 ]}
-                color="#014F86"
+                color="#b0163f"
               />
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
                 <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel}
@@ -311,7 +314,7 @@ function ThreeDView() {
               />
               <Box w={160}>
                 <Text size="sm" fw={500} mb={6}>{t.explode}</Text>
-                <Slider min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#014F86" />
+                <Slider min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#b0163f" />
               </Box>
               <TextInput size="sm" w={200} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
@@ -327,12 +330,12 @@ function ThreeDView() {
               </Chip.Group>
             </Group>
             <Group gap="lg" mt="sm">
-              <Switch size="xs" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
-              <Switch size="xs" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
-              <Switch size="xs" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
-              <Switch size="xs" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
+              <Switch size="xs" color="#b0163f" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
+              <Switch size="xs" color="#b0163f" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
+              <Switch size="xs" color="#b0163f" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
+              <Switch size="xs" color="#b0163f" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
             </Group>
-          </Paper>
+          </SectionCard>
 
           {siteModel && siteModel.id !== RESIDENCE_MODEL.id && buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
           {options.mode === "model" && data?.building.modelKind !== "unit" && match?.zones && (
@@ -358,7 +361,7 @@ function ThreeDView() {
                   onShowInfo={() => setShowInfo(true)} />
               ) : <Box className={styles.overview}>
                 {isLoading || !data ? (
-                  <Center h="100%"><Loader color="#014F86" /></Center>
+                  <Center h="100%"><Loader color="#b0163f" /></Center>
                 ) : data.floors.length === 0 && !hasModel ? (
                   <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
                 ) : (
@@ -383,7 +386,7 @@ function ThreeDView() {
                 <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
                   <Group gap="sm">
                     {STATUSES.map((st) => <Legend key={st} color={STATUS_COLOR[st]} label={st} square />)}
-                    <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs">{t.editColors}</Anchor>
+                    <Anchor component={Link} href="/dashboard/settings#status-colors" size="xs" className={visualStyles.colorLink}>{t.editColors}</Anchor>
                   </Group>
                   {options.showMarkers && (
                     <Group gap="sm" mt={4}>
@@ -403,14 +406,13 @@ function ThreeDView() {
           </Box>
 
           {data && data.building.panoramas.length > 0 && (
-            <Paper withBorder radius="md" p="md">
-              <Text fw={700} mb="sm">{t.buildingTours}</Text>
+            <SectionCard title={t.buildingTours} icon={<IconView360 size={18} />} iconTone="pink" variant="detail">
               <Group gap="xs">
                 {data.building.panoramas.map((p) => (
                   <Button key={p.id} variant="light" color="teal" leftSection={<IconView360 size={16} />} onClick={() => setPanorama(p)}>{p.title}</Button>
                 ))}
               </Group>
-            </Paper>
+            </SectionCard>
           )}
 
           {options.mode === "blocks" && data && !data.building.modelUrl && (
@@ -419,16 +421,16 @@ function ThreeDView() {
         </>
       )}
 
-      <Modal opened={showInfo && !!selected} onClose={() => setShowInfo(false)} title={t.showInfo} size="lg" centered>
+      <AdminModal opened={showInfo && !!selected} onClose={() => setShowInfo(false)} title={t.showInfo} lang={l === "mm" ? "my" : "en"} size="lg">
         {selected && <Box h="65vh">
           <UnitPanel unit={selected} floorName={floorName(selected.floorId)} lang={l}
             onClose={() => setShowInfo(false)} onOpenPanorama={setPanorama}
             onCreate={(resource, unitId) => setCreate({ resource, unitId })} onEditUnit={setEditUnitId} />
         </Box>}
-      </Modal>
-      <Modal opened={!!panorama} onClose={() => setPanorama(null)} title={panorama?.title} size="90%" centered>
+      </AdminModal>
+      <AdminModal opened={!!panorama} onClose={() => setPanorama(null)} title={panorama?.title ?? t.buildingTours} lang={l === "mm" ? "my" : "en"} size="90%">
         {panorama && <PanoramaViewer url={panorama.imageUrl} height="70vh" />}
-      </Modal>
+      </AdminModal>
 
       {create && (
         <ResourceFormModal resource={create.resource} opened onClose={() => setCreate(null)} overrides={{ unitId: create.unitId }} />
@@ -437,15 +439,6 @@ function ThreeDView() {
         <ResourceFormModal resource="units" opened onClose={() => setEditUnitId(null)} row={editUnit.data} />
       )}
     </Stack>
-  );
-}
-
-function Stat({ label, value, color = "#014F86" }: { label: string; value: number | string; color?: string }) {
-  return (
-    <Paper withBorder radius="md" p="sm">
-      <Text size="xs" c="dimmed" fw={600} lineClamp={1}>{label}</Text>
-      <Text fw={800} size="xl" c={color}>{value}</Text>
-    </Paper>
   );
 }
 

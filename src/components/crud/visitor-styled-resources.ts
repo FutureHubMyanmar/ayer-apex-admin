@@ -1,6 +1,6 @@
 /** Property and resident resources that use the visitor admin design. */
 export const visitorStyledResources = new Set([
-  "buildings", "floors", "units", "facilities", "residents", "family-members", "move-requests",
+  "buildings", "floors", "units", "facilities", "residents", "family-members", "move-requests", "panoramas",
 ]);
 
 export const visitorResourcePaths: Record<string, { list: string; label: string }> = {

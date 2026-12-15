@@ -6,8 +6,8 @@ export default function RootLoading() {
     <main className={styles.screen} role="status" aria-label="Loading application">
       <div className={styles.content}>
         <Image
-          src="/sky-haven-logo-transparent.png"
-          alt="Sky Haven"
+          src="/ayar-apex-emblem.jpg"
+          alt="Ayer Apex"
           width={200}
           height={134}
           priority

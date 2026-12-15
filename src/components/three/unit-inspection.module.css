@@ -11,6 +11,15 @@
   background: var(--sidebar-background);
 }
 
+.frame :global(.scene-floor-label) {
+  color: #b0163f !important;
+  font-family: 'Commissioner', sans-serif;
+}
+
+.frame :global(.scene-floor-line) {
+  border-top-color: rgb(176 22 63 / 55%) !important;
+}
+
 .layout {
   --scene-height: clamp(31rem, 70dvh, 46rem);
   position: relative;
@@ -44,14 +53,18 @@
 }
 
 .exploreCard {
+  --explore-border: #efcbd2;
+  --explore-muted: #5d5f5f;
+  --explore-accent: #b0163f;
+  --explore-accent-hover: #921235;
   align-self: center;
   min-width: 0;
   max-height: calc(100% - 1.5rem);
   margin: .75rem;
   overflow: auto;
   padding: 1rem;
-  color: white;
-  background: var(--sidebar-background);
+  color: #1a1c1c;
+  background: #ffeced;
   border: 1px solid var(--explore-border);
   border-radius: 12px;
   box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
@@ -75,12 +88,12 @@
   border: 0;
   border-radius: 5px;
   color: inherit;
-  background: #ffffff10;
+  background: #f9dce1;
   cursor: pointer;
 }
 
 .exploreCard header button:hover {
-  background: rgb(255 255 255 / 15%);
+  background: #f3cbd2;
 }
 
 .exploreCard h3, .explorerPanel h3, .photoFooter h3 {
@@ -88,6 +101,10 @@
   color: white !important;
   font-size: clamp(1.55rem, 3vw, 2.2rem);
   line-height: 1.12;
+}
+
+.exploreCard h3 {
+  color: #1a1c1c !important;
 }
 
 .exploreCard p {
@@ -132,7 +149,7 @@
   border: 0;
   border-radius: 7px;
   background: var(--explore-accent);
-  color: var(--sidebar-blue-dark);
+  color: white;
   font-size: .85rem;
   font-weight: 700;
   white-space: nowrap;

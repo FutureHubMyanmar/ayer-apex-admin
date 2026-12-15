@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
-import { requireServiceStaff } from "@/lib/server/mobile-auth";
+import { requireStaff } from "@/lib/server/mobile-auth";
 
 export const dynamic = "force-dynamic";
 
 export const POST = handle(async (req: Request) => {
-  const { staff } = await requireServiceStaff(req);
+  const { staff } = await requireStaff(req);
   const body = await req.json().catch(() => ({}));
   const fcmToken = typeof body?.fcmToken === "string" ? body.fcmToken.trim() : "";
 
@@ -14,9 +14,11 @@ export const POST = handle(async (req: Request) => {
     return NextResponse.json({ error: "fcmToken required" }, { status: 400 });
   }
 
-  // Store FCM token for this staff member in Setting table
   const key = `staff_fcm_${staff.id}`;
-  await prisma.setting.upsert({
+  const platform = typeof body.platform === "string" && body.platform.trim() ? body.platform.trim() : "android";
+  await prisma.$transaction(async tx => {
+  await tx.staffFcmToken.upsert({ where: { staffId: staff.id }, create: { staffId: staff.id, token: fcmToken, platform }, update: { token: fcmToken, platform } });
+  await tx.setting.upsert({
     where: { key },
     create: {
       key,
@@ -25,7 +27,7 @@ export const POST = handle(async (req: Request) => {
         staffCode: staff.code,
         staffName: staff.name,
         token: fcmToken,
-        platform: body.platform || "android",
+        platform,
         updatedAt: new Date().toISOString(),
       },
     },
@@ -35,10 +37,11 @@ export const POST = handle(async (req: Request) => {
         staffCode: staff.code,
         staffName: staff.name,
         token: fcmToken,
-        platform: body.platform || "android",
+        platform,
         updatedAt: new Date().toISOString(),
       },
     },
+  });
   });
 
   return NextResponse.json({ ok: true, message: "FCM token registered" });

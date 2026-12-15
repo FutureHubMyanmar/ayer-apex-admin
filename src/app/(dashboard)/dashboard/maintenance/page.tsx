@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
@@ -83,7 +84,7 @@ const translations = {
 export default function MaintenancePage() {
   const { canManage } = useServiceAccess();
   const crud = useCrud("maintenance-requests");
-  const elements = crud.rows;
+  const elements = crud.rows.filter((row) => row._raw?.category !== "VIP-Visitor");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -130,8 +131,9 @@ export default function MaintenancePage() {
 
   
 
-  const rows = sortedData.map((element) => (
+  const rows = sortedData.map((element, index) => (
     <Table.Tr key={element.id}>
+      <Table.Td>{index + 1}</Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color={element.status === "Completed" || element.status === "Done" ? "green" : element.priority === "High" ? "red" : "blue"}>
@@ -179,15 +181,15 @@ export default function MaintenancePage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2}>{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group gap="sm">
-          {canManage && <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86">{t.addBtn}</Button>}
+          {canManage && <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f">{t.addBtn}</Button>}
         </Group>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl" resetUncontrolled
           onReset={() => {
             setSearchQuery("");
@@ -203,7 +205,7 @@ export default function MaintenancePage() {
               placeholder={t.searchPlaceholder}
               leftSection={<IconSearch size={16} />}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -212,7 +214,7 @@ export default function MaintenancePage() {
               data={["High", "Medium", "Low"]}
               clearable
               value={priorityFilter}
-              onChange={setPriorityFilter}
+              onChange={(value) => { setPriorityFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -221,7 +223,7 @@ export default function MaintenancePage() {
               data={[{ value: "Pending", label: "Pending" }, { value: "In Progress", label: "In Progress" }, { value: "Completed", label: "Done" }]}
               clearable
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <DatePickerInput
@@ -236,8 +238,9 @@ export default function MaintenancePage() {
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th c="white" scope="col">No.</Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -305,12 +308,12 @@ export default function MaintenancePage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

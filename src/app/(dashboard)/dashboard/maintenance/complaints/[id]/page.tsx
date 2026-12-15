@@ -117,7 +117,7 @@ export default function ComplaintDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
-                  <Title order={2} c="#014F86">{t.details}: {complaint.code}</Title>
+                  <Title order={2} c="#b0163f">{t.details}: {complaint.code}</Title>
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {complaint.date}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(complaint.status)}>
@@ -163,7 +163,7 @@ export default function ComplaintDetailPage() {
               />
               <Button
                 leftSection={<IconSend size={16} />}
-                color="#014F86"
+                color="#b0163f"
                 disabled={!response.trim() || response === (complaint.response ?? "")}
                 loading={busy !== null && busy !== "Resolved" && busy !== "Closed"}
                 onClick={() =>

@@ -7,16 +7,18 @@ import { notifications } from "@mantine/notifications";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useServiceTaskOptions, type StaffOption } from "@/lib/client/service-task-options";
 import { useResourceList, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+import { SectionCard } from "@/components/ui/section-card";
 
 const TYPES = ["Plumbing", "Electrical", "HVAC", "Appliance", "Structural", "Pest Control", "Cleaning", "Laundry", "Other"];
 
-export function TaskEditor({ request, task, followUp, standalone, onClose, onSaved }: {
+export function TaskEditor({ request, task, followUp, standalone, onClose, onSaved, page = false }: {
   request?: ResourceRow;
   task?: ResourceRow;
   followUp?: boolean;
   standalone?: boolean;
   onClose: () => void;
   onSaved?: (task: ResourceRow) => void;
+  page?: boolean;
 }) {
   const { lang } = useTranslation();
   const mm = lang === "mm";
@@ -67,15 +69,17 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
         : await create.mutateAsync({ ...values, requestId: draft.requestId || null,
             ...(followUp && task ? { followUpOfId: task.id, complaintReason: draft.reason.trim() } : {}) });
       notifications.show({ color: "green", message: mm ? "လုပ်ငန်းတာဝန် သိမ်းပြီးပါပြီ" : "Task saved" });
-      onClose();
-      onSaved?.(saved);
+      if (page && onSaved) onSaved(saved);
+      else {
+        onClose();
+        onSaved?.(saved);
+      }
     } catch (error) {
       notifications.show({ color: "red", message: (error as Error).message });
     }
   };
 
-  return <Modal opened onClose={onClose} closeOnClickOutside={!busy} closeOnEscape={!busy} size="xl"
-    title={followUp ? (mm ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create follow-up task") : editing ? (mm ? "လုပ်ငန်းတာဝန် ပြင်ဆင်ရန်" : "Edit Task") : (mm ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}>
+  const content =
     <form onSubmit={event => { event.preventDefault(); if (!busy) void save(); }}>
       <Stack>
         {linkedRequestId && <TextInput label={mm ? "ဆက်စပ်တောင်းဆိုချက်" : "Maintenance request"} value={requestLabel} readOnly />}
@@ -113,12 +117,14 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
           <Button {...cancelButtonProps} type="button" disabled={busy} onClick={onClose}>
             {mm ? "မလုပ်တော့ပါ" : "Cancel"}
           </Button>
-          <Button {...(editing ? saveButtonProps : createButtonProps)} type="submit" loading={busy}
+          <Button {...(editing ? saveButtonProps : createButtonProps)} color="#b0163f" type="submit" loading={busy}
             disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.category || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
             {editing ? (mm ? "သိမ်းရန်" : "Save task") : (mm ? "ဖန်တီးရန်" : "Create task")}
           </Button>
         </Group>
       </Stack>
-    </form>
-  </Modal>;
+    </form>;
+  if (page) return <SectionCard title={followUp ? "Follow-up task" : editing ? "Edit task" : "Create task"}>{content}</SectionCard>;
+  return <Modal opened onClose={onClose} closeOnClickOutside={!busy} closeOnEscape={!busy} size="xl"
+    title={followUp ? (mm ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create follow-up task") : editing ? (mm ? "လုပ်ငန်းတာဝန် ပြင်ဆင်ရန်" : "Edit Task") : (mm ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}>{content}</Modal>;
 }

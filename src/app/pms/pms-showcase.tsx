@@ -103,7 +103,7 @@ function ShowcaseHero({ solution, number }: { solution: Solution; number: Intl.N
       </div>
       <div className={`${home.shell} ${styles.heroShell}`}>
         <div className={styles.heroContent}>
-          <p className={styles.eyebrow}>Sky Haven PMS <span aria-hidden="true">/</span> {solution.heroBadge}</p>
+          <p className={styles.eyebrow}>Ayer Apex PMS <span aria-hidden="true">/</span> {solution.heroBadge}</p>
           <h1 id="pms-title">{solution.teamsHeroTitle}</h1>
           <p className={styles.heroDescription}>{solution.workflowsDescription}</p>
           <div className={styles.actions}>
@@ -409,7 +409,7 @@ export function PmsShowcase() {
   return (
     <div className={`${home.site} ${styles.showcase}`} lang={lang === "mm" ? "my" : "en"}>
       <MarketingHeader
-        home={{ href: "/", label: "Sky Haven home" }}
+        home={{ href: "/", label: "Ayer Apex home" }}
         links={navigation}
         action={{ href: "/login", label: solution.signIn }}
         navigationId="pms-navigation"
@@ -419,7 +419,7 @@ export function PmsShowcase() {
         <Platform solution={solution} number={number} />
         <section id="commercial-intro" className={`${styles.section} ${styles.commercialIntro}`} aria-labelledby="commercial-intro-title">
           <div className={home.shell}>
-            <Heading id="commercial-intro-title" label="Sky Haven PMS" title={solution.commercialIntro} align="center">
+            <Heading id="commercial-intro-title" label="Ayer Apex PMS" title={solution.commercialIntro} align="center">
               {solution.commercialIntroDescription}
             </Heading>
             <div className={`${home.pmsPreviewMedia} ${styles.commercialVideo}`}>
@@ -444,8 +444,9 @@ export function PmsShowcase() {
       <footer className={styles.footer}>
         <div className={`${home.shell} ${styles.footerGrid}`}>
           <div>
-            <a href="#top" className={home.brand} aria-label="Sky Haven PMS">
-              <Image src="/sky-haven-logo-transparent.png" alt="" width={108} height={72} />
+            <a href="#top" className={home.brand} aria-label="Ayer Apex PMS">
+              <Image src="/ayar-apex-emblem.jpg" alt="" width={108} height={72} />
+              <span>Ayer Apex</span>
             </a>
             <h2>{solution.solutionLabel}</h2>
             <p>{solution.footerDescription}</p>

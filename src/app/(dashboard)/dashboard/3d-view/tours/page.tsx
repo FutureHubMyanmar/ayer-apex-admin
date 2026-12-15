@@ -2,8 +2,14 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { ActionIcon, Badge, Box, Button, Card, Center, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, Badge, Box, Button, Center, Group, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { IconEdit, IconPlus, IconSearch, IconTrash, IconView360 } from "@tabler/icons-react";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { AdminModal } from "@/components/admin-ui/admin-modal";
+import { SectionCard } from "@/components/ui/section-card";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import visitorStyles from "@/components/visitor/visitor-registration.module.css";
+import visualStyles from "../property-visual.module.css";
 import { useCrud } from "@/components/crud/use-crud";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -39,33 +45,37 @@ export default function ToursPage() {
   );
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
       {crud.modal}
-      <Group justify="space-between" align="flex-end">
-        <Stack gap={4} maw={760}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">{t.add}</Button>
-      </Group>
+      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
+        action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
+      <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
       <ListFilterPanel inline onReset={() => {
         setQuery("");
         setBuilding(null);
       }}>
-        <TextInput w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
-        <Select w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+        <TextInput aria-label={t.search} w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        <Select aria-label={t.building} w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
       </ListFilterPanel>
+      </SectionCard>
 
-      {rows.length === 0 && !crud.isLoading ? (
+      <SectionCard title={t.title} icon={<IconView360 size={18} />} iconTone="pink" variant="detail">
+      {crud.isLoading ? <Center py={80}><Text c="dimmed">{lang === "mm" ? "ရယူနေသည်…" : "Loading photos…"}</Text></Center> : crud.error ? <Center py={80}><Text c="red">{lang === "mm" ? "ဓာတ်ပုံများ ရယူ၍မရပါ။" : "Photos could not be loaded."} <Button variant="subtle" onClick={() => void crud.refetch()}>{lang === "mm" ? "ထပ်စမ်းရန်" : "Try again"}</Button></Text></Center> : rows.length === 0 ? (
         <Center py={80}><Text c="dimmed">{t.empty}</Text></Center>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing="lg">
           {rows.map((r) => (
-            <Card key={r.id} withBorder radius="md" padding="sm" shadow="sm">
-              <Card.Section>
+            <SectionCard key={r.id} title={r.title} actions={<Group className={visitorStyles.actions} gap={4} wrap="nowrap">
+              <ActionIcon className={`${visitorStyles.action} ${visitorStyles.viewAction}`} onClick={() => setViewing(r)} aria-label={t.view}><IconView360 size={16} /></ActionIcon>
+              <ActionIcon className={`${visitorStyles.action} ${visitorStyles.editAction}`} onClick={() => crud.openEdit(r)} aria-label={lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit"}><IconEdit size={16} /></ActionIcon>
+              <ActionIcon className={`${visitorStyles.action} ${visitorStyles.deleteAction}`} onClick={() => crud.confirmDelete(r)} aria-label={lang === "mm" ? "ဖျက်ရန်" : "Delete"}><IconTrash size={16} /></ActionIcon>
+            </Group>}>
                 <Box
-                  h={170}
+                  component="button"
+                  type="button"
+                  aria-label={`${t.view}: ${r.title}`}
+                  className={visualStyles.imageButton}
                   onClick={() => setViewing(r)}
                   style={{
                     cursor: "pointer",
@@ -78,27 +88,17 @@ export default function ToursPage() {
                 >
                   <Badge pos="absolute" top={10} left={10} color="teal" leftSection={<IconView360 size={12} />}>360°</Badge>
                 </Box>
-              </Card.Section>
-              <Group justify="space-between" mt="sm" wrap="nowrap">
-                <Stack gap={0} style={{ minWidth: 0 }}>
-                  <Text fw={700} truncate>{r.title}</Text>
-                  <Text size="xs" c="dimmed" truncate>{[r.building, r.unit].filter((x) => x && x !== "-").join(" · ") || r.code}</Text>
-                </Stack>
-                <Group gap={4} wrap="nowrap">
-                  <ActionIcon variant="subtle" color="teal" onClick={() => setViewing(r)} aria-label={t.view}><IconView360 size={16} /></ActionIcon>
-                  <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(r)} aria-label="Edit"><IconEdit size={16} /></ActionIcon>
-                  <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(r)} aria-label="Delete"><IconTrash size={16} /></ActionIcon>
-                </Group>
-              </Group>
+              <Text size="xs" c="dimmed" mt="sm">{[r.building, r.unit].filter((x) => x && x !== "-").join(" · ") || r.code}</Text>
               {r.description && <Text size="xs" c="dimmed" mt={4} lineClamp={2}>{r.description}</Text>}
-            </Card>
+            </SectionCard>
           ))}
         </SimpleGrid>
       )}
+      </SectionCard>
 
-      <Modal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title} size="90%" centered>
+      <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? t.view} lang={lang === "mm" ? "my" : "en"} size="90%">
         {viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}
-      </Modal>
+      </AdminModal>
     </Stack>
   );
 }

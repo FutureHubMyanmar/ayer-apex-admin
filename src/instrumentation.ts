@@ -1,5 +1,11 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.PUSH_WORKER_ENABLED !== "false") {
+      const [{ startTaskPushWorker }, { prisma }] = await Promise.all([
+        import("./lib/server/task-push-worker"), import("./lib/prisma"),
+      ]);
+      startTaskPushWorker(prisma);
+    }
     if (process.env.INTEGRATION_HIKCENTRAL_VISITOR_PERSON_ENABLED === "true" ||
         process.env.INTEGRATION_HIKCENTRAL_VISITOR_ENABLED === "true") {
       const [{ startVisitorDoorWorker }, { prisma }] = await Promise.all([

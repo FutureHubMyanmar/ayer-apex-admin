@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { api } from "@/lib/client/api";
 import { useResourceList, useResourceMutations, type Option, type ResourceRow } from "@/lib/client/use-resource";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
@@ -186,10 +187,10 @@ export function VisitorDashboard() {
   const decline = () => modals.openConfirmModal({ title: t.decline, centered: true, children: <p>{t.declineConfirm}</p>, labels: { confirm: t.confirm, cancel: t.cancel }, confirmProps: { color: "red" }, onConfirm: () => void changeApproval("Rejected") });
 
   const summaryCards = [
-    { label: t.visitors, value: visitorSummary?.total, badge: visitorSummary ? `${inside} ${t.inside}` : "—", tone: styles.success },
-    { label: t.approvals, value: approvalSummary?.total, badge: approvalSummary ? `${pending} ${t.pending}` : "—", tone: styles.warning },
-    { label: t.deliveries, value: deliverySummary?.total, badge: deliverySummary ? `${arrived} ${t.arrived}` : "—", tone: styles.info },
-    { label: t.passes, value: activePasses.data?.activePasses, badge: activePasses.data ? `${activePasses.data.activePasses} ${t.active}` : "—", tone: styles.rose },
+    { label: t.visitors, value: visitorSummary?.total, badge: visitorSummary ? `${inside} ${t.inside}` : "—", tone: "success" },
+    { label: t.approvals, value: approvalSummary?.total, badge: approvalSummary ? `${pending} ${t.pending}` : "—", tone: "warning" },
+    { label: t.deliveries, value: deliverySummary?.total, badge: deliverySummary ? `${arrived} ${t.arrived}` : "—", tone: "info" },
+    { label: t.passes, value: activePasses.data?.activePasses, badge: activePasses.data ? `${activePasses.data.activePasses} ${t.active}` : "—", tone: "rose" },
   ];
 
   return (
@@ -206,9 +207,7 @@ export function VisitorDashboard() {
               <Button type="button" className={styles.headingCreate} leftSection={<IconUserPlus size={18} />} onClick={() => nameInput.current?.focus()}>{t.create}</Button>
             </div>
           </div>
-          <div className={styles.telemetry}>
-            {summaryCards.map((card) => <div className={styles.stat} key={card.label}><span className={styles.statLabel}>{card.label}</span><div className={styles.statValue}><strong>{card.value?.toLocaleString() ?? "—"}</strong><span className={`${styles.badge} ${card.tone}`}>{card.badge}</span></div></div>)}
-          </div>
+          <StatisticCards cards={summaryCards.map(card => ({ label: card.label, value: card.value?.toLocaleString() ?? "—", note: card.badge, tone: card.tone }))} />
         </section>
 
         <section className={`${styles.card} ${styles.live}`} aria-label={t.log}>

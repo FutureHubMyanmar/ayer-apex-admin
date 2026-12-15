@@ -31,7 +31,7 @@ export default function DemoPaymentPortal() {
     setBusy(true);
     setError("");
     try {
-      if (!token.current) throw new Error("Open this portal from a bill in the Sky Haven mobile app.");
+      if (!token.current) throw new Error("Open this portal from a bill in the Ayer Apex mobile app.");
       if (action === "otp") requireNativeOtpNotifications();
       const response = await fetch("/api/payment/demo", {
         method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
@@ -87,7 +87,7 @@ export default function DemoPaymentPortal() {
               {paid ? <>
                 <ThemeIcon size={64} radius="md" color="teal" variant="light"><IconCheck size={36} /></ThemeIcon>
                 <Title order={2}>Payment successful</Title>
-                <Text>The bill is paid. Your transaction is saved in Sky Haven admin.</Text>
+                <Text>The bill is paid. Your transaction is saved in Ayer Apex admin.</Text>
                 <Stack gap={4}><Text size="sm" c="dimmed">Transaction ID</Text><Code style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}>{checkout.transactionId}</Code></Stack>
                 <Button size="lg" onClick={returnToApp}>Back to app</Button>
               </> : cancelled ? <>

@@ -58,7 +58,7 @@ export default function VideoCallPage() {
   return (
     <Stack gap="xl">
       <Stack gap={0}>
-        <Title order={2} c="#014F86">Video Communication</Title>
+        <Title order={2} c="#b0163f">Video Communication</Title>
         <Text c="dimmed" size="sm">Connect with residents or staff via secure video and audio calls.</Text>
       </Stack>
 
@@ -123,7 +123,7 @@ export default function VideoCallPage() {
                   href={tel ? `tel:${tel}` : undefined}
                   disabled={!tel}
                   variant="light"
-                  color="#014F86"
+                  color="#b0163f"
                   size="lg"
                   radius="md"
                   leftSection={<IconPhone size={20} />}

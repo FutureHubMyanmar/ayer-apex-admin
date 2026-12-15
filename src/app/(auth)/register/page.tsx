@@ -23,9 +23,10 @@ export default async function RegisterPage() {
     >
       <Paper p={{ base: 24, sm: 40 }} radius={16} shadow="sm" style={{ width: 450, maxWidth: "calc(100% - 32px)", background: "white" }}>
         <Center mb="md">
-          <Image src="/sky-haven-skyline.png" alt="Sky Haven logo" h={144} w={216} fit="contain" />
+          <Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex logo" h={96} w={144} fit="contain" />
         </Center>
-        <Title ta="center" mb="lg" c="#014F86">
+        <Title order={1} ta="center" size="h2" c="#b0163f" mb="xs">Ayer Apex</Title>
+        <Title order={2} ta="center" mb="lg" c="#014F86">
           Register
         </Title>
         <Text ta="center" c="dimmed" size="sm" mb={30}>

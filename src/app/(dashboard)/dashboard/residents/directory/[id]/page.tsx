@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Badge, Button, Tabs } from "@mantine/core";
 import { IconBolt, IconBuilding, IconCalendar, IconCash, IconDeviceTv, IconEdit, IconHome, IconPhone, IconTools, IconTrash, IconUsers, IconWifi } from "@tabler/icons-react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
@@ -84,11 +85,11 @@ export default function ResidentDetailPage() {
     </header>
     <Tabs value={tab} onChange={changeTab} color="#b0163f" classNames={{ list: styles.tabList, tab: styles.tab }}><Tabs.List>{tabs.map(t => <Tabs.Tab key={t.id} value={t.id}>{t.label}</Tabs.Tab>)}</Tabs.List></Tabs>
     {tab === "overview" ? <>
-      <div className={styles.stats}>
-        <div className={styles.stat}><span className={styles.statIcon}><IconCash /></span><div><span>Unpaid utility bills</span><strong>{summaryValue(bills.isLoading, bills.isError, pendingBills.length)}</strong><small>For the assigned unit</small></div></div>
-        <div className={styles.stat}><span className={styles.statIcon}><IconTools /></span><div><span>Open service requests</span><strong>{summaryValue(requests.isLoading, requests.isError, openRequests.length)}</strong><small>Pending and in progress</small></div></div>
-        <div className={styles.stat}><span className={styles.statIcon}><IconUsers /></span><div><span>Today's visitors</span><strong>{summaryValue(visitors.isLoading, visitors.isError, todayVisitors.length)}</strong><small>Checked in today · Myanmar time</small></div></div>
-      </div>
+      <StatisticCards cards={[
+        { label: "Unpaid utility bills", value: summaryValue(bills.isLoading, bills.isError, pendingBills.length), description: "For the assigned unit" },
+        { label: "Open service requests", value: summaryValue(requests.isLoading, requests.isError, openRequests.length), description: "Pending and in progress" },
+        { label: "Today's visitors", value: summaryValue(visitors.isLoading, visitors.isError, todayVisitors.length), description: "Checked in today · Myanmar time" },
+      ]} />
       <div className={styles.grid}><SectionCard title="Recent activity" variant="detail" icon={<IconCalendar size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Recent activity" rows={sortRows(activities.slice(0, 8))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={sourceMessage} /></SectionCard>
         <div className={styles.side}><SectionCard title="Billing overview" variant="detail" icon={<IconCash size={18} />} iconTone="pink"><div className={styles.billing}>{[["utility", "Utilities"], ["internet", "Internet"], ["entertainment", "Entertainment"]].map(([kind, label]) => <button type="button" key={kind} onClick={() => changeTab(kind)}><span>{label}</span><strong>{!unitId ? "No unit" : bills.isLoading ? "Loading…" : bills.isError ? "Unavailable" : `${pendingBills.filter(row => typeOfBill(row) === kind).length} unpaid`}</strong><span>View history ›</span></button>)}</div><p className={styles.note}>Based on utility bill types for this unit.</p></SectionCard>
           <SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUsers />{family.isLoading ? "Loading family members…" : family.isError ? "Family members unavailable" : `${family.rows.length} family members`}</p><p><IconCalendar />Move-in: {date(item._raw.moveInDate)}</p><p><IconBuilding />{value(item.unit)} · {value(item.building)}</p><button type="button" onClick={() => changeTab("household")}>View household ›</button></div></SectionCard></div>

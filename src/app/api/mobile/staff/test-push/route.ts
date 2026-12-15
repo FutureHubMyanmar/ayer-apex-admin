@@ -34,7 +34,7 @@ export const POST = handle(async (req: Request) => {
   try {
     const success = await sendPushToStaff({
       staffId: staff.id,
-      title: "🔔 Sky Haven Task Alert (Test)",
+      title: "🔔 Ayer Apex Task Alert (Test)",
       body: `Hello ${staff.name}, push notifications, sound, and vibration are working!`,
       data: {
         type: "TEST_ALERT",

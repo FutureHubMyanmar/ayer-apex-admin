@@ -40,7 +40,7 @@ export default function SettingsPage() {
   return (
     <Stack gap="xl">
       <Stack gap={0}>
-        <Title order={2} c="#014F86">Settings</Title>
+        <Title order={2} c="#b0163f">Settings</Title>
         <Text c="dimmed" size="sm">Manage your application preferences and appearance.</Text>
       </Stack>
 
@@ -111,7 +111,7 @@ export default function SettingsPage() {
         <Stack gap="md">
           <Title order={4}>About</Title>
           <Text size="sm">
-            <Text component="span" c="#014F86" fw={700}>Sky Haven CMS</Text> v0.1.0
+            <Text component="span" c="#b0163f" fw={700}>Ayer Apex CMS</Text> v0.1.0
           </Text>
         </Stack>
       </Paper>

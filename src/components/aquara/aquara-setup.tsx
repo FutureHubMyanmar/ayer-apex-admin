@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Accordion, Alert, Badge, Button, Group, Modal, NumberInput, Paper, PasswordInput, Select,
   Stack, Switch, Table, Text, TextInput, Title,
@@ -43,14 +44,11 @@ function activityCommand(log: MatterCommandView) {
   return log.command ? "On" : "Off";
 }
 
-export function AquaraSetup() {
+export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; deviceId: string } }) {
+  const router = useRouter();
   const client = useQueryClient();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [editingHubId, setEditingHubId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(devicePage?.hubId ?? null);
   const [pairOpen, setPairOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [unitId, setUnitId] = useState<string | null>(null);
   const [setupCode, setSetupCode] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
@@ -91,19 +89,7 @@ export function AquaraSetup() {
     finally { setBusy(null); await refresh(); }
   };
   const openHubForm = (current?: MatterHubView) => {
-    setEditingHubId(current?.id ?? null);
-    setName(current?.name ?? "");
-    setUnitId(current?.condoUnitId ?? null);
-    setAddOpen(true);
-  };
-  const saveHub = (event: React.FormEvent) => {
-    event.preventDefault();
-    void run("add", async () => {
-      const url = editingHubId ? `/api/aquara/${editingHubId}` : "/api/aquara";
-      const result = await api<{ hub: MatterHubView }>(url, { method: editingHubId ? "PATCH" : "POST", json: { name, condoUnitId: unitId || null } });
-      setSelectedId(result.hub.id);
-      setName(""); setUnitId(null); setAddOpen(false);
-    });
+    router.push(current ? `/dashboard/aquara/${encodeURIComponent(current.id)}/edit` : "/dashboard/aquara/create");
   };
   const pairHub = (event: React.FormEvent) => {
     event.preventDefault();
@@ -123,6 +109,13 @@ export function AquaraSetup() {
     setCoolingTemperature(device.cooling?.setpoint?.celsius ?? "");
     setCooling16SceneId(device.cooling16SceneId ?? null);
   };
+  useEffect(() => {
+    if (!devicePage || editingDeviceId || !hub) return;
+    const device = hub.devices.find((item) => item.id === devicePage.deviceId);
+    if (device) openDevice(device);
+    // Initialize the editor only when the requested device has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [devicePage?.deviceId, editingDeviceId, hub]);
   const sendCooling16 = (device: AquaraDeviceView) => {
     if (directCooling16 && device.available) {
       sendCooling(device, { setpointCelsius: 16 });
@@ -167,7 +160,7 @@ export function AquaraSetup() {
     modals.openConfirmModal({
       title: unpair ? "Unpair hub?" : "Remove hub?", centered: true,
       children: <Text size="sm">{hub.commissionedAt
-        ? "This removes Sky Haven's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
+        ? "This removes Ayer Apex's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
         : "Remove this unpaired hub from Aqara Setup?"}</Text>,
       labels: { confirm: unpair ? "Unpair" : "Remove", cancel: "Cancel" }, confirmProps: { color: "red" },
       onConfirm: () => void run("remove", async () => {
@@ -179,14 +172,15 @@ export function AquaraSetup() {
   };
 
   return (
-    <Stack gap="lg" p="md">
+    <Stack gap="lg" p="md" className={devicePage ? "aquara-device-page" : undefined}>
+      {devicePage && <style>{`.aquara-device-page > :not([data-device-content]) { display: none; }`}</style>}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">Aqara Setup</Title>
+          <Title order={2} c="#b0163f">Aqara Setup</Title>
           <Text c="dimmed" size="sm">Connect Aqara Hub M3 over Matter and assign devices to rooms.</Text>
         </Stack>
         <Group>
-          <Button color="#014F86" leftSection={<IconPlus size={16} />} onClick={() => openHubForm()}>Add Hub</Button>
+          <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => openHubForm()}>Add Hub</Button>
         </Group>
       </Group>
       {data.error && <Alert color="red">{data.error.message}</Alert>}
@@ -229,7 +223,7 @@ export function AquaraSetup() {
                   <Table.Tr key={device.id}>
                     <Table.Td>
                       <Group gap="xs" ml={device.parentEndpointId ? "md" : 0}>
-                        <Button variant="subtle" px={0} h="auto" onClick={() => openDevice(device)}>{device.name}</Button>
+                        <Button variant="subtle" px={0} h="auto" onClick={() => router.push(`/dashboard/aquara/${encodeURIComponent(device.hubId)}/devices/${encodeURIComponent(device.id)}`)}>{device.name}</Button>
                         {device.icon === "scene" && <Badge variant="light" color="gray">Scene</Badge>}
                       </Group>
                     </Table.Td>
@@ -248,7 +242,11 @@ export function AquaraSetup() {
           </Accordion.Item>)}
         </Accordion>
       </Stack>}
-      <Modal opened={!!editingDevice} onClose={() => setEditingDeviceId(null)} title={editingDevice?.name ?? "Device Settings"} centered>
+      <Paper data-device-content withBorder p="lg" radius="md" style={{ display: devicePage ? undefined : "none" }}>
+        <Group justify="space-between" mb="md"><Title order={2}>{editingDevice?.name ?? "Device Settings"}</Title><Button variant="default" onClick={() => router.push("/dashboard/aquara")}>Back</Button></Group>
+        {data.isLoading && <Text>Loading device…</Text>}
+        {data.isError && <Alert color="red">Could not load this device. <Button variant="subtle" onClick={() => void data.refetch()}>Try again</Button></Alert>}
+        {data.isSuccess && !editingDevice && !hub?.devices.some((item) => item.id === devicePage?.deviceId) && <Alert color="red">Device not found.</Alert>}
         {editingDevice && <Stack>
           <Text size="xs" c="dimmed">Reported by the hub: {editingDevice.sourceName ?? editingDevice.name} · Endpoint {editingDevice.endpointId}</Text>
           {editingDevice.cooling ? <Stack gap="xs">
@@ -306,7 +304,7 @@ export function AquaraSetup() {
             setCooling16SceneId(null);
           }} />
           <Switch label="Enabled" checked={deviceEnabled} onChange={event => setDeviceEnabled(event.currentTarget.checked)} />
-          <Group justify="flex-end"><Button variant="default" onClick={() => setEditingDeviceId(null)}>Close</Button><Button loading={busy === editingDevice.id} disabled={!!busy || !deviceName.trim()} onClick={() => {
+          <Group justify="flex-end"><Button variant="default" onClick={() => router.push("/dashboard/aquara")}>Close</Button><Button loading={busy === editingDevice.id} disabled={!!busy || !deviceName.trim()} onClick={() => {
             void run(editingDevice.id, async () => {
               const sceneSelected = deviceType === "scene";
               await api(`/api/aquara/${editingDevice.hubId}/devices/${editingDevice.id}`, {
@@ -317,19 +315,11 @@ export function AquaraSetup() {
                   ...(sceneSelected === editingScene ? {} : { icon: sceneSelected ? "scene" : "lightbulb" }),
                 },
               });
-              setEditingDeviceId(null);
+              router.push("/dashboard/aquara");
             });
           }}>Save</Button></Group>
         </Stack>}
-      </Modal>
-      <Modal opened={addOpen} onClose={() => setAddOpen(false)} title={editingHubId ? "Edit Hub" : "Add Hub"} centered>
-        <form onSubmit={saveHub}><Stack>
-          <Text size="sm" c="dimmed">Aqara Hub M3 · Matter</Text>
-          <TextInput label="Hub Name" placeholder="Hub 1" maxLength={120} required value={name} onChange={event => setName(event.currentTarget.value)} />
-          <Select label="Default Room" description="Used for new devices and to show this paired hub to residents of this room." data={units} value={unitId ?? ""} allowDeselect={false} onChange={setUnitId} />
-          <Group justify="flex-end"><Button variant="default" onClick={() => setAddOpen(false)}>Cancel</Button><Button type="submit" loading={busy === "add"}>{editingHubId ? "Save" : "Add Hub"}</Button></Group>
-        </Stack></form>
-      </Modal>
+      </Paper>
       <Modal opened={pairOpen} onClose={() => { if (!busy && !pairing) { setPairOpen(false); setSetupCode(""); } }} title="Pair Aqara Hub M3" centered closeOnClickOutside={!busy && !pairing} withCloseButton={!busy && !pairing} closeOnEscape={!busy && !pairing}>
         <form onSubmit={pairHub}><Stack>
           <Text size="sm">On the Hub M3 page in Aqara Home, open Third-Party Matter Ecosystems and enter the current setup code. Keep the hub and server on the same local network.</Text>

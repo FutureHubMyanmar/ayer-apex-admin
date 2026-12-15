@@ -171,12 +171,13 @@ export default function ResidentDirectoryPage() {
         </Button>} />
 
       <StatisticCards cards={[
-        { label: lang === "mm" ? "စုစုပေါင်း" : "Total Residents", value: mockData.length },
-        { label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length },
-        { label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length },
-        { label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length },
-      ].map((card) => ({ ...card, value: crud.isLoading || crud.error ? "—" : card.value }))}
-        classes={{ container: styles.summary, card: styles.stat, label: styles.statLabel, valueRow: styles.statValue, badge: styles.statLabel }} />
+        { label: lang === "mm" ? "စုစုပေါင်း" : "Total Residents", value: mockData.length, tone: "neutral" },
+        { label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length, tone: "success" },
+        { label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length, tone: "info" },
+        { label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length, tone: "warning" },
+      ].map((card, index) => ({ ...card, value: crud.isLoading || crud.error ? "—" : card.value,
+        note: crud.isLoading || crud.error ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
+        />
       </Stack>
       <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
         <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} color="#b0163f">

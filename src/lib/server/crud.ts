@@ -56,7 +56,9 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
   const records = await delegate(prisma, def).findMany({
     where: { ...filterFromParams(def, params), ...def.where, ...(session && def.whereForSession?.(session)) },
     include: session && def.includeForSession ? def.includeForSession(session) : def.include,
-    orderBy: def.orderBy ?? { createdAt: "desc" },
+    orderBy: def.model === "maintenanceRequest" && params.get("category") === "VIP-Visitor"
+      ? [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }]
+      : def.orderBy ?? { createdAt: "desc" },
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
   if (params.get("options")) {

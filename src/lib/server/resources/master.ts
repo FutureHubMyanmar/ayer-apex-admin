@@ -2,6 +2,7 @@ import { z } from "zod";
 import { str, optStr, money } from "@/lib/server/zod";
 import { money as fmtMoney } from "@/lib/server/format";
 import type { ResourceDef } from "./types";
+import { MANAGER_ROLES } from "../session";
 
 const simpleLookup = (model: string, prefix: string, countRelation?: string): ResourceDef => ({
   model,
@@ -20,6 +21,23 @@ const simpleLookup = (model: string, prefix: string, countRelation?: string): Re
 });
 
 export const masterResources: Record<string, ResourceDef> = {
+  "vip-identities": {
+    model: "vipIdentity", prefix: "VIP", permission: "maintenance",
+    readRoles: MANAGER_ROLES, writeRoles: MANAGER_ROLES, deleteRoles: [],
+    schema: z.object({
+      type: z.enum(["FACE", "ALPR"]), identifier: str.max(150),
+      displayName: str.max(200), active: z.boolean().default(true),
+    }),
+    toData: (data, _tx, existing) => {
+      const identifier = data.identifier ?? existing?.identifier;
+      const type = data.type ?? existing?.type;
+      return { ...data, identifier: type === "ALPR" ? identifier.toUpperCase() : identifier };
+    },
+    orderBy: { displayName: "asc" },
+    include: { _count: { select: { requests: true } } },
+    label: r => r.displayName,
+    serialize: r => ({ code: r.code, type: r.type, identifier: r.identifier, displayName: r.displayName, active: r.active, count: r._count.requests }),
+  },
   "resident-types": simpleLookup("residentType", "RT", "residents"),
   "staff-types": simpleLookup("staffType", "ST", "staff"),
   "document-types": simpleLookup("documentType", "DTYP", "documents"),

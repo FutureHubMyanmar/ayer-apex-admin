@@ -52,7 +52,6 @@ export default function MaintenanceDetailPage() {
   const router = useRouter();
   const { lang } = useTranslation();
   const id = params.id as string;
-  const [creatingTask, setCreatingTask] = useState(false);
 
   const t = {
     en: {
@@ -147,7 +146,6 @@ export default function MaintenanceDetailPage() {
 
   return (
     <Stack gap="xl">
-      {creatingTask && <TaskEditor request={found} onClose={() => setCreatingTask(false)} />}
       <Group justify="space-between">
         <Button
           variant="subtle"
@@ -166,7 +164,7 @@ export default function MaintenanceDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
-                  <Title order={2} c="#014F86">{t.requestId}: {request.code}</Title>
+                  <Title order={2} c="#b0163f">{t.requestId}: {request.code}</Title>
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {request.requestDateTime}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(request.status)}>
@@ -222,11 +220,14 @@ export default function MaintenanceDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="md">
                 <Group gap="xs">
-                  <Title order={4} c="#014F86">{t.tasksTitle}</Title>
+                  <Title order={4} c="#b0163f">{t.tasksTitle}</Title>
                   <Badge variant="light" color="blue" size="sm">{tasks.length}</Badge>
                 </Group>
                 <Group gap="xs">
-                  {canCreateTask && <Button color="var(--sidebar-blue)" radius="md" leftSection={<IconPlus size={16} />} onClick={() => setCreatingTask(true)}>
+                  {canCreateTask && <Button color="#b0163f" radius="md" leftSection={<IconPlus size={16} />} onClick={() => {
+                    const query = new URLSearchParams({ request: id, mode: "create", returnTo: `/dashboard/maintenance/${id}` });
+                    router.push(`/dashboard/maintenance/task-form?${query}`);
+                  }}>
                     {lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task"}
                   </Button>}
                 {canManage && (
@@ -252,7 +253,7 @@ export default function MaintenanceDetailPage() {
               ) : (
                 <Table.ScrollContainer minWidth={600}>
                   <Table verticalSpacing="sm" highlightOnHover>
-                    <Table.Thead bg="#014F86">
+                    <Table.Thead bg="#b0163f">
                       <Table.Tr>
                         <Table.Th c="white">{t.taskThCode}</Table.Th>
                         <Table.Th c="white">{t.taskThService}</Table.Th>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import Link from "next/link";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export default function StaffPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(false);
+  const [search, setSearch] = useState("");
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -75,7 +76,7 @@ export default function StaffPage() {
   const filteredData = elements.filter(item => {
     const matchesRole = !roleFilter || item.role === roleFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesRole && matchesStatus;
+    return matchesRole && matchesStatus && matchesResourceSearch(item, search, ["code", "name", "email", "role", "status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -131,41 +132,21 @@ export default function StaffPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group>
           <Button component={Link} href="/dashboard/overview/staff" variant="light">{t.employees}</Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+          <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#b0163f">{t.addBtn}</Button>
         </Group>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="xs">
-          <TextInput
-            placeholder={t.searchPlaceholder}
-            leftSection={<IconSearch size={16} />}
-            size="md"
-            radius="md"
-            w={{ base: "100%", sm: 300 }}
-          />
-          <ActionIcon 
-            variant={showFilters ? "filled" : "outline"} 
-            color={showFilters ? "#014F86" : "gray"} 
-            size="lg" 
-            radius="md"
-            style={{ border: '1px solid #dee2e6' }}
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            <IconFilter size={18} stroke={1.5} />
-          </ActionIcon>
-        </Group>
-
-        <Collapse in={showFilters}>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
           <ListFilterPanel mt="md" mb="md"
             onReset={() => {
               setRoleFilter(null);
               setStatusFilter(null);
+              setSearch("");
               setPage(1);
             }}
           >
@@ -178,7 +159,7 @@ export default function StaffPage() {
                 radius="md"
                 clearable
                 value={roleFilter}
-                onChange={setRoleFilter}
+                onChange={(value) => { setRoleFilter(value); setPage(1); }}
               />
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Status</Text>}
@@ -188,15 +169,14 @@ export default function StaffPage() {
                 radius="md"
                 clearable
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={(value) => { setStatusFilter(value); setPage(1); }}
               />
             </SimpleGrid>
           </ListFilterPanel>
-        </Collapse>
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -248,12 +228,12 @@ export default function StaffPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

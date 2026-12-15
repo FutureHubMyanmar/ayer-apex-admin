@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Badge, Box, Button, Grid, Group, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { Badge, Box, Grid, Group, Paper, SimpleGrid, Stack, Table, Text } from "@mantine/core";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { BillingActions } from "@/components/crud/billing-actions";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
 type Config = {
   resource: string; section: string; title: string; href: string; idLabel: string;
@@ -40,22 +40,20 @@ export function BillingDetailPage({ kind }: { kind: keyof typeof configs }) {
   const status = String(item?.status ?? "");
   const statusColor = ["paid", "completed", "approved"].includes(status.toLowerCase()) ? "green" : ["overdue", "failed", "rejected"].includes(status.toLowerCase()) ? "red" : ["unpaid", "pending"].includes(status.toLowerCase()) ? "orange" : "gray";
 
-  return <Stack gap="lg" p={{ base: "sm", sm: "md" }} maw={1000} mx="auto">
-    <Group justify="space-between" align="flex-start">
-      <Stack gap={4}><Text size="xs" fw={700} c="dimmed" tt="uppercase" lts={1}>{config.section}</Text><Title order={3} fw={600} c="#123b59">{config.title}</Title></Stack>
-      <Button component={Link} href={config.href} variant="subtle" color="gray" leftSection={<IconArrowLeft size={16} />} px={0}>Back to {config.section}</Button>
-    </Group>
+  return <Stack gap="lg" p={{ base: "sm", sm: "md" }} maw={1440} mx="auto">
+    <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: config.section, href: config.href }, { label: config.title }]} />}
+      title={config.title} subtitle={item?.code ?? ""} />
     {isLoading ? <DetailLoader /> : !item ? <Paper p="xl" withBorder><Text c="dimmed">Record not found.</Text></Paper> : <Stack gap="md">
       <Paper radius="md" withBorder style={{ overflow: "hidden" }}>
-        <Group justify="space-between" align="flex-start" p="xl" gap="md"><Stack gap={4}><Text size="xs" fw={600} c="dimmed" tt="uppercase" lts={0.7}>{config.idLabel}</Text><Text size="md" fw={600} c="#123b59">{value(item.code)}</Text></Stack><Badge size="md" variant="light" color={statusColor}>{status || "Unknown"}</Badge></Group>
+        <Group justify="space-between" align="flex-start" p="xl" gap="md"><Stack gap={4}><Text size="xs" fw={600} c="dimmed" tt="uppercase" lts={0.7}>{config.idLabel}</Text><Text size="md" fw={600} c="#1a1c1c">{value(item.code)}</Text></Stack><Badge size="md" variant="light" color={statusColor}>{status || "Unknown"}</Badge></Group>
         <Box mx="xl"><DashedLine /></Box>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={0}>{config.highlights.map(([label, key]) => <Box p="xl" key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="md" fw={500} c="#123b59" mt="xs">{value(item[key])}</Text></Box>)}</SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={0}>{config.highlights.map(([label, key]) => <Box p="xl" key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="md" fw={500} c="#1a1c1c" mt="xs">{value(item[key])}</Text></Box>)}</SimpleGrid>
       </Paper>
       <Grid gutter="md">
-        <Grid.Col span={{ base: 12, md: 7 }}><Paper radius="md" withBorder h="100%"><Stack p="xl" gap="lg"><Text size="md" fw={600} c="#123b59">{config.title.replace("details", "information")}</Text><DashedLine /><SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">{config.fields.map(([label, key]) => <div key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="sm" fw={500} c="#253b4a" mt={5}>{value(item[key])}</Text></div>)}</SimpleGrid></Stack></Paper></Grid.Col>
-        <Grid.Col span={{ base: 12, md: 5 }}><Paper radius="md" withBorder h="100%" p="xl"><Stack gap="lg"><Text size="md" fw={600} c="#123b59">Billing summary</Text><DashedLine />{config.summary.map(([label, key]) => <Group justify="space-between" key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="sm" fw={500} c="#123b59">{value(item[key])}</Text></Group>)}<DashedLine /><Group justify="space-between"><Text size="sm" fw={600} c="#123b59">Total amount</Text><Text size="sm" fw={600} c="#123b59">{value(item.amount)}</Text></Group><BillingActions resource={config.resource} id={id} item={item} /></Stack></Paper></Grid.Col>
+        <Grid.Col span={{ base: 12, md: 7 }}><Paper radius="md" withBorder h="100%"><Stack p="xl" gap="lg"><Text size="md" fw={600} c="#1a1c1c">{config.title.replace("details", "information")}</Text><DashedLine /><SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xl">{config.fields.map(([label, key]) => <div key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="sm" fw={500} c="#253b4a" mt={5}>{value(item[key])}</Text></div>)}</SimpleGrid></Stack></Paper></Grid.Col>
+        <Grid.Col span={{ base: 12, md: 5 }}><Paper radius="md" withBorder h="100%" p="xl"><Stack gap="lg"><Text size="md" fw={600} c="#1a1c1c">Billing summary</Text><DashedLine />{config.summary.map(([label, key]) => <Group justify="space-between" key={key}><Text size="sm" c="dimmed">{label}</Text><Text size="sm" fw={500} c="#1a1c1c">{value(item[key])}</Text></Group>)}<DashedLine /><Group justify="space-between"><Text size="sm" fw={600} c="#1a1c1c">Total amount</Text><Text size="sm" fw={600} c="#1a1c1c">{value(item.amount)}</Text></Group><BillingActions resource={config.resource} id={id} item={item} /></Stack></Paper></Grid.Col>
       </Grid>
-      {kind === "invoice" && Array.isArray(item.items) && <Paper radius="md" withBorder p="xl"><Stack gap="lg"><Text size="md" fw={600} c="#123b59">Itemized breakdown</Text><DashedLine /><Table.ScrollContainer minWidth={500}><Table><Table.Thead><Table.Tr><Table.Th>Description</Table.Th><Table.Th>Qty</Table.Th><Table.Th>Price</Table.Th><Table.Th>Total</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{item.items.map((row: { desc: string; qty: number; price: string; total: string }, index: number) => <Table.Tr key={index}><Table.Td>{row.desc}</Table.Td><Table.Td>{row.qty}</Table.Td><Table.Td>{row.price}</Table.Td><Table.Td>{row.total}</Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer></Stack></Paper>}
+      {kind === "invoice" && Array.isArray(item.items) && <Paper radius="md" withBorder p="xl"><Stack gap="lg"><Text size="md" fw={600} c="#1a1c1c">Itemized breakdown</Text><DashedLine /><Table.ScrollContainer minWidth={500}><Table><Table.Thead><Table.Tr><Table.Th>Description</Table.Th><Table.Th>Qty</Table.Th><Table.Th>Price</Table.Th><Table.Th>Total</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{item.items.map((row: { desc: string; qty: number; price: string; total: string }, index: number) => <Table.Tr key={index}><Table.Td>{row.desc}</Table.Td><Table.Td>{row.qty}</Table.Td><Table.Td>{row.price}</Table.Td><Table.Td>{row.total}</Table.Td></Table.Tr>)}</Table.Tbody></Table></Table.ScrollContainer></Stack></Paper>}
     </Stack>}
   </Stack>;
 }

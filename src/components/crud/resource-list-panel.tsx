@@ -12,11 +12,12 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ title, search, onSearchChange, toolbarMiddle, children }: {
+export function ResourceListPanel({ title, search, onSearchChange, toolbarMiddle, children, showFilters = true }: {
   title: string;
   search: string;
   onSearchChange: (value: string) => void;
   toolbarMiddle?: ReactNode;
+  showFilters?: boolean;
   children: ReactNode;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -36,13 +37,13 @@ export function ResourceListPanel({ title, search, onSearchChange, toolbarMiddle
   };
 
   return <ResourceListFilterContext.Provider value={filtersOpen}>
-    <Paper ref={panelRef} className={styles.panel} withBorder shadow="sm" radius="md" id={id}>
+    <Paper ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
       <Group className={styles.toolbar} data-with-middle={toolbarMiddle ? true : undefined} justify="space-between" wrap="wrap">
         <Text className={styles.title}>{title}</Text>
         {toolbarMiddle && <div className={styles.toolbarMiddle}>{toolbarMiddle}</div>}
         <Group className={styles.toolbarActions} gap={4}>
-          <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || undefined}
-            aria-label="Filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}><IconFilter size={19} /></ActionIcon>
+          {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || undefined}
+            aria-label="Filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}><IconFilter size={19} /></ActionIcon>}
           <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={searchOpen || Boolean(search) || undefined}
             aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen((value) => !value)}><IconSearch size={19} /></ActionIcon>
           <Popover position="bottom-end" withinPortal shadow="md" onOpen={readColumns}>

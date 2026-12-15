@@ -342,12 +342,13 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
       <div ref={containerRef} style={{ display: "flex", width: otherTower ? "max-content" : undefined, alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
         <div
           ref={labelRef}
+          className="scene-floor-label"
           title={name}
           style={{ fontSize: 11, fontWeight: 700, color: "#014F86", whiteSpace: "nowrap", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", background: "rgba(255,255,255,.9)", padding: "1px 6px", borderRadius: 4, boxShadow: "0 1px 2px rgba(0,0,0,.12)" }}
         >
           {name}
         </div>
-        <div ref={lineRef} style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
+        <div ref={lineRef} className="scene-floor-line" style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
       </div>
     </Html>
   );

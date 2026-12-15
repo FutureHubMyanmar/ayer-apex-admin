@@ -9,7 +9,7 @@ export default function CondoInfoPage() {
       title={{ en: "Condo Info", mm: "ကွန်ဒိုအချက်အလက်" }}
       subtitle={{ en: "Manage general information about the condominium property.", mm: "ကွန်ဒိုအိမ်ခြံမြေဆိုင်ရာ အထွေထွေအချက်အလက်များကို စီမံခန့်ခွဲပါ။" }}
       fields={[
-        { name: "condoName", label: "Condominium Name", type: "text", default: "Sky Haven" },
+        { name: "condoName", label: "Condominium Name", type: "text", default: "Ayer Apex" },
         { name: "developer", label: "Developer", type: "text" },
         { name: "yearBuilt", label: "Year Built", type: "number" },
         { name: "totalArea", label: "Total Land Area (sqft)", type: "number" },

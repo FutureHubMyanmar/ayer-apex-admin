@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useResourceMutations } from "@/lib/client/use-resource";
 import { notifications } from "@mantine/notifications";
@@ -19,6 +20,7 @@ export default function PaymentRecordsPage() {
   const [methodFilter, setMethodFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
   const { lang } = useTranslation();
@@ -54,7 +56,7 @@ export default function PaymentRecordsPage() {
     const matchesResident = !residentFilter || item.resident === residentFilter;
     const matchesMethod = !methodFilter || item.method === methodFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesTab && matchesInvoice && matchesResident && matchesMethod && matchesStatus;
+    return matchesTab && matchesInvoice && matchesResident && matchesMethod && matchesStatus && matchesResourceSearch(item, search, ["code","invoice","resident","method","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -100,39 +102,39 @@ export default function PaymentRecordsPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
           Add New
         </Button>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#014F86">
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#b0163f">
           <Tabs.List>
             <Tabs.Tab value="All">
               <Group gap="xs">
                 <span>All Payments</span>
-                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#014F86" : "gray"}>{getCount("All")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#b0163f" : "gray"}>{getCount("All")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Completed">
               <Group gap="xs">
                 <span>{t.status.Completed}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Completed" ? "#014F86" : "gray"}>{getCount("Completed")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "Completed" ? "#b0163f" : "gray"}>{getCount("Completed")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Pending">
               <Group gap="xs">
                 <span>{t.status.Pending}</span>
-                <Badge size="xs" variant="filled" color={getCount("Pending") > 0 ? "orange" : activeTab === "Pending" ? "#014F86" : "gray"}>{getCount("Pending")}</Badge>
+                <Badge size="xs" variant="filled" color={getCount("Pending") > 0 ? "orange" : activeTab === "Pending" ? "#b0163f" : "gray"}>{getCount("Pending")}</Badge>
               </Group>
             </Tabs.Tab>
             <Tabs.Tab value="Failed">
               <Group gap="xs">
                 <span>{t.status.Failed}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Failed" ? "#014F86" : "gray"}>{getCount("Failed")}</Badge>
+                <Badge size="xs" variant="filled" color={activeTab === "Failed" ? "#b0163f" : "gray"}>{getCount("Failed")}</Badge>
               </Group>
             </Tabs.Tab>
           </Tabs.List>
@@ -140,6 +142,7 @@ export default function PaymentRecordsPage() {
 
         <ListFilterPanel mb="xl" resetUncontrolled
           onReset={() => {
+            setSearch("");
             setInvoiceIdFilter(null);
             setResidentFilter(null);
             setMethodFilter(null);
@@ -157,7 +160,7 @@ export default function PaymentRecordsPage() {
               clearable
               searchable
               value={invoiceIdFilter}
-              onChange={setInvoiceIdFilter}
+              onChange={(value) => { setInvoiceIdFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -169,7 +172,7 @@ export default function PaymentRecordsPage() {
               clearable
               searchable
               value={residentFilter}
-              onChange={setResidentFilter}
+              onChange={(value) => { setResidentFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -180,7 +183,7 @@ export default function PaymentRecordsPage() {
               radius="md"
               clearable
               value={methodFilter}
-              onChange={setMethodFilter}
+              onChange={(value) => { setMethodFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <DatePickerInput
@@ -197,7 +200,7 @@ export default function PaymentRecordsPage() {
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -326,10 +329,10 @@ export default function PaymentRecordsPage() {
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
           </Text>
-          <Pagination total={Math.ceil(filteredData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

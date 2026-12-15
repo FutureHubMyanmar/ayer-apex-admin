@@ -51,7 +51,7 @@ export default function DetailPage() {
   return (
     <Stack gap="xl" p="md" style={{ maxWidth: 1000, margin: '0 auto' }}>
       <Group justify="space-between" align="center">
-        <Title order={2} c="#014F86">Refund Details</Title>
+        <Title order={2} c="#b0163f">Refund Details</Title>
         <Button
           component={Link}
           href="/dashboard/billing/refunds"
@@ -71,7 +71,7 @@ export default function DetailPage() {
             <Group justify="space-between" align="center">
               <Box>
                 <Text c="dimmed" size="xs" fw={700} tt="uppercase" lts={1} mb={4}>Total Amount</Text>
-                <Title order={2} c="#014F86" style={{ fontSize: '2.5rem', fontWeight: 800, color: '#2C2E33', letterSpacing: '-1px' }}>
+                <Title order={2} c="#b0163f" style={{ fontSize: '2.5rem', fontWeight: 800, color: '#2C2E33', letterSpacing: '-1px' }}>
                   {item.amount || (item as any).totalAmount || '-'}
                 </Title>
                 <Text c="dimmed" mt="sm" fw={500}>Reference: <Text component="span" fw={600} c="dark">{item.code}</Text></Text>
@@ -151,7 +151,7 @@ export default function DetailPage() {
                   <Divider my="xs" />
                   <Group justify="space-between" align="center">
                     <Text fw={700} size="lg">Total Amount</Text>
-                    <Text fw={800} size="xl" c="#014F86">{item.amount || (item as any).totalAmount || '-'}</Text>
+                    <Text fw={800} size="xl" c="#b0163f">{item.amount || (item as any).totalAmount || '-'}</Text>
                   </Group>
                 </Stack>
 

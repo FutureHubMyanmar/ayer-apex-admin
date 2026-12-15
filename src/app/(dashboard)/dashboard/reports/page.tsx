@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Title, Paper, Group, Stack, Text, SimpleGrid, RingProgress, ThemeIcon, UnstyledButton } from "@mantine/core";
+import { Title, Paper, Group, Stack, Text, SimpleGrid, ThemeIcon, UnstyledButton } from "@mantine/core";
 import {
-  IconCash, IconCar, IconChartBar, IconChartLine, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconTools, IconTrendingDown, IconTrendingUp,
+  IconCash, IconCar, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconTools, IconTrendingDown, IconTrendingUp,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 
 type Overview = {
   reports: {
@@ -87,57 +88,15 @@ export default function ReportsPage() {
   return (
     <Stack gap="xl">
       <Stack gap={0}>
-        <Title order={2} c="#014F86">{t.title}</Title>
+        <Title order={2} c="#b0163f">{t.title}</Title>
         <Text c="dimmed" size="sm">{t.subtitle}</Text>
       </Stack>
 
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xl">
-        <Paper p="lg" radius="md" withBorder shadow="sm">
-          <Group justify="space-between" wrap="nowrap">
-            <div>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t.stats.occupancy.label}</Text>
-              <Text fw={700} size="h2" mt={4}>{r ? `${r.occupancy.rate}%` : "…"}</Text>
-              {r && <Text size="xs" c="dimmed" mt={4}>{t.stats.occupancy.detail(r.occupancy.occupied, r.occupancy.total)}</Text>}
-            </div>
-            <RingProgress
-              size={90}
-              roundCaps
-              thickness={8}
-              sections={[{ value: r?.occupancy.rate ?? 0, color: "#014F86" }]}
-              label={<Text ta="center" size="xs" fw={700}>{r ? `${Math.round(r.occupancy.rate)}%` : ""}</Text>}
-            />
-          </Group>
-        </Paper>
-
-        <Paper p="lg" radius="md" withBorder shadow="sm">
-          <Group justify="space-between" wrap="nowrap">
-            <div>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t.stats.revenue.label}</Text>
-              <Text fw={700} size="h2" mt={4}>{r?.revenue.value ?? "…"}</Text>
-              {r && <Trend diff={r.revenue.diff} unit="%" label={t.vsLastMonth} />}
-            </div>
-            <ThemeIcon color="green" variant="light" size={48} radius="md">
-              <IconChartLine size={28} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-
-        <Paper p="lg" radius="md" withBorder shadow="sm">
-          <Group justify="space-between" wrap="nowrap">
-            <div>
-              <Text size="xs" c="dimmed" tt="uppercase" fw={700}>{t.stats.efficiency.label}</Text>
-              <Text fw={700} size="h2" mt={4}>{!r ? "…" : r.efficiency.rate == null ? "—" : `${r.efficiency.rate}%`}</Text>
-              {r && (r.efficiency.rate == null
-                ? <Text size="xs" c="dimmed" mt={4}>{t.stats.efficiency.none}</Text>
-                : <Trend diff={r.efficiency.diff} unit=" pts" label={t.vsLastMonth} />)}
-              {r && r.efficiency.rate != null && r.efficiency.diff == null && <Text size="xs" c="dimmed" mt={4}>{t.stats.efficiency.detail}</Text>}
-            </div>
-            <ThemeIcon color="orange" variant="light" size={48} radius="md">
-              <IconChartBar size={28} />
-            </ThemeIcon>
-          </Group>
-        </Paper>
-      </SimpleGrid>
+      <StatisticCards cards={[
+        { label: t.stats.occupancy.label, value: r ? `${r.occupancy.rate}%` : "?", description: r ? t.stats.occupancy.detail(r.occupancy.occupied, r.occupancy.total) : undefined },
+        { label: t.stats.revenue.label, value: r?.revenue.value ?? "?", description: r ? <Trend diff={r.revenue.diff} unit="%" label={t.vsLastMonth} /> : undefined },
+        { label: t.stats.efficiency.label, value: !r ? "?" : r.efficiency.rate == null ? "?" : `${r.efficiency.rate}%`, description: !r ? undefined : r.efficiency.rate == null ? t.stats.efficiency.none : r.efficiency.diff == null ? t.stats.efficiency.detail : <Trend diff={r.efficiency.diff} unit=" pts" label={t.vsLastMonth} /> },
+      ]} />
 
       <Stack gap="sm">
         <Title order={4}>{t.reportsTitle}</Title>

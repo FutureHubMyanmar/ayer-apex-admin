@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useState } from "react";
@@ -17,6 +18,7 @@ export default function UtilityBillsPage() {
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const itemsPerPage = 5;
 
@@ -50,7 +52,7 @@ export default function UtilityBillsPage() {
     const matchesType = !typeFilter || item.type === typeFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesTab && matchesType && matchesUnit && matchesStatus;
+    return matchesTab && matchesType && matchesUnit && matchesStatus && matchesResourceSearch(item, search, ["code","type","unit","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -87,18 +89,18 @@ export default function UtilityBillsPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => { if (scope === "sample") changeScope("all"); crud.openCreate(); }} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
+        <Button onClick={() => { if (scope === "sample") changeScope("all"); crud.openCreate(); }} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
           Add New
         </Button>
       </Group>
 
       <ElectricityGauges language={lang} selection={{ scope: crud.isLoading ? null : scope, onChange: changeScope }} />
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#014F86">
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#b0163f">
           <Tabs.List>
             {tabsUtilityTypes.map(type => {
               const count = type === "All" ? scopedRows.length : scopedRows.filter(i => i.type === type).length;
@@ -106,7 +108,7 @@ export default function UtilityBillsPage() {
                 <Tabs.Tab key={type} value={type}>
                   <Group gap="xs">
                     <span>{type}</span>
-                    <Badge size="xs" variant="filled" color={activeTab === type ? "#014F86" : "gray"}>{count}</Badge>
+                    <Badge size="xs" variant="filled" color={activeTab === type ? "#b0163f" : "gray"}>{count}</Badge>
                   </Group>
                 </Tabs.Tab>
               );
@@ -116,6 +118,7 @@ export default function UtilityBillsPage() {
 
         <ListFilterPanel mb="xl"
           onReset={() => {
+            setSearch("");
             setTypeFilter(null);
             setUnitFilter(null);
             setStatusFilter(null);
@@ -132,7 +135,7 @@ export default function UtilityBillsPage() {
               radius="md"
               clearable
               value={typeFilter}
-              onChange={setTypeFilter}
+              onChange={(value) => { setTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -144,7 +147,7 @@ export default function UtilityBillsPage() {
               clearable
               searchable
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => { setUnitFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -155,7 +158,7 @@ export default function UtilityBillsPage() {
               radius="md"
               clearable
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
           </SimpleGrid>
@@ -163,7 +166,7 @@ export default function UtilityBillsPage() {
 
         <Table.ScrollContainer minWidth={860}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="#b0163f">
             <Table.Tr>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -274,10 +277,10 @@ export default function UtilityBillsPage() {
           <Text size="sm" c="dimmed">
             Showing {Math.min((activePage - 1) * itemsPerPage + 1, sortedData.length)} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries
           </Text>
-          <Pagination total={Math.ceil(sortedData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.max(1, Math.ceil(sortedData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

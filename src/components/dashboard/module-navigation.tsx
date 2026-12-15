@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Session } from "next-auth";
-import { menuDashboards, visibleDashboardSources } from "@/lib/menu-dashboards";
+import { menuDashboards, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { useTranslation } from "@/hooks/useTranslation";
 import styles from "./module-navigation.module.css";
 
@@ -26,7 +26,7 @@ export function ModuleNavigation({ session }: { session: Session | null }) {
   const locale = lang === "mm" ? 1 : 0;
   const items = [
     { href: `/dashboard/overview/${key}`, label: locale ? "အကျဉ်းချုပ်" : "Overview" },
-    ...visibleDashboardSources(config, session).map((item) => ({ href: item.href, label: item.label[locale] })),
+    ...visibleDashboardNavigation(config, session).map((item) => ({ href: item.href, label: item.label[locale] })),
     ...(config.links ?? []).map((item) => ({ href: item.href, label: item.label[locale] })),
   ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index);
   const active = items.filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))

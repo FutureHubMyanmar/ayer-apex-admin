@@ -48,7 +48,13 @@ export default function TaskDetailPage() {
   const { lang } = useTranslation();
   const id = params.id as string;
   const { update } = useResourceMutations("work-orders");
-  const [editor, setEditor] = useState<"edit" | "create" | "follow-up" | null>(null);
+  const openTaskForm = (mode: "edit" | "create" | "follow-up") => {
+    const query = new URLSearchParams({ mode: mode === "create" ? "create-from-task" : mode, returnTo: `/dashboard/maintenance/orders/${task.id}` });
+    if (mode !== "create") query.set("task", task.id);
+    if (task.requestId) query.set("request", task.requestId);
+    else query.set("standalone", "1");
+    router.push(`/dashboard/maintenance/task-form?${query}`);
+  };
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const t = {
@@ -154,14 +160,6 @@ export default function TaskDetailPage() {
 
   return (
     <Stack gap="xl">
-      {editor && <TaskEditor
-        task={editor === "create" ? undefined : foundTask}
-        request={foundRequest}
-        standalone={!task.requestId}
-        followUp={editor === "follow-up"}
-        onClose={() => setEditor(null)}
-        onSaved={saved => { if (saved.id !== task.id) router.push(`/dashboard/maintenance/orders/${saved.id}`); }}
-      />}
       <Group justify="space-between">
         <Button
           variant="subtle"
@@ -182,7 +180,7 @@ export default function TaskDetailPage() {
             <Paper p="xl" radius="md" withBorder shadow="sm">
               <Group justify="space-between" mb="xl">
                 <Stack gap={0}>
-                  <Title order={2} c="#014F86">{t.taskId}: {task.code}</Title>
+                  <Title order={2} c="#b0163f">{t.taskId}: {task.code}</Title>
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {task.date || task.createdAt}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(task.status)}>
@@ -276,7 +274,7 @@ export default function TaskDetailPage() {
             {request && (
               <Paper p="xl" radius="md" withBorder shadow="sm">
                 <Group justify="space-between" mb="md">
-                  <Title order={4} c="#014F86">{t.relatedRequest}</Title>
+                  <Title order={4} c="#b0163f">{t.relatedRequest}</Title>
                   <Button
                     component={Link}
                     href={`/dashboard/maintenance/${request.id}`}
@@ -400,12 +398,12 @@ export default function TaskDetailPage() {
               <Title order={4} mb="xl">{t.actions}</Title>
               {canManage && (
                 <Stack gap="md">
-                  {canCreateTask && <Button leftSection={<IconPlus size={16} />} onClick={() => setEditor(followUp ? "follow-up" : "create")}>
+                  {canCreateTask && <Button leftSection={<IconPlus size={16} />} onClick={() => openTaskForm(followUp ? "follow-up" : "create")}>
                     {followUp
                       ? (lang === "mm" ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create Follow-up Task")
                       : (lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}
                   </Button>}
-                  {!isClosed && <Button variant="light" onClick={() => setEditor("edit")}>
+                  {!isClosed && <Button variant="light" onClick={() => openTaskForm("edit")}>
                     {lang === "mm" ? "တာဝန်ပေးထားသူများ ပြင်ရန်" : "Edit Assignment"}
                   </Button>}
                   <div>

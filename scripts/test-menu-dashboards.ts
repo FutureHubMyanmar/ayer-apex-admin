@@ -6,7 +6,7 @@ import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { dashboardScope, summarizeRecords, type SummaryDelegate } from "../src/lib/server/dashboard-summary";
 import { resources } from "../src/lib/server/resources";
-import { menuDashboards, visibleDashboardSources } from "../src/lib/menu-dashboards";
+import { menuDashboards, visibleDashboardNavigation, visibleDashboardSources } from "../src/lib/menu-dashboards";
 import { appDayjs } from "../src/lib/date-time";
 
 const session = (role = "Staff", permissions = ["maintenance"]): Session => ({
@@ -123,4 +123,11 @@ test("dashboard shortcuts do not reveal manager-only maintenance sections to sta
   assert.deepEqual(visibleDashboardSources(menuDashboards.staff, session()).map(source => source.id), ["attendance", "shifts"]);
   assert.deepEqual(visibleDashboardSources(menuDashboards.reports, session("Staff", [])).map(source => source.id), ["payments", "units", "visitors", "parking-slots"]);
   assert.deepEqual(visibleDashboardSources(menuDashboards.property, null), []);
+});
+
+test("VIP requests appear beside service requests only with maintenance access", () => {
+  const hrefs = visibleDashboardNavigation(menuDashboards.maintenance, session()).map(item => item.href);
+  assert.equal(hrefs[hrefs.indexOf("/dashboard/maintenance") + 1], "/dashboard/maintenance/vip-requests");
+  assert.deepEqual(visibleDashboardNavigation(menuDashboards.maintenance, session("Staff", [])), []);
+  assert.equal(menuDashboards.maintenance.sources.length, 4);
 });

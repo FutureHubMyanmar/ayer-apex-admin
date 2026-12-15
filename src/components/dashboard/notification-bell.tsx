@@ -67,7 +67,11 @@ export function NotificationBell() {
     if (seenRequests.current) {
       for (const request of requests) {
         if (!seenRequests.current.has(request.id)) {
-          setAlert({ title: "New maintenance request", message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`, color: "orange" });
+          setAlert({
+            title: request.category === "VIP-Visitor" ? "New VIP request" : "New maintenance request",
+            message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
+            color: "orange",
+          });
         }
       }
     }

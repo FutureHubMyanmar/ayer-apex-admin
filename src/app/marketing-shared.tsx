@@ -190,12 +190,13 @@ export function MarketingHeader({ home, links, action, login, navigationId }: {
       <div className={`${styles.shell} ${styles.headerInner}`}>
         <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
           <Image
-            src={scrolled ? "/sky-haven-blue-gradient.png" : "/sky-haven-logo-transparent.png"}
+            src="/ayar-apex-emblem.jpg"
             alt=""
             width={108}
             height={72}
             loading="eager"
           />
+          <span>Ayer Apex</span>
         </a>
         <div className={styles.navLayer}>
           <div className={styles.navBackdrop} aria-hidden="true" onClick={() => {
@@ -205,7 +206,8 @@ export function MarketingHeader({ home, links, action, login, navigationId }: {
           <nav id={navigationId} className={styles.nav} data-open={menuOpen} aria-label={copy.navLabel}>
             <div className={styles.drawerHeader}>
               <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
-                <Image src={scrolled ? "/sky-haven-blue-gradient.png" : "/sky-haven-logo-transparent.png"} alt="" width={108} height={72} />
+                <Image src="/ayar-apex-emblem.jpg" alt="" width={108} height={72} />
+                <span>Ayer Apex</span>
               </a>
               <button type="button" className={styles.drawerClose} aria-label="Close navigation" onClick={() => {
                 setMenuOpen(false);

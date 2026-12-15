@@ -555,7 +555,29 @@ model Technician {
   requests   MaintenanceRequest[]
 }
 
+enum VipIdentityType {
+  FACE
+  ALPR
+}
+
+model VipIdentity {
+  id          String @id @default(cuid())
+  code        String @unique
+  type        VipIdentityType
+  identifier  String
+  displayName String
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  requests    MaintenanceRequest[]
+
+  @@unique([type, identifier])
+}
+
 model MaintenanceRequest {
+  vipIdentityId String?
+  vipIdentity   VipIdentity? @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
+  @@index([vipIdentityId])
   id           String      @id @default(cuid())
   code         String      @unique
   unitId       String?
@@ -961,6 +983,33 @@ model Staff {
   workOrders WorkOrder[]
   workOrderAssignments WorkOrderAssignee[]
   notifications Notification[]
+  fcmToken StaffFcmToken?
+}
+
+model StaffFcmToken {
+  staffId String @id
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  token String
+  platform String @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PushDelivery {
+  id String @id @default(cuid())
+  staffId String
+  title String
+  body String
+  data Json
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedAt DateTime?
+  leaseToken String?
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+
+  @@index([status, nextAttemptAt])
 }
 
 model Notification {

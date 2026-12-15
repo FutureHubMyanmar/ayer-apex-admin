@@ -15,6 +15,7 @@ const listParams = z.object({
   vehicle: z.string().trim().min(1).max(100).optional(),
   charger: z.string().trim().min(1).max(100).optional(),
   status: z.enum(["Charging", "Completed", "Cancelled"]).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
   sort: z.enum(["chargingNo", "resident", "vehicleNo", "chargerNo", "energy", "amount"]).optional(),
   direction: z.enum(["asc", "desc"]).default("asc"),
 });
@@ -40,6 +41,7 @@ export const GET = handle(async (request: Request) => {
     ...(params.vehicle ? { vehicleNo: params.vehicle } : {}),
     ...(params.charger ? { chargerNo: params.charger } : {}),
     ...(params.status ? { status: params.status } : {}),
+    ...(params.search ? { OR: ["chargingNo", "vehicleNo", "chargerNo"].map((field) => ({ [field]: { contains: params.search, mode: "insensitive" as const } })) } : {}),
   };
   const pageSize = 25;
   const [bills, total] = await Promise.all([

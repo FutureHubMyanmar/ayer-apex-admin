@@ -4,7 +4,6 @@ import { Alert, Text } from "@mantine/core";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
-import styles from "./resource-list-summary.module.css";
 
 export function ResourceListSummary({ rows, loading, error, statuses }: {
   rows: ResourceRow[];
@@ -28,8 +27,7 @@ export function ResourceListSummary({ rows, loading, error, statuses }: {
     </Alert> : null}
     <StatisticCards cards={cards.map((card, index) => ({ label: card.label, value: unavailable ? "—" : card.value.toLocaleString(),
       note: unavailable ? undefined : index === 0 ? `${rows.length.toLocaleString()} entries` : rows.length ? `${Math.round(card.value / rows.length * 100)}%` : "—",
-      tone: index === 0 ? styles.totalBadge : undefined }))}
-      classes={{ container: styles.summary, card: styles.stat, label: styles.label, valueRow: styles.valueRow, value: styles.value, badge: styles.badge }} />
+      tone: index === 0 ? "neutral" : /inactive|closed|cancel|reject/i.test(card.label) ? "error" : /active|occupied|open|approved|completed/i.test(card.label) ? "success" : /maintenance|pending/i.test(card.label) ? "warning" : "info" }))} />
     {!unavailable && rows.length >= 5000 ? <Text size="sm" c="dimmed">
       {lang === "mm" ? "စာရင်း ၅,၀၀၀ အထိသာ ဖော်ပြထားပါသည်။" : "Showing counts for the first 5,000 records loaded."}
     </Text> : null}

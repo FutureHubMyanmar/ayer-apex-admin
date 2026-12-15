@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
-import { requireServiceStaff } from "@/lib/server/mobile-auth";
+import { requireStaff } from "@/lib/server/mobile-auth";
 import { appISOString } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req: Request) => {
-  const { staff } = await requireServiceStaff(req);
+  const { staff } = await requireStaff(req);
   const rows = await prisma.notification.findMany({
     where: { staffId: staff.id },
     include: { request: { select: { code: true, status: true } } },
@@ -23,6 +23,7 @@ export const GET = handle(async (req: Request) => {
     readAt: row.readAt ? appISOString(row.readAt) : null,
     createdAt: appISOString(row.createdAt),
     requestCode: row.request?.code ?? null,
+    requestId: row.requestId,
     requestStatus: row.request?.status ?? null,
   }));
   return NextResponse.json({
@@ -34,7 +35,7 @@ export const GET = handle(async (req: Request) => {
 });
 
 export const PATCH = handle(async (req: Request) => {
-  const { staff } = await requireServiceStaff(req);
+  const { staff } = await requireStaff(req);
   const body = await req.json().catch(() => ({}));
   await prisma.notification.updateMany({
     where: body.id ? { id: body.id, staffId: staff.id } : { staffId: staff.id, readAt: null },
