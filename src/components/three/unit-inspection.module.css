@@ -41,7 +41,30 @@
 }
 
 .layout[data-stage="building"][data-dusk="true"] {
-  background: #65799f url("/exteriors/residence-dusk.webp") center / max(100%, var(--scene-height)) 100% no-repeat;
+  --plaza-start: calc(var(--scene-height) * .76);
+  isolation: isolate;
+  background: #383544;
+}
+
+/* Split the photograph at the paving line (829 of 941 pixels). Both parts
+   span the entire scene, including the space behind the unit card. */
+.layout[data-stage="building"][data-dusk="true"]::before,
+.layout[data-stage="building"][data-dusk="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--plaza-start);
+  z-index: -1;
+  pointer-events: none;
+  background: url("/exteriors/residence-dusk.webp") center top / max(100%, var(--scene-height)) 113.51% no-repeat;
+}
+
+.layout[data-stage="building"][data-dusk="true"]::after {
+  top: calc(var(--plaza-start) - 1px);
+  height: calc(var(--scene-height) - var(--plaza-start) + 1px);
+  background-position: center bottom;
+  background-size: max(100%, var(--scene-height)) 840.18%;
 }
 
 .overview {
@@ -457,12 +480,6 @@
 }
 
 @container (max-width: 56rem) {
-  .layout[data-stage="building"][data-dusk="true"] {
-    background-position: center top;
-    background-size: max(100%, var(--scene-height)) var(--scene-height);
-    background-color: #383544;
-  }
-
   .layout[data-stage="building"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--scene-height) auto;

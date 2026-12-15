@@ -269,8 +269,9 @@ function addArchitecturalDetails(scene: THREE.Object3D) {
     scene.add(mesh);
     return () => { geometry.dispose(); material.dispose(); mesh.dispose(); };
   }
-  // A feathered contact shadow follows the two podium wings as the model rotates.
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(104, 90), new THREE.ShaderMaterial({
+  // The forecourt is in the model's ground plane. Cover the recess between
+  // the wings with stone and feather only the outside into the photograph.
+  const court = new THREE.Mesh(new THREE.PlaneGeometry(104, 90), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     vertexShader: `
       varying vec2 ground;
@@ -280,30 +281,43 @@ function addArchitecturalDetails(scene: THREE.Object3D) {
       }`,
     fragmentShader: `
       varying vec2 ground;
-      float wing(vec2 center, vec2 size) {
-        return length(max(abs(ground-center)-size,vec2(0.)));
+      float boxDistance(vec2 center, vec2 halfSize) {
+        vec2 q = abs(ground-center)-halfSize;
+        return length(max(q,0.)) + min(max(q.x,q.y),0.);
       }
       void main() {
-        float d = min(wing(vec2(-32.,4.),vec2(12.,33.)), wing(vec2(26.,4.),vec2(21.,33.)));
-        d = min(d, wing(vec2(0.,-9.),vec2(44.,26.)));
-        float spill = max(0.,1.-abs(ground.y-39.)*.16);
-        float lamp = pow(abs(cos(ground.x*.48)),8.);
-        gl_FragColor = vec4(mix(vec3(.012,.008,.015),vec3(.64,.28,.05),lamp*spill*.48),
-          .92*(1.-smoothstep(0.,6.,d)));
+        float edge = boxDistance(vec2(-.65,0.),vec2(47.,40.)) - 3.;
+        float d = min(boxDistance(vec2(-32.,2.),vec2(11.3,32.5)),
+                      boxDistance(vec2(27.,2.),vec2(20.5,32.5)));
+        d = min(d, boxDistance(vec2(0.,-9.3), vec2(43.,25.)));
+        d = min(d, boxDistance(vec2(-36.5,-28.5),vec2(14.,9.5)));
+        vec2 tile = ground / vec2(2.8,1.4);
+        vec2 grout = abs(fract(tile+.5)-.5) / max(fwidth(tile),vec2(.001));
+        float vein = fract(sin(dot(floor(tile),vec2(7.71,31.18)))*519.2);
+        vec3 stone = mix(vec3(.065,.058,.084),vec3(.13,.112,.135),vein);
+        stone *= .78 + .22*smoothstep(.0,.65,min(grout.x,grout.y));
+        float along = abs(dFdx(d)) > abs(dFdy(d)) ? ground.y : ground.x;
+        float lamps = pow(abs(cos(along*.52)),10.);
+        vec3 warm = vec3(1.,.47,.13);
+        vec3 paving = stone + warm*(.10 + .32*lamps)*exp(-.24*abs(d));
+        paving *= .15 + .85*smoothstep(-.5,3.,d);
+        paving += warm*.46*exp(-abs(edge+.5)*3.);
+        paving *= 1.-.90*smoothstep(-.18,.28,edge);
+        gl_FragColor = vec4(paving, 1.-smoothstep(0.,1.35,edge));
         #include <colorspace_fragment>
       }`,
   }));
-  shadow.rotation.x = -Math.PI/2;
-  shadow.position.y = -.28;
-  shadow.raycast = () => {};
-  scene.add(shadow);
+  court.rotation.x = -Math.PI/2;
+  court.position.y = -.01;
+  court.raycast = () => {};
+  scene.add(court);
 
   const disposeTrims = batch(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false }), trims);
   const disposePlants = batch(new THREE.IcosahedronGeometry(1), new THREE.MeshStandardMaterial({ flatShading: true }), leaves);
   return { dispose() {
     disposeTrims();
     disposePlants();
-    shadow.geometry.dispose();
-    shadow.material.dispose();
+    court.geometry.dispose();
+    court.material.dispose();
   } };
 }

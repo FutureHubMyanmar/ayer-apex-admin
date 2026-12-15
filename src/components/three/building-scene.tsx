@@ -762,6 +762,34 @@ function TemplateInstance({
 // Uploaded .glb model: objects named after unit numbers are coloured by status
 // ---------------------------------------------------------------------------
 
+/** Keep the tree line behind the whole site, even when looking down or zooming out. */
+function ResidenceGroundLine({ root, radius }: { root: THREE.Group; radius: number }) {
+  const canvas = useThree(state => state.gl.domElement);
+  const layout = useRef<HTMLElement | null>(null);
+  const point = useMemo(() => new THREE.Vector3(), []);
+  const direction = useMemo(() => new THREE.Vector3(), []);
+  const previous = useRef(-1);
+  useLayoutEffect(() => {
+    const host = canvas.closest<HTMLElement>('[data-dusk="true"]');
+    layout.current = host;
+    previous.current = -1;
+    return () => { host?.style.removeProperty("--plaza-start"); };
+  }, [canvas]);
+  useFrame(({ camera, size }) => {
+    if (!layout.current) return;
+    // The far tangent of the bounding circle stays stable through a full orbit.
+    camera.getWorldDirection(direction);
+    direction.y = 0;
+    root.getWorldPosition(point).addScaledVector(direction.normalize(), radius).project(camera);
+    const line = Math.round(size.height * THREE.MathUtils.clamp(.49 - point.y / 2, 0, .88));
+    if (previous.current !== line) {
+      layout.current.style.setProperty("--plaza-start", line + "px");
+      previous.current = line;
+    }
+  });
+  return null;
+}
+
 function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onModelMatch, url, parts, showBuildingNames, residenceDusk }: Props & { url: string; parts?: SceneData[]; showBuildingNames?: boolean }) {
   // Draco decoder is served from /public/draco so compressed models also load offline
   const gltf = useGLTF(url, "/draco/");
@@ -1012,6 +1040,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
           if (e.delta <= CLICK_TOLERANCE) onSelect(id);
         }}
       />
+      {exterior && <ResidenceGroundLine root={root} radius={Math.hypot(size.x, size.z) * scale / 2} />}
       {finishes && finishes.balconies.length > 0 && <DaylightBalconies towers={finishes.balconies} scale={scale} />}
       {finishes?.pools.map((bounds, i) => <DaylightPool key={i} bounds={bounds} scale={scale} />)}
       {(showStatusGlazing ? scenes : zoneScenes).map((scene) => {
