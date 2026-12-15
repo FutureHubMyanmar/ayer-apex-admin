@@ -131,8 +131,9 @@ export default function MaintenancePage() {
 
   
 
-  const rows = sortedData.map((element) => (
+  const rows = sortedData.map((element, index) => (
     <Table.Tr key={element.id}>
+      <Table.Td>{index + 1}</Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color={element.status === "Completed" || element.status === "Done" ? "green" : element.priority === "High" ? "red" : "blue"}>
@@ -239,6 +240,7 @@ export default function MaintenancePage() {
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th c="white" scope="col">No.</Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
