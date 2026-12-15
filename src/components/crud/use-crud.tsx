@@ -13,7 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 
 const pageFormResources = new Set([
   "payment-types", "payment-methods", "document-types", "resident-types", "staff-types",
-  "request-types", "utility-bill-types", "unit-types",
+  "request-types", "utility-bill-types", "unit-types", "vip-identities",
   "parking-slots", "vehicles", "guest-parking", "parking-fees",
   "amenities", "pool-bookings", "gym-bookings", "meeting-bookings", "event-bookings",
   "announcements", "notices", "broadcasts", "feedback", "panoramas",
