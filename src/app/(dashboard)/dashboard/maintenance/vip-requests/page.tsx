@@ -10,7 +10,8 @@ export default function VipRequestsPage() {
   const [search, setSearch] = useState("");
   const { rows, isLoading, isError } = useResourceList("maintenance-requests", { category: "VIP-Visitor" });
   const query = search.trim().toLowerCase();
-  const filtered = rows.filter((row) => [row.code, row.unit, row.assignedStaff, row.status, row.description]
+  const unitLabel = (unit: unknown) => typeof unit === "string" && unit.trim() && unit !== "-" ? unit : "Condo";
+  const filtered = rows.filter((row) => [row.code, unitLabel(row.unit), row.assignedStaff, row.status, row.description]
     .some((value) => String(value ?? "").toLowerCase().includes(query)));
 
   return (
@@ -35,7 +36,7 @@ export default function VipRequestsPage() {
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {filtered.map((row) => <Table.Tr key={row.id}>
-                  <Table.Td><Image src={`/api/vip-requests/${row.id}/image`} alt="VIP visitor" w={56} h={56} fit="cover" fallbackSrc="/favicon.ico" /></Table.Td><Table.Td>{row.code}</Table.Td><Table.Td>{row.unit}</Table.Td>
+                  <Table.Td><Image src={`/api/vip-requests/${row.id}/image`} alt="VIP visitor" w={56} h={56} fit="cover" fallbackSrc="/favicon.ico" /></Table.Td><Table.Td>{row.code}</Table.Td><Table.Td>{unitLabel(row.unit)}</Table.Td>
                   <Table.Td>{row.description}</Table.Td><Table.Td>{row.assignedStaff}</Table.Td>
                   <Table.Td><Badge variant="light" color={row.priority === "High" || row.priority === "Urgent" ? "red" : "blue"}>{row.priority}</Badge></Table.Td>
                   <Table.Td><Badge variant="dot" color={row.status === "Completed" ? "green" : row.status === "In Progress" ? "blue" : "yellow"}>{row.status}</Badge></Table.Td>
