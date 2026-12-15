@@ -17,9 +17,9 @@
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label),
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { margin-bottom: 4px !important; color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif !important; letter-spacing: .4px; text-transform: uppercase; }
 .panel .content :global(.dashboard-filter-panel .mantine-Input-input) { min-height: 34px; background: #f6f6f6 !important; border-color: #e2e2e2 !important; font: 400 12px/16px 'Commissioner', sans-serif; }
-.panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: 34px; height: 34px; padding: 6px 10px; border: 1px solid #e2e2e2 !important; border-radius: 8px; background: #f6f6f6; color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; }
+.panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: 34px; height: 34px; padding: 6px 10px; border: 1px solid #b0163f; border-radius: 8px; background: #b0163f; color: #fff; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; }
 .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button .mantine-Button-section) { margin-inline-end: 4px; }
-.panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) { border-color: #b0163f !important; color: #b0163f; }
+.panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) { border-color: #8f1233; background: #8f1233; color: #fff; }
 .content > :global(.mantine-Tabs-root) { padding: 12px 16px 0; margin-bottom: 0 !important; }
 .panel .content :global(.mantine-Table-scrollContainer),
 .panel .content :global(.mantine-TableScrollContainer-scrollContainer) { width: 100%; margin: 0 !important; }

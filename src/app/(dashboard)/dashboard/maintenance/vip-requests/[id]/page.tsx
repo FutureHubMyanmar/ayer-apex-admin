@@ -4,11 +4,9 @@ import Link from "next/link";
 import { Badge, Button, Group, Image, Paper, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useResourceItem } from "@/lib/client/use-resource";
-import { useServiceAccess } from "@/components/maintenance/service-access";
 
 export default function VipRequestDetail({ params }: { params: { id: string } }) {
   const { data: request, isLoading, isError } = useResourceItem("maintenance-requests", params.id);
-  const { canManage } = useServiceAccess();
   const back = <Button component={Link} href="/dashboard/maintenance/vip-requests" variant="subtle" leftSection={<IconArrowLeft size={16} />}>Back to VIP Requests</Button>;
 
   if (isLoading) return <Text>Loading VIP request…</Text>;
@@ -20,7 +18,6 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
     <Stack>
       <Group justify="space-between">
         {back}
-        {canManage && <Button component={Link} href={`/dashboard/maintenance/${params.id}`} variant="light">Manage request</Button>}
       </Group>
       <Group><Title order={2}>VIP Request {request.code}</Title><Badge>{request.status}</Badge></Group>
       <Paper withBorder p="lg">
