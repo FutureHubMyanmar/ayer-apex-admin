@@ -180,7 +180,7 @@ export default function MaintenancePage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
+          <Title order={2} c="#b0163f" data-use-theme-heading>{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group gap="sm">
