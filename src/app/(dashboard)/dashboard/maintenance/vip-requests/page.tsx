@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ActionIcon, Badge, Group, Image, Pagination, Select, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
 import { IconEye, IconSearch } from "@tabler/icons-react";
 import { useResourceList } from "@/lib/client/use-resource";
@@ -9,6 +10,7 @@ import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 
 export default function VipRequestsPage() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -47,13 +49,16 @@ export default function VipRequestsPage() {
                 <Table.Th c="white" aria-sort="descending">Date ↓</Table.Th><Table.Th data-actions-column c="white" ta="right">Actions</Table.Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
-                {pageRows.map((row, index) => <Table.Tr key={row.id}>
+                {pageRows.map((row, index) => <Table.Tr key={row.id} style={{ cursor: "pointer" }}
+                  onClick={(event) => {
+                    if (!(event.target as Element).closest("a")) router.push(`/dashboard/maintenance/vip-requests/${row.id}`);
+                  }}>
                   <Table.Td>{(page - 1) * pageSize + index + 1}</Table.Td><Table.Td><Image src={`/api/vip-requests/${row.id}/image`} alt="VIP visitor" w={56} h={56} fit="cover" fallbackSrc="/ayar-apex-icon.svg" /></Table.Td><Table.Td>{row.code}</Table.Td><Table.Td>{unitLabel(row.unit)}</Table.Td>
                   <Table.Td>{row.description}</Table.Td><Table.Td>{row.assignedStaff}</Table.Td>
                   <Table.Td><Badge variant="light" color={row.priority === "High" || row.priority === "Urgent" ? "red" : "blue"}>{row.priority}</Badge></Table.Td>
                   <Table.Td><Badge variant="dot" color={row.status === "Completed" ? "green" : row.status === "In Progress" ? "blue" : "yellow"}>{row.status}</Badge></Table.Td>
                   <Table.Td>{row.requestDateTime}</Table.Td>
-                  <Table.Td><Group justify="flex-end"><ActionIcon component={Link} href={`/dashboard/maintenance/${row.id}`} variant="subtle" color="gray" aria-label={`View ${row.code}`}><IconEye size={16} /></ActionIcon></Group></Table.Td>
+                  <Table.Td><Group justify="flex-end"><ActionIcon component={Link} href={`/dashboard/maintenance/vip-requests/${row.id}`} variant="subtle" color="gray" aria-label={`View ${row.code}`}><IconEye size={16} /></ActionIcon></Group></Table.Td>
                 </Table.Tr>)}
                 {!filtered.length && <Table.Tr><Table.Td colSpan={10}><Text ta="center" c="dimmed">{isLoading ? "Loading VIP requests…" : "No VIP requests found."}</Text></Table.Td></Table.Tr>}
               </Table.Tbody>
