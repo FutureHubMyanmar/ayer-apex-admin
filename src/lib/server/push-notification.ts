@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 let app: App | null = null;
 
-export function initFirebaseAdmin(): boolean {
+export function initFirebaseAdmin({ quiet = false } = {}): boolean {
   if (app) return true;
   const apps = getApps();
   if (apps.length > 0) {
@@ -53,13 +53,13 @@ export function initFirebaseAdmin(): boolean {
       }
     } catch (_) {}
 
-    console.warn(
+    if (!quiet) console.warn(
       "[PushNotification] No Firebase service account credentials found. " +
       "Place 'serviceAccountKey.json' in sky-haven-admin or set FIREBASE_SERVICE_ACCOUNT."
     );
     return false;
   } catch (err) {
-    console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
+    if (!quiet) console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
     return false;
   }
 }
