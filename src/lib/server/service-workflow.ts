@@ -195,5 +195,26 @@ export async function updateStaffTask(tx: Tx, staffId: string, id: string, statu
   const data = await prepareTask({ status }, tx, task);
   const updated = await tx.workOrder.update({ where: { id }, data });
   await afterTaskWrite(tx, updated, task, push);
+  if (updated.status === "Completed" && updated.requestId) {
+    const request = await tx.maintenanceRequest.findUnique({
+      where: { id: updated.requestId }, select: { code: true, category: true },
+    });
+    if (request?.category === "VIP-Visitor") {
+      const assignees = await tx.workOrderAssignee.findMany({ where: { workOrderId: id }, select: { staffId: true } });
+      const peers = staffIdsFor({ ...updated, assignees }).filter(peerId => peerId !== staffId);
+      for (const peerId of peers) {
+        const title = "VIP task completed";
+        const body = `${updated.code} for ${request.code} has been completed.`;
+        await tx.notification.create({ data: {
+          code: await nextCode(tx, "NOT"), staffId: peerId, requestId: updated.requestId,
+          type: "VIP_TASK_COMPLETED", title, message: body,
+        } });
+        await tx.pushDelivery.create({ data: {
+          staffId: peerId, title, body,
+          data: { type: "VIP_TASK_COMPLETED", taskId: id, taskCode: updated.code, requestId: updated.requestId, status: updated.status },
+        } });
+      }
+    }
+  }
   return updated;
 }

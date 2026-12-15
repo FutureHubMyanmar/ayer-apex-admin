@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError } from "@/lib/server/session";
 import { requireStaff } from "@/lib/server/mobile-auth";
+import { nextCode } from "@/lib/server/codes";
+import { rolePermissions } from "@/lib/service-permissions";
 import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,21 @@ export const PATCH = handle(async (req: Request) => {
   const updated = await prisma.$transaction(async (tx) => {
     const task = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id), request: { is: { category: "VIP-Visitor" } } }, select: { id: true } });
     if (!task) throw new HttpError(404, "VIP request not found");
-    return updateStaffTask(tx, staff.id, task.id, input.status);
+    const result = await updateStaffTask(tx, staff.id, task.id, input.status);
+    if (result.status === "Completed" && result.requestId) {
+      const admins = await tx.user.findMany({
+        where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } },
+        include: { role: true },
+      });
+      for (const admin of admins) {
+        if (!rolePermissions(admin.role?.permissions).includes("maintenance")) continue;
+        await tx.notification.create({ data: {
+          code: await nextCode(tx, "NOT"), userId: admin.id, requestId: result.requestId,
+          type: "TASK_COMPLETED", title: "VIP task completed", message: `${result.code} was completed by ${staff.name}.`,
+        } });
+      }
+    }
+    return result;
   });
   return NextResponse.json({ id: updated.id, status: updated.status });
 });

@@ -69,6 +69,25 @@ function fixture() {
   return { tx, request, tasks, notices, technicianUpdates, approve, update };
 }
 
+test("VIP completion by A enqueues exactly one push and inbox entry each for B and C", async () => {
+  const f = fixture();
+  f.request.category = "VIP-Visitor";
+  f.request.categories = ["VIP-Visitor"];
+  await f.approve();
+  const task = f.tasks[0];
+  await f.update(task, { staffIds: ["B", "A", "C"] });
+  const recipients: string[] = [];
+  f.tx.pushDelivery.create = async ({ data }: any) => {
+    assert.equal(data.data.type, "VIP_TASK_COMPLETED");
+    recipients.push(data.staffId);
+  };
+  await updateStaffTask(f.tx, "A", task.id, "Completed");
+  await assert.rejects(() => updateStaffTask(f.tx, "A", task.id, "Completed"), /closed/);
+  assert.equal(f.request.status, "Completed");
+  assert.deepEqual(recipients.sort(), ["B", "C"]);
+  assert.deepEqual(f.notices.filter(n => n.type === "VIP_TASK_COMPLETED").map(n => n.staffId).sort(), ["B", "C"]);
+});
+
 test("staff and technician can be assigned together on new and existing tasks", async () => {
   const f = fixture(); await f.approve();
   const data = await prepareTask({ requestId: f.request.id, task: "Repair", category: "Electrical", location: "A-101", status: "Pending", staffId: "employee", technicianId: "technician" }, f.tx);
