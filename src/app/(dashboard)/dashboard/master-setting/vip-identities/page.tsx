@@ -15,7 +15,7 @@ export default function VipIdentitiesPage() {
     {crud.modal}
     <Group justify="space-between">
       <Title order={2}>VIP identities</Title>
-      <Button onClick={() => crud.openCreate()}>Add VIP identity</Button>
+      <Button color="#b0163f" onClick={() => crud.openCreate()}>Create VIP identity</Button>
     </Group>
     <ResourceListPanel title="Recognition identities" search={search} onSearchChange={setSearch} showFilters={false}>
       {crud.error ? <Text>Unable to load VIP identities.</Text> : <Table.ScrollContainer minWidth={640}>
