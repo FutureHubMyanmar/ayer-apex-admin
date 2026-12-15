@@ -83,6 +83,15 @@ export const propertyForms: Record<string, ResourceForm> = {
   },
   "resident-types": lookup("Resident Type"),
   "staff-types": lookup("Staff Type"),
+  "vip-identities": {
+    title: "VIP Identity",
+    fields: [
+      { name: "displayName", label: "Display name", type: "text", required: true },
+      { name: "type", label: "Recognition type", type: "select", options: ["FACE", "ALPR"], default: "FACE", required: true },
+      { name: "identifier", label: "Person ID or plate number", type: "text", required: true },
+      { name: "active", label: "Active", type: "switch", default: true },
+    ],
+  },
   "document-types": lookup("Document Type"),
   "payment-types": lookup("Payment Type"),
   "payment-methods": {

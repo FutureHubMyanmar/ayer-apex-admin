@@ -13,13 +13,11 @@
 
 ### Configure the Windows FTP watcher
 
-Set these values in the server's `.env`, using the two actual FTP destination folders and the identifiers already enrolled on your recognition devices. The comma-separated lists define active VIPs. Restart the server after changes.
+Set the FTP destination folders in the server's `.env` and restart after changing a folder. In **Master Settings → VIP identities**, add a display name, recognition type and the identifier already enrolled on the device. Enable **Active** to match new events. Copy any previously configured `VIP_FACE_IDS` and `VIP_ALPR_PLATES` into this table when upgrading. Changes to the database list take effect on the next scan.
 
 ```dotenv
 VIP_FACE_FOLDER="C:/CondoRequest/incoming/face"
 VIP_ALPR_FOLDER="C:/CondoRequest/incoming/alpr"
-VIP_FACE_IDS="P-0017,P-0042"
-VIP_ALPR_PLATES="YGN/1A-2345"
 ```
 
 Use one unique filename stem per device event (for example, camera ID plus event ID). Upload the image first, then publish the matching UTF-8 JSON file last by renaming a temporary file after transfer completes. Example pairs:

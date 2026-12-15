@@ -555,7 +555,29 @@ model Technician {
   requests   MaintenanceRequest[]
 }
 
+enum VipIdentityType {
+  FACE
+  ALPR
+}
+
+model VipIdentity {
+  id          String @id @default(cuid())
+  code        String @unique
+  type        VipIdentityType
+  identifier  String
+  displayName String
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  requests    MaintenanceRequest[]
+
+  @@unique([type, identifier])
+}
+
 model MaintenanceRequest {
+  vipIdentityId String?
+  vipIdentity   VipIdentity? @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
+  @@index([vipIdentityId])
   id           String      @id @default(cuid())
   code         String      @unique
   unitId       String?

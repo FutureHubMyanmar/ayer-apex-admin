@@ -3,17 +3,17 @@ import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 
-import { vipIdentityMatches, type RecognitionSource } from "./vip-recognition";
+import { recognitionKey, type RecognitionSource } from "./vip-recognition";
 
-type Source = { folder: string; kind: RecognitionSource | "legacy"; ids: string };
+type Source = { folder: string; kind: RecognitionSource | "legacy" };
 function configuredSources(): Source[] {
   const sources: Source[] = [];
-  function add(folder: string | undefined, kind: Source["kind"], ids = "") {
+  function add(folder: string | undefined, kind: Source["kind"]) {
     const dir = folder?.trim();
-    if (dir && dir.toLowerCase() !== "null") sources.push({ folder: path.resolve(dir), kind, ids });
+    if (dir && dir.toLowerCase() !== "null") sources.push({ folder: path.resolve(dir), kind });
   }
-  add(process.env.VIP_FACE_FOLDER, "face", process.env.VIP_FACE_IDS);
-  add(process.env.VIP_ALPR_FOLDER, "alpr", process.env.VIP_ALPR_PLATES);
+  add(process.env.VIP_FACE_FOLDER, "face");
+  add(process.env.VIP_ALPR_FOLDER, "alpr");
   if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
   return sources;
 }
@@ -37,7 +37,7 @@ export function startVisitorImageWatcher() {
   globalWatcher.visitorImageWatcher = true;
   let running = false;
   const processed = new Set<string>();
-  const scanFolder = async ({ folder, kind, ids }: Source) => {
+  const scanFolder = async ({ folder, kind }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       for (const entry of entries) {
@@ -49,20 +49,26 @@ export function startVisitorImageWatcher() {
         try {
         const info = await stat(file);
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
+        let identityKey: ReturnType<typeof recognitionKey> = null;
         if (kind !== "legacy") {
           const metadata = path.join(folder, path.parse(entry.name).name + ".json");
           const details = await lstat(metadata);
           if (!details.isFile() || details.size > 65536 || Date.now() - details.mtimeMs < 2000) continue;
           const event: unknown = JSON.parse((await readFile(metadata, "utf8")).replace(/^\uFEFF/, ""));
-          if (!vipIdentityMatches(kind, event, ids)) continue;
+          identityKey = recognitionKey(kind, event);
+          if (!identityKey) continue;
         }
-        await prisma.$transaction(async (tx) => {
+        const imported = await prisma.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
-          if (existing.length) return;
+          if (existing.length) return true;
+          const identity = identityKey ? await tx.vipIdentity.findUnique({
+            where: { type_identifier: identityKey }, select: { id: true, active: true },
+          }) : null;
+          if (identityKey && !identity?.active) return false;
           const code = await nextCode(tx, "REQ");
           const staff = await tx.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", OR: [{ name: { equals: "Security", mode: "insensitive" } }, { name: { equals: "Manager", mode: "insensitive" } }] } } }, select: { id: true }, orderBy: { id: "asc" } });
-          const request = await tx.maintenanceRequest.create({ data: { code, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: new Date() } });
+          const request = await tx.maintenanceRequest.create({ data: { code, vipIdentityId: identity?.id, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: new Date() } });
           const task = await tx.workOrder.create({ data: {
             code: await nextCode(tx, "WO"), requestId: request.id, task: "VIP visitor", category: "VIP-Visitor",
             location: "Condo", priority: "High", status: "Pending", staffId: staff[0]?.id,
@@ -76,8 +82,9 @@ export function startVisitorImageWatcher() {
           }
           await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;
           console.info(`[visitor image] Created ${code} for ${entry.name}`);
+          return true;
         });
-        processed.add(key);
+        if (imported) processed.add(key);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT" && !(error instanceof SyntaxError)) {
             console.error(`[visitor image] Could not import ${entry.name}:`, error);
