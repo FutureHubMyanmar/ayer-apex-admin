@@ -19,6 +19,7 @@ const WAITING = [
   { resource: "gym-bookings", label: "Gym bookings", href: "/dashboard/amenities/gym" },
   { resource: "pool-bookings", label: "Pool bookings", href: "/dashboard/amenities/pool" },
   { resource: "meeting-bookings", label: "Meeting room bookings", href: "/dashboard/amenities/meeting" },
+  { resource: "bbq-bookings", label: "BBQ bookings", href: "/dashboard/amenities/bbq" },
   { resource: "event-bookings", label: "Event hall bookings", href: "/dashboard/amenities/event" },
 ];
 

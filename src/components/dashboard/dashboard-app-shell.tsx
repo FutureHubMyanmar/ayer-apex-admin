@@ -52,6 +52,7 @@ import {
   IconPool,
   IconBarbell,
   IconArmchair,
+  IconMeat,
   IconGlassFull,
   IconMail,
   IconMessageReport,
@@ -664,6 +665,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/amenities/gym" label={t.gymBooking} leftSection={<IconBarbell size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/gym")} />
             <NavLink component={Link} href="/dashboard/amenities/pool" label={t.poolBooking} leftSection={<IconPool size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/pool")} />
             <NavLink component={Link} href="/dashboard/amenities/meeting" label={t.meetingRoom} leftSection={<IconArmchair size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/meeting")} />
+            <NavLink component={Link} href="/dashboard/amenities/bbq" label="BBQ" leftSection={<IconMeat size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/bbq")} />
             <NavLink component={Link} href="/dashboard/amenities/event" label={t.eventHall} leftSection={<IconGlassFull size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/amenities/event")} />
           </NavLink>
 

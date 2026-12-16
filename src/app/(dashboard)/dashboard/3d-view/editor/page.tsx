@@ -2,7 +2,8 @@
 
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { BuildingPreview } from "@/components/three/building-preview";
+import { useBuildingModel } from "@/components/three/use-building-model";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,26 +28,9 @@ import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import visualStyles from "../property-visual.module.css";
 import { FileUploadField } from "@/components/crud/field-inputs";
 import { overlaps, resolveFloorLayout } from "@/components/three/layout";
-import { DEFAULT_OVERLAY, STATUS_COLORS, type Layout, type Overlay, type SceneData } from "@/components/three/types";
-import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
+import { DEFAULT_OVERLAY, type Layout, type Overlay, type SceneData } from "@/components/three/types";
+import type { ModelMatch } from "@/components/three/building-scene";
 import { towerFootprint } from "@/components/three/scene-layout";
-
-const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
-  ssr: false,
-  loading: () => <Center h="100%"><Loader color="#b0163f" /></Center>,
-});
-
-const PREVIEW: SceneOptions = {
-  mode: "blocks",
-  floorFilter: null,
-  explode: 0.4,
-  visibleStatuses: Object.keys(STATUS_COLORS),
-  showMarkers: false,
-  showLabels: true,
-  showHoverUnitNumber: false,
-  autoRotate: true,
-  ghostModel: true,
-};
 
 const T = {
   en: {
@@ -151,7 +135,7 @@ function LayoutEditor() {
   const hasModel = !!data?.building.modelUrl;
   useEffect(() => setPreviewMode(hasModel ? "model" : "blocks"), [hasModel]);
   const [showLabels, setShowLabels] = useState(true);
-  const previewOptions = useMemo<SceneOptions>(() => ({ ...PREVIEW, mode: previewMode, showLabels }), [previewMode, showLabels]);
+  const { sceneData, residenceDusk } = useBuildingModel(data, previewMode);
 
   // Unit-zone alignment on a whole-building model (null = use the auto-detected band)
   const [overlay, setOverlay] = useState<Overlay | null>(null);
@@ -264,12 +248,12 @@ function LayoutEditor() {
   // Live preview uses the unsaved editor state
   const previewData = useMemo<SceneData | null>(
     () =>
-      data ? {
-        ...data,
-        building: { ...data.building, layoutCols: Number(cols) || 1, layoutRows: Number(rows) || 1, floorHeight: Number(floorHeight) || 3, modelScale: Number(modelScale) || 1, modelOverlay: overlay },
-        units: data.units.map((u) => ({ ...u, layout: positions[u.id] ?? null })),
+      sceneData ? {
+        ...sceneData,
+        building: { ...sceneData.building, layoutCols: Number(cols) || 1, layoutRows: Number(rows) || 1, floorHeight: Number(floorHeight) || 3, modelScale: Number(modelScale) || 1, modelOverlay: overlay },
+        units: sceneData.units.map((u) => ({ ...u, layout: positions[u.id] ?? null })),
       } : null,
-    [data, positions, cols, rows, floorHeight, modelScale, overlay]
+    [sceneData, positions, cols, rows, floorHeight, modelScale, overlay]
   );
 
   const noFloorUnits = data?.units.filter((u) => !u.floorId) ?? [];
@@ -390,25 +374,27 @@ function LayoutEditor() {
             <Stack gap="lg">
               <Paper className={visualStyles.editorPreview} withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
                 {previewData && previewData.floors.length > 0 ? (
-                  <BuildingScene data={previewData} options={previewOptions} selectedId={null} highlightIds={null} onSelect={() => {}} onModelMatch={onModelMatch} resetKey={0} />
+                  <BuildingPreview data={previewData} mode={previewMode} residenceDusk={residenceDusk}
+                    showLabels={showLabels} onSelect={() => {}} onModelMatch={onModelMatch}>
+                    {hasModel && (
+                      <SegmentedControl
+                        pos="absolute"
+                        top={10}
+                        left={10}
+                        size="xs"
+                        value={previewMode}
+                        onChange={(v) => setPreviewMode(v as "blocks" | "model")}
+                        data={[{ value: "blocks", label: t.previewBlocks }, { value: "model", label: t.previewModel }]}
+                        color="#b0163f"
+                      />
+                    )}
+                    <Paper pos="absolute" top={10} right={10} px={8} py={4} radius="sm" shadow="xs" style={{ background: "rgba(255,255,255,.9)" }}>
+                      <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#b0163f" />
+                    </Paper>
+                  </BuildingPreview>
                 ) : (
                   <Center h="100%"><Text c="dimmed" size="sm">No floors</Text></Center>
                 )}
-                {hasModel && (
-                  <SegmentedControl
-                    pos="absolute"
-                    top={10}
-                    left={10}
-                    size="xs"
-                    value={previewMode}
-                    onChange={(v) => setPreviewMode(v as "blocks" | "model")}
-                    data={[{ value: "blocks", label: t.previewBlocks }, { value: "model", label: t.previewModel }]}
-                    color="#b0163f"
-                  />
-                )}
-                <Paper pos="absolute" top={10} right={10} px={8} py={4} radius="sm" shadow="xs" style={{ background: "rgba(255,255,255,.9)" }}>
-                  <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#b0163f" />
-                </Paper>
               </Paper>
 
               <SectionCard title={t.model} icon={<IconCube size={18} />} iconTone="pink" variant="detail">

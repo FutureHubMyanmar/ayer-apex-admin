@@ -1,6 +1,6 @@
 import { appDayjs } from "@/lib/date-time";
 
-export const BOOKING_KINDS = ["GYM", "POOL", "MEETING", "EVENT"] as const;
+export const BOOKING_KINDS = ["GYM", "POOL", "MEETING", "BBQ", "EVENT"] as const;
 
 export type CalendarBooking = {
   id: string;

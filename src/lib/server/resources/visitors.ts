@@ -276,5 +276,6 @@ export const amenityResources: Record<string, ResourceDef> = {
   "gym-bookings": booking("GYM", "GB"),
   "pool-bookings": booking("POOL", "PB"),
   "meeting-bookings": booking("MEETING", "MR"),
+  "bbq-bookings": booking("BBQ", "BQ"),
   "event-bookings": booking("EVENT", "EH"),
 };

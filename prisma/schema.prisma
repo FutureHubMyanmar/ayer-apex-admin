@@ -902,7 +902,7 @@ model Amenity {
   updatedAt   DateTime @updatedAt
 }
 
-/// Bookings for gym, pool, meeting room and event hall (kind = GYM|POOL|MEETING|EVENT)
+/// Bookings for gym, pool, meeting room, BBQ and event hall (kind = GYM|POOL|MEETING|BBQ|EVENT)
 model AmenityBooking {
   id         String    @id @default(cuid())
   code       String    @unique

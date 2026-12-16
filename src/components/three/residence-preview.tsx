@@ -52,7 +52,7 @@ function Drawing({ plan, lang }: { plan: ResidencePlan; lang: Lang }) {
           onLoad={() => setStatus("ready")} onError={() => setStatus("error")} />
         <path fill="white" fillOpacity={wholeFloor ? 0.15 : 0.73} fillRule="evenodd"
           d={`M220 90h1230v910H220z M${x} ${y}h${width}v${height}h-${width}z`} />
-        <rect x={x} y={y} width={width} height={height} rx={2} fill="none" stroke="#007e7c" strokeWidth={2}
+        <rect x={x} y={y} width={width} height={height} rx={2} fill="none" stroke="var(--plan-outline, #007e7c)" strokeWidth={2}
           vectorEffect="non-scaling-stroke" />
       </svg>
       {status !== "ready" && (
@@ -87,11 +87,11 @@ function Gallery({ sample, lang }: { sample: ApartmentSample; lang: Lang }) {
   );
 }
 
-export function ResidencePreview({ sample, plan, lang }: { sample: ApartmentSample; plan?: ResidencePlan; lang: Lang }) {
+export function ResidencePreview({ sample, plan, lang, dashboard }: { dashboard?: boolean; sample: ApartmentSample; plan?: ResidencePlan; lang: Lang }) {
   const [tab, setTab] = useState<"sample" | "drawing" | "photos">("sample");
   const t = labels[lang];
   return (
-    <div className={styles.presentation}>
+    <div className={styles.presentation} data-dashboard={dashboard}>
       <div className={styles.tabs} role="group" aria-label={`Unit ${sample}`}>
         <button type="button" aria-pressed={tab === "sample"} onClick={() => setTab("sample")}>{t.sample} · {sample}</button>
         {plan && <button type="button" aria-pressed={tab === "drawing"} onClick={() => setTab("drawing")}>{t.drawing}</button>}
@@ -99,7 +99,7 @@ export function ResidencePreview({ sample, plan, lang }: { sample: ApartmentSamp
       </div>
       {/* Keep the selected room and camera when checking the architectural drawing. */}
       <div hidden={tab !== "sample"} className={styles.scene}>
-        <FurnishedFrame asset={`/floor-plans/Unit${sample}`} start="Overview" title={`${t.sample} · Unit ${sample}`} loading={t.loading} />
+        <FurnishedFrame dashboard={dashboard} asset={`/floor-plans/Unit${sample}`} start="Overview" title={`${t.sample} · Unit ${sample}`} loading={t.loading} />
       </div>
       {tab === "drawing" && plan && <Drawing plan={plan} lang={lang} />}
       {tab === "photos" && <Gallery sample={sample} lang={lang} />}

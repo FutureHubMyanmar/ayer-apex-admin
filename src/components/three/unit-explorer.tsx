@@ -62,6 +62,8 @@ type ExplorerProps = {
   onBackToPlan: () => void;
   onBackToTower: () => void;
   onShowInfo: () => void;
+  fullscreenButton: React.ReactNode;
+  unitActions: React.ReactNode;
 };
 
 export function UnitExplorer(props: ExplorerProps) {
@@ -80,22 +82,24 @@ export function UnitExplorer(props: ExplorerProps) {
     <section className={styles.furnished} aria-label={text.floorPlan}>
       <Group className={styles.planControls} justify="space-between" gap="xs">
         <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower} leftSection={<IconArrowLeft size={15} />}>{text.tower}</Button>
-        <Text size="sm" fw={600}>{unit.unitNumber}{plan && ` · ${plan.code}`}</Text>
+        <Text size="sm" fw={600}>{unit.unitNumber}{plan && ` · ${plan.code}`} · {unit.status}</Text>
         <Group gap="xs">
+          {props.unitActions}
           {(!plan || unit.interiorModelUrl || unit.panoramas.length > 0) && (
             <Button size="xs" className={styles.secondaryButton} onClick={() => setShowPresentation(false)}>
               {plan ? (lang === "mm" ? "တင်ထားသောဖိုင်များ" : "Unit media") : (lang === "mm" ? "2D နှင့် ဓာတ်ပုံများ" : "2D & photos")}
             </Button>
           )}
           <Button size="xs" className={styles.primaryButton} onClick={onShowInfo}>{text.records}</Button>
+          {props.fullscreenButton}
         </Group>
       </Group>
-      {plan ? <ResidencePreview plan={plan} sample={plan.sample} lang={lang} /> : <PenthousePreview lang={lang} />}
+      {plan ? <ResidencePreview dashboard plan={plan} sample={plan.sample} lang={lang} /> : <PenthousePreview dashboard lang={lang} />}
     </section>
   );
 }
 
-function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToPlan, onBackToTower, onShowInfo, backToPresentation }: ExplorerProps & { backToPresentation?: boolean }) {
+function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToPlan, onBackToTower, onShowInfo, backToPresentation, fullscreenButton, unitActions }: ExplorerProps & { backToPresentation?: boolean }) {
   const text = labels[lang];
   const backLabel = backToPresentation ? (lang === "mm" ? "အခန်းပုံစံသို့ ပြန်ရန်" : "Back to floor plan") : text.tower;
   const plan = useMemo(() => createInteriorPlan(unit), [unit]);
@@ -138,6 +142,7 @@ function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToP
         <div className={styles.photoTop}>
           <Button size="xs" className={styles.secondaryButton} onClick={onBackToPlan} leftSection={<IconArrowLeft size={15} />}>{text.floorPlan}</Button>
           <Button size="xs" className={styles.secondaryButton} onClick={onBackToTower}>{backLabel}</Button>
+          {fullscreenButton}
         </div>
         <div className={styles.photoFooter}>
           <div>
@@ -167,6 +172,7 @@ function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToP
             {view === "3d" && <Button size="xs" className={styles.secondaryButton} onClick={resetAngle}
               leftSection={<IconRefresh size={15} />}>{text.reset}</Button>}
           </Group>
+          {fullscreenButton}
         </Group>
         <div className={styles.planMedia}>
           <div className={styles.planRoomLabel} role="status">{label}</div>
@@ -186,6 +192,7 @@ function ApartmentExplorer({ unit, modelUrl, lang, photoOpen, onPhoto, onBackToP
         <Text className={styles.eyebrow}>{text.rooms}</Text>
         <div className={styles.roomList} aria-label={text.chooseRoom}>{roomButtons}</div>
         <div className={styles.explorerActions}>
+          {unitActions}
           <Button fullWidth className={styles.primaryButton} disabled={!panorama && !photo} onClick={onPhoto} leftSection={<IconPhoto size={16} />}>{text.photo}</Button>
           <Button fullWidth className={styles.secondaryButton} onClick={onShowInfo}>{text.records}</Button>
         </div>

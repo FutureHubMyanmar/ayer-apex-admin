@@ -77,4 +77,5 @@ export const visitorForms: Record<string, ResourceForm> = {
     fields: bookingFields([{ name: "room", label: "Room", type: "select", options: ["Room A", "Room B", "Board Room"], required: true }]),
   },
   "event-bookings": { title: "Event Hall Booking", fields: bookingFields([facilityField, { name: "guests", label: "Guests", type: "number", default: 0 }]) },
+  "bbq-bookings": { title: "BBQ Booking", fields: bookingFields([{ ...facilityField, default: "BBQ Area", required: true }, { name: "guests", label: "Guests", type: "number", default: 0 }]) },
 };

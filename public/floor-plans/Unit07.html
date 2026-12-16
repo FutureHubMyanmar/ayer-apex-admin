@@ -46,7 +46,15 @@ nav img{width:54px;height:36px;object-fit:cover;border-radius:5px}
   header{flex-wrap:wrap}
   nav button{min-height:32px}
 }
-</style></head>
+</style>
+<script>
+if (new URLSearchParams(location.search).get('theme') === 'dashboard') {
+  const theme = document.createElement('link');
+  theme.rel = 'stylesheet';
+  theme.href = 'dashboard.css';
+  document.head.append(theme);
+}
+</script></head>
 <body><main>
 <section><header><h1 id="title" aria-live="polite">Whole apartment</h1>
 <div class="bar"><button id="live" disabled aria-pressed="false">3D model</button><button id="still" aria-pressed="true">Render</button></div></header>

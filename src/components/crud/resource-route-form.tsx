@@ -58,8 +58,8 @@ export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
         draftError ? <div role="alert"><p>Could not restore the pre-filled information. Return to the previous page and try again.</p><Button onClick={() => router.push(list)}>Back</Button></div> :
         edit && !item.data ? <div role="alert"><p>Could not load this record.</p><Button onClick={() => void item.refetch()}>Try again</Button> <Button variant="subtle" onClick={() => router.push(list)}>Back</Button></div> :
         <ResourceFormModal mode="page" resource={resource} opened row={item.data}
-          overrides={prefill ?? (lockedStaff ? { staffId } : !edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "event-bookings"].includes(resource) ? { room } : undefined)}
-          lockOverrides={Boolean(lockedStaff || (!edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "event-bookings"].includes(resource)))}
+          overrides={prefill ?? (lockedStaff ? { staffId } : !edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "bbq-bookings", "event-bookings"].includes(resource) ? { room } : undefined)}
+          lockOverrides={Boolean(lockedStaff || (!edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "bbq-bookings", "event-bookings"].includes(resource)))}
           onClose={() => router.push(list)} />}
     </div>
   </div>;

@@ -76,7 +76,15 @@ body.compact #tools button{min-width:29px}
 @media(max-width:350px){
  body.compact .bar button,body.compact #tools button,#floorsCompact button{padding:6px}
 }
-</style></head>
+</style>
+<script>
+if (new URLSearchParams(location.search).get('theme') === 'dashboard') {
+  const theme = document.createElement('link');
+  theme.rel = 'stylesheet';
+  theme.href = 'dashboard.css';
+  document.head.append(theme);
+}
+</script></head>
 <body><main>
 <section><header><h1 id="title" aria-live="polite">Level 24</h1>
 <div id="smallMenu"><div id="floorsCompact" role="group" aria-label="Choose a floor"><button aria-label="Both levels">Both<span class="extra"> levels</span></button><button aria-label="Lower floor, level 24">24<span class="extra"> · Lower</span></button><button aria-label="Upper floor, level 25">25<span class="extra"> · Upper</span></button></div><select id="roomSelect" aria-label="Explore all rooms"></select></div>

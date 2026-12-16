@@ -183,6 +183,7 @@ export default function AmenityDetailPage() {
               </Stack>
               <BookFacilityButton
                 name={data.title}
+                icon={data.icon}
                 size="xl" 
                 color="white" 
                 c="#b0163f" 

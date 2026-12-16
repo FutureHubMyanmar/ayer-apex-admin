@@ -1,14 +1,14 @@
 .frame {
-  --explore-border: rgb(255 255 255 / 24%);
-  --explore-muted: color-mix(in srgb, white 87%, var(--sidebar-blue));
-  --explore-accent: color-mix(in srgb, white 80%, var(--sidebar-blue));
-  --explore-accent-hover: color-mix(in srgb, white 92%, var(--sidebar-blue));
+  --explore-border: #efcbd2;
+  --explore-muted: #5d5f5f;
+  --explore-accent: #b0163f;
+  --explore-accent-hover: #921235;
   position: relative;
   container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--mantine-color-gray-3);
   border-radius: 12px;
-  background: var(--sidebar-background);
+  background: white;
 }
 
 .frame :global(.scene-floor-label) {
@@ -32,6 +32,19 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
+.preview {
+  height: 100%;
+  container-type: size;
+  border: 0;
+  border-radius: 0;
+}
+
+.daylightBackdrop {
+  --scene-height: 100cqh;
+  position: relative;
+  height: 100%;
+}
+
 .daylightBackdrop,
 .layout[data-stage="building"] {
   background:
@@ -40,7 +53,7 @@
     #bedbf0;
 }
 
-.layout[data-stage="building"][data-dusk="true"] {
+:is(.layout[data-stage="building"], .daylightBackdrop)[data-dusk="true"] {
   --plaza-start: calc(var(--scene-height) * .76);
   isolation: isolate;
   background: #383544;
@@ -48,8 +61,8 @@
 
 /* Split the photograph at the paving line (829 of 941 pixels). Both parts
    span the entire scene, including the space behind the unit card. */
-.layout[data-stage="building"][data-dusk="true"]::before,
-.layout[data-stage="building"][data-dusk="true"]::after {
+:is(.layout[data-stage="building"], .daylightBackdrop)[data-dusk="true"]::before,
+:is(.layout[data-stage="building"], .daylightBackdrop)[data-dusk="true"]::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -60,7 +73,7 @@
   background: url("/exteriors/residence-dusk.webp") center top / max(100%, var(--scene-height)) 113.51% no-repeat;
 }
 
-.layout[data-stage="building"][data-dusk="true"]::after {
+:is(.layout[data-stage="building"], .daylightBackdrop)[data-dusk="true"]::after {
   top: calc(var(--plaza-start) - 1px);
   height: calc(var(--scene-height) - var(--plaza-start) + 1px);
   background-position: center bottom;
@@ -76,10 +89,6 @@
 }
 
 .exploreCard {
-  --explore-border: #efcbd2;
-  --explore-muted: #5d5f5f;
-  --explore-accent: #b0163f;
-  --explore-accent-hover: #921235;
   align-self: center;
   min-width: 0;
   max-height: calc(100% - 1.5rem);
@@ -126,7 +135,7 @@
   line-height: 1.12;
 }
 
-.exploreCard h3 {
+.exploreCard h3, .explorerPanel h3 {
   color: #1a1c1c !important;
 }
 
@@ -191,7 +200,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(16rem, 32%, 23rem);
   height: 100%;
-  color: white;
+  color: #1a1c1c;
 }
 
 .furnished {
@@ -199,8 +208,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(388px, 1fr);
   height: var(--scene-height);
-  color: white;
-  background: #102c3a;
+  color: #1a1c1c;
+  background: white;
 }
 
 .planStage {
@@ -214,10 +223,17 @@
   padding: .75rem;
 }
 
-.secondaryButton {
-  --button-bg: var(--sidebar-blue-dark);
-  --button-hover: var(--sidebar-blue);
+.frame .secondaryButton {
+  --button-bg: #ffeced;
+  --button-hover: #ffdce2;
+  --button-color: #000;
+  --button-hover-color: #000;
   --button-bd: 1px solid var(--explore-border);
+}
+
+.frame .secondaryButton:enabled,
+.frame .secondaryButton:enabled:hover {
+  color: #000;
 }
 
 .primaryButton {
@@ -226,17 +242,21 @@
 }
 
 .frame .primaryButton:enabled {
-  color: var(--sidebar-blue-dark);
+  color: white;
 }
 
 .frame .viewSwitch {
-  --sc-color: var(--sidebar-blue);
+  --sc-color: var(--explore-accent);
   --sc-shadow: none;
-  background: var(--sidebar-blue-dark);
+  background: #ffeced;
   box-shadow: inset 0 0 0 1px var(--explore-border);
 }
 
 .frame .viewSwitch .viewLabel {
+  color: var(--explore-accent);
+}
+
+.frame .viewSwitch .viewLabel[data-active] {
   color: white;
 }
 
@@ -255,7 +275,7 @@
   padding: .3rem .65rem;
   border: 1px solid var(--explore-border);
   border-radius: 6px;
-  color: var(--sidebar-blue-dark);
+  color: white;
   background: var(--explore-accent);
   font-size: .8rem;
   font-weight: 650;
@@ -321,7 +341,7 @@
   overflow: auto;
   padding: 1.25rem;
   border-inline-start: 1px solid var(--explore-border);
-  background: var(--sidebar-background);
+  background: white;
 }
 
 .eyebrow, .muted {
@@ -348,7 +368,7 @@
   padding: .5rem .2rem;
   border: 1px solid var(--explore-border);
   border-radius: 7px;
-  background: rgb(255 255 255 / 8%);
+  background: #f6f6f6;
 }
 
 .unitStats dt {
@@ -374,8 +394,8 @@
   align-items: center;
   gap: .4rem;
   padding: .5rem .65rem;
-  color: white;
-  background: var(--sidebar-blue-dark);
+  color: var(--explore-accent);
+  background: #ffeced;
   border: 1px solid var(--explore-border);
   border-radius: 7px;
   text-align: start;
@@ -395,7 +415,7 @@
 .roomList button[aria-pressed="true"], .photoRooms button[aria-pressed="true"] {
   background: var(--explore-accent);
   border-color: var(--explore-accent);
-  color: var(--sidebar-blue-dark);
+  color: white;
   font-weight: 650;
 }
 
@@ -471,12 +491,28 @@
   font-size: clamp(1.5rem, 4vw, 2.75rem);
 }
 
-.frame:fullscreen {
+.frame[data-expanded="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.frame:is(:fullscreen, [data-expanded="true"]) {
+  border: 0;
+  border-radius: 0;
   overflow-y: auto;
 }
 
-.frame:fullscreen .layout {
+.frame:is(:fullscreen, [data-expanded="true"]) .layout {
   --scene-height: 100dvh;
+}
+
+.layout[data-stage="plan"]:has(.furnished) {
+  height: auto;
+}
+
+.furnished {
+  min-height: min-content;
 }
 
 @container (max-width: 56rem) {
@@ -486,7 +522,7 @@
     height: auto;
   }
 
-  .frame:fullscreen .layout[data-stage="building"] {
+  .frame:is(:fullscreen, [data-expanded="true"]) .layout[data-stage="building"] {
     --scene-height: clamp(22rem, 65dvh, 35rem);
   }
 
@@ -500,6 +536,15 @@
   .furnished {
     height: auto;
     grid-template-rows: auto clamp(492px, 68dvh, 640px);
+  }
+
+  .frame:is(:fullscreen, [data-expanded="true"]) .furnished {
+    height: 100dvh;
+    grid-template-rows: auto minmax(360px, 1fr);
+  }
+
+  .frame:is(:fullscreen, [data-expanded="true"]) .planStage {
+    height: 75dvh;
   }
 
   .layout[data-stage="plan"] {

@@ -62,3 +62,26 @@
 .presentation button:hover, .presentation select { background: white; }
 .presentation button[aria-pressed="true"] { background: #123d50; color: white; }
 .presentation button:focus-visible { outline: 2px solid #bc8238; }
+
+.presentation[data-dashboard="true"] {
+  --plan-outline: #b0163f;
+  background: #f6f6f6;
+  color: #1a1c1c;
+}
+
+.presentation[data-dashboard="true"] :is(.tabs, .controls) {
+  background: #fff;
+  box-shadow: inset 0 -1px #e2e2e2, inset 0 1px #e2e2e2;
+}
+
+.presentation[data-dashboard="true"] :is(button:hover, select) {
+  background: #ffeced;
+  color: #921235;
+}
+
+.presentation[data-dashboard="true"] button[aria-pressed="true"] {
+  background: #b0163f;
+  color: #fff;
+}
+
+.presentation[data-dashboard="true"] button:focus-visible { outline-color: #b0163f; }

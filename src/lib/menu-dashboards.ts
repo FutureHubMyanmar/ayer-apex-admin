@@ -95,11 +95,12 @@ export const menuDashboards: Record<string, MenuDashboard> = {
   },
   amenities: {
     title: ["Amenities Booking Dashboard", "အသုံးအဆောင်ဘွတ်ကင် ဒက်ရှ်ဘုတ်"],
-    description: ["Compare gym, pool, meeting-room and event bookings.", "ဂျင်မ်၊ ရေကူးကန်၊ အစည်းအဝေးခန်းနှင့် ပွဲခန်းမဘွတ်ကင်များ။"],
+    description: ["Compare gym, pool, meeting-room, BBQ and event bookings.", "ဂျင်မ်၊ ရေကူးကန်၊ အစည်းအဝေးခန်း၊ BBQ နှင့် ပွဲခန်းမဘွတ်ကင်များ။"],
     sources: [
       resource("gym-bookings", "Gym bookings", "ဂျင်မ်ဘွတ်ကင်များ", "/dashboard/amenities/gym"),
       resource("pool-bookings", "Pool bookings", "ရေကူးကန်ဘွတ်ကင်များ", "/dashboard/amenities/pool"),
       resource("meeting-bookings", "Meeting-room bookings", "အစည်းအဝေးခန်းဘွတ်ကင်များ", "/dashboard/amenities/meeting"),
+      resource("bbq-bookings", "BBQ bookings", "BBQ ဘွတ်ကင်များ", "/dashboard/amenities/bbq"),
       resource("event-bookings", "Event bookings", "ပွဲခန်းမဘွတ်ကင်များ", "/dashboard/amenities/event"),
     ],
   },

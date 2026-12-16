@@ -1,0 +1,27 @@
+/* Loaded only by the dashboard's embedded floor plans. */
+body, section { background: #f6f6f6; color: #1a1c1c; }
+aside {
+  background: white;
+  color: #1a1c1c;
+  box-shadow: inset 1px 0 #e2e2e2, inset 0 1px #e2e2e2;
+}
+.bar, .switch, #all, #floorsCompact, #smallMenu select { border-color: #e2e2e2; }
+.brand, #smallMenu select, nav button:after { color: #b0163f; }
+footer, .brand small, h2 span, #spec, .row small, nav small { color: #5d5f5f; }
+nav { scrollbar-color: #dba5b2 transparent; }
+button:focus-visible { outline-color: #b0163f; }
+button:hover, aside button:hover { background: #ffeced; color: #921235; }
+.bar button[aria-pressed=true], .switch button[aria-pressed=true],
+#floorsCompact button[aria-pressed=true], #all[aria-pressed=true] {
+  background: #b0163f;
+  color: white;
+  border-color: #b0163f;
+}
+aside nav button[aria-pressed=true], aside nav button[aria-pressed=true]:hover {
+  background: #ffeced;
+  color: #921235;
+}
+nav [aria-pressed=true]:after, nav button[aria-pressed=true] small {
+  color: #b0163f;
+  border-color: #efcbd2;
+}

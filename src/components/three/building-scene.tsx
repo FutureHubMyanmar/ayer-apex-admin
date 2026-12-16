@@ -59,6 +59,7 @@ export type ModelMatch = {
 };
 
 type Props = {
+  fitMargin?: number;
   residenceDusk?: boolean;
   data: SceneData;
   options: SceneOptions;
@@ -112,7 +113,7 @@ function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
 
   if (unavailable) return fallback;
   const buildings = (
-    <Bounds fit clip observe maxDuration={daylight ? 0.65 : 1} margin={residenceDusk ? 1.11 : options.showLabels ? 1.3 : 1.15}>
+    <Bounds fit clip observe maxDuration={daylight ? 0.65 : 1} margin={props.fitMargin ?? (residenceDusk ? 1.11 : options.showLabels ? 1.3 : 1.15)}>
       <FitOnChange resetKey={props.resetKey} trigger={`${data.building.id}-${options.mode}`} />
       {data.building.id === "all" ? <AllBuildings {...props} /> : <BuildingContent {...props} />}
     </Bounds>

@@ -36,6 +36,7 @@ export const sidebarPaths = [
   "/dashboard/amenities/gym",
   "/dashboard/amenities/pool",
   "/dashboard/amenities/meeting",
+  "/dashboard/amenities/bbq",
   "/dashboard/amenities/event",
   "/dashboard/announcements",
   "/dashboard/communication/notices",

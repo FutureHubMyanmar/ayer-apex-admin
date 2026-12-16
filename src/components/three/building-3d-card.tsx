@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
+import { BuildingPreview } from "./building-preview";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -11,17 +11,12 @@ import { IconBuildingSkyscraper, IconCube } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
 import { hasSceneModels } from "./scene-layout";
 import { useTranslation } from "@/hooks/useTranslation";
-import { STATUS_COLORS, type SceneData } from "./types";
+import { type SceneData } from "./types";
 import { useStatusColors } from "./status-colors";
 import type { SceneOptions } from "./building-scene";
-import styles from "./unit-inspection.module.css";
+import { useBuildingModel } from "./use-building-model";
 
 const viewPath = "/dashboard/3d-view";
-
-const BuildingScene = dynamic(() => import("./building-scene"), {
-  ssr: false,
-  loading: () => <Center h="100%"><Loader color="#014F86" /></Center>,
-});
 
 const T = {
   en: {
@@ -70,20 +65,7 @@ export function Building3DCard() {
   const hasModel = hasSceneModels(data);
   const [preferredMode, setPreferredMode] = useState<SceneOptions["mode"]>("model");
   const mode = hasModel ? preferredMode : "blocks";
-  const options = useMemo<SceneOptions>(
-    () => ({
-      mode,
-      appearance: "daylight",
-      floorFilter: null,
-      explode: 0,
-      visibleStatuses: Object.keys(STATUS_COLORS),
-      showMarkers: false,
-      showLabels: true,
-      autoRotate: false,
-      ghostModel: false,
-    }),
-    [mode]
-  );
+  const { sceneData, residenceDusk } = useBuildingModel(data, mode);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -99,7 +81,7 @@ export function Building3DCard() {
     <Paper ref={ref} radius="md" style={{ border: "2px solid #dee2e6", overflow: "hidden", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)" }}>
       <Group justify="space-between" p="lg" pb="sm" gap="sm">
         <Stack gap={0} style={{ minWidth: 0 }}>
-          <Title order={3} c="#014F86">{t.title}</Title>
+          <Title order={3} c="#b0163f">{t.title}</Title>
           <Text size="xs" c="dimmed" fw={500}>{t.subtitle}</Text>
         </Stack>
         <Group gap="xs">
@@ -118,7 +100,7 @@ export function Building3DCard() {
             }}
             allowDeselect={false}
           />
-          <Button component={Link} href={href} variant="light" size="xs" color="blue" radius="md" leftSection={<IconCube size={14} />}>
+          <Button component={Link} href={href} variant="light" size="xs" color="#b0163f" c="black" radius="md" leftSection={<IconCube size={14} />}>
             {t.open}
           </Button>
         </Group>
@@ -131,40 +113,29 @@ export function Building3DCard() {
       ) : (
         <Grid gutter={0}>
           <Grid.Col span={{ base: 12, md: 8 }} miw={0}>
-            <Box h={{ base: 360, md: 440 }} pos="relative" className={styles.daylightBackdrop}>
-              <Box className={styles.overview} h="100%">
-                {!visible || !data || isLoading ? (
-                  <Center h="100%"><Loader color="#014F86" /></Center>
-                ) : data.floors.length === 0 && !(mode === "model" && data.building.modelKind === "building") ? (
+            <Box h={{ base: 360, md: 440 }} pos="relative">
+                {!visible || !sceneData || isLoading ? (
+                  <Center h="100%"><Loader color="#b0163f" /></Center>
+                ) : sceneData.floors.length === 0 && !(mode === "model" && sceneData.building.modelKind === "building") ? (
                   <Center h="100%"><Text c="dimmed" size="sm">{t.noFloors}</Text></Center>
                 ) : (
-                  <BuildingScene
-                    data={data}
-                    options={options}
-                    selectedId={null}
-                    highlightIds={null}
+                  <BuildingPreview data={sceneData} mode={mode} residenceDusk={residenceDusk}
                     onSelect={id => {
                       if (!id) return;
                       const query = new URLSearchParams(buildingQuery);
                       query.set("unit", id);
                       router.push(`${viewPath}?${query}`);
                     }}
-                    resetKey={0}
-                  />
+                  >
+                    {hasModel && (
+                      <SegmentedControl pos="absolute" top={10} left={10} size="xs"
+                        value={mode} onChange={(v) => setPreferredMode(v === "model" ? "model" : "blocks")}
+                        data={[{ value: "blocks", label: t.blocks }, { value: "model", label: t.model }]}
+                        color="#b0163f"
+                      />
+                    )}
+                  </BuildingPreview>
                 )}
-              </Box>
-              {hasModel && (
-                <SegmentedControl
-                  pos="absolute"
-                  top={10}
-                  left={10}
-                  size="xs"
-                  value={mode}
-                  onChange={(v) => setPreferredMode(v === "model" ? "model" : "blocks")}
-                  data={[{ value: "blocks", label: t.blocks }, { value: "model", label: t.model }]}
-                  color="#014F86"
-                />
-              )}
             </Box>
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 4 }} miw={0}>
@@ -206,7 +177,7 @@ export function Building3DCard() {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <Paper withBorder radius="md" p="xs" ta="center">
-      <Text size="xl" fw={800} c="#014F86" lh={1.2}>{value}</Text>
+      <Text size="xl" fw={800} c="#b0163f" lh={1.2}>{value}</Text>
       <Text size="xs" c="dimmed" fw={600}>{label}</Text>
     </Paper>
   );

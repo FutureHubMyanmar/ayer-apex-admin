@@ -4,7 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import { IconMinimize, IconCalendarPlus, IconUserPlus } from "@tabler/icons-react";
 import {
   Alert, Anchor, Box, Button, Center, Chip, Group, Loader, Paper, Select, SegmentedControl,
   Slider, Stack, Switch, Text, TextInput, Tooltip, ActionIcon,
@@ -30,6 +32,8 @@ import { STATUS_COLORS, type Panorama, type SceneData } from "@/components/three
 import type { ModelMatch, SceneOptions } from "@/components/three/building-scene";
 import { hasSceneModels } from "@/components/three/scene-layout";
 
+import { RESIDENCE_MODEL, useBuildingModel } from "@/components/three/use-building-model";
+
 // WebGL only runs in the browser
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
   ssr: false,
@@ -38,13 +42,6 @@ const BuildingScene = dynamic(() => import("@/components/three/building-scene"),
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
 const STATUSES = Object.keys(STATUS_COLORS);
-const RESIDENCE_MODEL = {
-  id: "residence-architectural-plan",
-  modelFileName: "max-residence-towers-plan.glb",
-  modelUrl: "/condo/max-residence-towers-plan.glb",
-  modelScale: 1,
-};
-const isResidenceModel = (fileName: string | null) => /^max-residence(?:-towers-(?:24f|register|plan))?\.glb$/i.test(fileName ?? "");
 
 const T = {
   en: {
@@ -105,6 +102,48 @@ function ThreeDView() {
   const { lang } = useTranslation();
   const l = lang === "mm" ? "mm" : "en";
   const t = T[l];
+  const client = useQueryClient();
+  const [booking, setBooking] = useState<{ id: string; unitNumber: string } | null>(null);
+  const reserve = useMutation({
+    mutationFn: (id: string) => api(`/api/units/${encodeURIComponent(id)}/reserve`, { method: "POST" }),
+    onSuccess: () => notifications.show({ color: "green", message: l === "mm" ? "အခန်းကြိုတင်ယူပြီးပါပြီ" : "Unit reserved" }),
+    onError: (error: Error) => notifications.show({ color: "red", message: error.message }),
+    onSettled: async () => {
+      await client.invalidateQueries();
+      setBooking(null);
+    },
+  });
+  const [nativeFull, setNativeFull] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const sync = () => setNativeFull(document.fullscreenElement?.id === "scene-box");
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") setExpanded(false); };
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  const full = nativeFull || expanded;
+  const exitViewer = async () => {
+    setExpanded(false);
+    if (document.fullscreenElement?.id === "scene-box") await document.exitFullscreen();
+  };
+  const toggleViewer = async () => {
+    if (full) return exitViewer();
+    const frame = document.getElementById("scene-box");
+    if (!frame?.requestFullscreen) return setExpanded(true);
+    try { await frame.requestFullscreen(); } catch { setExpanded(true); }
+  };
+  const fullLabel = l === "mm" ? (full ? "မျက်နှာပြင်အပြည့်မှ ထွက်ရန်" : "မျက်နှာပြင်အပြည့်") : (full ? "Exit full screen" : "Full screen");
+  const fullscreenButton = (
+    <Tooltip label={fullLabel} withinPortal={false}>
+      <ActionIcon variant="white" color="dark" aria-label={fullLabel} onClick={toggleViewer}>
+        {full ? <IconMinimize size={18} /> : <IconMaximize size={18} />}
+      </ActionIcon>
+    </Tooltip>
+  );
   const { colors: STATUS_COLOR } = useStatusColors();
   const router = useRouter();
   const params = useSearchParams();
@@ -141,24 +180,7 @@ function ThreeDView() {
   });
   const set = <K extends keyof SceneOptions>(k: K, v: SceneOptions[K]) => setOptions((o) => ({ ...o, [k]: v }));
   const [siteModelId, setSiteModelId] = useState<string | null>(null);
-  const siteModels = data?.buildings?.filter((b) => b.modelKind === "building" && b.modelUrl) ?? [];
-  const hasResidenceModel = siteModels.some((b) => isResidenceModel(b.modelFileName));
-  const siteModel = siteModelId === "individual" ? undefined
-    : hasResidenceModel && (siteModelId === null || siteModelId === RESIDENCE_MODEL.id) ? RESIDENCE_MODEL
-    : siteModels.find((b) => b.id === siteModelId) ?? siteModels.find((b) => b.modelUrl === data?.building.modelUrl);
-  const sceneData = useMemo(() => {
-    if (!data) return data;
-    if (data.building.id === "all") return {
-      ...data,
-      building: { ...data.building, modelUrl: siteModel?.modelUrl ?? null, modelFileName: siteModel?.modelFileName ?? null, modelScale: siteModel?.modelScale ?? 1 },
-    };
-    if (data.building.modelKind === "building" && isResidenceModel(data.building.modelFileName)) return {
-      ...data,
-      building: { ...data.building, modelUrl: RESIDENCE_MODEL.modelUrl, modelFileName: RESIDENCE_MODEL.modelFileName, modelScale: RESIDENCE_MODEL.modelScale },
-    };
-    return data;
-  }, [data, siteModel]);
-  const residenceDusk = options.mode === "model" && sceneData?.building.modelUrl === RESIDENCE_MODEL.modelUrl;
+  const { sceneData, residenceDusk, siteModels, siteModel, hasResidenceModel } = useBuildingModel(data, options.mode, siteModelId);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -349,7 +371,7 @@ function ThreeDView() {
             </Alert>
           )}
 
-          <Box id="scene-box" className={styles.frame}>
+          <Box id="scene-box" className={styles.frame} data-expanded={expanded}>
             <div className={styles.layout} data-stage={stage} data-dusk={residenceDusk} onPointerLeave={(event) => {
               if (!event.currentTarget.contains(document.activeElement)) setHoveredId(null);
             }}>
@@ -358,7 +380,18 @@ function ThreeDView() {
                   modelUrl={unitModelUrl} floor={selectedFloor?.level}
                   photoOpen={photoOpen} onPhoto={() => setPhotoOpen(true)}
                   onBackToPlan={() => setPhotoOpen(false)} onBackToTower={() => selectUnit(null)}
-                  onShowInfo={() => setShowInfo(true)} />
+                  fullscreenButton={fullscreenButton}
+                  onShowInfo={async () => { await exitViewer(); setShowInfo(true); }}
+                  unitActions={selected.status === "Available" && <>
+                    <Button size="xs" color="#b0163f" leftSection={<IconCalendarPlus size={15} />}
+                      onClick={async () => { await exitViewer(); setBooking({ id: selected.id, unitNumber: selected.unitNumber }); }}>
+                      {l === "mm" ? "ကြိုတင်ယူရန်" : "Booking"}
+                    </Button>
+                    <Button size="xs" className={styles.secondaryButton} leftSection={<IconUserPlus size={15} />}
+                      onClick={async () => { await exitViewer(); setCreate({ resource: "residents", unitId: selected.id }); }}>
+                      {l === "mm" ? "နေထိုင်သူ စာရင်းသွင်းရန်" : "Register Resident"}
+                    </Button>
+                  </>} />
               ) : <Box className={styles.overview}>
                 {isLoading || !data ? (
                   <Center h="100%"><Loader color="#b0163f" /></Center>
@@ -380,7 +413,7 @@ function ThreeDView() {
 
                 <Group gap={6} pos="absolute" top={12} left={12}>
                   <Tooltip label={t.reset}><ActionIcon variant="white" color="dark" onClick={() => setResetKey((k) => k + 1)}><IconFocus2 size={18} /></ActionIcon></Tooltip>
-                  <Tooltip label="Full screen"><ActionIcon variant="white" color="dark" onClick={() => document.getElementById("scene-box")?.requestFullscreen?.()}><IconMaximize size={18} /></ActionIcon></Tooltip>
+                  {fullscreenButton}
                 </Group>
 
                 <Paper pos="absolute" bottom={12} left={12} p="xs" radius="md" shadow="sm" style={{ background: "rgba(255,255,255,.92)" }}>
@@ -432,6 +465,18 @@ function ThreeDView() {
         {panorama && <PanoramaViewer url={panorama.imageUrl} height="70vh" />}
       </AdminModal>
 
+      {booking && (
+        <AdminModal opened onClose={() => setBooking(null)} closeDisabled={reserve.isPending}
+          title={l === "mm" ? "အခန်းကြိုတင်ယူရန်" : "Confirm booking"} lang={l === "mm" ? "my" : "en"}>
+          <Stack p="md">
+            <Text>{l === "mm" ? `အခန်း ${booking.unitNumber} ကို Reserved အဖြစ် သတ်မှတ်မလား။` : `Mark unit ${booking.unitNumber} as Reserved?`}</Text>
+            <Group justify="flex-end">
+              <Button variant="default" disabled={reserve.isPending} onClick={() => setBooking(null)}>{l === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
+              <Button color="#b0163f" loading={reserve.isPending} onClick={() => reserve.mutate(booking.id)}>{l === "mm" ? "အတည်ပြုရန်" : "Confirm booking"}</Button>
+            </Group>
+          </Stack>
+        </AdminModal>
+      )}
       {create && (
         <ResourceFormModal resource={create.resource} opened onClose={() => setCreate(null)} overrides={{ unitId: create.unitId }} />
       )}

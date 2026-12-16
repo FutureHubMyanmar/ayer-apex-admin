@@ -15,7 +15,7 @@ const pageFormResources = new Set([
   "payment-types", "payment-methods", "document-types", "resident-types", "staff-types",
   "request-types", "utility-bill-types", "unit-types",
   "parking-slots", "vehicles", "guest-parking", "parking-fees",
-  "amenities", "pool-bookings", "gym-bookings", "meeting-bookings", "event-bookings",
+  "amenities", "pool-bookings", "gym-bookings", "meeting-bookings", "bbq-bookings", "event-bookings",
   "announcements", "notices", "broadcasts", "feedback", "panoramas",
   "staff", "shifts", "attendance", "documents", "technicians", "maintenance-requests",
   "preventive-tasks", "complaints", "work-orders", "invoices", "utility-bills",

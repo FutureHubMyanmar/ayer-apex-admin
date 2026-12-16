@@ -47,8 +47,8 @@ export const POST = handle(async (req: Request) => {
   });
   if (clash) throw new HttpError(409, "This time slot is already booked. Please choose another time.");
 
-  const kind = bookingKind(amenity.title);
-  const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", EVENT: "EH" }[kind]!;
+  const kind = bookingKind(amenity.title, amenity.icon);
+  const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", BBQ: "BQ", EVENT: "EH" }[kind]!;
   const booking = await prisma.$transaction(async (tx) =>
     tx.amenityBooking.create({
       data: {

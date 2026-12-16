@@ -26,6 +26,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 
+const actionStyle = { variant: "light", color: "#b0163f", c: "black" } as const;
+
 const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
   ssr: false,
   loading: () => <Center h="100%"><Loader /></Center>,
@@ -45,7 +47,7 @@ export default function UnitDetailPage() {
   if (!item) return (
     <Stack align="center" py={80}>
       <Text c="dimmed">{lang === "mm" ? "အခန်းအချက်အလက်ကို ဖွင့်၍မရပါ။" : "Unable to load this unit."}</Text>
-      <Button size="xs" variant="light" loading={isFetching} onClick={() => void refetch()}>
+      <Button size="xs" {...actionStyle} loading={isFetching} onClick={() => void refetch()}>
         {lang === "mm" ? "ပြန်စမ်းရန်" : "Try again"}
       </Button>
     </Stack>
@@ -99,7 +101,7 @@ export default function UnitDetailPage() {
 
         <Group gap="sm">
           {item._raw.buildingId && (
-            <Button component={Link} variant="light"
+            <Button component={Link} {...actionStyle}
               href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: item._raw.buildingId, unit: id })}`}>
               {lang === "mm" ? "အခန်း GLB သတ်မှတ်ရန်" : "Assign apartment GLB"}
             </Button>
@@ -112,10 +114,10 @@ export default function UnitDetailPage() {
         {/* Left Column: Status */}
         <Grid.Col span={{ base: 12, md: 4 }}>
           <Stack gap="md">
-            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #E9ECEF', backgroundColor: '#F8F9FA' }}>
+            <Paper p="xl" radius="md" withBorder style={{ border: '1px solid #e2e2e2', backgroundColor: '#fff5f6' }}>
               <Stack align="center" gap="lg">
                 <Box p="xl" bg="white" style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
-                  <IconHome size={80} color="var(--mantine-color-teal-6)" />
+                  <IconHome size={80} color="#b0163f" />
                 </Box>
 
                 <Stack gap={4} align="center">
@@ -133,16 +135,16 @@ export default function UnitDetailPage() {
               </Stack>
             </Paper>
 
-            <Paper p="md" radius="md" withBorder style={{ border: '1px solid #E9ECEF' }}>
+            <Paper p="md" radius="md" withBorder style={{ border: '1px solid #e2e2e2' }}>
               <Stack gap="sm">
                 <Text fw={600} size="sm" c="dimmed" tt="uppercase">Quick Actions</Text>
-                <EditRecordButton resource="units" row={item} variant="light" color="#b0163f" fullWidth>Edit Unit Info</EditRecordButton>
+                <EditRecordButton resource="units" row={item} {...actionStyle} fullWidth>Edit Unit Info</EditRecordButton>
                 {item.status === 'Available' ? (
-                  <Button variant="light" color="blue" fullWidth onClick={() => residentForm.openCreate({ unitId: id })}>Assign Resident</Button>
+                  <Button {...actionStyle} fullWidth onClick={() => residentForm.openCreate({ unitId: id })}>Assign Resident</Button>
                 ) : (
-                  <Button variant="light" color="orange" fullWidth onClick={() => requestForm.openCreate({ unitId: id })}>Request Maintenance</Button>
+                  <Button {...actionStyle} fullWidth onClick={() => requestForm.openCreate({ unitId: id })}>Request Maintenance</Button>
                 )}
-                <Button component={Link} href={`/dashboard/billing/invoice?unit=${encodeURIComponent(item.unitNumber ?? "")}`} variant="light" color="gray" fullWidth>View Billing History</Button>
+                <Button component={Link} href={`/dashboard/billing/invoice?unit=${encodeURIComponent(item.unitNumber ?? "")}`} {...actionStyle} fullWidth>View Billing History</Button>
                 {residentForm.modal}
                 {requestForm.modal}
               </Stack>
@@ -161,9 +163,9 @@ export default function UnitDetailPage() {
                 </Title>
                 <Box h={plan ? "clamp(500px, 65dvh, 700px)" : penthouse ? "clamp(388px, min(98vw, 60dvh), 680px)" : { base: 300, sm: 380 }}>
                   {plan ? (
-                    <ResidencePreview key={id} sample={plan.sample} plan={plan} lang={lang} />
+                    <ResidencePreview dashboard key={id} sample={plan.sample} plan={plan} lang={lang} />
                   ) : penthouse ? (
-                    <PenthousePreview key={id} lang={lang} />
+                    <PenthousePreview dashboard key={id} lang={lang} />
                   ) : (
                     <UnitInteriorPreview
                       plan={createInteriorPlan({ layout: null, bedrooms: item.bedrooms, bathrooms: item.bathrooms, type: item.type, isOffice: false })}
