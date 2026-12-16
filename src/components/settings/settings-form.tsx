@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Button, Grid, Group, Loader, Center, NumberInput, Paper, Select, Stack, Switch, Text, Textarea, TextInput, Title } from "@mantine/core";
-import { useForm } from "@mantine/form";
+import { useForm, type UseFormReturnType } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconChevronLeft, IconDeviceFloppy } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,11 +25,13 @@ export function SettingsForm({
   title,
   subtitle,
   fields,
+  renderFields,
 }: {
   settingKey: string;
   title: { en: string; mm: string };
   subtitle: { en: string; mm: string };
   fields: SettingField[];
+  renderFields?: (form: UseFormReturnType<Record<string, any>>, language: "en" | "mm") => ReactNode;
 }) {
   const { lang } = useTranslation();
   const l = lang === "mm" ? "mm" : "en";
@@ -73,12 +75,12 @@ export function SettingsForm({
         </Button>
       </Group>
 
-      <Paper p="xl" radius="md" withBorder shadow="sm">
+      <Paper p={renderFields ? { base: "md", sm: "lg" } : "xl"} radius="md" withBorder shadow="sm">
         {query.isLoading ? (
           <Center py="xl"><Loader color="#b0163f" /></Center>
         ) : (
           <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
-            <Grid>
+            {renderFields ? renderFields(form, l) : <Grid>
               {fields.map((f) => (
                 <Grid.Col key={f.name} span={{ base: 12, sm: f.span ?? (f.type === "textarea" || f.type === "switch" ? 12 : 6) }}>
                   {f.type === "textarea" ? (
@@ -88,13 +90,13 @@ export function SettingsForm({
                   ) : f.type === "select" ? (
                     <Select label={f.label} placeholder={f.label} description={f.description} data={f.options ?? []} {...form.getInputProps(f.name)} />
                   ) : f.type === "switch" ? (
-                    <Switch label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />
+                    <Switch color="var(--ayer-accent)" label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />
                   ) : (
                     <TextInput label={f.label} placeholder={f.label} description={f.description} {...form.getInputProps(f.name)} />
                   )}
                 </Grid.Col>
               ))}
-            </Grid>
+            </Grid>}
             <Group justify="flex-end" mt="xl">
               <Button type="submit" color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} loading={save.isPending} disabled={!form.isDirty()}>
                 {l === "mm" ? "သိမ်းဆည်းမည်" : "Save Changes"}

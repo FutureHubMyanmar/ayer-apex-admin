@@ -15,6 +15,8 @@ export const sidebarPaths = [
   "/dashboard/billing/invoice",
   "/dashboard/billing/maintenance",
   "/dashboard/billing/utilities",
+  "/dashboard/billing/internet",
+  "/dashboard/billing/entertainment",
   "/dashboard/billing/ev-charging",
   "/dashboard/billing/late-fees",
   "/dashboard/billing/payments",

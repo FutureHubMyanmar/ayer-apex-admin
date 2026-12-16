@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ActionIcon, Badge, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
+import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
+import { useTranslation } from "@/hooks/useTranslation";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { ResourceListPanel, matchesResourceSearch } from "./resource-list-panel";
+import { useCrud } from "./use-crud";
+import { useListFilters } from "./use-list-filters";
+
+const pageSize = 10;
+const statuses = ["All", "Unpaid", "Overdue", "Paid", "Cancelled"];
+const colors: Record<string, string> = { Paid: "green", Overdue: "red", Unpaid: "orange" };
+
+export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
+  const { lang } = useTranslation();
+  const mm = lang === "mm";
+  const title = kind === "internet" ? (mm ? "အင်တာနက်ဘေလ်များ" : "Internet Bills")
+    : (mm ? "ဖျော်ဖြေရေးဘေလ်များ" : "Entertainment Bills");
+  const crud = useCrud(kind + "-bills");
+  const [status, setStatus] = useState("All");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<DataTableSort>({ key: "dueDate", direction: "desc" });
+  const fields = { unit: "Unit", resident: "Resident", month: "Billing month" };
+  const filters = useListFilters(crud.rows, fields, () => setPage(1), () => {
+    setSearch("");
+    setStatus("All");
+  }, row => row.dueDate);
+  const matches = crud.rows.filter(row => filters.matches(row) &&
+    matchesResourceSearch(row, search, ["code", "unit", "resident", "month", "amount", "status"]));
+  const rows = matches.filter(row => status === "All" || row.status === status).sort((a, b) => {
+    const diff = sort.key === "amount" ? Number(a._raw.amount) - Number(b._raw.amount)
+      : String(a[sort.key]).localeCompare(String(b[sort.key]), undefined, { numeric: true });
+    return sort.direction === "asc" ? diff : -diff;
+  });
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const current = Math.min(page, totalPages);
+  const start = (current - 1) * pageSize;
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: "Bill ID", sortKey: "code", render: row => <Text size="sm" fw={600}>{row.code}</Text> },
+    { key: "unit", label: "Unit", sortKey: "unit", render: row => row.unit },
+    { key: "resident", label: "Resident", sortKey: "resident", render: row => row.resident },
+    { key: "month", label: "Billing month", render: row => row.month },
+    { key: "amount", label: "Amount", sortKey: "amount", render: row => row.amount },
+    { key: "dueDate", label: "Due date", sortKey: "dueDate", render: row => row.dueDate },
+    { key: "status", label: "Status", sortKey: "status", render: row =>
+      <Badge variant="light" color={colors[row.status] ?? "gray"}>{row.status}</Badge> },
+    { key: "actions", label: "Actions", align: "right", render: row => (
+      <Group gap={4} wrap="nowrap" justify="flex-end">
+        <ActionIcon component={Link} href={`/dashboard/billing/${kind}/${row.id}`} aria-label={`View ${row.code}`} variant="subtle"><IconEye size={16} /></ActionIcon>
+        <ActionIcon onClick={() => crud.openEdit(row)} aria-label={`Edit ${row.code}`} variant="subtle"><IconEdit size={16} /></ActionIcon>
+        <ActionIcon onClick={() => crud.confirmDelete(row)} aria-label={`Delete ${row.code}`} variant="subtle"><IconTrash size={16} /></ActionIcon>
+      </Group>
+    ) },
+  ];
+  return <Stack gap="md">
+    {crud.modal}
+    <Group justify="space-between">
+      <Title order={2}>{title}</Title>
+      <Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>
+    </Group>
+    <ResourceListPanel title={title} search={search} onSearchChange={value => { setSearch(value); setPage(1); }}
+      filtersActive={filters.active} exportSource={{ rows, columns: columns.map(col => col.key === "actions" ? null : col.key) }}
+      filterTabs={{ value: status, onChange: value => { setStatus(value); setPage(1); },
+        items: statuses.map(value => ({ value, label: value, count: value === "All" ? matches.length : matches.filter(row => row.status === value).length })) }}>
+      {filters.panel}
+      <ResponsiveDataTable label={title} columns={columns} rows={rows.slice(start, start + pageSize)} rowKey={row => row.id}
+        sort={sort} onSort={key => {
+          setSort({ key, direction: sort.key === key && sort.direction === "asc" ? "desc" : "asc" });
+          setPage(1);
+        }}
+        message={crud.error ? <Button variant="light" onClick={() => void crud.refetch()}>Could not load bills. Retry</Button>
+          : crud.isLoading ? "Loading…" : !rows.length ? "No bills found" : null}
+        footer={<Text size="sm" c="dimmed">{rows.length ? start + 1 : 0}–{Math.min(start + pageSize, rows.length)} of {rows.length}</Text>}
+        pagination={{ page: current, totalPages, onChange: setPage, label: title, previousLabel: "Previous", nextLabel: "Next", pageLabel: n => "Page " + n }}
+        renderMobileCard={row => <Stack px="sm" pb="sm" gap={6}>{columns.map((col, i) => (
+          <Group key={col.key} data-list-column={i + 1} justify="space-between">
+            <Text size="xs" c="dimmed">{col.label}</Text>{col.render(row)}
+          </Group>
+        ))}</Stack>}
+      />
+    </ResourceListPanel>
+  </Stack>;
+}

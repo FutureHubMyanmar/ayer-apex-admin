@@ -4,8 +4,8 @@ import { appDayjs as dayjs } from "@/lib/date-time";
 import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
 import { money as fmtMoney, d, num } from "@/lib/server/format";
 import type { ResourceDef, Row, Tx } from "./types";
-import { PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
-import { checkSources, markSources, requireStandaloneBill } from "../invoice-bills";
+import { nextCode, PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
+import { checkSources, markSources, matchesMonth, requireStandaloneBill } from "../invoice-bills";
 import { HttpError } from "../session";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 
@@ -107,6 +107,78 @@ export async function notifyResidentBillCreated(
       }).catch((err) => console.error(`[PushNotification] Resident ${kind} bill push failed:`, err));
     }
   })();
+}
+
+const utilityBill: ResourceDef = {
+  model: "utilityBill",
+  prefix: "UTL",
+  schema: z.object({
+    typeId: ref,
+    unitId: ref,
+    reading: optNum,
+    amount: money,
+    month: str,
+    dueDate: date,
+    status: str.default("Unpaid"),
+  }),
+  include: { type: true, unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
+  orderBy: { dueDate: "desc" },
+  label: (r) => r.code,
+  toData: async (input, tx) => {
+    // Price the bill from the meter reading when no amount was entered
+    if (input.typeId && input.reading != null && !input.amount) {
+      const type = await tx.utilityBillType.findUnique({ where: { id: input.typeId } });
+      if (type) input.amount = num(type.rate) * input.reading;
+    }
+    return input;
+  },
+  serialize: (r, ctx) => ({
+    code: r.code,
+    type: r.type?.name ?? "-",
+    unit: r.unit?.unitNumber ?? "-",
+    resident: r.unit?.residents?.[0]?.name ?? "-",
+    reading: r.reading != null ? `${r.reading} ${r.type?.unit ?? ""}`.trim() : "-",
+    amount: fmtMoney(r.amount, ctx),
+    month: r.month,
+    dueDate: d(r.dueDate),
+    status: effectiveStatus(r.status, r.dueDate),
+  }),
+  afterWrite: async (tx, record, before) => {
+    if (!before) await notifyResidentBillCreated(tx, "utility", record);
+  },
+};
+
+// Keep one payable record for invoices, resident notifications and direct payments.
+function serviceBill(name: "Internet" | "Entertainment", prefix: string): ResourceDef {
+  const type = { name: { equals: name, mode: "insensitive" as const } };
+  return {
+    ...utilityBill,
+    prefix,
+    where: { type },
+    schema: z.object({
+      unitId: str,
+      amount: money.positive(),
+      month: str.refine(value => {
+        const year = value.match(/\b\d{4}\b/)?.[0];
+        if (!year) return false;
+        const jan = dayjs(year + "-01-01");
+        return Array.from({ length: 12 }, (_, i) => jan.add(i, "month")).some(month => matchesMonth(value, month));
+      }, "Enter a billing month such as 2026-12 or December 2026"),
+      dueDate: date,
+      status: z.enum(["Unpaid", "Paid", "Overdue", "Cancelled"]).default("Unpaid"),
+    }),
+    async toData(input, tx, existing) {
+      if (existing) return input;
+      const billType = await tx.utilityBillType.findFirst({ where: type }) ??
+        await tx.utilityBillType.upsert({
+          where: { name },
+          create: { name, code: await nextCode(tx, "UBT"), unit: "month" },
+          update: {},
+        });
+      if (billType.status !== "Active") throw new HttpError(400, name + " is inactive in Utility Bill Types.");
+      return { ...input, typeId: billType.id };
+    },
+  };
 }
 
 export const billingResources: Record<string, ResourceDef> = {
@@ -212,44 +284,9 @@ export const billingResources: Record<string, ResourceDef> = {
     },
   },
 
-  "utility-bills": {
-    model: "utilityBill",
-    prefix: "UTL",
-    schema: z.object({
-      typeId: ref,
-      unitId: ref,
-      reading: optNum,
-      amount: money,
-      month: str,
-      dueDate: date,
-      status: str.default("Unpaid"),
-    }),
-    include: { type: true, unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
-    orderBy: { dueDate: "desc" },
-    label: (r) => r.code,
-    toData: async (input, tx) => {
-      // Price the bill from the meter reading when no amount was entered
-      if (input.typeId && input.reading != null && !input.amount) {
-        const type = await tx.utilityBillType.findUnique({ where: { id: input.typeId } });
-        if (type) input.amount = num(type.rate) * input.reading;
-      }
-      return input;
-    },
-    serialize: (r, ctx) => ({
-      code: r.code,
-      type: r.type?.name ?? "-",
-      unit: r.unit?.unitNumber ?? "-",
-      resident: r.unit?.residents?.[0]?.name ?? "-",
-      reading: r.reading != null ? `${r.reading} ${r.type?.unit ?? ""}`.trim() : "-",
-      amount: fmtMoney(r.amount, ctx),
-      month: r.month,
-      dueDate: d(r.dueDate),
-      status: effectiveStatus(r.status, r.dueDate),
-    }),
-    afterWrite: async (tx, record, before) => {
-      if (!before) await notifyResidentBillCreated(tx, "utility", record);
-    },
-  },
+  "utility-bills": utilityBill,
+  "internet-bills": serviceBill("Internet", "NET"),
+  "entertainment-bills": serviceBill("Entertainment", "ENT"),
 
   "late-fees": {
     model: "lateFee",

@@ -27,7 +27,7 @@ const STEPS: Record<string, Record<string, Step[]>> = {
 };
 
 /** Bills that are settled by recording a payment against them */
-const PAYABLE: Record<string, string> = { invoices: "invoiceId", "maintenance-fees": "maintenanceFeeId", "utility-bills": "utilityBillId" };
+const PAYABLE: Record<string, string> = { invoices: "invoiceId", "maintenance-fees": "maintenanceFeeId", "utility-bills": "utilityBillId", "internet-bills": "utilityBillId", "entertainment-bills": "utilityBillId" };
 
 const amountOf = (v: unknown) => Number(String(v ?? "").replace(/[^\d.]/g, "")) || 0;
 

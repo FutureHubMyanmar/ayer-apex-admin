@@ -2,6 +2,14 @@ import type { ResourceForm } from "./types";
 
 const BILL_STATUS = ["Unpaid", "Paid", "Overdue", "Cancelled"];
 
+const monthlyBillFields: ResourceForm["fields"] = [
+  { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
+  { name: "amount", label: "Amount", type: "money", required: true },
+  { name: "month", label: "Billing Month", type: "text", required: true, placeholder: "October 2024" },
+  { name: "dueDate", label: "Due Date", type: "date", required: true },
+  { name: "status", label: "Status", type: "select", options: BILL_STATUS, default: "Unpaid" },
+];
+
 export const billingForms: Record<string, ResourceForm> = {
   residents: {
     title: "Resident",
@@ -56,14 +64,10 @@ export const billingForms: Record<string, ResourceForm> = {
   },
   "maintenance-fees": {
     title: "Maintenance Fee",
-    fields: [
-      { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
-      { name: "amount", label: "Amount", type: "money", required: true },
-      { name: "month", label: "Billing Month", type: "text", required: true, placeholder: "October 2024" },
-      { name: "dueDate", label: "Due Date", type: "date", required: true },
-      { name: "status", label: "Status", type: "select", options: BILL_STATUS, default: "Unpaid" },
-    ],
+    fields: monthlyBillFields,
   },
+  "internet-bills": { title: "Internet Bill", fields: monthlyBillFields },
+  "entertainment-bills": { title: "Entertainment Bill", fields: monthlyBillFields },
   "utility-bills": {
     title: "Utility Bill",
     fields: [

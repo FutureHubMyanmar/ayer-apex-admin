@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  IconWifi, IconDeviceTv,
   IconRouter, IconCalendar, IconMessage, IconSpeakerphone, IconBell, IconBroadcast, IconTruck, IconQrcode, IconUserCheck,
   IconArrowBackUp, IconBolt, IconChartBar, IconClock, IconTools,
   IconHistory, IconKey, IconArrowRight, IconBriefcase, IconBuilding, IconClipboardList, IconCreditCard,
@@ -34,6 +35,8 @@ const icons: Record<string, typeof IconSettings> = {
   payments: IconCreditCard,
   "maintenance-fees": IconTools,
   "utility-bills": IconBolt,
+  "internet-bills": IconWifi,
+  "entertainment-bills": IconDeviceTv,
   "late-fees": IconClock,
   refunds: IconArrowBackUp,
   expenses: IconWallet,

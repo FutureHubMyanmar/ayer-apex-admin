@@ -18,7 +18,7 @@ const pageFormResources = new Set([
   "amenities", "pool-bookings", "gym-bookings", "meeting-bookings", "bbq-bookings", "event-bookings",
   "announcements", "notices", "broadcasts", "feedback", "panoramas",
   "staff", "shifts", "attendance", "documents", "technicians", "maintenance-requests",
-  "preventive-tasks", "complaints", "work-orders", "invoices", "utility-bills",
+  "preventive-tasks", "complaints", "work-orders", "invoices", "utility-bills", "internet-bills", "entertainment-bills",
   "maintenance-fees", "expenses", "financial-reports", "late-fees", "refunds", "payments",
 ]);
 

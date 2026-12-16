@@ -14,7 +14,19 @@ type Config = {
   fields: [string, string][]; highlights: [string, string][]; summary: [string, string][];
 };
 
+function serviceDetail(kind: "internet" | "entertainment", name: string): Config {
+  return {
+    resource: kind + "-bills", section: name + " Bills", title: name + " bill details",
+    href: "/dashboard/billing/" + kind, idLabel: "Bill ID",
+    fields: [["Unit", "unit"], ["Resident", "resident"], ["Month", "month"], ["Due date", "dueDate"]],
+    highlights: [["Month", "month"], ["Total amount", "amount"], ["Due date", "dueDate"]],
+    summary: [["Service", "type"], ["Unit", "unit"]],
+  };
+}
+
 const configs: Record<string, Config> = {
+  internet: serviceDetail("internet", "Internet"),
+  entertainment: serviceDetail("entertainment", "Entertainment"),
   payments: { resource: "payments", section: "Payment Records", title: "Payment details", href: "/dashboard/billing/payments", idLabel: "Payment ID", fields: [["Bill", "invoiceId"], ["Bill type", "billType"], ["Resident", "resident"], ["Unit", "unit"], ["Payment method", "method"], ["Transaction ID", "reference"], ["Date", "date"], ["Note", "note"]], highlights: [["Payment method", "method"], ["Total amount", "amount"], ["Date", "date"]], summary: [["Bill type", "billType"], ["Transaction ID", "reference"]] },
   "late-fees": { resource: "late-fees", section: "Late Fees / Penalties", title: "Late fee details", href: "/dashboard/billing/late-fees", idLabel: "Late fee ID", fields: [["Original invoice", "originalInvoice"], ["Unit", "unit"], ["Resident", "resident"], ["Days late", "daysLate"], ["Date", "date"]], highlights: [["Original invoice", "originalInvoice"], ["Total amount", "amount"], ["Days late", "daysLate"]], summary: [["Original invoice", "originalInvoice"], ["Days late", "daysLate"]] },
   maintenance: { resource: "maintenance-fees", section: "Monthly Maintenance Fees", title: "Maintenance fee details", href: "/dashboard/billing/maintenance", idLabel: "Maintenance fee ID", fields: [["Unit", "unit"], ["Resident", "resident"], ["Month", "month"], ["Issue date", "date"], ["Due date", "dueDate"]], highlights: [["Month", "month"], ["Total amount", "amount"], ["Due date", "dueDate"]], summary: [["Month", "month"], ["Due date", "dueDate"]] },

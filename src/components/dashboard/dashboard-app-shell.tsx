@@ -32,6 +32,8 @@ import {
   IconAddressBook,
   IconFileInvoice,
   IconDroplet,
+  IconWifi,
+  IconDeviceTv,
   IconChargingPile,
   IconAlertTriangle,
   IconHistory,
@@ -185,6 +187,8 @@ export function DashboardAppShell({
       invoiceGeneration: "Invoice Generation",
       maintenanceFees: "Monthly Maintenance Fees",
       utilityBills: "Utility Bills",
+      internetBills: "Internet Bills",
+      entertainmentBills: "Entertainment Bills",
       evChargingBills: "EV Charging Bills",
       lateFees: "Late Fees / Penalties",
       paymentRecords: "Payment Records",
@@ -273,6 +277,8 @@ export function DashboardAppShell({
       invoiceGeneration: "ငွေတောင်းခံလွှာထုတ်ခြင်း",
       maintenanceFees: "လစဉ်ထိန်းသိမ်းခများ",
       utilityBills: "ယူတီလီတီဘေလ်များ",
+      internetBills: "အင်တာနက်ဘေလ်များ",
+      entertainmentBills: "ဖျော်ဖြေရေးဘေလ်များ",
       evChargingBills: "EV အားသွင်းဘေလ်များ",
       lateFees: "နောက်ကျကြေးများ",
       paymentRecords: "ငွေပေးချေမှုမှတ်တမ်းများ",
@@ -599,6 +605,8 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/billing/invoice" label={t.invoiceGeneration} leftSection={<IconFileInvoice size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/invoice")} />
             <NavLink component={Link} href="/dashboard/billing/maintenance" label={t.maintenanceFees} leftSection={<IconTools size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/maintenance")} />
             <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/utilities")} />
+            <NavLink component={Link} href="/dashboard/billing/internet" label={t.internetBills} leftSection={<IconWifi size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/internet")} />
+            <NavLink component={Link} href="/dashboard/billing/entertainment" label={t.entertainmentBills} leftSection={<IconDeviceTv size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/entertainment")} />
             <NavLink component={Link} href="/dashboard/billing/ev-charging" label={t.evChargingBills} leftSection={<IconChargingPile size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/ev-charging")} />
             <NavLink component={Link} href="/dashboard/billing/late-fees" label={t.lateFees} leftSection={<IconAlertTriangle size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/late-fees")} />
             <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/payments")} />

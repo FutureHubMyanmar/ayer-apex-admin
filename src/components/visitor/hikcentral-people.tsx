@@ -135,7 +135,7 @@ export function HikCentralPeople() {
               <TextInput name="card" label="Card number" pattern="[A-Fa-f0-9]{1,32}" maxLength={32} />
               <TextInput name="start" label="Valid from (Myanmar time)" type="datetime-local" defaultValue={initialTimes.start} required />
               <TextInput name="end" label="Valid until (Myanmar time)" type="datetime-local" defaultValue={initialTimes.end} required />
-              <Group><Button type="submit" loading={busy === "create"} disabled={!!busy}>Add Person</Button></Group>
+              <Group><Button color="var(--ayer-accent)" type="submit" loading={busy === "create"} disabled={!!busy}>Add Person</Button></Group>
             </Stack>
           </form>
         </SectionCard>
@@ -155,7 +155,7 @@ export function HikCentralPeople() {
               <Text size="sm" c="dimmed">{person.hasFace ? "Face photo on file" : "Face photo pending"}</Text>
               <FileInput label="Face photo" accept="image/jpeg,image/png" value={photo} onChange={setPhoto} clearable disabled={!!busy} />
               <Group>
-                <Button onClick={uploadFace} disabled={!!busy || !photo} loading={busy === "face"}>Upload face</Button>
+                <Button color="var(--ayer-accent)" onClick={uploadFace} disabled={!!busy || !photo} loading={busy === "face"}>Upload face</Button>
                 <Button variant="default" onClick={requestQr} disabled={!!busy || !person.hasCard} loading={busy === "qr"}>Get Person QR</Button>
               </Group>
               {!person.hasCard && <Text size="sm" c="dimmed">Assign a card in HikCentral to get a Person QR.</Text>}

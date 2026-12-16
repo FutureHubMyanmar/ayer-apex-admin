@@ -77,6 +77,8 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       invoices, payments,
       resource("maintenance-fees", "Maintenance fees", "လစဉ်ထိန်းသိမ်းခများ", "/dashboard/billing/maintenance"),
       resource("utility-bills", "Utility bills", "ယူတီလီတီဘေလ်များ", "/dashboard/billing/utilities"),
+      resource("internet-bills", "Internet bills", "အင်တာနက်ဘေလ်များ", "/dashboard/billing/internet"),
+      resource("entertainment-bills", "Entertainment bills", "ဖျော်ဖြေရေးဘေလ်များ", "/dashboard/billing/entertainment"),
       resource("late-fees", "Late fees", "နောက်ကျကြေးများ", "/dashboard/billing/late-fees"),
       resource("refunds", "Refunds", "ငွေပြန်အမ်းမှုများ", "/dashboard/billing/refunds"),
       resource("expenses", "Expenses", "အသုံးစရိတ်များ", "/dashboard/billing/expenses"),
