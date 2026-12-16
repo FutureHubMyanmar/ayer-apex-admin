@@ -1,0 +1,92 @@
+import { appDayjs } from "@/lib/date-time";
+import { HttpError } from "./session";
+import type { Tx } from "./resources/types";
+
+export function matchesMonth(month: string, start: ReturnType<typeof appDayjs>) {
+  const normalized = month.trim().toLowerCase().replace(/[\s,./-]+/g, "-");
+  return ["YYYY-MM", "YYYY-M", "MM-YYYY", "M-YYYY", "MMMM-YYYY", "MMM-YYYY", "YYYY-MMMM", "YYYY-MMM"]
+    .some(pattern => start.format(pattern).toLowerCase() === normalized);
+}
+
+export async function currentBills(tx: Tx, unitId: string, now = appDayjs()) {
+  if (!unitId) throw new HttpError(400, "Select a unit");
+  const start = now.startOf("month");
+  const period = { gte: start.toDate(), lt: start.add(1, "month").toDate() };
+  const status = { in: ["Unpaid", "Overdue", "Partial"] };
+  const where = { unitId, status, payments: { none: { status: "Pending" } } };
+  const payments = { where: { status: "Completed" }, select: { amount: true } };
+  const [fees, utilities, parking, late, claimed, prior] = await Promise.all([
+    tx.maintenanceFee.findMany({ where, include: { payments } }),
+    tx.utilityBill.findMany({ where, include: { payments, type: { select: { name: true } } } }),
+    tx.parkingFee.findMany({ where: { vehicle: { unitId }, date: period, status }, include: { vehicle: { select: { plateNumber: true } } } }),
+    tx.lateFee.findMany({ where: { invoice: { unitId, status: { not: "Cancelled" } }, createdAt: period, status }, include: { invoice: { select: { residentId: true } } } }),
+    linkedSources(tx, unitId),
+    tx.invoice.findMany({ where: { unitId, issueDate: period, status: { not: "Cancelled" }, items: { some: { sourceKey: null } } }, select: { code: true } }),
+  ]);
+  const month = start.format("MMM YYYY");
+  type Charge = { id: string; code: string; amount: unknown; payments?: { amount: unknown }[] };
+  function line(kind: string, bill: Charge, label: string, residentId?: string | null) {
+    const paid = bill.payments?.reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0) ?? 0;
+    return {
+      sourceKey: kind + ":" + bill.id, description: `${label} · ${month} · ${bill.code}`, quantity: 1,
+      unitPrice: (Math.round(Number(bill.amount) * 100) - paid) / 100, residentId,
+    };
+  }
+  const items = [
+    ...fees.filter(f => matchesMonth(f.month, start)).map(f => line("maintenanceFee", f, "Maintenance Fee")),
+    ...utilities.filter(u => matchesMonth(u.month, start)).map(u => line("utilityBill", u, (u.type?.name || "Utility") + " Bill")),
+    ...parking.map(p => line("parkingFee", p, "Parking Fee " + p.vehicle?.plateNumber)),
+    ...late.map(l => line("lateFee", l, "Late Fee", l.invoice?.residentId)),
+  ].filter(item => item.unitPrice > 0 && !claimed.has(item.sourceKey));
+  return { month, items, prior: prior.map(i => i.code) };
+}
+
+export async function linkedSources(tx: Tx, unitId: string) {
+  const rows = await tx.invoiceItem.findMany({
+    where: { invoice: { unitId, status: { not: "Cancelled" } }, sourceKey: { not: null } },
+    select: { sourceKey: true },
+  });
+  return new Set(rows.map(i => i.sourceKey));
+}
+
+export async function requireStandaloneBill(tx: Tx, kind: string, id: string) {
+  if (kind === "invoice") return;
+  const sourceKey = (kind === "maintenance-fee" ? "maintenanceFee:" : "utilityBill:") + id;
+  const linked = await tx.invoiceItem.findFirst({
+    where: { sourceKey, invoice: { status: { not: "Cancelled" } } },
+    select: { invoice: { select: { code: true } } },
+  });
+  if (linked) throw new HttpError(409, "Pay this bill through invoice " + linked.invoice.code);
+}
+
+type StoredLine = { sourceKey?: string | null; description: string; quantity: number; unitPrice: unknown };
+
+export async function checkSources(tx: Tx, unitId: string, residentId: string | null, items: StoredLine[], invoiceId?: string) {
+  const sourced = items.filter(i => i.sourceKey);
+  if (!sourced.length) return;
+  // Serialize competing creates for the same unit, then recheck the actual balances.
+  await tx.$queryRaw`SELECT id FROM "Unit" WHERE id = ${unitId} FOR UPDATE`;
+  const available = invoiceId
+    ? await tx.invoiceItem.findMany({ where: { invoiceId, invoice: { unitId } } })
+    : (await currentBills(tx, unitId)).items.filter(i => !i.residentId || i.residentId === residentId);
+  const byKey = new Map(available.map(i => [i.sourceKey, i]));
+  for (const item of sourced) {
+    const source = byKey.get(item.sourceKey!);
+    if (!source || item.description !== source.description || item.quantity !== 1 || Number(item.unitPrice) !== Number(source.unitPrice)) {
+      throw new HttpError(409, "A bill changed or is already invoiced. Reload the unit’s bills and try again.");
+    }
+    byKey.delete(item.sourceKey!);
+  }
+}
+
+export async function markSources(tx: Tx, items: { sourceKey: string | null }[], paid: boolean) {
+  const ids = (kind: string) => items.flatMap(i => i.sourceKey?.startsWith(kind + ":") ? [i.sourceKey.slice(kind.length + 1)] : []);
+  const update = (kind: string) => ({
+    where: { id: { in: ids(kind) }, status: { in: paid ? ["Unpaid", "Overdue", "Partial"] : ["Paid"] } },
+    data: { status: paid ? "Paid" : "Unpaid" },
+  });
+  if (ids("maintenanceFee").length) await tx.maintenanceFee.updateMany(update("maintenanceFee"));
+  if (ids("utilityBill").length) await tx.utilityBill.updateMany(update("utilityBill"));
+  if (ids("parkingFee").length) await tx.parkingFee.updateMany(update("parkingFee"));
+  if (ids("lateFee").length) await tx.lateFee.updateMany(update("lateFee"));
+}

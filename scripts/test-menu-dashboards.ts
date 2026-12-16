@@ -121,7 +121,8 @@ test("dashboard shortcuts do not reveal manager-only maintenance sections to sta
   assert.equal(visibleDashboardSources(menuDashboards.maintenance, session("Manager")).length, 4);
   assert.deepEqual(visibleDashboardSources(menuDashboards.maintenance, session("Admin", [])), []);
   assert.deepEqual(visibleDashboardSources(menuDashboards.staff, session()).map(source => source.id), ["attendance", "shifts"]);
-  assert.deepEqual(visibleDashboardSources(menuDashboards.reports, session("Staff", [])).map(source => source.id), ["payments", "units", "visitors", "parking-slots"]);
+  assert.deepEqual(menuDashboards.reports.sources.map(source => source.id), ["payments", "units", "maintenance-requests", "visitors"]);
+  assert.deepEqual(visibleDashboardSources(menuDashboards.reports, session("Staff", [])).map(source => source.id), ["payments", "units", "visitors"]);
   assert.deepEqual(visibleDashboardSources(menuDashboards.property, null), []);
 });
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { ListExportButtons } from "./list-export-buttons";
+import type { ListSource } from "@/lib/client/list-export";
 import { ActionIcon, Checkbox, Group, Paper, Popover, Text, TextInput } from "@mantine/core";
 import { IconColumns3, IconFilter, IconSearch } from "@tabler/icons-react";
 import { useId, useRef, useState, type ReactNode } from "react";
@@ -13,7 +15,8 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ title, search, onSearchChange, filterTabs, children, showFilters = true }: {
+export function ResourceListPanel({ exportSource, title, search, onSearchChange, filterTabs, children, showFilters = true }: {
+  exportSource: ListSource;
   title: string;
   search: string;
   onSearchChange: (value: string) => void;
@@ -43,6 +46,7 @@ export function ResourceListPanel({ title, search, onSearchChange, filterTabs, c
         <Text className={styles.title}>{title}</Text>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
         <Group className={styles.toolbarActions} gap={4}>
+          <ListExportButtons title={title} source={exportSource} hidden={hidden} />
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || undefined}
             aria-label="Filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}><IconFilter size={19} /></ActionIcon>}
           <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={searchOpen || Boolean(search) || undefined}

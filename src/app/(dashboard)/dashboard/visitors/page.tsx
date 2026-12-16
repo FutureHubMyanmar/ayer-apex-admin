@@ -1,5 +1,9 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { appISOString } from "@/lib/date-time";
 
@@ -76,6 +80,7 @@ export default function VisitorsPage() {
   const visitorMutations = useResourceMutations("visitors");
   const elements = crud.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  const [search, setSearch] = useState("");
   const [purposeFilter, setPurposeFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -88,10 +93,14 @@ export default function VisitorsPage() {
     setSortConfig({ key, direction });
   };
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesPurpose = !purposeFilter || item.purpose === purposeFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesPurpose && matchesStatus;
+    return matchesPurpose && matchesStatus && [item.name, item.unit, item.purpose, item.code].some(value =>
+      String(value ?? "").toLowerCase().includes(search.trim().toLowerCase()));
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -102,7 +111,6 @@ export default function VisitorsPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -173,12 +181,15 @@ export default function VisitorsPage() {
                 <Group justify="space-between" mb="xs">
           <TextInput
             placeholder={t.searchPlaceholder}
+            value={search}
+            onChange={event => { setSearch(event.currentTarget.value); setPage(1); }}
             leftSection={<IconSearch size={16} />}
             size="md"
             radius="md"
             w={{ base: "100%", sm: 300 }}
           />
-          <ActionIcon 
+          <ListExportButtons title={t.title} source={{ rows: sortedData, columns: ["name", "unit", "purpose", "date", "checkIn", "status"] }} />
+          <ActionIcon aria-label="Filters" aria-expanded={showFilters}
             variant={showFilters ? "filled" : "outline"} 
             color={showFilters ? "#014F86" : "gray"} 
             size="lg" 
@@ -193,6 +204,8 @@ export default function VisitorsPage() {
         <Collapse in={showFilters}>
           <ListFilterPanel mt="md" mb="md"
             onReset={() => {
+              dateRange.reset();
+              setSearch("");
               setPurposeFilter(null);
               setStatusFilter(null);
               setPage(1);
@@ -202,23 +215,24 @@ export default function VisitorsPage() {
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Purpose</Text>}
                 placeholder="Purpose"
-                data={["Delivery", "Guest", "Maintenance"]}
+                data={Array.from(new Set(elements.map(row => row.purpose).filter(Boolean)))}
                 size="md"
                 radius="md"
                 clearable
                 value={purposeFilter}
-                onChange={setPurposeFilter}
+                onChange={(value) => { setPurposeFilter(value); setPage(1); }}
               />
               <Select
                 label={<Text fw={600} size="sm" mb={5}>Status</Text>}
                 placeholder="Status"
-                data={["Checked In", "Checked Out"]}
+                data={Array.from(new Set(elements.map(row => row.status).filter(Boolean)))}
                 size="md"
                 radius="md"
                 clearable
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={(value) => { setStatusFilter(value); setPage(1); }}
               />
+              <ListDateFields range={dateRange} />
             </SimpleGrid>
           </ListFilterPanel>
         </Collapse>

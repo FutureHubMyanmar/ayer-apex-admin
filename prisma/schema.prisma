@@ -72,6 +72,7 @@ model Role {
 }
 
 model User {
+  invoiceEmails InvoiceEmailDelivery[]
   bookingEmails BookingEmailDelivery[]
   requestEmails RequestEmailDelivery[]
   id        String    @id @default(cuid())
@@ -377,6 +378,7 @@ model MoveRequest {
 // ---------------------------------------------------------------------------
 
 model Invoice {
+  invoiceEmails InvoiceEmailDelivery[]
   id         String        @id @default(cuid())
   code       String        @unique
   unitId     String?
@@ -397,11 +399,13 @@ model Invoice {
 
 model InvoiceItem {
   id          String  @id @default(cuid())
+  sourceKey   String?
   invoiceId   String
   invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   description String
   quantity    Int     @default(1)
   unitPrice   Decimal @db.Decimal(14, 2)
+  @@index([sourceKey])
 }
 
 model MaintenanceFee {
@@ -450,6 +454,8 @@ model LateFee {
 }
 
 model Payment {
+  invoiceEmails InvoiceEmailDelivery[]
+  fromMobile Boolean @default(false)
   id               String          @id @default(cuid())
   code             String          @unique
   invoiceId        String?
@@ -1051,6 +1057,23 @@ model BookingEmailDelivery {
   sentAt DateTime?
 
   @@id([bookingId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model InvoiceEmailDelivery {
+  invoiceId String
+  paymentId String
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId String
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+
+  @@id([invoiceId, userId])
   @@index([status, nextAttemptAt])
 }
 

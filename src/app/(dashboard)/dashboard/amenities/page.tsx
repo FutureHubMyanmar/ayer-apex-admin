@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -130,6 +132,7 @@ export default function AmenitiesPage() {
   const crud = useCrud("amenities");
   const amenities = crud.rows;
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -140,10 +143,11 @@ export default function AmenitiesPage() {
   
   const t = translations[lang as keyof typeof translations] || translations.en;
 
-  const rows = amenities.filter((item) =>
+  const filteredAmenities = amenities.filter((item) => dateRange.matches(item._raw?.createdAt) &&
     (!statusFilter || item.status === statusFilter) &&
     matchesResourceSearch(item, search, ["code", "title", "schedule"])
-  ).map((item) => {
+  );
+  const rows = filteredAmenities.map((item) => {
     const id = item.code;
     const AmenityIcon = AMENITY_ICONS[item.icon] ?? IconBuilding;
     return (
@@ -230,9 +234,11 @@ export default function AmenitiesPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: filteredAmenities, columns: [["code", "title"], "status", "capacity", "schedule"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
             <ListFilterPanel mt="md" mb="md"
               onReset={() => {
+                dateRange.reset();
                 setStatusFilter(null);
                 setSearch("");
                 setPage(1);
@@ -249,6 +255,7 @@ export default function AmenitiesPage() {
                   value={statusFilter}
                   onChange={(value) => { setStatusFilter(value); setPage(1); }}
                 />
+                <ListDateFields range={dateRange} />
               </SimpleGrid>
             </ListFilterPanel>
 

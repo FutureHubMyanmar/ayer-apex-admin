@@ -50,7 +50,6 @@ export const sidebarPaths = [
   "/dashboard/reports/occupancy",
   "/dashboard/reports/maintenance",
   "/dashboard/reports/visitor",
-  "/dashboard/reports/parking",
   "/dashboard/master-setting/unit-types",
   "/dashboard/master-setting/payment-method",
   "/dashboard/master-setting/payment-type",
@@ -65,6 +64,7 @@ export const sidebarPaths = [
   "/dashboard/settings/currency-tax",
   "/dashboard/settings/notification-settings",
   "/dashboard/settings/backup",
+  "/dashboard/settings/integrations",
   "/dashboard/aquara",
   "/dashboard/user-management/roles",
   "/dashboard/user-management/access-logs"

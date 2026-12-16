@@ -1,5 +1,9 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
@@ -25,6 +29,7 @@ export default function VisitorHistoryPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -52,6 +57,7 @@ export default function VisitorHistoryPage() {
   const hostUnits = Array.from(new Set(mockData.map(e => e.hostUnit)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesUnit = !unitFilter || item.hostUnit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesSearch = !searchQuery || 
@@ -94,8 +100,10 @@ export default function VisitorHistoryPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
+        <ListExportButtons title={t.title} source={{ rows: sortedData, columns: ["code", "visitor", "hostUnit", "purpose", "entryTime", "exitTime", "status"] }} />
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setUnitFilter(null);
             setStatusFilter(null);
@@ -108,7 +116,7 @@ export default function VisitorHistoryPage() {
               placeholder="Search by ID or Visitor"
               leftSection={<IconSearch size={16} />}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.currentTarget.value)}
+              onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -116,7 +124,7 @@ export default function VisitorHistoryPage() {
               placeholder="Select Unit"
               data={hostUnits}
               value={unitFilter}
-              onChange={setUnitFilter}
+              onChange={(value) => { setUnitFilter(value); setPage(1); }}
               clearable
               searchable
               styles={{ input: { backgroundColor: 'white' } }}
@@ -126,10 +134,11 @@ export default function VisitorHistoryPage() {
               placeholder="Select Status"
               data={["Checked Out", "Inside"]}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -242,9 +251,9 @@ export default function VisitorHistoryPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, mockData.length)} of {mockData.length} entries
+            Showing {sortedData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries
           </Text>
-          <Pagination total={Math.ceil(mockData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(sortedData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
       </Paper>

@@ -1,5 +1,7 @@
 "use client";
 
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -21,6 +23,7 @@ import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { OverviewCards } from "./overview-cards";
 
 const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const retry = (attempt: number, error: Error) =>
@@ -119,6 +122,18 @@ export function MenuDashboardView({ menu, config, sources }: {
   const monthText = (data: DashboardSummary) =>
     data.activity === "updated" ? t.updatedMonth : data.activity === "logged" ? t.loggedMonth : t.createdMonth;
   const errorText = (error: Error | null) => error instanceof ApiError && error.status === 403 ? t.denied : t.unavailable;
+  const cards = sources.map((source, index) => {
+    const query = summaries[index];
+    const data = query.data;
+    const status = data?.statuses[0];
+    return {
+      id: source.id, href: source.href, label: label(source.label),
+      value: query.isPending ? "…" : data ? format(data.total) : "—",
+      note: status ? `${statusLabel(status.name)} · ${format(status.value)}` : t.records,
+      active: status?.name === "Active" || status?.name === "Success",
+      description: data ? `${format(data.thisMonth)} ${monthText(data)}` : query.isPending ? "…" : errorText(query.error),
+    };
+  });
   const trend = detail.data?.trend.map(item => ({
     ...item, name: dayjs(`${item.month}-01`).format("MMM YY"),
   })) ?? [];
@@ -143,9 +158,10 @@ export function MenuDashboardView({ menu, config, sources }: {
     { key: "actions", label: lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action", align: "right", render: row => <Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button> },
   ];
 
+  const compactOverview = ["master-setting", "user-management", "reports", "documents"].includes(menu);
   return (
     <div className={classes.page}>
-    <Stack gap="xl" className={classes.primary}>
+    <Stack gap={compactOverview ? "md" : "xl"} className={classes.primary} style={compactOverview ? { gridColumn: "1 / -1" } : undefined}>
       <VisitorBreadcrumb items={[{ label: label(config.title) }]} />
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
         <Group justify="space-between" align="flex-start" gap="lg">
@@ -173,22 +189,17 @@ export function MenuDashboardView({ menu, config, sources }: {
           <Button size="xs" variant="light" color="orange" mt="xs" onClick={() => void refresh()}>{t.retry}</Button>
         </Alert>}
 
-        <StatisticCards cards={sources.map((source, index) => {
-          const query = summaries[index];
-          const data = query.data;
-          return {
-            label: label(source.label),
-            value: query.isPending ? "…" : data ? format(data.total) : "—",
-            note: data?.statuses[0] ? `${statusLabel(data.statuses[0].name)} · ${format(data.statuses[0].value)}` : t.records,
-            tone: "neutral",
-            description: data ? `${format(data.thisMonth)} ${monthText(data)}` : query.isPending ? "…" : errorText(query.error),
-            footer: <Button component={Link} href={source.href} variant="subtle" size="compact-xs">{t.view}</Button>,
-          };
-        })} />
+        {compactOverview ? <OverviewCards cards={cards} view={t.view} /> :
+          <StatisticCards cards={cards.map(card => ({
+            ...card, tone: "neutral",
+            footer: <Button component={Link} href={card.href} variant="subtle" size="compact-xs">{t.view}</Button>,
+          }))} />}
 
         {directory && directoryEnabled && <section className={classes.directory} aria-label={directoryTitle}>
           <div className={classes.directoryHeader}>
             <div><Title order={2} size="h4">{directoryTitle}</Title><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေသည်" : "Searches the first 100 records"}</Text></div>
+            <ListExportButtons title={directoryTitle} source={{ rows: directoryRows, columns: menu === "property"
+              ? ["unitNumber", "floorName", "building", "type", "status"] : ["name", "unit", "building", "residentType", "status"] }} />
             <TextInput type="search" aria-label={lang === "mm" ? "အမည် သို့မဟုတ် ယူနစ် ရှာရန်" : "Search name or unit"} placeholder={lang === "mm" ? "ရှာဖွေရန်..." : "Search name or unit..."} leftSection={<IconSearch size={16} />} value={search} onChange={event => setSearch(event.currentTarget.value)} className={classes.search} />
           </div>
           <ResponsiveDataTable label={directoryTitle} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
@@ -273,7 +284,7 @@ export function MenuDashboardView({ menu, config, sources }: {
 
       </>}
     </Stack>
-    {sources.length > 0 && <aside className={classes.side} aria-label={t.shortcuts}>
+    {!compactOverview && sources.length > 0 && <aside className={classes.side} aria-label={t.shortcuts}>
       {create && <Paper withBorder radius="lg" p="lg" className={classes.createCard}>
         <Title order={2} size="h4" mb="xs">{create.label}</Title>
         <Text size="sm" c="dimmed" mb="md">{label(config.description)}</Text>

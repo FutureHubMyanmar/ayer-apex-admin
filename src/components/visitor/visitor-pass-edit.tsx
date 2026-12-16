@@ -14,7 +14,7 @@ export function VisitorPassEditLoading() {
   const { lang } = useTranslation();
   const mm = lang === "mm";
   return <div className={styles.root}><div className={styles.workspace}><div className={styles.heading}>
-    <VisitorBreadcrumb items={[{ label: mm ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: mm ? "မှတ်ပုံတင်ခြင်း" : "Registration", href: "/dashboard/visitors/registration" }, { label: mm ? "ဝင်ခွင့် ပြင်ဆင်ရန်" : "Edit Visitor Pass" }]} />
+    <VisitorBreadcrumb items={[{ label: mm ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: mm ? "ဧည့်သည်များ" : "Visitors", href: "/dashboard/visitors/registration" }, { label: mm ? "ဝင်ခွင့် ပြင်ဆင်ရန်" : "Edit Visitor Pass" }]} />
     <h1>{mm ? "ဧည့်သည်ဝင်ခွင့် ပြင်ဆင်ရန်" : "Edit Visitor Pass"}</h1>
     <p role="status">{mm ? "အချက်အလက် ရယူနေသည်…" : "Loading visitor pass…"}</p>
   </div></div></div>;

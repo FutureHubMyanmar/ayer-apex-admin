@@ -60,6 +60,7 @@ export const POST = handle(async (req: Request) => {
       data: {
         code: await nextCode(tx, PAYMENT_CODE_PREFIX),
         ...link,
+        fromMobile: true,
         residentId: resident.id,
         paymentMethodId: method.id,
         amount,

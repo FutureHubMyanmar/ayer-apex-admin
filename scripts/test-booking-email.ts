@@ -42,6 +42,17 @@ test("queue only active Managers, one job per booking and user", async () => {
   }
 });
 
+test("Gym and meeting emails omit Guests regardless of count", () => {
+  for (const guests of [0, 3]) {
+    for (const kind of ["GYM", "MEETING", "POOL", "BBQ", "EVENT"]) {
+      const message = bookingMessage({ ...booking, kind, guests }, "https://example.org");
+      const expected = ["POOL", "BBQ", "EVENT"].includes(kind);
+      assert.equal(message.html.includes(">Guests</th>"), expected);
+      assert.equal(message.text.includes("Guests: " + guests), expected);
+    }
+  }
+});
+
 test("Myanmar time and dashboard links for every mobile booking kind", () => {
   for (const kind of ["GYM", "POOL", "MEETING", "BBQ", "EVENT"]) {
     const message = bookingMessage({ ...booking, kind }, "https://example.org");

@@ -1,9 +1,12 @@
 "use client";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 
 import { cancelButtonProps } from "@/components/crud/form-action-props";
 
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
+import { TextInput, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
 import { IconChevronLeft, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -18,7 +21,9 @@ export default function BackupPage() {
   const qc = useQueryClient();
   const [restoring, setRestoring] = useState(false);
   const { rows: logs } = useResourceList("access-logs");
-  const history = logs.filter((l) => /backup/i.test(l.action));
+  const [query, setQuery] = useState("");
+  const dateRange = useListDateRange();
+  const history = logs.filter(l => dateRange.matches(l.timestamp) && /backup/i.test(l.action) && [l.code, l.action, l.user, l.timestamp, l.status].some(v => String(v).toLowerCase().includes(query.trim().toLowerCase())));
 
   const t = {
     en: {
@@ -101,7 +106,10 @@ export default function BackupPage() {
       </SimpleGrid>
 
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <Text fw={700} mb="md">{t.history}</Text>
+        <Group justify="space-between" mb="md"><Text fw={700}>{t.history}</Text>
+          <TextInput placeholder="Filter backup history" aria-label="Filter backup history" value={query} onChange={e => setQuery(e.currentTarget.value)} />
+          <ListExportButtons title={t.history} source={{ rows: history, columns: ["code", "action", "user", "timestamp", "status"] }} /></Group>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md"><ListDateFields range={dateRange} /></SimpleGrid>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">

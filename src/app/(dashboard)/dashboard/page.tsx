@@ -1,5 +1,9 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { useState } from "react";
@@ -306,6 +310,7 @@ export default function DashboardPage() {
 
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
   const [visitorNameFilter, setVisitorNameFilter] = useState<string | null>(null);
   const [hostUnitFilter, setHostUnitFilter] = useState<string | null>(null);
@@ -356,6 +361,7 @@ export default function DashboardPage() {
   const hostUnits = Array.from(new Set(activeVisitors.map(v => v.host)));
 
   const filteredVisitors = activeVisitors.filter(v => {
+    if (!dateRange.matches(v.row.date)) return false;
     const matchesName = !visitorNameFilter || v.name === visitorNameFilter;
     const matchesHost = !hostUnitFilter || v.host === hostUnitFilter;
     const matchesContact = !contactInfoFilter || v.phone.toLowerCase().includes(contactInfoFilter.toLowerCase());
@@ -638,8 +644,10 @@ export default function DashboardPage() {
           <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
         </Group>
         
+        <ListExportButtons title={"Active Visitors"} source={{ rows: sortedVisitors, columns: ["passNo", "name", "host", "phone", "type"] }} />
         <ListFilterPanel mt="md" mb="xl"
           onReset={() => {
+            dateRange.reset();
             setVisitorNameFilter(null);
             setHostUnitFilter(null);
             setContactInfoFilter("");
@@ -692,6 +700,7 @@ export default function DashboardPage() {
               onChange={setTypeFilter}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

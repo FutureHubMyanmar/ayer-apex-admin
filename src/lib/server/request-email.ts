@@ -1,6 +1,8 @@
 import { formatAppTime } from "@/lib/date-time";
 import { managementEmail } from "./management-email";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { getFormatCtx } from "./crud";
+import { deliverInvoiceEmail, invoiceMessage } from "./invoice-email";
 import { bookingMessage, deliverBookingEmail } from "./booking-email";
 import { deliverEmail, dueEmail } from "./email-delivery";
 import { z } from "zod";
@@ -98,7 +100,8 @@ export async function startRequestEmailWorker(db: PrismaClient) {
       for (let i = 0; i < 10; i++) {
         const request = await deliverRequestEmail(db, (email, item) => send(email, requestMessage(item, base)));
         const booking = await deliverBookingEmail(db, (email, item) => send(email, bookingMessage(item, base)));
-        if (!request && !booking) break;
+        const invoice = await deliverInvoiceEmail(db, async (email, item) => send(email, invoiceMessage(item, base, await getFormatCtx())));
+        if (!request && !booking && !invoice) break;
       }
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "EAUTH") {

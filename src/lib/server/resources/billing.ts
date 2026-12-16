@@ -1,13 +1,16 @@
+import { queueInvoiceEmails } from "@/lib/server/invoice-email";
 import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
 import { money as fmtMoney, d, num } from "@/lib/server/format";
 import type { ResourceDef, Row, Tx } from "./types";
 import { PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
-import { getFormatCtx } from "@/lib/server/crud";
+import { checkSources, markSources, requireStandaloneBill } from "../invoice-bills";
+import { HttpError } from "../session";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 
 const invoiceItem = z.object({
+  sourceKey: str.optional(),
   description: str,
   quantity: int.min(1).default(1),
   unitPrice: money,
@@ -20,11 +23,14 @@ const effectiveStatus = (status: string, dueDate?: Date | null) =>
 /** Recomputes an invoice's status from its completed payments. */
 export async function syncInvoiceStatus(tx: Tx, invoiceId?: string | null) {
   if (!invoiceId) return;
-  const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
+  const invoice = await tx.invoice.findUnique({ where: { id: invoiceId }, include: { items: { select: { sourceKey: true } } } });
   if (!invoice || invoice.status === "Cancelled") return;
   const paid = await tx.payment.aggregate({ where: { invoiceId, status: "Completed" }, _sum: { amount: true } });
   const status = num(paid._sum.amount) >= num(invoice.amount) && num(invoice.amount) > 0 ? "Paid" : "Unpaid";
-  if (status !== invoice.status) await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
+  if (status === invoice.status) return;
+  await tx.invoice.update({ where: { id: invoiceId }, data: { status } });
+  await markSources(tx, invoice.items ?? [], status === "Paid");
+  return status;
 }
 
 /** Maintenance fees and utility bills are paid in one go: Paid once a completed payment covers them. */
@@ -60,6 +66,8 @@ export async function notifyResidentBillCreated(
     utilityTypeName = ut?.name?.trim() ?? "";
   }
 
+  // CRUD loads the resource registry, including this module.
+  const { getFormatCtx } = await import("../crud");
   const ctx = await getFormatCtx();
   const amountText = fmtMoney(record.amount, ctx);
   const dueText = d(record.dueDate);
@@ -124,14 +132,39 @@ export const billingResources: Record<string, ResourceDef> = {
     label: (r) => `${r.code}${r.unit ? ` (${r.unit.unitNumber})` : ""}`,
     toData: async (input, tx, existing) => {
       const { items, ...rest } = input;
+      const old = existing ? await tx.invoiceItem.findMany({ where: { invoiceId: existing.id, sourceKey: { not: null } } }) : [];
+      if (old.length) {
+        if (rest.unitId !== undefined && rest.unitId !== existing?.unitId ||
+            rest.residentId !== undefined && rest.residentId !== existing?.residentId) {
+          throw new HttpError(409, "An invoice with linked bills must stay with its original unit and resident.");
+        }
+        if (existing?.status === "Cancelled" && rest.status && rest.status !== "Cancelled") {
+          throw new HttpError(409, "Create a new invoice to reload the outstanding bills.");
+        }
+        if (existing?.status === "Paid" && (items && old.some(line => !items.some((i: any) => i.sourceKey === line.sourceKey)) || rest.status && rest.status !== "Paid")) {
+          throw new HttpError(409, "Reverse the payment before removing paid bills or changing the status.");
+        }
+      }
       if (!items) return rest;
       // Default the resident to the unit's active resident
       if (rest.unitId && !rest.residentId) {
-        const resident = await tx.resident.findFirst({ where: { unitId: rest.unitId, status: "Active" } });
+        const resident = await tx.resident.findFirst({ where: { unitId: rest.unitId, status: "Active" }, orderBy: { createdAt: "asc" } });
         if (resident) rest.residentId = resident.id;
       }
+      const unitId = rest.unitId ?? existing?.unitId;
+      if (!existing && rest.residentId && !await tx.resident.findFirst({ where: { id: rest.residentId, unitId, status: "Active" } })) {
+        throw new HttpError(400, "Select an active resident of this unit.");
+      }
+      if (items.some((item: any) => item.sourceKey) && !unitId) throw new HttpError(400, "Select a unit.");
+      await checkSources(tx, unitId, rest.residentId, items, existing?.id);
       const amount = items.reduce((s: number, i: any) => s + i.quantity * i.unitPrice, 0);
       return { ...rest, amount, items: existing ? { deleteMany: {}, create: items } : { create: items } };
+    },
+    afterWrite: async (tx, record, before) => {
+      if (record?.status === "Paid" && before?.status !== "Paid") {
+        await markSources(tx, await tx.invoiceItem.findMany({ where: { invoiceId: record.id } }), true);
+      }
+      if (!before) await notifyResidentBillCreated(tx, "invoice", record);
     },
     serialize: (r, ctx) => {
       const paid = (r.payments ?? []).reduce((s: number, p: any) => s + num(p.amount), 0);
@@ -153,9 +186,6 @@ export const billingResources: Record<string, ResourceDef> = {
           total: fmtMoney(num(i.unitPrice) * i.quantity, ctx),
         })),
       };
-    },
-    afterWrite: async (tx, record, before) => {
-      if (!before) await notifyResidentBillCreated(tx, "invoice", record);
     },
   },
 
@@ -273,6 +303,8 @@ export const billingResources: Record<string, ResourceDef> = {
     orderBy: { date: "desc" },
     label: (r) => r.code,
     toData: async (input, tx) => {
+      if (input.maintenanceFeeId) await requireStandaloneBill(tx, "maintenance-fee", input.maintenanceFeeId);
+      if (input.utilityBillId) await requireStandaloneBill(tx, "utility-bill", input.utilityBillId);
       if (input.invoiceId && !input.residentId) {
         const invoice = await tx.invoice.findUnique({ where: { id: input.invoiceId } });
         if (invoice?.residentId) input.residentId = invoice.residentId;
@@ -287,7 +319,7 @@ export const billingResources: Record<string, ResourceDef> = {
       unit: r.invoice?.unit?.unitNumber ?? r.maintenanceFee?.unit?.unitNumber ?? r.utilityBill?.unit?.unitNumber ?? r.resident?.unit?.unitNumber ?? "-",
       note: r.note ?? "",
       receiptUrl: r.receipt ? `/api/files/${r.receipt.id}` : null,
-      fromApp: (r.note ?? "").includes("mobile app"),
+      fromApp: r.fromMobile,
       amount: fmtMoney(r.amount, ctx),
       method: r.paymentMethod?.name ?? "-",
       reference: r.reference ?? "-",
@@ -295,7 +327,10 @@ export const billingResources: Record<string, ResourceDef> = {
       status: r.status,
     }),
     afterWrite: async (tx, record, before) => {
-      await syncInvoiceStatus(tx, record?.invoiceId);
+      const transition = await syncInvoiceStatus(tx, record?.invoiceId);
+      if (transition === "Paid" && record?.fromMobile && record.status === "Completed") {
+        await queueInvoiceEmails(tx, record.invoiceId, record.id);
+      }
       if (before?.invoiceId && before.invoiceId !== record?.invoiceId) await syncInvoiceStatus(tx, before.invoiceId);
       await syncBillStatus(tx, "maintenanceFee", record?.maintenanceFeeId);
       if (before?.maintenanceFeeId && before.maintenanceFeeId !== record?.maintenanceFeeId) await syncBillStatus(tx, "maintenanceFee", before.maintenanceFeeId);

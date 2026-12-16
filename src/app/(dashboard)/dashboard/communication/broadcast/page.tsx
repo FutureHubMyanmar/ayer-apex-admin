@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -26,6 +28,7 @@ export default function BroadcastPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -53,6 +56,7 @@ export default function BroadcastPage() {
   const channels = Array.from(new Set(mockData.map(e => e.channel)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.sentAt)) return false;
     const matchesChannel = !channelFilter || item.channel === channelFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesSearch = !searchQuery || 
@@ -105,9 +109,11 @@ export default function BroadcastPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", ["channel", "title"], "audience", "sentAt", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setChannelFilter(null);
             setStatusFilter(null);
@@ -141,6 +147,7 @@ export default function BroadcastPage() {
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

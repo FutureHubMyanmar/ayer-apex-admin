@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { IconClock } from "@tabler/icons-react";
 import { Alert, Button, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -12,7 +12,8 @@ import type { DashboardSource } from "@/lib/menu-dashboards";
 import { MonthCalendar } from "./month-calendar";
 import styles from "./schedule.module.css";
 
-const statusColors = { Pending: "yellow", Approved: "blue", Confirmed: "teal", Completed: "green", Cancelled: "gray", Rejected: "red" };
+const statusColors = { Pending: "orange", Approved: "grape", Confirmed: "teal", Completed: "green", Cancelled: "gray", Rejected: "red" };
+const statusNames = { Pending: "စောင့်ဆိုင်းဆဲ", Approved: "ခွင့်ပြုပြီး", Confirmed: "အတည်ပြုပြီး", Completed: "ပြီးဆုံး", Cancelled: "ပယ်ဖျက်ပြီး", Rejected: "ငြင်းပယ်ပြီး" };
 const words = {
   en: {
     title: "Booking Dashboard", calendar: "Booking calendar", today: "Today", month: "Month", previousMonth: "Previous month", nextMonth: "Next month",
@@ -47,21 +48,26 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
       : [start.format("HH:mm"), end?.format("HH:mm")].filter(Boolean).join(" – ");
     return bookingDays(booking, month).map((date) => ({
       id: booking.id, date, title: booking.facility, status: booking.status,
+      startTime: date === start.format("YYYY-MM-DD") ? start.format("HH:mm") : undefined,
       description: `${booking.code} · ${time}`, tooltip: `${booking.facility} · ${time} · ${booking.status}`, booking,
     }));
   }), [month, query.data]);
 
   return (
-    <Stack gap="lg" className={styles.schedulePage}>
-      <Group justify="space-between" align="flex-start">
-        <div><Title order={1} size="h2">{t.title}</Title><Text c="dimmed" size="sm">{t.time}</Text></div>
-        <Group gap="xs">
-          {sources.map((source) => <Button key={source.id} component={Link} href={source.href} variant="light" size="compact-sm">{source.label[lang === "mm" ? 1 : 0]}</Button>)}
-        </Group>
+    <Stack gap="md" className={`${styles.schedulePage} ${styles.booking}`}>
+      <Group justify="space-between" gap="xs">
+        <Title order={1} size="h2">{t.title}</Title>
+        <Group gap={6} c="dimmed"><IconClock size={16} aria-hidden /><Text size="sm">{t.time}</Text></Group>
       </Group>
       <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.schedulePanel}>
         {query.isError && <Alert mb="sm" color="red" title={t.unavailable}><Button size="compact-xs" onClick={() => void query.refetch()}>{t.retry}</Button></Alert>}
         <MonthCalendar events={events} today={today} selectedDay={selectedDay} onSelectDay={setSelectedDay}
+          legend={Object.entries(statusColors).filter(([status]) => events.some(event => event.status === status)).map(([status, color]) =>
+            <span key={status} className={styles.legendItem}>
+              <i style={{ background: `var(--mantine-color-${color}-6)` }} />
+              {lang === "mm" ? statusNames[status as keyof typeof statusNames] : status}
+            </span>
+          )}
           agendaId="booking-day-agenda" locale={lang === "mm" ? "my" : "en"} statusColors={statusColors}
           labels={{ ...t, emptyMonth: query.isFetching ? t.loading : query.isError ? t.unavailable : t.emptyMonth }}
           renderDetails={({ booking }) => <>

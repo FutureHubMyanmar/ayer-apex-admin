@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -18,6 +20,7 @@ export default function UtilityBillsPage() {
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
   const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const itemsPerPage = 5;
@@ -48,6 +51,7 @@ export default function UtilityBillsPage() {
   const unitNumbers = Array.from(new Set(scopedRows.map(e => e.unit)));
 
   const filteredData = scopedRows.filter(item => {
+    if (!dateRange.matches(item.dueDate)) return false;
     const matchesTab = activeTab === "All" || item.type === activeTab;
     const matchesType = !typeFilter || item.type === typeFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
@@ -99,7 +103,8 @@ export default function UtilityBillsPage() {
 
       <ElectricityGauges language={lang} selection={{ scope: crud.isLoading ? null : scope, onChange: changeScope }} />
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["type", "unit"], "reading", "amount", ["month", "dueDate"], "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -112,6 +117,7 @@ export default function UtilityBillsPage() {
 
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearch("");
             setTypeFilter(null);
             setUnitFilter(null);
@@ -155,6 +161,7 @@ export default function UtilityBillsPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

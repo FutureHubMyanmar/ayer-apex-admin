@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -27,6 +29,7 @@ export default function PoolBookingPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -54,6 +57,7 @@ export default function PoolBookingPage() {
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesSearch = !searchQuery || 
@@ -96,9 +100,11 @@ export default function PoolBookingPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["resident", "unit"], ["date", "session"], "guests", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setUnitFilter(null);
             setStatusFilter(null);
@@ -127,12 +133,13 @@ export default function PoolBookingPage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={['Confirmed', 'Pending', 'Cancelled']}
+              data={['Pending', 'Confirmed', 'Approved', 'Cancelled', 'Completed', 'Rejected']}
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

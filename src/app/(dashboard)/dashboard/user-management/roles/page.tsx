@@ -1,5 +1,7 @@
 "use client";
 
+import { useListFilters } from "@/components/crud/use-list-filters";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
@@ -48,7 +50,8 @@ export default function RolesPage() {
   const crud = useCrud("roles");
   const mockData = crud.rows;
 
-  const sortedData = mockData.filter((row) => matchesResourceSearch(row, search, ["code", "name", "description"])).sort((a, b) => {
+  const filters = useListFilters(mockData, {"name": "Role", "status": "Status"}, () => setPage(1), () => setSearch(""));
+  const sortedData = mockData.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code", "name", "description"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -81,7 +84,9 @@ export default function RolesPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["name", "description"], "users", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">

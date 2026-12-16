@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
@@ -73,7 +75,10 @@ export default function FloorsPage() {
   const floorNames = Array.from(new Set(elements.map(e => e.floor)));
   const floorTypes = Array.from(new Set(elements.map(e => e.type)));
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesBuilding = !buildingFilter || item.building === buildingFilter;
     const matchesName = !floorNameFilter || item.floor === floorNameFilter;
     const matchesType = !floorTypeFilter || item.type === floorTypeFilter;
@@ -90,7 +95,6 @@ export default function FloorsPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -141,9 +145,11 @@ export default function FloorsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Active", "Empty"]} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["floor", "code"], "building", "units", "type"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setBuildingFilter(null);
             setFloorNameFilter(null);
             setFloorTypeFilter(null);
@@ -186,6 +192,7 @@ export default function FloorsPage() {
               onChange={(value) => { setFloorTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

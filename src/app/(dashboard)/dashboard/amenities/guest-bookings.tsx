@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -29,6 +31,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
   
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang } = useTranslation();
@@ -56,6 +59,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
   const unitNumbers = Array.from(new Set(rows.map(e => e.unit)));
 
   const filteredData = rows.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesSearch = !searchQuery || 
@@ -99,9 +103,11 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["resident", "unit"], ["datetime", "room"], "guests", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setUnitFilter(null);
             setStatusFilter(null);
@@ -136,6 +142,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
