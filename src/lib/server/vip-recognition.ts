@@ -15,3 +15,7 @@ export function recognitionKey(source: RecognitionSource, event: unknown) {
     ? { type: "ALPR" as const, identifier: value.trim().toUpperCase() }
     : { type: "FACE" as const, identifier: value.trim() };
 }
+
+export function parkingPlate(fileName?: string | null) {
+  return fileName?.replace(/\.[^.]+$/, "").split("_")[0].trim() ?? "";
+}

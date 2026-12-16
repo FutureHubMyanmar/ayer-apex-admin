@@ -4,9 +4,9 @@ import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 
-import { recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
+import { parkingPlate, recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
 
-type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" };
+type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" | "parking" };
 export function configuredSources(): Source[] {
   const sources: Source[] = [];
   function add(folder: string | undefined, kind: Source["kind"]) {
@@ -16,13 +16,15 @@ export function configuredSources(): Source[] {
   // These two folders contain preselected VIP events, including unnamed captures.
   add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image");
   add(process.env.VIP_LPR_IMAGE_FOLDER, "lpr-image");
-  if (sources.length) return sources;
-  add(process.env.VIP_FACE_FOLDER, "face");
-  add(process.env.VIP_ALPR_FOLDER, "alpr");
-  add(process.env.VIP_LPR_FOLDER, "lpr");
-  const ztech = process.env.ZTECH_VIP_FOLDER?.trim();
-  if (ztech && path.basename(path.resolve(ztech)).toUpperCase() === "VIP") add(ztech, "ztech");
-  if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
+  if (!sources.length) {
+    add(process.env.VIP_FACE_FOLDER, "face");
+    add(process.env.VIP_ALPR_FOLDER, "alpr");
+    add(process.env.VIP_LPR_FOLDER, "lpr");
+    const ztech = process.env.ZTECH_VIP_FOLDER?.trim();
+    if (ztech && path.basename(path.resolve(ztech)).toUpperCase() === "VIP") add(ztech, "ztech");
+    if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
+  }
+  add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
   return sources;
 }
 const visitorImageName = /^VIP\d{16}\.png$/i;
@@ -116,36 +118,41 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             where: { type_identifier: identityKey }, select: { id: true, active: true, displayName: true },
           }) : null;
           if (kind !== "lpr-image" && identityKey && !identity?.active) return false;
-          const host = kind === "legacy" ? "" : kind === "alpr" || kind === "lpr" || kind === "lpr-image" ? "LPR" : "Face";
+          const host = kind === "legacy" ? "" : kind === "alpr" || kind === "lpr" || kind === "lpr-image" || kind === "parking" ? "LPR" : "Face";
+          const parking = kind === "parking";
+          const plate = parking ? parkingPlate(entry.name) : "";
+          const description = parking ? "Parking: " + (plate || "Unknown plate") : "vip visitor";
           const requestCode = await nextCode(tx, "REQ");
           const staff = await tx.staff.findMany({
             where: { status: "Active", staffType: { is: {
-              status: "Active", name: { in: ["Security", "Security Guard", "Manager"], mode: "insensitive" },
+              status: "Active", name: { in: parking ? ["Parking"] : ["Security", "Security Guard", "Manager"], mode: "insensitive" },
             } } },
-            select: { id: true }, orderBy: { id: "asc" },
+            select: { id: true, userId: true }, orderBy: { id: "asc" },
           });
-          const request = await tx.maintenanceRequest.create({ data: { code: requestCode, vipIdentityId: identity?.active ? identity.id : null, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: capturedAt } });
+          const request = await tx.maintenanceRequest.create({ data: { code: requestCode, vipIdentityId: identity?.active ? identity.id : null, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description, status: "Pending", approvedAt: new Date(), cost: null, date: capturedAt } });
           const { code } = request;
           // The request trigger cannot infer a camera from an unregistered visitor.
-          if (kind === "face-image" || kind === "lpr-image") {
+          if (kind === "face-image" || kind === "lpr-image" || parking) {
             await tx.vipVisitor.update({ where: { requestId: request.id }, data: { host } });
           }
           const task = await tx.workOrder.create({ data: {
-            code: await nextCode(tx, "WO"), requestId: request.id, task: "VIP visitor", category: "VIP-Visitor",
-            location: "Condo", date: capturedAt, priority: "High", status: "Pending", staffId: staff[0]?.id,
+            code: await nextCode(tx, "WO"), requestId: request.id, task: parking ? description : "VIP visitor", category: "VIP-Visitor",
+            location: parking ? "Parking" : "Condo", date: capturedAt, priority: "High", status: "Pending", staffId: staff[0]?.id,
             assignees: { create: staff.map(({ id }) => ({ staffId: id })) },
           } });
-          const visitorName = visitorNameFromImage(entry.name, identity?.active ? identity.displayName : null);
-          const title = "New VIP Visitor";
-          const message = [code + ": " + (visitorName || "VIP visitor"), host, task.location,
+          const visitorName = parking ? plate : visitorNameFromImage(entry.name, identity?.active ? identity.displayName : null);
+          const title = parking ? "Parking · Pending" : "New VIP Visitor";
+          const message = parking ? (plate || "Unknown plate") + " · " + formatAppTime(capturedAt, "YYYY-MM-DD HH:mm:ss") + " MMT"
+            : [code + ": " + (visitorName || "VIP visitor"), host, task.location,
             formatAppTime(capturedAt, "YYYY-MM-DD HH:mm:ss") + " MMT"].filter(Boolean).join(" · ");
           const pushData = {
+            ...(parking ? { plateNumber: plate, parkingStatus: "Pending" } : {}),
             type: "VIP_REQUEST_ASSIGNED", taskId: task.id, taskCode: task.code,
             requestId: request.id, requestCode: code, visitorName: visitorName ?? "",
             location: task.location, host, capturedAt: capturedAt.toISOString(), status: task.status,
           };
           for (const person of staff) {
-            await tx.notification.create({ data: { code: await nextCode(tx, "NOT"), staffId: person.id, requestId: request.id, title, message, type: "VIP_REQUEST_ASSIGNED" } });
+            await tx.notification.create({ data: { code: await nextCode(tx, "NOT"), staffId: person.id, userId: parking ? person.userId : null, requestId: request.id, title, message, type: "VIP_REQUEST_ASSIGNED" } });
             await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: pushData } });
           }
           await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;

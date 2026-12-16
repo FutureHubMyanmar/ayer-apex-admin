@@ -1,4 +1,4 @@
-import { visitorNameFromImage } from "@/lib/server/vip-recognition";
+import { parkingPlate, visitorNameFromImage } from "@/lib/server/vip-recognition";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -20,6 +20,10 @@ export const GET = handle(async (req: Request) => {
   });
   return NextResponse.json(tasks.map((task) => ({
     ...serializeTask(task), requestId: task.requestId, requestCode: task.request?.code,
+    ...(task.location === "Parking" && {
+      plateNumber: parkingPlate(task.request?.visitorImage?.fileName),
+      parkingStatus: task.status === "Completed" ? "Done" : task.status,
+    }),
     visitorName: visitorNameFromImage(task.request?.visitorImage?.fileName, task.request?.vipIdentity?.displayName),
     host: task.request?.vipVisitor?.host ?? null, capturedAt: task.request?.vipVisitor?.registeredAt ?? task.request?.date,
     description: task.request?.description, unit: task.request?.unit?.unitNumber ?? "Condo",
@@ -27,14 +31,15 @@ export const GET = handle(async (req: Request) => {
   })));
 });
 
-const statusInput = z.object({ id: z.string().min(1), status: z.enum(["Pending", "In Progress", "Completed"]) });
+const statusInput = z.object({ id: z.string().min(1), status: z.enum(["Pending", "In Progress", "Completed", "Done"]) });
 export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireStaff(req);
   const input = statusInput.parse(await req.json());
   const updated = await prisma.$transaction(async (tx) => {
-    const task = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id), request: { is: { category: "VIP-Visitor" } } }, select: { id: true } });
+    const task = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id), request: { is: { category: "VIP-Visitor" } } }, select: { id: true, location: true } });
     if (!task) throw new HttpError(404, "VIP request not found");
-    const result = await updateStaffTask(tx, staff.id, task.id, input.status);
+    if (task.location === "Parking" && input.status === "In Progress") throw new HttpError(400, "Parking tasks use Pending or Done");
+    const result = await updateStaffTask(tx, staff.id, task.id, input.status === "Done" ? "Completed" : input.status);
     if (result.status === "Completed" && result.requestId) {
       const admins = await tx.user.findMany({
         where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } },
@@ -50,5 +55,7 @@ export const PATCH = handle(async (req: Request) => {
     }
     return result;
   });
-  return NextResponse.json({ id: updated.id, status: updated.status });
+  return NextResponse.json({ id: updated.id, status: updated.status,
+    ...(updated.location === "Parking" && { parkingStatus: updated.status === "Completed" ? "Done" : updated.status }),
+  });
 });

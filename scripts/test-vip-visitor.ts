@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
+import { updateStaffTask } from "../src/lib/server/service-workflow";
 
 test("VIP camera imports, deduplication and assignment notifications (rollback)", async () => {
   const folder = await mkdtemp(join(tmpdir(), "vip-test-"));
@@ -86,6 +87,35 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         await tx.maintenanceRequest.update({ where: { id: row.requestId }, data: { status: "Completed" } });
         assert.equal((await tx.vipVisitor.findUniqueOrThrow({ where })).host, row.host);
       }
+      const parkingType = await tx.staffType.upsert({
+        where: { name: "Parking" }, create: { code: name, name: "Parking" }, update: { status: "Active" },
+      });
+      const person = await tx.staff.create({ data: { name, code: name, staffTypeId: parkingType.id } });
+      const parkingStaff = await tx.staff.findMany({
+        where: { status: "Active", staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
+      });
+      const file = "7A-1234_CH1_20261215_120000_000.jpg";
+      files.push(file);
+      const path = join(folder, file);
+      await writeFile(path, Buffer.from([255, 216, 255, 217]));
+      await utimes(path, 1700000000, 1700000000);
+      const before = await tx.vipVisitor.count();
+      for (let i = 0; i < 2; i++) {
+        assert.equal((await createVisitorScanner([{ folder, kind: "parking" }], db)())?.failures, 0);
+      }
+      assert.equal(await tx.vipVisitor.count(), before + 1);
+      const task = await tx.workOrder.findFirstOrThrow({
+        where: { request: { visitorImage: { path: path.toLowerCase() } } }, include: { assignees: true },
+      });
+      assert.equal(task.status, "Pending");
+      const ids = parkingStaff.map(p => p.id).sort();
+      assert.deepEqual(task.assignees.map(a => a.staffId).sort(), ids);
+      const notices = await tx.notification.findMany({ where: { requestId: task.requestId } });
+      assert.deepEqual(notices.map(n => n.staffId).sort(), ids);
+      const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
+      assert.deepEqual(jobs.map(j => j.staffId).sort(), ids);
+      assert.match(jobs[0].body, /7A-1234 .*2026-12-15 12:00:00 MMT/);
+      assert.equal((await updateStaffTask(tx, person.id, task.id, "Completed")).status, "Completed");
       throw rollback;
     }, { timeout: 20000 }), error => error === rollback);
   } finally {
