@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 let app: App | null = null;
 
-export function initFirebaseAdmin({ quiet = false } = {}): boolean {
+export function initFirebaseAdmin(): boolean {
   if (app) return true;
   const apps = getApps();
   if (apps.length > 0) {
@@ -56,13 +56,13 @@ export function initFirebaseAdmin({ quiet = false } = {}): boolean {
       }
     } catch (_) {}
 
-    if (!quiet) console.warn(
+    console.warn(
       "[PushNotification] No Firebase service account credentials found. " +
       "Place 'serviceAccountKey.json' in the project root or set FIREBASE_SERVICE_ACCOUNT."
     );
     return false;
   } catch (err) {
-    if (!quiet) console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
+    console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
     return false;
   }
 }

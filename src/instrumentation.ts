@@ -1,5 +1,11 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.EMAIL_ENABLED === "true" && process.env.EMAIL_WORKER_ENABLED !== "false") {
+      const [{ startRequestEmailWorker }, { prisma }] = await Promise.all([
+        import("./lib/server/request-email"), import("./lib/prisma"),
+      ]);
+      await startRequestEmailWorker(prisma);
+    }
     if (process.env.PUSH_WORKER_ENABLED !== "false") {
       const [{ startTaskPushWorker }, { prisma }] = await Promise.all([
         import("./lib/server/task-push-worker"), import("./lib/prisma"),

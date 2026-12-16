@@ -5,6 +5,7 @@ import { nextCode } from "@/lib/server/codes";
 import { dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+import { queueRequestEmails } from "@/lib/server/request-email";
 import { serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
@@ -83,8 +84,10 @@ export const POST = handle(async (req: Request) => {
     .filter(Boolean)
     .join("\n");
 
-  const created = await prisma.$transaction(async (tx) =>
-    tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, categories: [...new Set([category, ...(input.categories ?? [])])], description, status: "Pending" } })
-  );
+  const created = await prisma.$transaction(async (tx) => {
+    const request = await tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, categories: [...new Set([category, ...(input.categories ?? [])])], description, status: "Pending" } });
+    await queueRequestEmails(tx, request.id);
+    return request;
+  });
   return NextResponse.json({ id: created.id, code: created.code, status: created.status }, { status: 201 });
 });

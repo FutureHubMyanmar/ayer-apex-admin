@@ -7,7 +7,7 @@ import { nextCode } from "@/lib/server/codes";
 import { recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
 
 type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" };
-function configuredSources(): Source[] {
+export function configuredSources(): Source[] {
   const sources: Source[] = [];
   function add(folder: string | undefined, kind: Source["kind"]) {
     const dir = folder?.trim();
@@ -50,6 +50,7 @@ export function startVisitorImageWatcher() {
 
 export function createVisitorScanner(sources: Source[], db = prisma) {
   let running = false;
+  let failures = 0;
   const unavailable = new Set<string>();
   const processed = new Set<string>();
   const scanFolder = async ({ folder, kind }: Source) => {
@@ -154,11 +155,13 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         if (imported) processed.add(key);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT" && !(error instanceof SyntaxError)) {
+            failures++;
             console.error(`[visitor image] Could not import ${entry.name}:`, error);
           }
         }
       }
     } catch (error) {
+      failures++;
       if (!unavailable.has(folder)) console.error("[visitor image] Scan failed:", kind, (error as NodeJS.ErrnoException).code);
       unavailable.add(folder);
     }
@@ -166,8 +169,10 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
   const scan = async () => {
     if (running) return;
     running = true;
+    failures = 0;
     try {
       await Promise.all(sources.map(scanFolder));
+      return { failures };
     } finally { running = false; }
   };
   return scan;

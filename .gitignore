@@ -61,3 +61,6 @@ serviceAccountKey.json
 *firebase-adminsdk*.json
 
 /artifacts
+/ftp
+/.vip-test/
+/debug.log

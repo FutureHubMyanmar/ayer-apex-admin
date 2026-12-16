@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
 import { requireStaff } from "@/lib/server/mobile-auth";
 import { appISOString } from "@/lib/date-time";
-import { initFirebaseAdmin } from "@/lib/server/push-notification";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +14,12 @@ export const GET = handle(async (req: Request) => {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
-  // Only ask a running app to alert when the server cannot send via FCM.
-  const localVipAlerts = rows.some((row) => row.type === "VIP_REQUEST_ASSIGNED" && !row.readAt)
-    && !initFirebaseAdmin({ quiet: true });
   const notifications = rows.map((row) => ({
     id: row.id,
     code: row.code,
     title: row.title,
     message: row.message,
     type: row.type,
-    localAlert: localVipAlerts && row.type === "VIP_REQUEST_ASSIGNED" && !row.readAt,
     readAt: row.readAt ? appISOString(row.readAt) : null,
     createdAt: appISOString(row.createdAt),
     requestCode: row.request?.code ?? null,
