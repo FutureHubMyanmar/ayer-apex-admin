@@ -1,3 +1,4 @@
+import { queueBookingEmails } from "@/lib/server/booking-email";
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server/zod";
 import { d, dt, tm } from "@/lib/server/format";
@@ -206,6 +207,9 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
   where: { kind },
   defaults: { kind },
   schema: bookingSchema,
+  afterWrite: async (tx, record, before) => {
+    if (record && !before) await queueBookingEmails(tx, record.id);
+  },
   include: { resident: { include: { unit: true } }, unit: true },
   orderBy: { startAt: "desc" },
   label: (r) => r.code,

@@ -72,6 +72,7 @@ model Role {
 }
 
 model User {
+  bookingEmails BookingEmailDelivery[]
   requestEmails RequestEmailDelivery[]
   id        String    @id @default(cuid())
   code      String    @unique
@@ -904,6 +905,7 @@ model Amenity {
 
 /// Bookings for gym, pool, meeting room, BBQ and event hall (kind = GYM|POOL|MEETING|BBQ|EVENT)
 model AmenityBooking {
+  bookingEmails BookingEmailDelivery[]
   id         String    @id @default(cuid())
   code       String    @unique
   kind       String
@@ -1034,6 +1036,21 @@ model RequestEmailDelivery {
   sentAt DateTime?
 
   @@id([requestId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model BookingEmailDelivery {
+  bookingId String
+  userId String
+  booking AmenityBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+
+  @@id([bookingId, userId])
   @@index([status, nextAttemptAt])
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { PrismaClient } from "@prisma/client";
 import { deliverRequestEmail, queueRequestEmails, requestMessage } from "../src/lib/server/request-email";
 
-const request = { id: "abc", code: "REQ-001", unit: { unitNumber: "A<2>" }, category: "Cleaning", priority: "Medium" };
+const request = { id: "abc", code: "REQ-001", unit: { unitNumber: "A<2>" }, category: "Cleaning", priority: "Medium", description: "Leak <test>", status: "Pending", createdAt: new Date() };
 
 test("disabled by default; enabled queues one job per eligible user", async () => {
   const original = process.env.EMAIL_ENABLED;
@@ -32,6 +32,8 @@ test("disabled by default; enabled queues one job per eligible user", async () =
 
 test("dashboard link and escaped unit", () => {
   const msg = requestMessage(request, "https://example.org");
+  assert.doesNotMatch(msg.html + msg.text, /sky\s*haven/i);
+  assert.match(msg.html, /Leak &lt;test&gt;/);
   assert.match(msg.html, /A&lt;2&gt;/);
   assert.ok(msg.text.includes("https://example.org/dashboard/maintenance/abc"));
 });

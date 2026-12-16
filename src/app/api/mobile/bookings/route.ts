@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 import { handle, HttpError } from "@/lib/server/session";
 import { requireResident } from "@/lib/server/mobile-auth";
+import { queueBookingEmails } from "@/lib/server/booking-email";
 import { bookingKind, serializeBooking } from "@/lib/server/mobile-bookings";
 
 export const dynamic = "force-dynamic";
@@ -49,8 +50,8 @@ export const POST = handle(async (req: Request) => {
 
   const kind = bookingKind(amenity.title, amenity.icon);
   const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", BBQ: "BQ", EVENT: "EH" }[kind]!;
-  const booking = await prisma.$transaction(async (tx) =>
-    tx.amenityBooking.create({
+  const booking = await prisma.$transaction(async (tx) => {
+    const created = await tx.amenityBooking.create({
       data: {
         code: await nextCode(tx, prefix),
         kind,
@@ -63,7 +64,9 @@ export const POST = handle(async (req: Request) => {
         note: input.note || null,
         status: "Pending",
       },
-    })
-  );
+    });
+    await queueBookingEmails(tx, created.id);
+    return created;
+  });
   return NextResponse.json(serializeBooking(booking), { status: 201 });
 });

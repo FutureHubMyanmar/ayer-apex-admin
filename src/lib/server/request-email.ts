@@ -1,4 +1,8 @@
+import { formatAppTime } from "@/lib/date-time";
+import { managementEmail } from "./management-email";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { bookingMessage, deliverBookingEmail } from "./booking-email";
+import { deliverEmail, dueEmail } from "./email-delivery";
 import { z } from "zod";
 import { MANAGER_ROLES } from "./session";
 
@@ -24,68 +28,46 @@ export async function queueRequestEmails(tx: Prisma.TransactionClient, requestId
 }
 
 type RequestInfo = {
-  id: string; code: string; category: string; priority: string;
+  id: string; code: string; category: string; priority: string; description: string; createdAt: Date; status: string;
   unit: { unitNumber: string } | null;
 };
 
 export function requestMessage(request: RequestInfo, base: string) {
   const url = new URL("/dashboard/maintenance/" + encodeURIComponent(request.id), base);
-  if (!["https:", "http:"].includes(url.protocol)) throw new Error("Invalid dashboard URL");
-  const fields = [
-    ["Request", request.code], ["Unit", request.unit?.unitNumber ?? "Common area"],
-    ["Category", request.category], ["Priority", request.priority],
-  ];
-  const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-  return {
-    subject: `[Ayer Apex] New service request – ${request.code}`,
-    text: ["New service request", ...fields.map(([k, v]) => k + ": " + v), "View request: " + url.href].join("\n"),
-    html: `<div style="font-family:Arial,sans-serif;color:#1a1c1c">
-      <h2 style="color:#b0163f">New service request</h2>
-      ${fields.map(([k, v]) => `<p><strong>${k}:</strong> ${escape(v)}</p>`).join("")}
-      <a href="${escape(url.href)}" style="color:#b0163f">View request in Ayer Apex</a>
-    </div>`,
-  };
+  const unit = request.unit?.unitNumber;
+  return managementEmail({
+    title: "New service request", code: request.code, item: "request", url,
+    intro: unit ? "A resident of Unit #" + unit + " has submitted a new service request."
+      : "A resident has submitted a new service request for a common area.",
+    fields: [
+      ["Request ID", request.code], ["Unit number", unit ? "#" + unit : "Common area"],
+      ["Category", request.category], ["Priority", request.priority],
+      ["Description", request.description],
+      ["Submitted (Myanmar time)", formatAppTime(request.createdAt, "DD MMM YYYY, hh:mm A")],
+      ["Status", request.status],
+    ],
+  });
 }
 
 type Sender = (email: string, request: RequestInfo) => Promise<void>;
-const maxAttempts = 5;
 
 export async function deliverRequestEmail(db: PrismaClient, send: Sender) {
   const queue = db.requestEmailDelivery;
-  const now = new Date();
-  const job = await queue.findFirst({
-    where: { status: { in: ["PENDING", "RETRY", "PROCESSING"] }, nextAttemptAt: { lte: now } },
-    orderBy: { nextAttemptAt: "asc" },
-  });
+  const job = await queue.findFirst(dueEmail(new Date()));
   if (!job) return false;
-  const { requestId, userId, attempts } = job;
-  // Compare-and-set the attempt number so multiple workers cannot claim the same job.
-  const claim = await queue.updateMany({
-    where: { requestId, userId, status: job.status, attempts, nextAttemptAt: { lte: now } },
-    data: { status: "PROCESSING", attempts: { increment: 1 }, nextAttemptAt: new Date(Date.now() + 120000) },
-  });
-  if (!claim.count) return false;
-  const where = { requestId, userId, status: "PROCESSING", attempts: attempts + 1 };
-  const user = await db.user.findFirst({ where: { ...recipients, id: userId }, select: { email: true } });
-  const request = await db.maintenanceRequest.findUnique({
-    where: { id: requestId },
-    select: { id: true, code: true, category: true, priority: true, unit: { select: { unitNumber: true } } },
-  });
-  if (!user || !request || !z.string().email().safeParse(user.email).success) {
-    await queue.updateMany({ where, data: { status: "SKIPPED" } });
-    return true;
-  }
-  try {
-    if (attempts >= maxAttempts) throw new Error("Attempt limit reached");
-    await send(user.email, request);
-  } catch {
-    const status = attempts + 1 >= maxAttempts ? "FAILED" : "RETRY";
-    console.error("[RequestEmail] SMTP delivery", status);
-    await queue.updateMany({ where, data: { status, nextAttemptAt: new Date(Date.now() + 30000 * 2 ** attempts) } });
-    return true;
-  }
-  await queue.updateMany({ where, data: { status: "SENT", sentAt: new Date() } });
-  return true;
+  const { requestId, userId } = job;
+  return deliverEmail<RequestInfo>(job,
+    ({ where, data }) => queue.updateMany({ where: { requestId, userId, ...where }, data }),
+    async () => {
+      const user = await db.user.findFirst({ where: { ...recipients, id: userId }, select: { email: true } });
+      const record = await db.maintenanceRequest.findUnique({
+        where: { id: requestId },
+        select: { id: true, code: true, category: true, priority: true, description: true, createdAt: true, status: true, unit: { select: { unitNumber: true } } },
+      });
+      return { email: user?.email, record };
+    },
+    send,
+  );
 }
 
 export async function startRequestEmailWorker(db: PrismaClient) {
@@ -101,10 +83,11 @@ export async function startRequestEmailWorker(db: PrismaClient) {
     host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass },
     connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 30000,
   });
-  const send: Sender = async (email, request) => {
+  const send = async (email: string, message: { subject: string; text: string; html?: string }) => {
     await transport.sendMail({
       from: { name: "Ayer Apex", address: user }, to: { name: "", address: email },
-      ...requestMessage(request, base),
+      attachDataUrls: true,
+      ...message,
     });
   };
   let busy = false;
@@ -112,9 +95,19 @@ export async function startRequestEmailWorker(db: PrismaClient) {
     if (busy) return;
     busy = true;
     try {
-      for (let i = 0; i < 10; i++) if (!await deliverRequestEmail(db, send)) break;
-    } catch { console.error("[RequestEmail] Queue unavailable"); }
-    finally { busy = false; }
+      for (let i = 0; i < 10; i++) {
+        const request = await deliverRequestEmail(db, (email, item) => send(email, requestMessage(item, base)));
+        const booking = await deliverBookingEmail(db, (email, item) => send(email, bookingMessage(item, base)));
+        if (!request && !booking) break;
+      }
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "EAUTH") {
+        clearInterval(timer);
+        console.error("[Email] SMTP authentication failed. Check SMTP_USER and SMTP_PASS, then restart the worker.");
+      } else {
+        console.error("[Email] Queue unavailable");
+      }
+    } finally { busy = false; }
   }, 3000);
   timer.unref();
   return () => clearInterval(timer);
