@@ -3,6 +3,8 @@ import { z } from "zod";
 import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server/zod";
 import { d, dt, tm } from "@/lib/server/format";
 import { HttpError } from "@/lib/server/session";
+import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
+import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import type { ResourceDef, Row } from "./types";
 import { describeVisitorDoorQr, visitorDoorQrSelection } from "@/lib/visitor-door-qr";
 import { guardVisitorDoorChange, visitorDoorCreate } from "@/lib/server/hikcentral/visitor-door";
@@ -240,6 +242,54 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
       note: r.note ?? "",
       status: r.status,
     };
+  },
+  afterWrite: async (tx, record, before) => {
+    if (!record || !before || record.status === before.status) return;
+    if (!["Confirmed", "Approved", "Rejected", "Unavailable", "Cancelled"].includes(record.status)) return;
+    const residentIds = new Set<string>();
+    if (record.residentId) residentIds.add(String(record.residentId));
+    if (!residentIds.size && record.unitId) {
+      const unitResidents = await tx.resident.findMany({
+        where: { unitId: record.unitId, status: "Active" },
+        select: { id: true },
+      });
+      for (const r of unitResidents) residentIds.add(r.id);
+    }
+    if (!residentIds.size) return;
+
+    const copy = formatBookingNotificationCopy({
+      id: String(record.id),
+      code: String(record.code),
+      kind: String(record.kind),
+      room: record.room ?? null,
+      startAt: new Date(record.startAt),
+      endAt: record.endAt ? new Date(record.endAt) : null,
+      guests: Number(record.guests ?? 0),
+      note: record.note ?? null,
+      status: String(record.status),
+    });
+    const notificationId = `bk-${record.id}-${record.status}`;
+    const targets = [...residentIds];
+    void (async () => {
+      const seenTokens = new Set<string>();
+      for (const residentId of targets) {
+        const token = await getResidentFcmToken(residentId);
+        if (!token || seenTokens.has(token)) continue;
+        seenTokens.add(token);
+        sendPushToResident({
+          residentId,
+          title: copy.title,
+          body: copy.message,
+          data: {
+            type: "BOOKING_STATUS_UPDATED",
+            recipientRole: "resident",
+            notificationId,
+            bookingId: String(record.id),
+            status: String(record.status),
+          },
+        }).catch((err) => console.error("[PushNotification] Resident booking push failed:", err));
+      }
+    })();
   },
 });
 

@@ -1,6 +1,6 @@
 import { isBbqFacility } from "@/lib/bbq-facility";
 import { d, tm } from "@/lib/server/format";
-import { appISOString } from "@/lib/date-time";
+import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 
 /**
  * Amenity bookings are grouped by kind on the admin side (Gym / Pool / Meeting / BBQ / Event
@@ -28,6 +28,40 @@ export function serializeBooking(b: { id: string; code: string; kind: string; ro
     guests: b.guests,
     note: b.note,
     status: b.status,
-    upcoming: b.startAt > new Date() && !["Cancelled", "Rejected"].includes(b.status),
+    upcoming: b.startAt > new Date() && !["Cancelled", "Rejected", "Unavailable"].includes(b.status),
+  };
+}
+
+export function formatBookingNotificationCopy(b: {
+  id: string;
+  code: string;
+  kind: string;
+  room: string | null;
+  startAt: Date;
+  endAt: Date | null;
+  guests: number;
+  note: string | null;
+  status: string;
+}) {
+  const facilityLower = serializeBooking(b).facility.toLowerCase();
+  const dateStr = dayjs(b.startAt).format("D MMM YYYY");
+  const timeRange = b.endAt
+    ? `from ${dayjs(b.startAt).format("h:mm A")} to ${dayjs(b.endAt).format("h:mm A")}`
+    : `at ${dayjs(b.startAt).format("h:mm A")}`;
+  if (["Confirmed", "Approved"].includes(b.status)) {
+    return {
+      title: `Your ${facilityLower} booking is confirmed`,
+      message: `We've reserved the ${facilityLower} for you on ${dateStr} ${timeRange}. Your booking reference is ${b.code}.`,
+    };
+  }
+  if (["Rejected", "Unavailable", "Cancelled"].includes(b.status)) {
+    return {
+      title: "Please choose another booking time",
+      message: `The ${facilityLower} is unavailable on ${dateStr} ${timeRange}. Please choose another time in Sky Haven.`,
+    };
+  }
+  return {
+    title: `Booking ${b.status.toLowerCase()}`,
+    message: `${serializeBooking(b).facility} on ${dateStr} ${timeRange} is ${b.status.toLowerCase()}.`,
   };
 }

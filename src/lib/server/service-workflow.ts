@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import { d, dt } from "./format";
-import { sendPushToStaff } from "./push-notification";
+import { getResidentFcmToken, sendPushToResident, sendPushToStaff } from "./push-notification";
 
 export const taskStaffFields = { id: true, name: true, department: true, position: true } as const;
 export const taskStaffInclude = {
@@ -28,8 +28,14 @@ async function lockRequest(tx: Tx, id: string) {
   return request;
 }
 
+export function extractDeclineReason(description?: string | null): string | null {
+  if (!description) return null;
+  const match = description.match(/(?:^|\n)Decline reason:\s*(.+)$/m);
+  return match?.[1]?.trim() || null;
+}
+
 export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
-  const { approve, ...data } = input;
+  const { approve, declineReason, ...data } = input;
   const before = existing ? await lockRequest(tx, existing.id) : null;
   if (before?.approvedAt && (data.category !== undefined || data.categories !== undefined)) {
     const categories = data.categories?.length ? data.categories : [data.category ?? before.category];
@@ -42,21 +48,53 @@ export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
     if ((data.category ?? before?.category) !== "VIP-Visitor") data.category = data.categories[0];
   }
   if (approve) {
-    if (!before || before.status === "Cancelled") throw new HttpError(400, "Only an existing active request can be approved");
+    if (!before || ["Cancelled", "Declined"].includes(before.status)) throw new HttpError(400, "Only an existing active request can be approved");
     if (!before.approvedAt) {
       data.approvedAt = new Date();
       data.status = "Pending";
     }
   }
   if (data.status && data.status !== (before?.status ?? "Pending") && !data.approvedAt) {
-    if (data.status !== "Cancelled" || before?.approvedAt) {
+    if (!["Cancelled", "Declined"].includes(data.status) || before?.approvedAt) {
       throw new HttpError(400, "Request status follows its tasks. Update tasks in Assign Tasks.");
     }
+  }
+  if (data.status === "Declined" && typeof declineReason === "string" && declineReason.trim()) {
+    const baseDescription = String(data.description ?? before?.description ?? "").replace(/\n?Decline reason:.*$/m, "").trim();
+    data.description = `${baseDescription}\nDecline reason: ${declineReason.trim()}`;
   }
   return data;
 }
 
 export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row | null) {
+  if (record?.status === "Declined" && before?.status !== "Declined" && record.unitId) {
+    const residents = await tx.resident.findMany({
+      where: { unitId: record.unitId, status: "Active" },
+      select: { id: true },
+    });
+    const reason = extractDeclineReason(record.description);
+    const title = `Service request ${record.code} declined`;
+    const body = `Management could not approve your request.${reason ? ` ${reason}` : ""} Please contact reception if you have questions.`;
+    void (async () => {
+      const seenTokens = new Set<string>();
+      for (const r of residents) {
+        const token = await getResidentFcmToken(r.id);
+        if (!token || seenTokens.has(token)) continue;
+        seenTokens.add(token);
+        sendPushToResident({
+          residentId: r.id,
+          title,
+          body,
+          data: {
+            type: "REQUEST_STATUS_UPDATED",
+            recipientRole: "resident",
+            requestId: record.id,
+            status: "Declined",
+          },
+        }).catch((err) => console.error("[PushNotification] Resident decline push failed:", err));
+      }
+    })();
+  }
   if (!record?.approvedAt || before?.approvedAt) return;
   // The CRUD pre-read may predate another approval waiting on the same lock.
   if (await tx.workOrder.count({ where: { requestId: record.id } })) return;
@@ -132,14 +170,21 @@ export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
 }
 
 export async function syncRequestStatus(tx: Tx, requestId: string) {
-  const tasks = await tx.workOrder.findMany({ where: { requestId } });
+  const [request, tasks] = await Promise.all([
+    tx.maintenanceRequest.findUnique({ where: { id: requestId }, select: { category: true, unitId: true, status: true } }),
+    tx.workOrder.findMany({ where: { requestId } }),
+  ]);
+  if (!request || request.status === "Cancelled" || request.status === "Declined") return;
   const active = tasks.filter(t => t.status !== "Cancelled");
-  const status = active.length && active.every(t => t.status === "Completed") ? "Completed"
+  const allTasksDone = active.length > 0 && active.every(t => t.status === "Completed");
+  const requiresResidentApproval = Boolean(request.unitId) && request.category !== "VIP-Visitor";
+  const status = allTasksDone
+    ? (requiresResidentApproval && request.status !== "Completed" ? "Done" : "Completed")
     : active.some(t => t.status === "In Progress" || t.status === "Completed") ? "In Progress" : "Pending";
   await tx.maintenanceRequest.update({ where: { id: requestId }, data: { status } });
 }
 
-export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null, push = sendPushToStaff) {
+export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null, push = sendPushToStaff, actorStaffId?: string) {
   if (!record) return;
   let supersededTechnician: string | null = null;
   if (!before && record.followUpOfId) {
@@ -154,6 +199,7 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
   const assigned = await tx.workOrderAssignee.findMany({ where: { workOrderId: record.id }, select: { staffId: true } });
   for (const staffId of staffIdsFor({ ...record, assignees: assigned })) {
     const newlyAssigned = !prior.has(staffId);
+    if (!newlyAssigned && actorStaffId && staffId === actorStaffId) continue;
     if (!newlyAssigned && !(before && record.status !== before.status && ["Pending", "In Progress"].includes(record.status))) continue;
     const type = newlyAssigned ? "REQUEST_ASSIGNED" : record.status === "Pending" ? "TASK_PENDING" : "TASK_ACTIVE";
     const title = newlyAssigned ? "New Service Task Assigned" : record.status === "Pending" ? "Service Task Pending" : "Service Task Active (In Progress)";
@@ -194,7 +240,7 @@ export async function updateStaffTask(tx: Tx, staffId: string, id: string, statu
   if (!task) throw new HttpError(404, "Assigned task not found");
   const data = await prepareTask({ status }, tx, task);
   const updated = await tx.workOrder.update({ where: { id }, data });
-  await afterTaskWrite(tx, updated, task, push);
+  await afterTaskWrite(tx, updated, task, push, staffId);
   if (updated.status === "Completed" && updated.requestId) {
     const request = await tx.maintenanceRequest.findUnique({
       where: { id: updated.requestId }, select: { code: true, category: true },

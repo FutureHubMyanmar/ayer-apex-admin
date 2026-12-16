@@ -43,6 +43,8 @@ const translations = {
       "In Progress": "In Progress",
       Completed: "Done",
       Done: "Done",
+      Cancelled: "Cancelled",
+      Declined: "Declined",
     },
     unitLabel: "Unit",
   },
@@ -76,6 +78,8 @@ const translations = {
       "In Progress": "ဆောင်ရွက်ဆဲ",
       Completed: "ပြီးစီး (Done)",
       Done: "ပြီးစီး (Done)",
+      Cancelled: "ပယ်ဖျက်ပြီး",
+      Declined: "ငြင်းပယ်ပြီး",
     },
     unitLabel: "အခန်း",
   },
@@ -151,7 +155,7 @@ export default function MaintenancePage() {
         </Badge>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={element.status === "Completed" || element.status === "Done" ? "green" : element.status === "In Progress" ? "blue" : "yellow"}>
+        <Badge variant="dot" color={element.status === "Completed" || element.status === "Done" ? "green" : element.status === "In Progress" ? "blue" : element.status === "Declined" ? "red" : element.status === "Cancelled" ? "gray" : "yellow"}>
           {t.statuses[element.status as keyof typeof t.statuses] || element.status}
         </Badge>
       </Table.Td>
@@ -220,7 +224,7 @@ export default function MaintenancePage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={[{ value: "Pending", label: "Pending" }, { value: "In Progress", label: "In Progress" }, { value: "Completed", label: "Done" }]}
+              data={[{ value: "Pending", label: "Pending" }, { value: "In Progress", label: "In Progress" }, { value: "Done", label: "Done" }, { value: "Completed", label: "Completed" }, { value: "Declined", label: "Declined" }, { value: "Cancelled", label: "Cancelled" }]}
               clearable
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}

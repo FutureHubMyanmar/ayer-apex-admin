@@ -1,7 +1,10 @@
 import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
+import { getFormatCtx } from "@/lib/server/crud";
+import { d, money as fmtMoney } from "@/lib/server/format";
 import type { MobileResident } from "@/lib/server/mobile-auth";
-import { serializeBooking } from "@/lib/server/mobile-bookings";
+import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
+import { extractDeclineReason } from "@/lib/server/service-workflow";
 
 export type MobileNotification = {
   id: string;
@@ -27,14 +30,51 @@ function noticeMatches(audience: string, r: MobileResident) {
 export async function notificationsFor(r: MobileResident) {
   const since = dayjs().subtract(30, "day").toDate();
   const now = new Date();
-  const [announcements, notices, payments, bookings, requests] = await Promise.all([
+  const [announcements, notices, payments, bookings, requests, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
     prisma.announcement.findMany({ where: { status: "Active" }, orderBy: { date: "desc" }, take: 30 }),
     prisma.notice.findMany({ where: { status: "Active", OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }, orderBy: { date: "desc" }, take: 30 }),
-    prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, take: 20 }),
-    prisma.amenityBooking.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { notIn: ["Pending"] } }, take: 20 }),
+    prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, orderBy: { updatedAt: "desc" }, take: 20 }),
+    prisma.amenityBooking.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { notIn: ["Pending"] } }, orderBy: { updatedAt: "desc" }, take: 20 }),
     r.unitId
-      ? prisma.maintenanceRequest.findMany({ where: { unitId: r.unitId, updatedAt: { gte: since }, approvedAt: { not: null }, status: { in: ["Pending", "In Progress", "Completed"] } }, take: 20 })
+      ? prisma.maintenanceRequest.findMany({
+          where: {
+            unitId: r.unitId,
+            updatedAt: { gte: since },
+            OR: [
+              { approvedAt: { not: null }, status: { in: ["Pending", "In Progress", "Done", "Completed"] } },
+              { status: { in: ["Cancelled", "Declined"] } },
+            ],
+          },
+          include: { unit: { select: { unitNumber: true } } },
+          orderBy: { updatedAt: "desc" },
+          take: 30,
+        })
       : Promise.resolve([]),
+    prisma.invoice.findMany({
+      where: {
+        OR: [{ residentId: r.id }, ...(r.unitId ? [{ unitId: r.unitId }] : [])],
+        createdAt: { gte: since },
+        status: { not: "Cancelled" },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    r.unitId
+      ? prisma.maintenanceFee.findMany({
+          where: { unitId: r.unitId, createdAt: { gte: since }, status: { not: "Cancelled" } },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        })
+      : Promise.resolve([]),
+    r.unitId
+      ? prisma.utilityBill.findMany({
+          where: { unitId: r.unitId, createdAt: { gte: since }, status: { not: "Cancelled" } },
+          include: { type: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+          take: 20,
+        })
+      : Promise.resolve([]),
+    getFormatCtx(),
   ]);
 
   const items: MobileNotification[] = [
@@ -53,20 +93,91 @@ export async function notificationsFor(r: MobileResident) {
       message: p.status === "Completed" ? `Your payment ${p.code} has been confirmed. Thank you!` : `Your payment ${p.code} could not be confirmed. Please contact the office.`,
       date: appISOString(p.updatedAt),
     })),
-    ...bookings.map((b) => ({
-      id: `bk-${b.id}-${b.status}`,
-      type: "booking" as const,
-      title: `Booking ${b.status.toLowerCase()}`,
-      message: `${serializeBooking(b).facility} on ${dayjs(b.startAt).format("D MMM, h:mm A")} is ${b.status.toLowerCase()}.`,
-      date: appISOString(b.updatedAt),
+    ...bookings.map((b) => {
+      const copy = formatBookingNotificationCopy(b);
+      return {
+        id: `bk-${b.id}-${b.status}`,
+        type: "booking" as const,
+        title: copy.title,
+        message: copy.message,
+        date: appISOString(b.updatedAt),
+      };
+    }),
+    ...invoices.map((inv) => ({
+      id: `bill-invoice-${inv.id}`,
+      type: "payment" as const,
+      title: `New Invoice (${inv.code})`,
+      message: `A new invoice ${inv.code} for ${fmtMoney(inv.amount, ctx)} is due on ${d(inv.dueDate)}.`,
+      date: appISOString(inv.createdAt),
     })),
-    ...requests.map((m) => ({
-      id: `req-${m.id}-${m.status}`,
-      type: "request" as const,
-      title: `${m.category} request ${m.status === "Completed" ? "completed" : m.status === "In Progress" ? "in progress" : "approved"}`,
-      message: `Request ${m.code} is now ${m.status}.`,
-      date: appISOString(m.updatedAt),
+    ...maintenanceFees.map((mf) => ({
+      id: `bill-maintenance-${mf.id}`,
+      type: "payment" as const,
+      title: `New Maintenance Fee (${mf.code})`,
+      message: `Your maintenance fee ${mf.code} for ${mf.month} (${fmtMoney(mf.amount, ctx)}) is due on ${d(mf.dueDate)}.`,
+      date: appISOString(mf.createdAt),
     })),
+    ...utilityBills.map((ub) => {
+      const typeName = ub.type?.name?.trim() ?? "";
+      return {
+        id: `bill-utility-${ub.id}`,
+        type: "payment" as const,
+        title: `New ${typeName ? `${typeName} ` : "Utility "}Bill (${ub.code})`,
+        message: `Your ${typeName ? `${typeName.toLowerCase()} ` : "utility "}bill ${ub.code} for ${ub.month} (${fmtMoney(ub.amount, ctx)}) is due on ${d(ub.dueDate)}.`,
+        date: appISOString(ub.createdAt),
+      };
+    }),
+    ...requests.map((m) => {
+      const rawUnit = m.unit?.unitNumber?.trim();
+      const unitLabel = rawUnit
+        ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+        : "";
+      if (m.status === "Done") {
+        return {
+          id: `req-${m.id}-Done`,
+          type: "request" as const,
+          title: unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work",
+          message: "The technician has marked your request as Done. Please check the work and select Complete in Sky Haven if you're satisfied.",
+          date: appISOString(m.updatedAt),
+        };
+      }
+      if (m.status === "Completed") {
+        return {
+          id: `req-${m.id}-Completed`,
+          type: "request" as const,
+          title: "Service request closed",
+          message: `Thank you for confirming the work${unitLabel ? ` in ${unitLabel}` : ""}. Your service request ${m.code} is now closed.`,
+          date: appISOString(m.updatedAt),
+        };
+      }
+      if (m.status === "Declined") {
+        const reason = extractDeclineReason(m.description);
+        return {
+          id: `req-${m.id}-Declined`,
+          type: "request" as const,
+          title: `Service request ${m.code} declined`,
+          message: `Management could not approve your request.${reason ? ` ${reason}` : ""} Please contact reception if you have questions.`,
+          date: appISOString(m.updatedAt),
+        };
+      }
+      if (m.status === "Cancelled") {
+        const typePart = m.category ? `${m.category.toLowerCase()} request` : "service request";
+        return {
+          id: `req-${m.id}-Cancelled`,
+          type: "request" as const,
+          title: "Cancellation confirmed",
+          message: `You've cancelled your ${typePart} ${m.code}${unitLabel ? ` for ${unitLabel}` : ""}.`,
+          date: appISOString(m.updatedAt),
+        };
+      }
+      return {
+        id: `req-${m.id}-${m.status}`,
+        type: "request" as const,
+        title: `${m.category} request ${m.status === "In Progress" ? "in progress" : "approved"}`,
+        message: `Request ${m.code} is now ${m.status}.`,
+        date: appISOString(m.updatedAt),
+      };
+    }),
   ];
   return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
 }

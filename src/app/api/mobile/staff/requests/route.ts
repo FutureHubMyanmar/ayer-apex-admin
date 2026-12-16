@@ -7,7 +7,7 @@ import { d, dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
 import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
-import { sendPushToResident } from "@/lib/server/push-notification";
+import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import { nextCode } from "@/lib/server/codes";
 import { rolePermissions } from "@/lib/service-permissions";
 
@@ -134,7 +134,7 @@ const statusBody = z.object({
 export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireServiceStaff(req);
   const input = statusBody.parse(await req.json());
-  const updated = await prisma.$transaction(async (tx) => {
+  const { task: updated, previousStatus } = await prisma.$transaction(async (tx) => {
     const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
     const task = await updateStaffTask(tx, staff.id, input.id, input.status);
     if (input.resolutionNote) {
@@ -144,22 +144,39 @@ export const PATCH = handle(async (req: Request) => {
       });
     }
     if (previous && previous.status !== task.status && ["In Progress", "Completed"].includes(task.status) && task.requestId) {
-      const request = await tx.maintenanceRequest.findUnique({ where: { id: task.requestId }, select: { code: true, status: true } });
+      const request = await tx.maintenanceRequest.findUnique({
+        where: { id: task.requestId },
+        select: { code: true, status: true, unit: { select: { unitNumber: true } } },
+      });
+      const rawUnit = request?.unit?.unitNumber?.trim();
+      const unitLabel = rawUnit
+        ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+        : "";
       const users = await tx.user.findMany({ where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } }, include: { role: true } });
       for (const user of users) {
         if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
         const completed = task.status === "Completed";
+        const awaitingResident = completed && request?.status === "Done";
+        const title = awaitingResident
+          ? (unitLabel ? `Resident approval pending for ${unitLabel}` : "Resident approval pending")
+          : completed
+            ? "Service task completed"
+            : (unitLabel ? `Work started in ${unitLabel}` : "Service task in progress");
+        const message = awaitingResident
+          ? `The technician marked ${request?.code ?? task.code} as Done. The request remains open until the resident approves the work.`
+          : completed
+            ? `${task.code} for ${request?.code ?? "request"} was completed by ${staff.name}.${request?.status === "Completed" ? " Request completed." : " Other tasks may still be open."}`
+            : `The technician has started work on service request ${request?.code ?? task.code}${unitLabel ? ` for ${unitLabel}` : ""}.`;
         await tx.notification.create({ data: {
           code: await nextCode(tx, "NOT"), userId: user.id, requestId: task.requestId,
-          type: completed ? "TASK_COMPLETED" : "TASK_IN_PROGRESS", title: completed ? "Service task completed" : "Service task in progress",
-          message: completed ? `${task.code} for ${request?.code ?? "request"} was completed by ${staff.name}.${request?.status === "Completed" ? " Request completed." : " Other tasks may still be open."}` : `${task.code} for ${request?.code ?? "request"} was accepted by ${staff.name} and is in progress.`,
+          type: completed ? "TASK_COMPLETED" : "TASK_IN_PROGRESS", title, message,
         } });
       }
     }
-    return task;
+    return { task, previousStatus: previous?.status ?? null };
   });
 
-  if (updated.requestId) {
+  if (updated.requestId && previousStatus !== updated.status && ["In Progress", "Completed"].includes(updated.status)) {
     const reqRecord = await prisma.maintenanceRequest.findUnique({
       where: { id: updated.requestId },
       include: {
@@ -171,16 +188,29 @@ export const PATCH = handle(async (req: Request) => {
       },
     });
 
+    const rawUnit = reqRecord?.unit?.unitNumber?.trim();
+    const unitLabel = rawUnit
+      ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+      : "";
     const isCompleted = updated.status === "Completed";
-    const pushTitle = isCompleted
-      ? "Service Request Completed"
-      : `Request Update (${updated.status})`;
-    const pushBody = isCompleted
-      ? `${updated.code}: ${updated.task} has been completed.`
-      : `${updated.code}: ${updated.task} is now ${updated.status}`;
+    const pushStatus = isCompleted && reqRecord?.status === "Done" ? "Done" : updated.status;
+    const pushTitle = pushStatus === "Done"
+      ? (unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work")
+      : isCompleted
+        ? "Service Request Completed"
+        : (unitLabel ? `Work has started in ${unitLabel}` : `Request Update (${updated.status})`);
+    const pushBody = pushStatus === "Done"
+      ? "The technician has marked your request as Done. Please check the work and select Complete in Sky Haven if you're satisfied."
+      : isCompleted
+        ? `${updated.code}: ${updated.task} has been completed.`
+        : `The technician has started work on your ${reqRecord?.category ? `${reqRecord.category.toLowerCase()} request` : "service request"}. We'll let you know when it's ready for review.`;
 
     const residents = reqRecord?.unit?.residents ?? [];
+    const seenTokens = new Set<string>();
     for (const r of residents) {
+      const token = await getResidentFcmToken(r.id);
+      if (!token || seenTokens.has(token)) continue;
+      seenTokens.add(token);
       sendPushToResident({
         residentId: r.id,
         title: pushTitle,
@@ -190,7 +220,7 @@ export const PATCH = handle(async (req: Request) => {
           recipientRole: "resident",
           requestId: updated.requestId,
           workOrderId: updated.id,
-          status: updated.status,
+          status: pushStatus,
         },
       }).catch((err) => console.error("[PushNotification] Resident push failed:", err));
     }

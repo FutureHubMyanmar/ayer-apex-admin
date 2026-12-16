@@ -2,8 +2,10 @@ import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { str, optStr, ref, date, optDate, money, int, optNum } from "@/lib/server/zod";
 import { money as fmtMoney, d, num } from "@/lib/server/format";
-import type { ResourceDef, Tx } from "./types";
+import type { ResourceDef, Row, Tx } from "./types";
 import { PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
+import { getFormatCtx } from "@/lib/server/crud";
+import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 
 const invoiceItem = z.object({
   description: str,
@@ -33,6 +35,70 @@ async function syncBillStatus(tx: Tx, model: "maintenanceFee" | "utilityBill", i
   const paid = await tx.payment.aggregate({ where: { [`${model}Id`]: id, status: "Completed" }, _sum: { amount: true } });
   const status = num(paid._sum.amount) >= num(bill.amount) && num(bill.amount) > 0 ? "Paid" : "Unpaid";
   if (status !== bill.status) await (tx as any)[model].update({ where: { id }, data: { status } });
+}
+
+export async function notifyResidentBillCreated(
+  tx: Tx,
+  kind: "invoice" | "maintenance" | "utility",
+  record: Row | null,
+) {
+  if (!record || record.status === "Cancelled" || record.status === "Paid") return;
+  const residentIds = new Set<string>();
+  if (record.residentId) residentIds.add(String(record.residentId));
+  if (record.unitId) {
+    const unitResidents = await tx.resident.findMany({
+      where: { unitId: record.unitId, status: "Active" },
+      select: { id: true },
+    });
+    for (const r of unitResidents) residentIds.add(r.id);
+  }
+  if (!residentIds.size) return;
+
+  let utilityTypeName = "";
+  if (kind === "utility" && record.typeId) {
+    const ut = await tx.utilityBillType.findUnique({ where: { id: record.typeId }, select: { name: true } });
+    utilityTypeName = ut?.name?.trim() ?? "";
+  }
+
+  const ctx = await getFormatCtx();
+  const amountText = fmtMoney(record.amount, ctx);
+  const dueText = d(record.dueDate);
+  const notificationId = `bill-${kind}-${record.id}`;
+  const title =
+    kind === "invoice"
+      ? `New Invoice (${record.code})`
+      : kind === "maintenance"
+        ? `New Maintenance Fee (${record.code})`
+        : `New ${utilityTypeName ? `${utilityTypeName} ` : "Utility "}Bill (${record.code})`;
+  const body =
+    kind === "invoice"
+      ? `A new invoice ${record.code} for ${amountText} is due on ${dueText}.`
+      : kind === "maintenance"
+        ? `Your maintenance fee ${record.code} for ${record.month} (${amountText}) is due on ${dueText}.`
+        : `Your ${utilityTypeName ? `${utilityTypeName.toLowerCase()} ` : "utility "}bill ${record.code} for ${record.month} (${amountText}) is due on ${dueText}.`;
+
+  const targets = [...residentIds];
+  void (async () => {
+    const seenTokens = new Set<string>();
+    for (const residentId of targets) {
+      const token = await getResidentFcmToken(residentId);
+      if (!token || seenTokens.has(token)) continue;
+      seenTokens.add(token);
+      sendPushToResident({
+        residentId,
+        title,
+        body,
+        data: {
+          type: "BILL_CREATED",
+          recipientRole: "resident",
+          notificationId,
+          billKind: kind,
+          billId: String(record.id),
+          billCode: String(record.code),
+        },
+      }).catch((err) => console.error(`[PushNotification] Resident ${kind} bill push failed:`, err));
+    }
+  })();
 }
 
 export const billingResources: Record<string, ResourceDef> = {
@@ -88,6 +154,9 @@ export const billingResources: Record<string, ResourceDef> = {
         })),
       };
     },
+    afterWrite: async (tx, record, before) => {
+      if (!before) await notifyResidentBillCreated(tx, "invoice", record);
+    },
   },
 
   "maintenance-fees": {
@@ -108,6 +177,9 @@ export const billingResources: Record<string, ResourceDef> = {
       status: effectiveStatus(r.status, r.dueDate),
       items: [{ desc: `Maintenance fee - ${r.month}`, qty: 1, price: fmtMoney(r.amount, ctx), total: fmtMoney(r.amount, ctx) }],
     }),
+    afterWrite: async (tx, record, before) => {
+      if (!before) await notifyResidentBillCreated(tx, "maintenance", record);
+    },
   },
 
   "utility-bills": {
@@ -144,6 +216,9 @@ export const billingResources: Record<string, ResourceDef> = {
       dueDate: d(r.dueDate),
       status: effectiveStatus(r.status, r.dueDate),
     }),
+    afterWrite: async (tx, record, before) => {
+      if (!before) await notifyResidentBillCreated(tx, "utility", record);
+    },
   },
 
   "late-fees": {

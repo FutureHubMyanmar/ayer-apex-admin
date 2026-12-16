@@ -48,10 +48,17 @@ export const POST = handle(async (req: Request) => {
   });
   if (clash) throw new HttpError(409, "This time slot is already booked. Please choose another time.");
 
+<<<<<<< Updated upstream
   const kind = bookingKind(amenity.title, amenity.icon);
   const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", BBQ: "BQ", EVENT: "EH" }[kind]!;
   const booking = await prisma.$transaction(async (tx) => {
     const created = await tx.amenityBooking.create({
+=======
+  const kind = bookingKind(amenity.title);
+  const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", EVENT: "EH" }[kind]!;
+  const booking = await prisma.$transaction(async (tx) => {
+    const saved = await tx.amenityBooking.create({
+>>>>>>> Stashed changes
       data: {
         code: await nextCode(tx, prefix),
         kind,
@@ -65,8 +72,39 @@ export const POST = handle(async (req: Request) => {
         status: "Pending",
       },
     });
+<<<<<<< Updated upstream
     await queueBookingEmails(tx, created.id);
     return created;
+=======
+
+    const rawUnit = resident.unit?.unitNumber?.trim();
+    const unitLabel = rawUnit
+      ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+      : "";
+    const facilityLower = amenity.title.trim().toLowerCase();
+    const dateStr = startAt.format("D MMM YYYY");
+    const timeRange = `from ${startAt.format("h:mm A")} to ${endAt.format("h:mm A")}`;
+    const users = await tx.user.findMany({
+      where: {
+        status: "Active",
+        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+      },
+      select: { id: true },
+    });
+    for (const user of users) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          userId: user.id,
+          type: "BOOKING_REQUESTED",
+          title: `New booking request for the ${facilityLower}`,
+          message: `A resident${unitLabel ? ` of ${unitLabel}` : ""} has requested the ${facilityLower} for ${dateStr} ${timeRange}. Please check availability in the Sky Haven web portal.`,
+        },
+      });
+    }
+
+    return saved;
+>>>>>>> Stashed changes
   });
   return NextResponse.json(serializeBooking(booking), { status: 201 });
 });

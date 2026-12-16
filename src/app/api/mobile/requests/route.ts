@@ -5,8 +5,12 @@ import { nextCode } from "@/lib/server/codes";
 import { dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+<<<<<<< Updated upstream
 import { queueRequestEmails } from "@/lib/server/request-email";
 import { serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
+=======
+import { extractDeclineReason, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
+>>>>>>> Stashed changes
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +37,10 @@ export const GET = handle(async (req: Request) => {
   const group = groups.parse(new URL(req.url).searchParams.get("group") ?? "maintenance");
   const rows = await prisma.maintenanceRequest.findMany({
     where: { unitId, ...categoryFilter(group) },
-    include: { workOrders: { include: { ...taskStaffInclude, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
+    include: {
+      unit: { select: { unitNumber: true } },
+      workOrders: { include: { ...taskStaffInclude, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+    },
     orderBy: { date: "desc" },
     take: 100,
   });
@@ -49,15 +56,21 @@ export const GET = handle(async (req: Request) => {
         id: r.id,
         code: r.code,
         type: r.categories.length > 1 ? r.categories.join(", ") : service ?? r.category,
-        description: r.description.replace(SERVICE_PREFIX, "").replace(/\n?Requested by .+ via mobile app$/, ""),
+        description: r.description
+          .replace(SERVICE_PREFIX, "")
+          .replace(/\n?Decline reason:.*$/m, "")
+          .replace(/\n?Requested by .+ via mobile app$/, "")
+          .trim(),
+        declineReason: extractDeclineReason(r.description),
         status: r.status,
         priority: r.priority,
         approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
         categories: r.categories,
+        unit: r.unit?.unitNumber ?? null,
         technician: [...new Set(tasks.filter(task => task.status !== "Cancelled").map(task => task.assignedTo).filter(Boolean))].join(", ") || null,
         tasks,
         requestedAt: dt(r.date),
-        doneAt: r.status === "Completed" ? dt(r.updatedAt) : null,
+        doneAt: ["Done", "Completed"].includes(r.status) ? dt(r.updatedAt) : null,
       };
     })
   );

@@ -1,0 +1,254 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { nextCode } from "@/lib/server/codes";
+import { dt } from "@/lib/server/format";
+import { handle, HttpError } from "@/lib/server/session";
+import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
+import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
+import { rolePermissions } from "@/lib/service-permissions";
+
+export const dynamic = "force-dynamic";
+
+const completeBody = z.object({
+  action: z.enum(["complete"]).optional(),
+  status: z.enum(["Completed"]).optional(),
+}).refine((data) => data.action === "complete" || data.status === "Completed", {
+  message: "Unsupported request action",
+});
+
+function formatUnitLabel(unitNumber?: string | null) {
+  const raw = unitNumber?.trim();
+  if (!raw) return "";
+  return /^(unit|room)\b/i.test(raw) ? raw : `Unit #${raw}`;
+}
+
+/** Resident confirms a Done service request and closes it as Completed. */
+export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
+  const resident = await requireResident(req);
+  const unitId = requireUnit(resident);
+  completeBody.parse(await req.json());
+
+  const { updated, unitLabel } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "MaintenanceRequest" WHERE "id" = ${params.id} FOR UPDATE`;
+    const existing = await tx.maintenanceRequest.findFirst({
+      where: { id: params.id, unitId },
+      include: { unit: { select: { unitNumber: true } } },
+    });
+    if (!existing) throw new HttpError(404, "Service request not found");
+    if (existing.status === "Completed") {
+      throw new HttpError(400, "This service request is already closed");
+    }
+    if (existing.status !== "Done") {
+      throw new HttpError(400, "Only a request marked as Done by the technician can be completed");
+    }
+
+    const saved = await tx.maintenanceRequest.update({
+      where: { id: existing.id },
+      data: { status: "Completed" },
+    });
+
+    const label = formatUnitLabel(existing.unit?.unitNumber);
+    const users = await tx.user.findMany({
+      where: {
+        status: "Active",
+        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+      },
+      include: { role: true },
+    });
+    for (const user of users) {
+      if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          userId: user.id,
+          requestId: saved.id,
+          type: "REQUEST_COMPLETED_BY_RESIDENT",
+          title: `Service request ${saved.code} closed`,
+          message: `The resident${label ? ` of ${label}` : ""} approved the work and closed service request ${saved.code}.`,
+        },
+      });
+    }
+
+    return { updated: saved, unitLabel: label };
+  });
+
+  const residents = await prisma.resident.findMany({
+    where: { unitId, status: "Active" },
+    select: { id: true },
+  });
+  const seenTokens = new Set<string>();
+  const pushTitle = "Service request closed";
+  const pushBody = `Thank you for confirming the work${unitLabel ? ` in ${unitLabel}` : ""}. Your service request ${updated.code} is now closed.`;
+  for (const r of residents) {
+    const token = await getResidentFcmToken(r.id);
+    if (!token || seenTokens.has(token)) continue;
+    seenTokens.add(token);
+    sendPushToResident({
+      residentId: r.id,
+      title: pushTitle,
+      body: pushBody,
+      data: {
+        type: "REQUEST_STATUS_UPDATED",
+        recipientRole: "resident",
+        requestId: updated.id,
+        status: "Completed",
+      },
+    }).catch((err) => console.error("[PushNotification] Resident close push failed:", err));
+  }
+
+  return NextResponse.json({
+    id: updated.id,
+    code: updated.code,
+    status: updated.status,
+    doneAt: dt(updated.updatedAt),
+  });
+});
+
+export const POST = PATCH;
+
+/** Resident cancels an open service request (and any open assigned tasks). */
+export const DELETE = handle(async (req: Request, { params }: { params: { id: string } }) => {
+  const resident = await requireResident(req);
+  const unitId = requireUnit(resident);
+
+  const { updated, unitLabel, category } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "MaintenanceRequest" WHERE "id" = ${params.id} FOR UPDATE`;
+    const existing = await tx.maintenanceRequest.findFirst({
+      where: { id: params.id, unitId },
+      include: {
+        unit: { select: { unitNumber: true } },
+        workOrders: {
+          include: { assignees: { select: { staffId: true } } },
+        },
+      },
+    });
+    if (!existing) throw new HttpError(404, "Service request not found");
+    if (["Completed", "Cancelled", "Declined"].includes(existing.status)) {
+      throw new HttpError(400, "This service request can no longer be cancelled");
+    }
+    if (existing.status === "Done") {
+      throw new HttpError(400, "Work has already been marked Done and cannot be cancelled");
+    }
+
+    const saved = await tx.maintenanceRequest.update({
+      where: { id: existing.id },
+      data: { status: "Cancelled" },
+    });
+
+    const openTasks = existing.workOrders.filter(
+      (task) => !["Completed", "Cancelled"].includes(task.status),
+    );
+    if (openTasks.length) {
+      await tx.workOrder.updateMany({
+        where: { id: { in: openTasks.map((t) => t.id) } },
+        data: { status: "Cancelled" },
+      });
+    }
+
+    const freedTechnicians = new Set(
+      openTasks.map((t) => t.technicianId).filter((id): id is string => Boolean(id)),
+    );
+    for (const technicianId of freedTechnicians) {
+      const open = await tx.workOrder.count({
+        where: { technicianId, status: { in: ["Pending", "In Progress"] } },
+      });
+      await tx.technician.updateMany({
+        where: { id: technicianId, status: { not: "Off Duty" } },
+        data: { status: open ? "On Job" : "Available" },
+      });
+    }
+
+    const label = formatUnitLabel(existing.unit?.unitNumber);
+
+    // #11 Management notification
+    const users = await tx.user.findMany({
+      where: {
+        status: "Active",
+        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+      },
+      include: { role: true },
+    });
+    for (const user of users) {
+      if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          userId: user.id,
+          requestId: saved.id,
+          type: "REQUEST_CANCELLED_BY_RESIDENT",
+          title: label ? `Service request cancelled for ${label}` : "Service request cancelled",
+          message: `The resident${label ? ` of ${label}` : ""} cancelled service request ${saved.code}.`,
+        },
+      });
+    }
+
+    // #12 Assigned technician/staff notification + push delivery
+    const assignedStaffIds = new Set<string>();
+    for (const task of openTasks) {
+      if (task.staffId) assignedStaffIds.add(task.staffId);
+      for (const a of task.assignees) assignedStaffIds.add(a.staffId);
+    }
+    const staffTitle = label ? `Cancelled visit to ${label}` : "Cancelled visit";
+    const staffMessage = `The resident cancelled request ${saved.code}. Please remove this visit from your schedule.`;
+    for (const staffId of assignedStaffIds) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId,
+          requestId: saved.id,
+          type: "TASK_CANCELLED",
+          title: staffTitle,
+          message: staffMessage,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId,
+          title: staffTitle,
+          body: staffMessage,
+          data: {
+            type: "TASK_CANCELLED",
+            requestId: saved.id,
+            requestCode: saved.code,
+            status: "Cancelled",
+          },
+        },
+      });
+    }
+
+    return { updated: saved, unitLabel: label, category: existing.category };
+  });
+
+  // #13 Resident cancellation confirmation push
+  const residents = await prisma.resident.findMany({
+    where: { unitId, status: "Active" },
+    select: { id: true },
+  });
+  const seenTokens = new Set<string>();
+  const typePart = category ? `${category.toLowerCase()} request` : "service request";
+  const pushTitle = "Cancellation confirmed";
+  const pushBody = `You've cancelled your ${typePart} ${updated.code}${unitLabel ? ` for ${unitLabel}` : ""}.`;
+  for (const r of residents) {
+    const token = await getResidentFcmToken(r.id);
+    if (!token || seenTokens.has(token)) continue;
+    seenTokens.add(token);
+    sendPushToResident({
+      residentId: r.id,
+      title: pushTitle,
+      body: pushBody,
+      data: {
+        type: "REQUEST_STATUS_UPDATED",
+        recipientRole: "resident",
+        requestId: updated.id,
+        status: "Cancelled",
+      },
+    }).catch((err) => console.error("[PushNotification] Resident cancel push failed:", err));
+  }
+
+  return NextResponse.json({
+    id: updated.id,
+    code: updated.code,
+    status: updated.status,
+  });
+});
