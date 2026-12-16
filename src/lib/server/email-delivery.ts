@@ -1,6 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
+export const activeManagers: Prisma.UserWhereInput = {
+  status: "Active",
+  role: { is: { status: "Active", name: "Manager" } },
+};
+
 export const dueEmail = (now: Date) => ({
   where: { status: { in: ["PENDING", "RETRY", "PROCESSING"] }, nextAttemptAt: { lte: now } },
   orderBy: { nextAttemptAt: "asc" as const },

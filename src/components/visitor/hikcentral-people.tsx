@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { useTranslation } from "@/hooks/useTranslation";
+import { integrationsLink } from "@/lib/menu-dashboards";
 import { Alert, Button, Container, FileInput, Group, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SectionCard } from "@/components/ui/section-card";
@@ -13,6 +15,7 @@ const peoplePath = "/api/hikcentral/persons";
 const timeFormat = "YYYY-MM-DDTHH:mm";
 
 export function HikCentralPeople() {
+  const mm = useTranslation().lang === "mm";
   const [lookup, setLookup] = useState("");
   const [person, setPerson] = useState<Person | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -113,10 +116,12 @@ export function HikCentralPeople() {
 
   return <Container size="lg" py="xl">
     <Stack gap="lg">
-      <Group justify="space-between">
-        <Title order={1}>HikCentral Persons</Title>
-        <Button component={Link} href="/dashboard/visitors/registration" variant="default">Visitor Registration</Button>
-      </Group>
+      <VisitorBreadcrumb items={[
+        { label: mm ? "ဆက်တင်များ" : "Settings", href: "/dashboard/overview/settings" },
+        { label: integrationsLink.label[mm ? 1 : 0], href: integrationsLink.href },
+        { label: "HikCentral" },
+      ]} />
+      <Title order={1}>HikCentral Persons</Title>
       {message && <Alert color={message.error ? "red" : "green"} role={message.error ? "alert" : "status"}>{message.text}</Alert>}
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <SectionCard title="Add Person">

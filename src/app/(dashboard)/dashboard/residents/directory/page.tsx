@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
@@ -9,11 +11,9 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
 import { IconAddressBook, IconChevronLeft, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
-import dayjs from "dayjs";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./resident-directory.module.css";
 
@@ -24,7 +24,6 @@ export default function ResidentDirectoryPage() {
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [phoneFilter, setPhoneFilter] = useState("");
-  const [moveInDateFilter, setMoveInDateFilter] = useState<Date | null>(null);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -35,6 +34,7 @@ export default function ResidentDirectoryPage() {
   };
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [activeTab, setActiveTab] = useState<string | null>("All");
   const itemsPerPage = 5;
 
@@ -82,7 +82,6 @@ export default function ResidentDirectoryPage() {
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
   const residentTypes = ["All", ...Array.from(new Set(mockData.map(e => e.residentType)))];
   const phoneDigits = phoneFilter.replace(/\D/g, "");
-  const moveInDate = moveInDateFilter ? dayjs(moveInDateFilter).format("YYYY-MM-DD") : null;
 
   const changeFilter = <T,>(setter: (value: T) => void, value: T) => {
     setter(value);
@@ -90,13 +89,13 @@ export default function ResidentDirectoryPage() {
   };
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.moveInDate)) return false;
     const matchesTab = activeTab === "All" || item.residentType === activeTab;
     const matchesName = !residentNameFilter || item.name === residentNameFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     const matchesPhone = !phoneDigits || String(item.phone ?? "").replace(/\D/g, "").includes(phoneDigits);
-    const matchesMoveInDate = !moveInDate || item.moveInDate === moveInDate;
-    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesMoveInDate && matchesResourceSearch(item, search, ["code","name","unit","phone","residentType","status"]);
+    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesResourceSearch(item, search, ["code","name","unit","phone","residentType","status"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -178,7 +177,8 @@ export default function ResidentDirectoryPage() {
         note: crud.isLoading || crud.error ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />
       </Stack>
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { changeFilter(setActiveTab, value); },
@@ -191,12 +191,12 @@ export default function ResidentDirectoryPage() {
 
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setResidentNameFilter(null);
             setUnitFilter(null);
             setStatusFilter(null);
             setActiveTab("All");
             setPhoneFilter("");
-            setMoveInDateFilter(null);
             setPage(1);
           }}
         >
@@ -255,17 +255,7 @@ export default function ResidentDirectoryPage() {
               onChange={(event) => changeFilter(setPhoneFilter, event.currentTarget.value)}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
-            <DatePickerInput
-              label={t.columns.moveInDate}
-              placeholder={t.columns.moveInDate}
-              valueFormat="YYYY-MM-DD"
-              size="sm"
-              radius="md"
-              clearable
-              value={moveInDateFilter}
-              onChange={(value) => changeFilter(setMoveInDateFilter, value)}
-              styles={{ input: { backgroundColor: '#fff' } }}
-            />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

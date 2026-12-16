@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -73,7 +75,10 @@ export default function StaffPage() {
     setSortConfig({ key, direction });
   };
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesRole = !roleFilter || item.role === roleFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     return matchesRole && matchesStatus && matchesResourceSearch(item, search, ["code", "name", "email", "role", "status"]);
@@ -87,7 +92,6 @@ export default function StaffPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -141,9 +145,11 @@ export default function StaffPage() {
         </Group>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "email"], "role", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
           <ListFilterPanel mt="md" mb="md"
             onReset={() => {
+              dateRange.reset();
               setRoleFilter(null);
               setStatusFilter(null);
               setSearch("");
@@ -171,6 +177,7 @@ export default function StaffPage() {
                 value={statusFilter}
                 onChange={(value) => { setStatusFilter(value); setPage(1); }}
               />
+              <ListDateFields range={dateRange} />
             </SimpleGrid>
           </ListFilterPanel>
 

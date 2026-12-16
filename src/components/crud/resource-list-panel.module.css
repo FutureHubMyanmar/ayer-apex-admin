@@ -1,9 +1,14 @@
 .panel { overflow: hidden; border-radius: 12px; background: #fff; }
 .toolbar { min-height: 48px; padding: 8px 16px; border-bottom: 1px solid #e2e2e2; }
-.toolbar[data-with-middle] { display: grid; grid-template-columns: minmax(150px, 17%) minmax(0, 1fr) minmax(150px, 17%); gap: 0 8px; padding-block: 0; }
+.toolbar[data-with-middle] { display: grid; grid-template-columns: minmax(150px, 17%) minmax(0, 1fr) auto; gap: 0 8px; padding-block: 0; }
 .toolbar[data-with-middle] .title { overflow-wrap: anywhere; padding-block: 8px; }
 .toolbar[data-with-middle] .toolbarActions { flex-wrap: nowrap; }
-.toolbarActions { justify-self: end; }
+.toolbarActions { justify-self: end; justify-content: flex-end; }
+@media (max-width: 540px) {
+  .panel .toolbar[data-with-middle] { display: flex; flex-wrap: wrap; padding-block: 8px; }
+  .panel .toolbar[data-with-middle] .toolbarActions { flex-wrap: wrap; }
+  .toolbar [data-filter-tabs] { order: 3; max-width: 100%; }
+}
 .title { color: #1a1c1c; font: 600 16px/22px 'Red Hat Display', sans-serif; }
 .tool:global(.mantine-ActionIcon-root) { width: 32px; height: 32px; color: #5d5f5f; border-radius: 8px; }
 .tool svg { width: 16px; height: 16px; }
@@ -13,9 +18,10 @@
 .content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .panel .content :global(.dashboard-filter-panel) { --dashboard-filter-height: 34px; margin: 0 !important; background: #fff; padding: 0; }
 .panel .content :global(.dashboard-filter-panel:has(> .mantine-SimpleGrid-root + .dashboard-filter-reset)) { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-items: end; gap: 10px; }
-.panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; gap: 10px; }
+.panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; align-items: end; gap: 10px; }
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label),
-.panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { margin-bottom: 4px !important; color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif !important; letter-spacing: .4px; text-transform: uppercase; }
+.panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif !important; letter-spacing: .4px; text-transform: uppercase; }
+.panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label) { margin-bottom: 4px !important; }
 .panel .content :global(.dashboard-filter-panel .mantine-Input-input) { min-height: 34px; background: #f6f6f6 !important; border-color: #e2e2e2 !important; font: 400 12px/16px 'Commissioner', sans-serif; }
 .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: 34px; height: 34px; padding: 6px 10px; border: 1px solid #b0163f; border-radius: 8px; background: #b0163f; color: #fff; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; }
 .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button .mantine-Button-section) { margin-inline-end: 4px; }

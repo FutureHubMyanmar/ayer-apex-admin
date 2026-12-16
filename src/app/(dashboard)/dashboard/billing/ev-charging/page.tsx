@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
@@ -28,8 +30,11 @@ export default function EvChargingBillsPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [sort, setSort] = useState<{ key: Key; direction: "asc" | "desc" } | null>(null);
   const params = new URLSearchParams({ page: String(page) });
+  if (dateRange.startDate) params.set("startDate", dateRange.startDate);
+  if (dateRange.endDate) params.set("endDate", dateRange.endDate);
   if (tab && tab !== "All") params.set("tab", tab);
   if (resident) params.set("resident", resident);
   if (vehicle) params.set("vehicle", vehicle);
@@ -41,11 +46,23 @@ export default function EvChargingBillsPage() {
   const { data, isLoading, isError } = useQuery({ queryKey: ["ev-charging", "list", query], queryFn: () => api<ListResponse>(`/api/ev-charging?${query}`), staleTime: 30_000 });
   const { data: metadata, isError: metadataError } = useQuery({ queryKey: ["ev-charging", "metadata"], queryFn: () => api<Metadata>("/api/ev-charging?metadata=1"), staleTime: 30_000 });
   const rows = data?.records ?? emptyRows;
+  async function exportRecords() {
+    const filters = new URLSearchParams(query);
+    const records: RecordRow[] = [];
+    for (let index = 1; ; index++) {
+      filters.set("page", String(index));
+      const batch = await api<ListResponse>("/api/ev-charging?" + filters);
+      records.push(...batch.records);
+      if (records.length >= batch.total) return records;
+      if (!batch.records.length) throw new Error("Incomplete EV charging records");
+    }
+  }
   const toggleSort = (key: Key) => { setPage(1); setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" })); };
 
   return <Stack gap="xl" p="md">
     <Group justify="space-between"><Stack gap={4}><Title order={2} c="#b0163f">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">Add New</Button></Group>
-    <ResourceListPanel title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+    <ResourceListPanel exportSource={{ rows: exportRecords, columns: ["chargingNo", "resident", "vehicleNo", "chargerNo", "energy", ["amount", "status"]] }}
+        title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
       filterTabs={{
         value: tab,
         onChange: value => { setTab(value); setPage(1); },
@@ -58,6 +75,7 @@ export default function EvChargingBillsPage() {
     >
       <ListFilterPanel mb="xl"
         onReset={() => {
+          dateRange.reset();
           setResident(null);
           setVehicle(null);
           setCharger(null);
@@ -71,6 +89,7 @@ export default function EvChargingBillsPage() {
         <Select label={<Text fw={700} size="xs" mb={5}>Vehicle No.</Text>} placeholder="Select Vehicle" data={metadata?.vehicles ?? []} value={vehicle} onChange={(v) => { setVehicle(v); setPage(1); }} size="sm" radius="md" searchable clearable disabled={!metadata} styles={{ input: { backgroundColor: "#fff" } }} />
         <Select label={<Text fw={700} size="xs" mb={5}>Charger No.</Text>} placeholder="Select Charger" data={metadata?.chargers ?? []} value={charger} onChange={(v) => { setCharger(v); setPage(1); }} size="sm" radius="md" searchable clearable disabled={!metadata} styles={{ input: { backgroundColor: "#fff" } }} />
         <Select label={<Text fw={700} size="xs" mb={5}>Status</Text>} placeholder="Select Status" data={["Charging", "Completed", "Cancelled"]} value={status} onChange={(v) => { setStatus(v); setPage(1); }} size="sm" radius="md" clearable styles={{ input: { backgroundColor: "#fff" } }} />
+        <ListDateFields range={dateRange} />
       </SimpleGrid></ListFilterPanel>
       {metadataError && <Text size="sm" c="red" mb="md">Could not load filter options. Please refresh the page.</Text>}
       <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#b0163f"><Table.Tr>

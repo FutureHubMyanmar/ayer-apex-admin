@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Title, Paper, Group, Stack, Text, SimpleGrid, ThemeIcon, UnstyledButton } from "@mantine/core";
 import {
-  IconCash, IconCar, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconTools, IconTrendingDown, IconTrendingUp,
+  IconCash, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconTools, IconTrendingDown, IconTrendingUp,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
@@ -34,7 +34,6 @@ const translations = {
       occupancy: ["Occupancy Report", "Unit status by building and floor"],
       maintenance: ["Maintenance Report", "Requests, priorities and technicians"],
       visitor: ["Visitor Report", "Visitor entries and exits"],
-      parking: ["Parking Report", "Slot usage and parking fees"],
     },
   },
   mm: {
@@ -52,7 +51,6 @@ const translations = {
       occupancy: ["နေထိုင်မှု အစီရင်ခံစာ", "အဆောက်အအုံ၊ အထပ်အလိုက် အခန်းအခြေအနေ"],
       maintenance: ["ပြုပြင်ထိန်းသိမ်းမှု အစီရင်ခံစာ", "တောင်းဆိုချက်၊ ဦးစားပေးနှင့် ပြုပြင်သူ"],
       visitor: ["ဧည့်သည် အစီရင်ခံစာ", "ဧည့်သည် ဝင်/ထွက် မှတ်တမ်း"],
-      parking: ["ကားပါကင် အစီရင်ခံစာ", "နေရာအသုံးပြုမှုနှင့် ပါကင်ခ"],
     },
   },
 };
@@ -62,7 +60,6 @@ const REPORT_LINKS = [
   { key: "occupancy", icon: IconHome, color: "blue" },
   { key: "maintenance", icon: IconTools, color: "orange" },
   { key: "visitor", icon: IconDoorEnter, color: "grape" },
-  { key: "parking", icon: IconCar, color: "teal" },
 ] as const;
 
 /** "+12%" / "-3.5 pts" style trend line; flat or unknown shows a neutral dash. */
@@ -100,7 +97,7 @@ export default function ReportsPage() {
 
       <Stack gap="sm">
         <Title order={4}>{t.reportsTitle}</Title>
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 2, xl: 4 }} spacing="md">
           {REPORT_LINKS.map(({ key, icon: Icon, color }) => {
             const [label, desc] = t.reports[key];
             return (

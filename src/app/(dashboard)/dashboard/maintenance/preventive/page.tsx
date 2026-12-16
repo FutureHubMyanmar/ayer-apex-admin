@@ -1,10 +1,12 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import Link from "next/link";
-import {
+import { SimpleGrid,
   ActionIcon, Alert, Box, Button, Center, Grid, Group, Loader, Paper, Select,
   SegmentedControl, Stack, Text, TextInput, ThemeIcon, Title,
 } from "@mantine/core";
@@ -16,7 +18,7 @@ import { useCrud } from "@/components/crud/use-crud";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { appDayjs, toPickerDate } from "@/lib/date-time";
-import { ScheduleList } from "./schedule-list";
+import { ScheduleList, type ScheduleSort } from "./schedule-list";
 import { MonthCalendar } from "@/components/dashboard/month-calendar";
 import { ScheduleTimeline } from "./schedule-timeline";
 import styles from "@/components/dashboard/schedule.module.css";
@@ -140,6 +142,7 @@ export default function PreventiveMaintenancePage() {
   const today = appDayjs().format("YYYY-MM-DD");
   const [view, setView] = useState("calendar");
   const [listPage, setListPage] = useState(1);
+  const dateRange = useListDateRange(setListPage);
   const [selectedDay, setSelectedDay] = useState(today);
   const [locationFilter, setLocationFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -148,11 +151,17 @@ export default function PreventiveMaintenancePage() {
   const locations = Array.from(new Set<string>(crud.rows.map((task) => task.location))).sort();
   const statuses = Array.from(new Set<string>([...Object.keys(STATUS_COLORS), ...crud.rows.map((task) => task.status)]));
   const search = searchQuery.trim().toLowerCase();
-  const filteredTasks = crud.rows.filter((task) => (
+  const filteredTasks = crud.rows.filter((task) => dateRange.matches(task.nextDue) && (
     (!locationFilter || task.location === locationFilter) &&
     (!statusFilter || task.status === statusFilter) &&
     (task.equipment.toLowerCase().includes(search) || task.code?.toLowerCase().includes(search))
   ));
+
+  const [sort, setSort] = useState<ScheduleSort>(null);
+  const sorted = sort ? [...filteredTasks].sort((a, b) => {
+    const order = String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? ""), undefined, { numeric: true });
+    return sort.direction === "asc" ? order : -order;
+  }) : filteredTasks;
 
   const taskActions = (task: ResourceRow, includeView = true) => (
     <Group gap={4} justify="flex-end" wrap="nowrap">
@@ -204,6 +213,7 @@ export default function PreventiveMaintenancePage() {
 
           <ListFilterPanel
             onReset={() => {
+              dateRange.reset();
               setSearchQuery("");
               setLocationFilter(null);
               setStatusFilter(null);
@@ -220,6 +230,7 @@ export default function PreventiveMaintenancePage() {
               <Grid.Col span={{ base: 6, md: 4 }}>
                 <Select radius="md" label={t.status} placeholder={t.statusPlaceholder} leftSection={<IconFilter size={16} aria-hidden="true" />} data={statuses} value={statusFilter} onChange={(value) => { setStatusFilter(value); setListPage(1); }} clearable />
               </Grid.Col>
+              <Grid.Col span={12}><SimpleGrid cols={{ base: 1, sm: 2 }}><ListDateFields range={dateRange} /></SimpleGrid></Grid.Col>
             </Grid>
           </ListFilterPanel>
 
@@ -262,8 +273,9 @@ export default function PreventiveMaintenancePage() {
                 />
               )}
               <Box display={view === "list" ? undefined : "none"}>
-                <ResourceListPanel title={t.title} search={searchQuery} showFilters={false} onSearchChange={(value) => { setSearchQuery(value); setListPage(1); }}>
-                  <ScheduleList tasks={filteredTasks} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
+                <ResourceListPanel exportSource={{ rows: sorted, columns: ["code", ["equipment", "location"], "frequency", "nextDue", "status"] }}
+                  title={t.title} search={searchQuery} showFilters={false} onSearchChange={(value) => { setSearchQuery(value); setListPage(1); }}>
+                  <ScheduleList tasks={sorted} sort={sort} setSort={setSort} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
                 </ResourceListPanel>
               </Box>
             </>

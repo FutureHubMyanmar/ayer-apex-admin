@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
 import { HttpError } from "@/lib/server/session";
+import { linkedSources, requireStandaloneBill } from "./invoice-bills";
 
 export type BillKind = "invoice" | "maintenance-fee" | "utility-bill";
 export const BILL_KINDS: BillKind[] = ["invoice", "maintenance-fee", "utility-bill"];
@@ -17,7 +18,7 @@ export async function unitBills(unitId: string) {
   const since = dayjs().subtract(12, "month").toDate();
   const recentOrOpen = (dateField: string) => ({ unitId, OR: [{ status: { in: OPEN } }, { [dateField]: { gte: since } }], NOT: { status: "Cancelled" } });
   const pending = { where: { status: "Pending" }, select: { id: true } };
-  const [invoices, fees, utilities, ctx] = await Promise.all([
+  const [invoices, fees, utilities, ctx, linked] = await Promise.all([
     prisma.invoice.findMany({
       where: recentOrOpen("issueDate"),
       include: { items: true, payments: { where: { status: { in: ["Completed", "Pending"] } }, select: { amount: true, status: true } } },
@@ -26,6 +27,7 @@ export async function unitBills(unitId: string) {
     prisma.maintenanceFee.findMany({ where: recentOrOpen("dueDate"), include: { payments: pending }, orderBy: { dueDate: "desc" } }),
     prisma.utilityBill.findMany({ where: recentOrOpen("dueDate"), include: { type: true, payments: pending }, orderBy: { dueDate: "desc" } }),
     getFormatCtx(),
+    linkedSources(prisma, unitId),
   ]);
 
   const today = dayjs().startOf("day");
@@ -49,7 +51,7 @@ export async function unitBills(unitId: string) {
         items: i.items.map((it) => ({ description: it.description, quantity: it.quantity, amount: money(num(it.unitPrice) * it.quantity, ctx) })),
       };
     }),
-    ...fees.map((f) => ({
+    ...fees.filter(f => !linked.has("maintenanceFee:" + f.id)).map((f) => ({
       kind: "maintenance-fee" as BillKind,
       id: f.id,
       code: f.code,
@@ -61,7 +63,7 @@ export async function unitBills(unitId: string) {
       status: status(f.status, f.dueDate, f.payments.length > 0),
       items: [] as { description: string; quantity: number; amount: string }[],
     })),
-    ...utilities.map((u) => ({
+    ...utilities.filter(u => !linked.has("utilityBill:" + u.id)).map((u) => ({
       kind: "utility-bill" as BillKind,
       id: u.id,
       code: u.code,
@@ -91,6 +93,7 @@ export async function findUnitBill(unitId: string, kind: BillKind, id: string) {
         ? await prisma.maintenanceFee.findFirst({ where })
         : await prisma.utilityBill.findFirst({ where });
   if (!bill) throw new HttpError(404, "Bill not found");
+  await requireStandaloneBill(prisma, kind, id);
   if (bill.status === "Paid" || bill.status === "Cancelled") throw new HttpError(400, "This bill is already settled");
   return bill;
 }

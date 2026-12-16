@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
@@ -52,6 +54,7 @@ export default function EmployeeDirectoryPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({ key: "name", ascending: true });
 
   const typeCounts = new Map<string, number>();
@@ -64,6 +67,7 @@ export default function EmployeeDirectoryPage() {
   const typeColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
   const query = search.trim().toLowerCase();
   const filtered = crud.rows.filter(employee => {
+    if (!dateRange.matches(employee.joinDate)) return false;
     if (type !== null && employee.staffType !== type) return false;
     if (department && employee.dept !== department) return false;
     if (status && employee.status !== status) return false;
@@ -99,7 +103,8 @@ export default function EmployeeDirectoryPage() {
       {crud.error && <Alert color="red" title={t.error}>
         <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
       </Alert>}
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: filtered, columns: ["code", ["name", "email"], "staffType", "role", "dept", "joinDate", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           label: t.staffType,
           value: type === null ? "all" : "type:" + type,
@@ -115,6 +120,7 @@ export default function EmployeeDirectoryPage() {
 
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearch("");
             setDepartment(null);
             setStatus(null);
@@ -150,6 +156,7 @@ export default function EmployeeDirectoryPage() {
               onChange={value => { setStatus(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

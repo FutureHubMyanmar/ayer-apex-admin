@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -13,6 +15,7 @@ export default function StaffTypePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>("All");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang } = useTranslation();
@@ -66,6 +69,7 @@ export default function StaffTypePage() {
   const mockData = crud.rows;
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesSearch = 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -149,9 +153,11 @@ export default function StaffTypePage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "description", "status", "count"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setStatusFilter("All");
             setPage(1);
@@ -172,9 +178,10 @@ export default function StaffTypePage() {
               leftSection={<IconFilter size={16} />}
               data={["All", "Active", "Inactive"]}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

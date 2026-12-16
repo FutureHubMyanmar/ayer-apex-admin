@@ -4,11 +4,14 @@ import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { clientIp } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { z } from "zod";
+import { appDayjs } from "@/lib/date-time";
 import { evChargingBillSchema } from "@/lib/server/ev-charging-schema";
 
 export const dynamic = "force-dynamic";
 
 const listParams = z.object({
+  startDate: z.string().date().optional(),
+  endDate: z.string().date().optional(),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   resident: z.enum(["Yes", "No"]).optional(),
   tab: z.enum(["Resident", "Visitor"]).optional(),
@@ -35,7 +38,14 @@ export const GET = handle(async (request: Request) => {
     return NextResponse.json({ counts: { resident, visitor, all: resident + visitor }, vehicles: vehicles.map((v) => v.vehicleNo), chargers: chargers.map((v) => v.chargerNo) });
   }
   const params = listParams.parse(Object.fromEntries(searchParams));
+  if (params.startDate && params.endDate && params.startDate > params.endDate) {
+    throw new HttpError(400, "Start date must be on or before end date");
+  }
   const where = {
+    startTime: {
+      gte: params.startDate ? appDayjs(params.startDate).toDate() : undefined,
+      lt: params.endDate ? appDayjs(params.endDate).add(1, "day").toDate() : undefined,
+    },
     ...(params.resident ? { resident: params.resident === "Yes" } : {}),
     ...(params.tab ? { AND: [{ resident: params.tab === "Resident" }] } : {}),
     ...(params.vehicle ? { vehicleNo: params.vehicle } : {}),

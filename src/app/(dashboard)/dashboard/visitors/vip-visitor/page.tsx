@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,17 +21,14 @@ const statusColors: Record<string, string> = {
 export default function VipVisitorPage() {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const { rows, isLoading, isError } = useResourceList("maintenance-requests", { category: "VIP-Visitor" });
   const query = search.trim().toLowerCase();
   const filtered = rows.filter((row) => {
-    const date = String(row.requestDateTime ?? "").slice(0, 10);
+    if (!dateRange.matches(row.requestDateTime)) return false;
     return [row.code, row.visitorName, row.host ?? "-", row.destination, row.assignedStaff, row.status, row.description]
-      .some((value) => String(value ?? "").toLowerCase().includes(query)) &&
-      (!(fromDate || toDate) || (/^\d{4}-\d{2}-\d{2}$/.test(date) &&
-        (!fromDate || date >= fromDate) && date <= (toDate || fromDate)));
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
   });
   const pageSize = 5;
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -42,12 +41,12 @@ export default function VipVisitorPage() {
           <Text c="dimmed" size="sm">Track Face and LPR arrivals and staff assignments.</Text>
         </Stack>
       </Group>
-      <ResourceListPanel title="VIP Visitor List" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <ListFilterPanel mb="xl" onReset={() => { setSearch(""); setFromDate(""); setToDate(""); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: filtered, columns: [null, null, "code", "visitorName", "destination", "description", "status", "requestDateTime"] }}
+        title="VIP Visitor List" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        <ListFilterPanel mb="xl" onReset={() => { dateRange.reset(); setSearch(""); setPage(1); }}>
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
             <TextInput label="Search" placeholder="Visitor ID, name, or location" leftSection={<IconSearch size={16} />} value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} />
-            <TextInput type="date" label="From Date" value={fromDate} max={toDate || undefined} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => { setFromDate(event.currentTarget.value); setPage(1); }} />
-            <TextInput type="date" label="To Date" value={toDate} min={fromDate || undefined} onClick={(event) => event.currentTarget.showPicker?.()} onChange={(event) => { setToDate(event.currentTarget.value); setPage(1); }} />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
         {isError ? <Text c="red">Unable to load VIP requests.</Text> : (

@@ -360,3 +360,114 @@
     display: none;
   }
 }
+
+/* Amenities booking calendar */
+.booking .schedulePanel {
+  container: bookingPanel / inline-size;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px light-dark(#30182908, #0003);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-inline-start: auto;
+  padding-inline-end: 10px;
+}
+.legend:empty, .adjacent, .startTime { display: none; }
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: light-dark(#565663, #ded6db);
+  font-size: 12px;
+  font-weight: 500;
+}
+.legendItem i { width: 8px; height: 8px; border-radius: 50%; }
+.booking .periodToolbar :global(.mantine-Input-input) {
+  font-weight: 650;
+  background: transparent;
+  border-color: transparent;
+}
+.booking .periodToolbar :global(.mantine-Input-section) { color: var(--schedule-accent); }
+.booking .periodToolbar button:hover { background: var(--schedule-inset); color: var(--schedule-accent); }
+.booking .calendarFrame { border-radius: 12px; }
+.booking .calendar th {
+  background: light-dark(#f7f7f9, #302b30);
+  padding-block: 10px;
+  letter-spacing: .04em;
+  color: light-dark(#575763, #eee);
+}
+.booking .calendar th:nth-child(n+6) { color: var(--schedule-accent); }
+.booking .calendar td:nth-child(n+6) { background: light-dark(#fff9fa, #30252b); }
+.booking .calendar .outsideDay { background: var(--schedule-surface); }
+.booking .adjacent {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  color: light-dark(#9898a3, #aaa);
+}
+.booking .calendar .day { position: relative; }
+.booking .dayButton::after { content: ""; position: absolute; inset: 0; }
+.booking .dayButton:hover { background: transparent; }
+.booking .dayNumber { width: 26px; height: 26px; font-variant-numeric: tabular-nums; }
+.booking .dayButton[aria-current="date"] .dayNumber {
+  background: linear-gradient(140deg, #d91a50, #a80f39);
+  color: white;
+  box-shadow: 0 2px 6px #b0163f33;
+}
+.booking .calendar .day[data-selected] {
+  background: light-dark(#fff1f4, #412732);
+  box-shadow: inset 0 0 0 1.5px var(--schedule-accent);
+}
+.booking .dayButton[aria-pressed="true"]:not([aria-current]) .dayNumber { color: var(--schedule-accent); }
+.booking .dayCount { color: var(--schedule-accent); background: var(--schedule-inset); }
+.booking .event, .booking .more { position: relative; }
+.booking .event { line-height: 1.45; padding: 2px 5px; border-radius: 5px; font-weight: 600; }
+.booking .more { color: var(--schedule-accent); }
+.booking .agendaCard { border-radius: 12px; }
+@container (min-width: 36.01rem) {
+  .booking .calendar .day, .booking .calendar .outsideDay { height: clamp(76px, 9.5vh, 98px); padding: 5px; }
+}
+@container (min-width: 1120px) {
+  .booking .startTime { display: inline; margin-inline-end: 5px; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 500; }
+}
+@container bookingPanel (max-width: 740px) {
+  .legend { order: 3; width: 100%; padding: 0; }
+}
+@container (max-width: 36rem) {
+  .booking .adjacent { margin-inline: auto; }
+  .booking .calendar th { font-size: 10px; letter-spacing: 0; overflow-wrap: anywhere; }
+}
+@container bookingPanel (max-width: 340px) {
+  .booking .periodToolbar > :first-child { gap: 0; }
+  .booking .periodToolbar :global(.mantine-MonthPickerInput-root) { width: 128px !important; }
+  .booking .periodToolbar :global(.mantine-Input-input) { padding-inline: 3px; text-align: center; font-size: 13px; }
+  .booking .periodToolbar :global(.mantine-Input-section) { display: none; }
+}
+@media (hover: hover) {
+  .booking .calendar .day:not([data-selected]):hover { background: var(--schedule-inset); }
+  .booking .event:hover { box-shadow: 0 3px 8px #24101e1c; text-decoration: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking .calendar tbody { animation: revealMonth 220ms ease-out; }
+  .booking .calendar .day { transition: background-color 160ms ease, box-shadow 160ms ease; }
+  .booking .dayButton[aria-pressed="true"] .dayNumber { animation: selectDate 240ms ease-out; }
+  .booking .event, .booking .periodToolbar button { transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+  .booking .agendaCard { animation: revealMonth 180ms ease-out; }
+  @media (hover: hover) {
+    .booking .event:hover, .booking .periodToolbar button:hover { transform: translateY(-2px); }
+  }
+}
+@keyframes revealMonth {
+  from { opacity: .4; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes selectDate {
+  0% { transform: scale(.87); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}

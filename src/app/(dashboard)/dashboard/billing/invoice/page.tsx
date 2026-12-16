@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -8,8 +10,7 @@ import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/reso
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
 import { Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
-import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
+import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
@@ -25,6 +26,7 @@ export default function InvoiceGenerationPage() {
   const [residentFilter, setResidentFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
@@ -45,6 +47,7 @@ export default function InvoiceGenerationPage() {
   const residentNames = Array.from(new Set(mockData.map(e => e.resident)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesTab = activeTab === "All" || item.status === activeTab;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesResident = !residentFilter || item.resident === residentFilter;
@@ -119,7 +122,8 @@ export default function InvoiceGenerationPage() {
         }))} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["unit", "resident"], "amount", ["date", "dueDate"], "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -127,8 +131,9 @@ export default function InvoiceGenerationPage() {
         }}
       >
 
-        <ListFilterPanel mb="md" resetUncontrolled
+        <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setUnitFilter(null);
             setResidentFilter(null);
             setStatusFilter(null);
@@ -173,15 +178,7 @@ export default function InvoiceGenerationPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
-            <DatePickerInput
-              label={<Text fw={700} size="xs" mb={5}>Date</Text>}
-              placeholder="Filter by date"
-              leftSection={<IconCalendar size={16} />}
-              clearable
-              size="sm"
-              radius="md"
-              styles={{ input: { backgroundColor: '#fff' } }}
-            />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

@@ -87,14 +87,14 @@ export default function VisitorReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ReportTableToolbar
+        <ReportTableToolbar title={t.title} source={{ rows: sortedData, columns: ["code", "title", "period", "totalVisitors", "mostVisited", "status"] }}
           search={search}
           dates={dates}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("visitor-report.csv", reportRows)}
+          onExport={() => dates.exportCsv("visitor-report.csv", sortedData)}
         />
 
         <Table.ScrollContainer minWidth={760}>

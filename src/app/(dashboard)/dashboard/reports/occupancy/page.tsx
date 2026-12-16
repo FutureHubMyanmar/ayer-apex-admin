@@ -89,14 +89,14 @@ export default function OccupancyReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ReportTableToolbar
+        <ReportTableToolbar title={t.title} source={{ rows: sortedData, columns: ["code", "title", "totalUnits", "occupied", "rate", "status"] }}
           search={search}
           dates={dates}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("occupancy-report.csv", reportRows)}
+          onExport={() => dates.exportCsv("occupancy-report.csv", sortedData)}
         />
 
         <Table.ScrollContainer minWidth={760} mt="sm">

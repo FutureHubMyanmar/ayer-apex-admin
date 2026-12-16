@@ -1,16 +1,11 @@
 import { managementEmail } from "./management-email";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { formatAppTime } from "@/lib/date-time";
-import { deliverEmail, dueEmail } from "./email-delivery";
-
-const managers: Prisma.UserWhereInput = {
-  status: "Active",
-  role: { is: { status: "Active", name: "Manager" } },
-};
+import { deliverEmail, dueEmail, activeManagers } from "./email-delivery";
 
 export async function queueBookingEmails(tx: Prisma.TransactionClient, bookingId: string) {
   if (process.env.EMAIL_ENABLED !== "true") return;
-  const users = await tx.user.findMany({ where: managers, select: { id: true } });
+  const users = await tx.user.findMany({ where: activeManagers, select: { id: true } });
   if (!users.length) {
     console.warn("[BookingEmail] No active Managers");
     return;
@@ -41,7 +36,8 @@ export function bookingMessage(booking: Booking, base: string) {
       ["Facility", booking.room || booking.kind],
       ["Start (Myanmar time)", time(booking.startAt)],
       ...(booking.endAt ? [["End (Myanmar time)", time(booking.endAt)] as [string, string]] : []),
-      ["Guests", String(booking.guests)],
+      ...(booking.kind === "GYM" || booking.kind === "MEETING"
+        ? [] : [["Guests", String(booking.guests)] as [string, string]]),
       ...(booking.note ? [["Note", booking.note] as [string, string]] : []),
       ["Status", booking.status],
     ],
@@ -56,7 +52,7 @@ export async function deliverBookingEmail(db: PrismaClient, send: (email: string
   return deliverEmail<Booking>(job,
     ({ where, data }) => queue.updateMany({ where: { bookingId, userId, ...where }, data }),
     async () => {
-      const user = await db.user.findFirst({ where: { ...managers, id: userId }, select: { email: true } });
+      const user = await db.user.findFirst({ where: { ...activeManagers, id: userId }, select: { email: true } });
       const record = await db.amenityBooking.findUnique({ where: { id: bookingId }, select });
       return { email: user?.email, record };
     },

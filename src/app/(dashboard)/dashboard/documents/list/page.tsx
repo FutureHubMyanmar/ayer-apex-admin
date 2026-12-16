@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -15,6 +17,7 @@ export default function DocumentListPage() {
   const [typeFilter, setTypeFilter] = useState<string | null>("All");
   const [statusFilter, setStatusFilter] = useState<string | null>("All");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const handleSort = (key: string) => {
@@ -66,6 +69,7 @@ export default function DocumentListPage() {
   const documentTypes = ["All", ...Array.from(new Set(mockData.map(item => item.documentType)))];
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesSearch = 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.documentType.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -109,9 +113,11 @@ export default function DocumentListPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "name", "documentType", "date", "status", "remark"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setTypeFilter("All");
             setStatusFilter("All");
@@ -145,6 +151,7 @@ export default function DocumentListPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

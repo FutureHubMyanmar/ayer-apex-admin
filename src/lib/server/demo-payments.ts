@@ -8,6 +8,7 @@ import { money, num } from "./format";
 import { type BillKind } from "./mobile-bills";
 import { type MobileResident, normalizePhone, requireUnit } from "./mobile-auth";
 import { HttpError } from "./session";
+import { requireStandaloneBill } from "./invoice-bills";
 import { billingResources } from "./resources/billing";
 import type { Tx } from "./resources/types";
 
@@ -34,6 +35,7 @@ async function billOf(tx: Tx, unitId: string, kind: string, id: string) {
 
 async function outstanding(tx: Tx, session: Pick<DemoPaymentSession, "unitId" | "kind" | "billId">) {
   const bill = await billOf(tx, session.unitId, session.kind, session.billId);
+  await requireStandaloneBill(tx, session.kind, bill.id);
   if (["Paid", "Cancelled"].includes(bill.status)) throw new HttpError(409, "This bill is already settled");
   const link = linkOf(session.kind, bill.id);
   if (await tx.payment.findFirst({ where: { ...link, status: "Pending" } })) {
@@ -121,7 +123,7 @@ export async function actOnDemoSession(token: string, action: "view" | "otp" | "
     });
     const payment = await tx.payment.create({ data: {
       code: await nextCode(tx, PAYMENT_CODE_PREFIX), ...linkOf(session.kind, session.billId),
-      residentId: session.residentId, paymentMethodId: method.id, amount,
+      fromMobile: true, residentId: session.residentId, paymentMethodId: method.id, amount,
       reference: `DEMO-${randomUUID().toUpperCase()}`, status: "Completed",
       note: "DEMO: simulated payment from mobile app. No money moved.",
     } });

@@ -1,3 +1,5 @@
+import { exportFilename } from "./export-brand";
+
 /** Downloads rows as a CSV file, skipping internal fields. */
 export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r)))).filter((k) => k !== "id" && k !== "_raw");
@@ -11,7 +13,7 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = exportFilename(filename);
   a.click();
   URL.revokeObjectURL(url);
 }

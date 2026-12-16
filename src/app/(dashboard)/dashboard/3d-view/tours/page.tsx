@@ -1,5 +1,9 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { ActionIcon, Badge, Box, Button, Center, Group, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
@@ -40,8 +44,9 @@ export default function ToursPage() {
 
   const buildings = Array.from(new Set(crud.rows.map((r) => r.building).filter((b) => b && b !== "-")));
   const q = query.trim().toLowerCase();
+  const dateRange = useListDateRange();
   const rows = crud.rows.filter(
-    (r) => (!building || r.building === building) && (!q || r.title.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
+    (r) => dateRange.matches(r.date) && (!building || r.building === building) && (!q || r.title.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
   );
 
   return (
@@ -51,12 +56,17 @@ export default function ToursPage() {
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
       <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
-      <ListFilterPanel inline onReset={() => {
+      <ListExportButtons title={t.title} source={{ rows: rows, columns: ["code", "title", "building", "unit"] }} />
+        <ListFilterPanel onReset={() => {
+        dateRange.reset();
         setQuery("");
         setBuilding(null);
       }}>
-        <TextInput aria-label={t.search} w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
-        <Select aria-label={t.building} w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} style={{ alignItems: "end" }}>
+          <TextInput aria-label={t.search} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <Select aria-label={t.building} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+          <ListDateFields range={dateRange} />
+        </SimpleGrid>
       </ListFilterPanel>
       </SectionCard>
 

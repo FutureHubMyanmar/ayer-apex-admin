@@ -24,7 +24,7 @@ import styles from "./visitor-pass-detail.module.css";
 
 const labels = {
   en: {
-    visitor: "Visitor", registration: "Registration", pass: "Pass", title: "Visitor Pass Detail",
+    visitor: "Visitor", registration: "Visitors", pass: "Pass", title: "Visitor Pass Detail",
     registered: "Registered", create: "Create Visitor", edit: "Edit Details",
     reactivate: "Reactivate Pass", revoke: "Revoke Pass", qr: "Entry Pass QR", validWindow: "Valid window",
     from: "From", to: "to", remaining: "Remaining Uses", entries: "entries", of: "of",
@@ -38,12 +38,12 @@ const labels = {
     saved: "Pass details updated.", reactivated: "The pass has been reactivated.", revoked: "The pass has been revoked.",
     notActive: "The pass was updated, but its status is not active. Please check its validity.",
     error: "The pass could not be updated.", notFound: "Pass not found.", loadFailed: "The pass could not be loaded.",
-    retry: "Try again", back: "Back to Registration", loading: "Loading pass details…",
+    retry: "Try again", back: "Back to Visitors", loading: "Loading pass details…",
     confirmTitle: "Revoke this pass?", confirmRevoke: "The visitor will no longer be able to enter with this pass.",
     cancel: "Cancel", confirm: "Revoke Pass", call: "Call", copy: "Copy", copyPhone: "Copy phone number",
   },
   mm: {
-    visitor: "ဧည့်သည်", registration: "မှတ်ပုံတင်ခြင်း", pass: "ဝင်ခွင့်", title: "ဧည့်သည်ဝင်ခွင့် အသေးစိတ်",
+    visitor: "ဧည့်သည်", registration: "ဧည့်သည်များ", pass: "ဝင်ခွင့်", title: "ဧည့်သည်ဝင်ခွင့် အသေးစိတ်",
     registered: "မှတ်ပုံတင်ချိန်", create: "ဧည့်သည်အသစ်ထည့်ရန်", edit: "အသေးစိတ်ပြင်ရန်",
     reactivate: "ပြန်လည်ဖွင့်ရန်", revoke: "ဝင်ခွင့်ပယ်ဖျက်ရန်", qr: "ဝင်ခွင့် QR ကုဒ်", validWindow: "သက်တမ်း",
     from: "မှ", to: "အထိ", remaining: "ကျန်ရှိသောအကြိမ်", entries: "ကြိမ်", of: "အနက်",
@@ -57,7 +57,7 @@ const labels = {
     saved: "ဝင်ခွင့်အချက်အလက် ပြင်ပြီးပါပြီ။", reactivated: "ဝင်ခွင့်ပြန်ဖွင့်ပြီးပါပြီ။", revoked: "ဝင်ခွင့်ပယ်ဖျက်ပြီးပါပြီ။",
     notActive: "ပြင်ဆင်ပြီးသော်လည်း ဝင်ခွင့်မဖွင့်ရသေးပါ။ သက်တမ်းကို စစ်ဆေးပါ။",
     error: "ဝင်ခွင့်အချက်အလက် ပြင်၍မရပါ။", notFound: "ဝင်ခွင့်မှတ်တမ်း မတွေ့ပါ။", loadFailed: "ဝင်ခွင့်မှတ်တမ်းကို ဖွင့်၍မရပါ။",
-    retry: "ထပ်ကြိုးစားရန်", back: "မှတ်ပုံတင်စာရင်းသို့", loading: "ဝင်ခွင့်အချက်အလက် ရယူနေသည်…",
+    retry: "ထပ်ကြိုးစားရန်", back: "ဧည့်သည်စာရင်းသို့", loading: "ဝင်ခွင့်အချက်အလက် ရယူနေသည်…",
     confirmTitle: "ဝင်ခွင့်ပယ်ဖျက်မလား။", confirmRevoke: "ဤဝင်ခွင့်ဖြင့် ဧည့်သည် ထပ်မံဝင်ရောက်နိုင်တော့မည် မဟုတ်ပါ။",
     cancel: "မလုပ်တော့ပါ", confirm: "ဝင်ခွင့်ပယ်ဖျက်ရန်", call: "ဖုန်းခေါ်ရန်", copy: "ကူးရန်", copyPhone: "ဖုန်းနံပါတ်ကူးရန်",
   },

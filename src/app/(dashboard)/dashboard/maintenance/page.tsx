@@ -1,13 +1,14 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Badge, Stack, Text, Select, ActionIcon, ThemeIcon, TextInput, Pagination, UnstyledButton, Center, Tabs, Collapse, Box, SimpleGrid } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
-import {  IconPlus, IconFilter, IconEye, IconEdit, IconTrash, IconTool, IconSearch , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
+import {  IconPlus, IconFilter, IconEye, IconEdit, IconTrash, IconTool, IconSearch , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
@@ -99,7 +100,10 @@ export default function MaintenancePage() {
     setSortConfig({ key, direction });
   };
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesTab = activeTab === "All" || item.status === activeTab;
     const matchesPriority = !priorityFilter || item.priority === priorityFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
@@ -118,7 +122,6 @@ export default function MaintenancePage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -189,9 +192,11 @@ export default function MaintenancePage() {
         </Group>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
-        <ListFilterPanel mb="xl" resetUncontrolled
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "unit", "category", "assignedStaff", "priority", "status", "requestDateTime"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+        <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setPriorityFilter(null);
             setStatusFilter(null);
@@ -226,13 +231,7 @@ export default function MaintenancePage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
-            <DatePickerInput
-              label={<Text fw={700} size="xs" mb={5}>Date</Text>}
-              placeholder="Select date"
-              leftSection={<IconCalendar size={16} />}
-              clearable
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

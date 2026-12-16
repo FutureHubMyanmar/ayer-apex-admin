@@ -1,5 +1,7 @@
 "use client";
 
+import { useListFilters } from "@/components/crud/use-list-filters";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -48,7 +50,8 @@ export default function ParkingFeesPage() {
   const crud = useCrud("parking-fees");
   const mockData = crud.rows;
 
-  const sortedData = mockData.filter((row) => matchesResourceSearch(row, search, ["code","slot","type","vehicle","status"])).sort((a, b) => {
+  const filters = useListFilters(mockData, {"slot": "Slot", "type": "Type", "status": "Status"}, () => setPage(1), () => setSearch(""));
+  const sortedData = mockData.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code","slot","type","vehicle","status"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -77,7 +80,9 @@ export default function ParkingFeesPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["vehicle", "slot"], "type", ["amount", "date"], "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        {filters.panel}
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>

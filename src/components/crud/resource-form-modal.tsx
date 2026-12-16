@@ -15,9 +15,11 @@ import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { forms, type Field } from "@/lib/client/fields";
-import { useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
-import { ApiError } from "@/lib/client/api";
-import { emptyLineItem, FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect, withLineItemDefaults, type LineItem } from "./field-inputs";
+import { useResourceItem, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
+import { useQuery } from "@tanstack/react-query";
+import { api, ApiError } from "@/lib/client/api";
+import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
+import { invoiceLines, maintenance, visibleBills, type LineItem, type UnitBills } from "@/lib/client/invoice-items";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -50,14 +52,14 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
       values[f.name] = v ? toPickerDate(v) : useToday ? toPickerDate(new Date()) : null;
     }
     else if (f.type === "items")
-      values[f.name] = (raw.items ?? []).map((i: any) => ({ description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
+      values[f.name] = (raw.items ?? []).map((i: any) => ({ sourceKey: i.sourceKey, description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
     else if (f.type === "password") values[f.name] = "";
     else if (f.type === "switch") values[f.name] = !!v;
     else if (f.type === "tags" || f.type === "taglist") values[f.name] = Array.isArray(v) ? v : [];
     else if (f.type === "number" || f.type === "money") values[f.name] = v ?? "";
     else values[f.name] = v ?? (f.type === "select" || f.type === "relation" || f.type === "file" ? null : "");
   }
-  if (!row && fields.some((f) => f.type === "items")) values.items = [{ ...emptyLineItem }];
+  if (fields.some(f => f.type === "items")) values.excluded = [];
   return { ...values, ...overrides };
 }
 
@@ -72,7 +74,6 @@ function toPayload(fields: Field[], values: Values, isEdit: boolean) {
     if (f.type === "password" && !v) {
       if (isEdit) continue;
     }
-    if (f.type === "items") v = (v ?? []).filter((item: LineItem) => item.description).map(withLineItemDefaults);
     out[f.name] = v === "" && f.type !== "text" && f.type !== "textarea" ? null : v;
   }
   return out;
@@ -130,8 +131,36 @@ export function ResourceFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, row?.id]);
 
+  const unit = useResourceItem("units", resource === "invoices" && opened ? form.values.unitId : undefined);
+  const monthlyFee = unit.data?._raw.monthlyFee;
+  const autoBills = resource === "invoices" && !isEdit && opened && !!form.values.unitId;
+  const bills = useQuery({
+    queryKey: ["invoice-bills", form.values.unitId],
+    enabled: autoBills,
+    queryFn: () => api<UnitBills>(`/api/billing/invoice-bills?unitId=${encodeURIComponent(form.values.unitId)}`),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  const snapshot = autoBills ? bills.data : undefined;
+  const residentId = form.values.residentId || snapshot?.residents[0]?.id || null;
+  const imported = visibleBills(snapshot, residentId, form.values.excluded);
+  const shownItems = [...imported, ...(resource === "invoices" ? form.values.items ?? [] : [])];
+
   const submit = async (values: Values) => {
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
+    if (resource === "invoices") {
+      if (autoBills && (bills.isFetching || !snapshot)) {
+        form.setFieldError("items", "Wait for the unit’s bills to load or retry.");
+        return;
+      }
+      if (autoBills) payload.residentId = residentId;
+      const lines = invoiceLines(shownItems, monthlyFee);
+      if (!lines.length || lines.some(line => !line.description || line.unitPrice === "")) {
+        form.setFieldError("items", "Each item needs a fee or description and a unit price.");
+        return;
+      }
+      payload.items = lines;
+    }
     if (!isEdit && resource === "visitor-passes") {
       if (payload.type === null) delete payload.type;
       if (payload.status === null) delete payload.status;
@@ -181,8 +210,22 @@ export function ResourceFormModal({
         }} />;
       }
       case "relation":
+        if (resource === "invoices" && !isEdit && f.name === "residentId") {
+          return <Select {...props} searchable disabled={!snapshot?.residents.length} value={residentId}
+            data={snapshot?.residents.map(r => ({ value: r.id, label: r.name })) ?? []}
+            placeholder={!autoBills ? "Select a unit first" : bills.isError ? "Could not load residents"
+              : !snapshot ? "Loading residents…" : "No active resident"}
+            allowDeselect={false} />;
+        }
         if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") {
           return <StaffAssignmentSelect {...props} placeholder={f.placeholder} />;
+        }
+        if (resource === "invoices" && f.name === "unitId") {
+          return <RelationSelect resource="units" {...props} onChange={(unitId) => {
+            if (unitId === form.values.unitId) return;
+            form.setValues({ unitId, residentId: null, excluded: [], items: form.values.items.map((item: LineItem) =>
+              item.description === maintenance && !item.custom ? { ...item, useMonthlyFee: true } : item) });
+          }} />;
         }
         return <RelationSelect resource={f.resource!} {...props} />;
       case "tags":
@@ -192,7 +235,20 @@ export function ResourceFormModal({
       case "switch":
         return <Switch mt="xl" label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />;
       case "items":
-        return <LineItemsEditor value={form.values[f.name]} onChange={(v) => form.setFieldValue(f.name, v)} error={form.errors[f.name]} />;
+        return <LineItemsEditor monthlyFee={monthlyFee} value={shownItems}
+          notice={isEdit ? undefined : !autoBills ? "Select a unit to load this month’s bills."
+            : bills.isError ? "Could not load bills." : bills.isFetching ? "Loading bills…"
+            : imported.length ? `${snapshot?.month} · ${imported.length} outstanding ${imported.length === 1 ? "bill" : "bills"} included`
+            : `${snapshot?.month} · No bills selected. Use Add item for extra charges.`}
+          prior={snapshot?.prior}
+          retry={autoBills && bills.isError ? () => bills.refetch() : undefined}
+          restore={form.values.excluded?.length ? () => form.setFieldValue("excluded", []) : undefined}
+          onChange={(v) => {
+            if (isEdit) return form.setFieldValue(f.name, v);
+            const removed = imported.filter(item => !v.includes(item)).map(item => item.sourceKey);
+            if (removed.length) form.setFieldValue("excluded", [...form.values.excluded, ...removed]);
+            form.setFieldValue(f.name, v.filter(item => !item.sourceKey));
+          }} error={form.errors[f.name]} />;
       case "file":
         return (
           <FileUploadField

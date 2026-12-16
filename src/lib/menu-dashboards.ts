@@ -18,6 +18,16 @@ export type MenuDashboard = {
   focus?: string;
 };
 
+export const integrationsLink = {
+  label: ["Integrations", "ချိတ်ဆက်မှုများ"],
+  href: "/dashboard/settings/integrations",
+} as const;
+
+export function dashboardLinks(config: MenuDashboard, showIntegrations: boolean) {
+  const links = config.links ?? [];
+  return config === menuDashboards.settings && showIntegrations ? [...links, integrationsLink] : links;
+}
+
 const resource = (
   id: string, en: string, mm: string, href: string,
   access: Pick<DashboardSource, "permission" | "managersOnly"> = {},
@@ -136,7 +146,6 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       { ...units, href: "/dashboard/reports/occupancy" },
       { ...requests, href: "/dashboard/reports/maintenance" },
       { ...visitors, href: "/dashboard/reports/visitor" },
-      resource("parking-slots", "Parking slots", "ကားပါကင်နေရာများ", "/dashboard/reports/parking"),
     ],
   },
   "master-setting": {

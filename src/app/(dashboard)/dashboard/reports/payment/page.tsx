@@ -87,14 +87,14 @@ export default function PaymentReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ReportTableToolbar
+        <ReportTableToolbar title={t.title} source={{ rows: sortedData, columns: ["code", "title", "period", "totalAmount", "collected", "status"] }}
           search={search}
           dates={dates}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("payment-report.csv", reportRows)}
+          onExport={() => dates.exportCsv("payment-report.csv", sortedData)}
         />
 
         <Table.ScrollContainer minWidth={760}>

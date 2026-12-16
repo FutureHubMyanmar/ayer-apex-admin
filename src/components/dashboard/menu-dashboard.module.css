@@ -8,7 +8,7 @@
 .createButton:global(.mantine-Button-root) { border: 0; border-radius: 8px; background: white; color: #b0163f; }
 .createButton:global(.mantine-Button-root):hover { background: #fff1f3; color: #b0163f; }
 .directory { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
-.directoryHeader { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
+.directoryHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
 .search { width: min(100%, 260px); }
 .tableScroll { overflow-x: auto; }
 .directoryTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }

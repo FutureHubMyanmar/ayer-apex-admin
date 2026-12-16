@@ -1,6 +1,9 @@
 "use client";
 
-import { ActionIcon, Button, Select, TextInput, UnstyledButton } from "@mantine/core";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
+import { SimpleGrid, ActionIcon, Button, Select, TextInput, UnstyledButton } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +24,7 @@ import styles from "./visitor-dashboard.module.css";
 
 const resources = ["visitors", "visitor-approvals", "deliveries", "visitor-passes"] as const;
 type Resource = typeof resources[number];
-type LogRow = { id: string; kind: "visitor" | "delivery"; name: string; description: string; unit: string; code: string; time: string; timestamp: number; status: string };
+type LogRow = { id: string; kind: "visitor" | "delivery"; name: string; description: string; unit: string; code: string; time: string; date: string; timestamp: number; status: string };
 
 const copy = {
   en: {
@@ -93,6 +96,7 @@ export function VisitorDashboard() {
   const [filter, setFilter] = useState<"all" | "checked-in" | "deliveries">("all");
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(5);
+  const dateRange = useListDateRange(() => setVisibleCount(5));
   const [visitorName, setVisitorName] = useState("");
   const [hostUnit, setHostUnit] = useState("");
   const [formError, setFormError] = useState("");
@@ -144,17 +148,17 @@ export function VisitorDashboard() {
   const rows = useMemo<LogRow[]>(() => {
     const visitorRows = visitors.rows.map((row: ResourceRow): LogRow => ({
       id: row.id, kind: "visitor", name: row.name || "—", description: [row.type, row.purpose !== "-" ? row.purpose : null].filter(Boolean).join(" · "),
-      unit: row.unit || "—", code: row.code || "—", time: logTime(row._raw.checkIn), timestamp: new Date(row._raw.checkIn).getTime() || 0, status: row.status || "—",
+      unit: row.unit || "—", code: row.code || "—", date: row.date, time: logTime(row._raw.checkIn), timestamp: new Date(row._raw.checkIn).getTime() || 0, status: row.status || "—",
     }));
     const deliveryRows = deliveries.rows.map((row: ResourceRow): LogRow => ({
       id: row.id, kind: "delivery", name: row.company || "—", description: [row.item, row.gate].filter(Boolean).join(" · "),
-      unit: row.unit || "—", code: row.code || "—", time: logTime(row._raw.arrival), timestamp: new Date(row._raw.arrival).getTime() || 0, status: row.status || "—",
+      unit: row.unit || "—", code: row.code || "—", date: row.arrival, time: logTime(row._raw.arrival), timestamp: new Date(row._raw.arrival).getTime() || 0, status: row.status || "—",
     }));
     return [...visitorRows, ...deliveryRows].sort((a, b) => b.timestamp - a.timestamp);
   }, [visitors.rows, deliveries.rows]);
   const filteredRows = rows.filter((row) => {
     const matchesFilter = filter === "all" || (filter === "checked-in" && row.kind === "visitor" && row.status === "Checked In") || (filter === "deliveries" && row.kind === "delivery");
-    return matchesFilter && `${row.name} ${row.unit} ${row.code}`.toLowerCase().includes(search.trim().toLowerCase());
+    return dateRange.matches(row.date) && matchesFilter && `${row.name} ${row.unit} ${row.code}`.toLowerCase().includes(search.trim().toLowerCase());
   });
   const focusSummary = trend.data ?? summaries[resources.indexOf(metric)]?.data;
   const statusTotal = focusSummary?.statuses.reduce((sum, item) => sum + item.value, 0) ?? 0;
@@ -220,7 +224,9 @@ export function VisitorDashboard() {
               type="search" aria-label={t.search} placeholder={t.search} leftSection={<IconSearch size={18} />} leftSectionWidth={36}
               value={search} onChange={(event) => { setSearch(event.currentTarget.value); setVisibleCount(5); }} />
           </div>
-          <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>{t.person}</th><th>{t.destination}</th><th>{t.passTime}</th><th>{t.status}</th><th>{t.action}</th></tr></thead><tbody>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} p="md"><ListDateFields range={dateRange} /></SimpleGrid>
+          <ListExportButtons title={t.log} source={{ rows: filteredRows, columns: ["name", "description", "unit", "code", "time", "status"] }} />
+        <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>{t.person}</th><th>{t.destination}</th><th>{t.passTime}</th><th>{t.status}</th><th>{t.action}</th></tr></thead><tbody>
             {filteredRows.slice(0, visibleCount).map((row) => <tr key={`${row.kind}-${row.id}`}><td><div className={styles.person}><span className={`${styles.personAvatar} ${row.kind === "delivery" ? styles.deliveryAvatar : ""}`}>{row.kind === "delivery" ? <IconTruck size={16} /> : initials(row.name)}</span><div><strong>{row.name}</strong><small>{row.description}</small></div></div></td><td>{row.unit}</td><td><span className={styles.mono}>{row.code}</span><small className={styles.mono}>{row.time}</small></td><td><span className={`${styles.badge} ${row.status === "Checked In" ? styles.success : row.status === "Arrived" ? styles.info : styles.neutral}`}>{row.status}</span></td><td><div className={styles.rowActions}><LogAction row={row} checkoutLabel={t.checkout} viewLabel={t.view} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} /></div></td></tr>)}
           </tbody></table></div>
           <div className={styles.mobileRows}>{filteredRows.slice(0, visibleCount).map((row) => <div className={styles.mobileRow} key={`${row.kind}-${row.id}`}><div className={styles.person}><span className={`${styles.personAvatar} ${row.kind === "delivery" ? styles.deliveryAvatar : ""}`}>{row.kind === "delivery" ? <IconTruck size={16} /> : initials(row.name)}</span><div><strong>{row.name}</strong><small>{row.unit} · {row.time}</small></div></div><LogAction row={row} checkoutLabel={t.checkout} viewLabel={t.view} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} /></div>)}</div>

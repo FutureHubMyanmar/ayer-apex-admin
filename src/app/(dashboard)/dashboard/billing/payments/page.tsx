@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -7,8 +9,7 @@ import { useResourceMutations } from "@/lib/client/use-resource";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
-import {  IconHistory, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar, IconCheck, IconX, IconReceipt, IconDeviceMobile } from "@tabler/icons-react";
+import {  IconHistory, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCheck, IconX, IconReceipt, IconDeviceMobile } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
@@ -18,8 +19,8 @@ export default function PaymentRecordsPage() {
   const [invoiceIdFilter, setInvoiceIdFilter] = useState<string | null>(null);
   const [residentFilter, setResidentFilter] = useState<string | null>(null);
   const [methodFilter, setMethodFilter] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
@@ -51,12 +52,12 @@ export default function PaymentRecordsPage() {
   const paymentMethods = Array.from(new Set(mockData.map(e => e.method)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesTab = activeTab === "All" || item.status === activeTab;
     const matchesInvoice = !invoiceIdFilter || item.invoiceId === invoiceIdFilter;
     const matchesResident = !residentFilter || item.resident === residentFilter;
     const matchesMethod = !methodFilter || item.method === methodFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesTab && matchesInvoice && matchesResident && matchesMethod && matchesStatus && matchesResourceSearch(item, search, ["code","invoice","resident","method","status"]);
+    return matchesTab && matchesInvoice && matchesResident && matchesMethod && matchesResourceSearch(item, search, ["code","invoiceId","resident","method","status","unit","reference"]);
   });
 
   const sortedData = [...filteredData].sort((a, b) => {
@@ -110,7 +111,8 @@ export default function PaymentRecordsPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["invoiceId", "billType", "resident", "unit", "fromApp"], "amount", ["method", "date"], "status", "reference"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -123,8 +125,9 @@ export default function PaymentRecordsPage() {
         }}
       >
 
-        <ListFilterPanel mb="xl" resetUncontrolled
+        <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearch("");
             setInvoiceIdFilter(null);
             setResidentFilter(null);
@@ -169,15 +172,7 @@ export default function PaymentRecordsPage() {
               onChange={(value) => { setMethodFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
-            <DatePickerInput
-              label={<Text fw={700} size="xs" mb={5}>Date</Text>}
-              placeholder="Filter by date"
-              leftSection={<IconCalendar size={16} />}
-              clearable
-              size="sm"
-              radius="md"
-              styles={{ input: { backgroundColor: '#fff' } }}
-            />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

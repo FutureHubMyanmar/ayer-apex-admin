@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -56,6 +58,7 @@ export default function PaymentMethodPage() {
   const crud = useCrud("payment-methods");
   const paymentMethods = crud.rows;
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const itemsPerPage = 5;
@@ -83,7 +86,7 @@ export default function PaymentMethodPage() {
     setSortConfig({ key, direction });
   };
 
-  const filteredData = paymentMethods.filter(item =>
+  const filteredData = paymentMethods.filter(item => dateRange.matches(item._raw?.createdAt) &&
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.account.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.type.toLowerCase().includes(searchQuery.toLowerCase())
@@ -137,9 +140,11 @@ export default function PaymentMethodPage() {
         <Button onClick={() => crud.openCreate()} color="#b0163f" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "name", "type", "account", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setPage(1);
           }}
@@ -153,6 +158,7 @@ export default function PaymentMethodPage() {
               onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
