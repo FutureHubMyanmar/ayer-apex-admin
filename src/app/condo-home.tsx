@@ -466,6 +466,7 @@ export function CondoHome() {
   return (
     <div className={styles.site} lang={lang === "mm" ? "my" : "en"}>
       <MarketingHeader
+        logo="/ayar-apex-emblem.svg"
         home={{ href: "/", label: copy.home }}
         links={[
           { href: "/", label: lang === "mm" ? "ပင်မ" : "Home" },
@@ -716,7 +717,7 @@ export function CondoHome() {
         <div className={`${styles.shell} ${styles.footerGrid}`}>
           <div className={styles.footerBrand}>
             <a href="#top" className={styles.brand} aria-label={copy.home}>
-              <Image src="/ayar-apex-emblem.jpg" alt="" width={108} height={72} />
+              <Image src="/ayar-apex-emblem.svg" alt="" width={108} height={72} />
               <span>Ayer Apex</span>
             </a>
           </div>
