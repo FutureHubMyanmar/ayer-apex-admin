@@ -79,6 +79,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
 import { canManageAquara } from "@/lib/aquara-permissions";
+import { vipVisitor } from "@/lib/menu-dashboards";
 import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
 import { APP_TIME_ZONE } from "@/lib/date-time";
@@ -615,7 +616,6 @@ export function DashboardAppShell({
           >
             {overviewLink("maintenance")}
             <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance")} />
-            <NavLink component={Link} href="/dashboard/maintenance/vip-requests" label="VIP Requests" leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/vip-requests")} />
             <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/orders")} />
             {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/preventive")} />
             <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/complaints")} /></>}
@@ -646,6 +646,7 @@ export function DashboardAppShell({
           >
             {overviewLink("visitors")}
             <NavLink component={Link} href="/dashboard/visitors/registration" label="Visitor Registration" leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
+            {canReadServices(session) && <NavLink component={Link} href={vipVisitor.href} label={vipVisitor[safeLang]} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, vipVisitor.href)} />}
             <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
             <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/approval")} />
             <NavLink component={Link} href="/dashboard/visitors/history" label="History" leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/history")} />

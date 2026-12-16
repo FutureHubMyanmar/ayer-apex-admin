@@ -8,13 +8,12 @@ import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
-import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Tabs, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
+import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
 import {  IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconBuildingCommunity , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./units-list.module.css";
-import tabStyles from "@/components/admin-ui/status-tabs.module.css";
 
 
 const translations = {
@@ -148,35 +147,17 @@ export default function UnitsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
-        <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} color="#b0163f">
-          <Tabs.List>
-            <Tabs.Tab value="All">
-              <Group gap="xs">
-                <span>All Units</span>
-                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#b0163f" : "gray"}>{getCount("All")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Occupied">
-              <Group gap="xs">
-                <span>{t.status.Occupied}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Occupied" ? "#b0163f" : "gray"}>{getCount("Occupied")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Available">
-              <Group gap="xs">
-                <span>{t.status.Available}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Available" ? "#b0163f" : "gray"}>{getCount("Available")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Maintenance">
-              <Group gap="xs">
-                <span>{t.status.Maintenance}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Maintenance" ? "#b0163f" : "gray"}>{getCount("Maintenance")}</Badge>
-              </Group>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>}
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          value: activeTab,
+          onChange: value => { setActiveTab(value); setPage(1); },
+          items: [
+            { value: "All", label: "All Units", count: getCount("All") },
+            { value: "Occupied", label: t.status.Occupied, count: getCount("Occupied") },
+            { value: "Available", label: t.status.Available, count: getCount("Available") },
+            { value: "Maintenance", label: t.status.Maintenance, count: getCount("Maintenance") },
+          ],
+        }}
       >
 
         <ListFilterPanel mb="xl"

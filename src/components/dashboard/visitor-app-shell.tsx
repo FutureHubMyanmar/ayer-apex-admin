@@ -6,7 +6,7 @@ import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
   IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
-  IconFileText, IconChartBar, IconKey, IconAdjustments,
+  IconFileText, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
@@ -14,11 +14,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useVisibleTabs } from "@/hooks/use-visible-tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
-import { menuDashboards, visibleDashboardNavigation } from "@/lib/menu-dashboards";
+import { menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
 import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
@@ -53,13 +54,58 @@ const additionalPages: Record<string, { en: string; mm: string; href: string }[]
   billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }],
 };
 
-const visitorPages = [
+const visitorPages = (session: Session | null) => [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
   { en: "Registration", mm: "မှတ်ပုံတင်ခြင်း", href: "/dashboard/visitors/registration" },
+  ...(canReadServices(session) ? [vipVisitor] : []),
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
   { en: "History", mm: "မှတ်တမ်း", href: "/dashboard/visitors/history" },
 ];
+
+type SectionTab = { href: string; label: React.ReactNode };
+
+function SectionNavigation({ items, active, title, more }: {
+  items: SectionTab[];
+  active?: string;
+  title: string;
+  more: string;
+}) {
+  const { container, measure, visible } = useVisibleTabs<HTMLElement>(items.length);
+  const hidden = items.slice(visible);
+  const linkClass = (selected: boolean) => `${styles.subnavLink} ${selected ? styles.subnavActive : ""}`;
+  const trigger = <>{more}<IconChevronDown size={14} aria-hidden /></>;
+  return (
+    <nav ref={container} className={styles.navContainer} aria-label={title}>
+      <div ref={measure} className={`${styles.subnav} ${styles.measure}`} aria-hidden="true">
+        {items.map(item => <span key={item.href} className={linkClass(item.href === active)}>{item.label}</span>)}
+        <span className={linkClass(true)}>{trigger}</span>
+      </div>
+      <div className={styles.subnav}>
+        {items.slice(0, visible).map(({ href, label }) => (
+          <Link key={href} href={href} aria-current={href === active ? "page" : undefined} className={linkClass(href === active)}>
+            {label}
+          </Link>
+        ))}
+        {hidden.length > 0 && (
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <button type="button" className={linkClass(hidden.some(item => item.href === active))}>{trigger}</button>
+            </Menu.Target>
+            <Menu.Dropdown mah="70dvh" style={{ overflowY: "auto" }}>
+              {hidden.map(({ href, label }) => (
+                <Menu.Item component={Link} key={href} href={href} aria-current={href === active ? "page" : undefined}
+                  color={href === active ? "#b0163f" : undefined} fw={href === active ? 600 : 400}>
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 export function VisitorAppShell({ children, session }: { children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
@@ -82,7 +128,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
   const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
-  const sectionPages = isVisitor ? visitorPages : config ? [
+  const sectionPages = isVisitor ? visitorPages(session) : config ? [
     { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
     ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
@@ -124,17 +170,17 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
     </Link>
   ));
 
-  const navigation = (
-    <nav className={styles.subnav} aria-label={config?.title[locale] ?? "Dashboard pages"}>
-      {sectionPages.map(({ en, mm, href }) => {
-        const active = href === activePage;
-        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${styles.subnavLink} ${active ? styles.subnavActive : ""}`}>
-          {lang === "mm" ? mm : en}
+  const navigation = sectionPages.length ? (
+    <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage}
+      more={lang === "mm" ? "နောက်ထပ်" : "More"}
+      items={sectionPages.map(({ en, mm, href }) => ({
+        href,
+        label: <>{lang === "mm" ? mm : en}
           {isVisitor && en === "Approvals" && pending > 0 && <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
-        </Link>;
-      })}
-    </nav>
-  );
+        </>,
+      }))}
+    />
+  ) : null;
 
   return (
     <div className={styles.shell}>

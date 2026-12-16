@@ -6,10 +6,20 @@
 | --- | --- | --- |
 | ဖန်တီးခြင်း | Resident သို့မဟုတ် office က ပြုပြင်ရန် request တင်သည်။ | Windows watcher က သတ်မှတ်ထားသော VIP ပုံအသစ်ကို တွေ့လျှင် request ဖန်တီးသည်။ |
 | Approval | တာဝန်ရှိသူက approve လုပ်သောအခါ ရွေးထားသော service type တစ်ခုစီအတွက် task ဖန်တီးသည်။ | Import လုပ်ချိန်မှာ approve လုပ်ပြီးသား request နှင့် shared task တစ်ခု ဖန်တီးသည်။ |
-| Assignment | တာဝန်ရှိသူက task အလိုက် သက်ဆိုင်ရာ staff သို့မဟုတ် technician ကို ရွေးပေးသည်။ | Active Security နှင့် Manager staff အားလုံးကို တူညီသော task သို့ auto assign လုပ်သည်။ ကိုက်ညီသူ မရှိလျှင် Unassigned ဖြစ်သည်။ |
+| Assignment | တာဝန်ရှိသူက task အလိုက် သက်ဆိုင်ရာ staff သို့မဟုတ် technician ကို ရွေးပေးသည်။ | Active Security, Security Guard နှင့် Manager staff အားလုံးကို တူညီသော task သို့ auto assign လုပ်သည်။ ကိုက်ညီသူ မရှိလျှင် Unassigned ဖြစ်သည်။ |
 | Completion | လုပ်ဆောင်ရမည့် task အားလုံး ပြီးလျှင် request ပြီးသည်။ | Shared task ကို တစ်ယောက်က Done နှိပ်ရုံဖြင့် ထို task ပြီးသည်။ အခြားလုပ်ဆောင်ဆဲ task ရှိသေးလျှင် request က In Progress ဖြစ်နေမည်။ |
 
 ## VIP mobile assignment workflow
+
+### VIP Visitor
+
+The Host field in the detail view identifies the camera source (Face or LPR). Manual and legacy events with no known source show a dash. The vip_visitor table keeps one row per request. Date uses capturedAt from the JSON event (ISO 8601), the Z-Tech CH channel filename timestamp in Myanmar time, or the image modification time. Prior imports retain their recorded date. Mobile assignment alerts include host and capturedAt.
+
+For a plate-prefixed VIP image folder, set VIP_LPR_FOLDER to the final directory and VIP_LPR_SINCE to the activation time in ISO 8601. Files use PLATE_event.jpg or PLATE_event.png. Only active ALPR identities match. Use a separate directory for the VIP_ALPR_FOLDER JSON adapter. EV billing is independent.
+
+### Project-local image folders
+
+Set VIP_FACE_IMAGE_FOLDER=ftp/VIP and VIP_LPR_IMAGE_FOLDER=ftp/LPR/temporary in .env and restart the server. Either setting selects image-only mode instead of the identity-matching adapters below. Every direct JPEG or PNG in these folders is treated as a VIP event, even without a matching identity or JSON. Only put intended VIP captures here. Use a unique filename per event. Scans run every two seconds and skip previously imported paths. Renaming a file creates a new event. Keep originals for authenticated image downloads.
 
 ### Configure the Windows FTP watcher
 
@@ -46,7 +56,7 @@ flowchart TD
     I -->|Yes| End["Skip duplicate"]
     I -->|No| R["Create VIP request and one shared task: Pending, High, Condo"]
     R --> List["Admin VIP Requests list"]
-    R --> S{"Active Security or Manager staff?"}
+    R --> S{"Active Security, Security Guard or Manager staff?"}
     S -->|None| U["Task remains unassigned"]
     S -->|A, B and C| Assign["Assign the same task to A, B and C"]
     Assign --> Notice["Create inbox entry and queue VIP_REQUEST_ASSIGNED for each"]
@@ -79,7 +89,7 @@ Read `token` from the successful response (`{ "token": "...", "staff": {...} }`)
 
 ## Load the list
 
-`GET /api/mobile/staff/vip-requests` returns a JSON array containing up to 100 tasks assigned to the signed-in staff member, newest **task creation time** first. Keep the response order when rendering. An empty array means there are no matching assignments. Search and pagination controls operate on the returned array.
+`GET /api/mobile/staff/vip-requests` returns a JSON array containing up to 100 tasks assigned to the signed-in staff member, newest **capture time** first. Keep the response order when rendering. An empty array means there are no matching assignments. Search and pagination controls operate on the returned array.
 
 Example response showing the fields needed for the list:
 
@@ -89,7 +99,11 @@ Example response showing the fields needed for the list:
     "id": "task_47",
     "code": "WO-031",
     "requestId": "request_47",
-    "requestCode": "REQ-047",
+    "requestCode": "VIP-047",
+    "visitorName": "May Aye",
+    "host": "Face",
+    "location": "Condo",
+    "capturedAt": "2026-12-15T04:38:00.000Z",
     "unit": "Condo",
     "description": "vip visitor",
     "assignedStaff": "Aye, Min",
@@ -106,10 +120,13 @@ Example response showing the fields needed for the list:
 | --- | --- |
 | No. | Position in the filtered list, starting at 1 |
 | Image | Fetch `imageUrl` from the server origin with the staff bearer header. Render the JPEG or PNG bytes, or show a placeholder for a missing image (404). |
-| Request ID | Display `requestCode`. Use `requestId` to match an incoming notification. |
-| Unit | Display `unit`. The server returns `Condo` when no unit is linked. |
-| Description, assigned staff, priority, status | `description`, `assignedStaff`, `priority`, `status` |
-| Date | `date` is the task date. `createdAt` is the formatted task creation date and time. |
+| Visitor ID | Display `requestCode`. Use `requestId` to match an incoming notification. |
+| Name | Display `visitorName`. The server uses the text before the first underscore in the original image filename (e.g. `May Aye_CH1_photo.jpg` → `May Aye`). If the prefix is missing, it falls back to the linked VIP identity. Show a dash when null. |
+| Location | Display the current task’s `location`, for example `Condo`. Show a dash if empty. |
+| Description, priority, status | `description`, `priority`, `status` |
+
+Show `host` and `assignedStaff` only in the detail view.
+| Date | Convert `capturedAt` from ISO UTC to Asia/Yangon. |
 
 ## Update status
 
@@ -125,7 +142,7 @@ A successful response contains `{"id":"task_47","status":"In Progress"}`. Refres
 
 When an assignee marks a VIP task completed, the other assignees receive a `VIP_TASK_COMPLETED` inbox entry and push (device registration required for delivery). The completing staff member receives the PATCH response. On this push, refresh the list and match `data.taskId` to the row ID. The payload also includes `requestId`, `taskCode` and `status: "Completed"`.
 
-A new image import creates one shared VIP task for all active staff whose active staff type is Security or Manager. Requests without an assigned task can appear on the dashboard while the staff mobile list is empty. Earlier imports are not automatically reassigned.
+A new image import creates one shared VIP task for all active staff whose active staff type is Security, Security Guard or Manager. Requests without an assigned task can appear on the dashboard while the staff mobile list is empty. Earlier imports are not automatically reassigned.
 
 1. Register the device after staff sign-in using `POST /api/mobile/staff/fcm-token` with `{"fcmToken":"<device token>","platform":"android"}`. Register again when the device token changes.
 2. On a push with `data.type` equal to `VIP_REQUEST_ASSIGNED`, refresh the VIP list. Use `data.taskId` to select the row by `id` when the user opens the notification. The push also includes `requestId`, `taskCode` and `status`. Delivery requires configured Firebase credentials and a running push worker.

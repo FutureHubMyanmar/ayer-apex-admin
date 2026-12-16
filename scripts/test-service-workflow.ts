@@ -241,3 +241,30 @@ test("schemas reject arbitrary statuses and prevent caller-controlled approval t
   assert.deepEqual(input, { approve: true });
   assert.deepEqual(maintenanceResources["work-orders"].deleteRoles, []);
 });
+
+test("VIP Location follows the latest visible task location", () => {
+  const serialize = maintenanceResources["maintenance-requests"].serialize!;
+  const destination = (...locations: string[]) => serialize({
+    category: "VIP-Visitor", createdAt: new Date(),
+    workOrders: locations.map(location => ({ location, createdAt: new Date() })),
+  }, { symbol: "$", position: "before" }).destination;
+  assert.equal(destination("Condo"), "Condo");
+  assert.equal(destination("Condo", "Lobby"), "Lobby");
+  assert.equal(destination(), null);
+  assert.equal(destination("  "), null);
+});
+
+test("VIP visitor name uses the first filename prefix before the identity fallback", () => {
+  const serialize = maintenanceResources["maintenance-requests"].serialize!;
+  const name = (vipIdentity: { displayName: string } | null, fileName?: string) => serialize({
+    category: "VIP-Visitor", createdAt: new Date(), vipIdentity, visitorImage: { fileName },
+  }, { symbol: "$", position: "before" }).visitorName;
+  assert.equal(name({ displayName: " May Aye " }), "May Aye");
+  assert.equal(name({ displayName: " " }), null);
+  assert.equal(name(null), null);
+  assert.equal(name(null, "ZNK_Samsung_alert_20261215_180947.jpg"), "ZNK");
+  assert.equal(name({ displayName: "Other" }, " May Aye _CH1_snap.png"), "May Aye");
+  assert.equal(name(null, "1A-2345_gate.jpg"), "1A-2345");
+  assert.equal(name(null, "photo.jpg"), null);
+  assert.equal(name(null, "_photo.jpg"), null);
+});

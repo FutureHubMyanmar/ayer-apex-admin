@@ -125,9 +125,15 @@ test("dashboard shortcuts do not reveal manager-only maintenance sections to sta
   assert.deepEqual(visibleDashboardSources(menuDashboards.property, null), []);
 });
 
-test("VIP requests appear beside service requests only with maintenance access", () => {
-  const hrefs = visibleDashboardNavigation(menuDashboards.maintenance, session()).map(item => item.href);
-  assert.equal(hrefs[hrefs.indexOf("/dashboard/maintenance") + 1], "/dashboard/maintenance/vip-requests");
+test("VIP Visitor follows Visitor registration and retains service access checks", () => {
+  const href = "/dashboard/visitors/vip-visitor";
+  const items = visibleDashboardNavigation(menuDashboards.visitors, session());
+  const index = items.findIndex(item => item.href === "/dashboard/visitors/registration");
+  assert.ok(index >= 0);
+  assert.equal(items[index + 1].href, href);
+  assert.equal(items[index + 1].label[0], "VIP Visitor");
+  assert.ok(!visibleDashboardNavigation(menuDashboards.visitors, session("Staff", [])).some(item => item.href === href));
+  assert.ok(!visibleDashboardNavigation(menuDashboards.maintenance, session()).some(item => item.href.includes("vip")));
   assert.deepEqual(visibleDashboardNavigation(menuDashboards.maintenance, session("Staff", [])), []);
   assert.equal(menuDashboards.maintenance.sources.length, 4);
 });

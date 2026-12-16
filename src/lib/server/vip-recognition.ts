@@ -1,5 +1,11 @@
 export type RecognitionSource = "face" | "alpr";
 
+export function visitorNameFromImage(fileName?: string | null, displayName?: string | null) {
+  const separator = fileName?.indexOf("_") ?? -1;
+  const prefix = separator > 0 ? fileName?.slice(0, separator).trim() : null;
+  return prefix || displayName?.trim() || null;
+}
+
 export function recognitionKey(source: RecognitionSource, event: unknown) {
   if (!event || typeof event !== "object") return null;
   const field = source === "face" ? "personId" : "plateNumber";

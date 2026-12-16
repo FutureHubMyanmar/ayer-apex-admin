@@ -99,7 +99,7 @@ export async function requireServiceStaff(req: Request) {
   return context;
 }
 
-export function staffProfileOf(r: MobileStaff) {
+export function staffProfileOf(r: { staff: MobileStaff["staff"] & { staffType: { name: string } | null } }) {
   return {
     id: r.staff.id,
     code: r.staff.code,
@@ -108,6 +108,7 @@ export function staffProfileOf(r: MobileStaff) {
     phone: r.staff.phone,
     position: r.staff.position,
     department: r.staff.department,
+    staffType: r.staff.staffType?.name ?? null,
     status: r.staff.status,
   };
 }

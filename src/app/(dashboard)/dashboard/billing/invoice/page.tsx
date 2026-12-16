@@ -1,10 +1,13 @@
 "use client";
 
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
+import { Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -25,7 +28,7 @@ export default function InvoiceGenerationPage() {
   const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
-  const { lang, mounted } = useTranslation();
+  const { lang } = useTranslation();
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -78,49 +81,51 @@ export default function InvoiceGenerationPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  return (
-    <Stack gap="xl" p="md">
-      {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
-          Add New
-        </Button>
-      </Group>
+  const mm = lang === "mm";
+  const unavailable = crud.isLoading || Boolean(crud.error);
+  const invoiceTabs = [
+    { value: "All", label: mm ? "အားလုံး" : "All Invoices", count: getCount("All"), tone: "neutral" },
+    { value: "Paid", label: mm ? "ပေးချေပြီး" : "Paid", count: getCount("Paid"), tone: "success" },
+    { value: "Unpaid", label: mm ? "မပေးချေရသေး" : "Unpaid", count: getCount("Unpaid"), tone: "warning" },
+    { value: "Overdue", label: mm ? "ရက်ကျော်" : "Overdue", count: getCount("Overdue"), tone: "error" },
+  ];
+  const total = mockData.length;
 
-      
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#b0163f">
-          <Tabs.List>
-            <Tabs.Tab value="All">
-              <Group gap="xs">
-                <span>All Invoices</span>
-                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#b0163f" : "gray"}>{getCount("All")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Paid">
-              <Group gap="xs">
-                <span>Paid</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Paid" ? "#b0163f" : "gray"}>{getCount("Paid")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Unpaid">
-              <Group gap="xs">
-                <span>Unpaid</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Unpaid" ? "#b0163f" : "gray"}>{getCount("Unpaid")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Overdue">
-              <Group gap="xs">
-                <span>Overdue</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Overdue" ? "#b0163f" : "gray"}>{getCount("Overdue")}</Badge>
-              </Group>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
+  return (
+    <Stack gap={24} maw={1440} w="100%" mx="auto">
+      {crud.modal}
+      <Stack gap={16}>
+        <PageHeading
+          title={t.title}
+          subtitle={t.subtitle}
+          breadcrumb={<VisitorBreadcrumb items={[
+            { label: mm ? "ငွေတောင်းခံခြင်းနှင့် ဘဏ္ဍာရေး" : "Billing & Finance", href: "/dashboard/overview/billing" },
+            { label: t.title },
+          ]} />}
+          action={
+            <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} radius="md"
+              variant="gradient" gradient={{ from: "#ce214b", to: "#b0163f", deg: 90 }}>
+              {mm ? "အသစ်ဖန်တီးရန်" : "Create New"}
+            </Button>
+          }
+        />
+        <StatisticCards cards={invoiceTabs.map(({ value, label, count, tone }) => ({
+          label: value === "All" ? (mm ? "စုစုပေါင်း" : "Total Invoices") : label,
+          value: unavailable ? "—" : count,
+          tone,
+          note: unavailable ? undefined : value === "All"
+            ? `${total} ${mm ? "စောင်" : total === 1 ? "invoice" : "invoices"}`
+            : `${total ? Math.round(count / total * 100) : 0}%`,
+        }))} />
+      </Stack>
+
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          value: activeTab,
+          onChange: value => { setActiveTab(value); setPage(1); },
+          items: invoiceTabs,
+        }}
+      >
 
         <ListFilterPanel mb="md" resetUncontrolled
           onReset={() => {

@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ActionIcon, Alert, Badge, Box, Button, Group, Loader, Pagination, Paper, Select, SimpleGrid,
-  Stack, Table, Tabs, Text, TextInput, Title, UnstyledButton,
+  Stack, Table, Text, TextInput, Title, UnstyledButton,
 } from "@mantine/core";
 import { IconChevronDown, IconChevronLeft, IconChevronUp, IconEdit, IconEye, IconFilter, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
 import { useCrud } from "@/components/crud/use-crud";
@@ -99,17 +99,19 @@ export default function EmployeeDirectoryPage() {
       {crud.error && <Alert color="red" title={t.error}>
         <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
       </Alert>}
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <Tabs value={type === null ? "all" : `type:${type}`} onChange={value => {
-          setType(value?.startsWith("type:") ? value.slice(5) : null);
-          setPage(1);
-        }} color="#b0163f" mb="md">
-          <Tabs.List aria-label={t.staffType}>
-            <Tabs.Tab value="all" rightSection={<Badge size="xs" variant="light">{crud.rows.length}</Badge>}>{t.all}</Tabs.Tab>
-            {Array.from(typeCounts, ([name, count]) => <Tabs.Tab key={name} value={`type:${name}`}
-              rightSection={<Badge size="xs" variant="light">{count}</Badge>}>{name === "-" ? t.unassigned : name}</Tabs.Tab>)}
-          </Tabs.List>
-        </Tabs>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          label: t.staffType,
+          value: type === null ? "all" : "type:" + type,
+          onChange: value => { setType(value.startsWith("type:") ? value.slice(5) : null); setPage(1); },
+          items: [
+            { value: "all", label: t.all, count: crud.rows.length },
+            ...Array.from(typeCounts, ([name, count]) => ({
+              value: "type:" + name, label: name === "-" ? t.unassigned : name, count,
+            })),
+          ],
+        }}
+      >
 
         <ListFilterPanel mb="md"
           onReset={() => {

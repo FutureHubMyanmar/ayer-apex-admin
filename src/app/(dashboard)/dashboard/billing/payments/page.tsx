@@ -6,7 +6,7 @@ import { useCrud } from "@/components/crud/use-crud";
 import { useResourceMutations } from "@/lib/client/use-resource";
 import { notifications } from "@mantine/notifications";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
+import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import {  IconHistory, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar, IconCheck, IconX, IconReceipt, IconDeviceMobile } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -110,35 +110,18 @@ export default function PaymentRecordsPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="xl" color="#b0163f">
-          <Tabs.List>
-            <Tabs.Tab value="All">
-              <Group gap="xs">
-                <span>All Payments</span>
-                <Badge size="xs" variant="filled" color={activeTab === "All" ? "#b0163f" : "gray"}>{getCount("All")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Completed">
-              <Group gap="xs">
-                <span>{t.status.Completed}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Completed" ? "#b0163f" : "gray"}>{getCount("Completed")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Pending">
-              <Group gap="xs">
-                <span>{t.status.Pending}</span>
-                <Badge size="xs" variant="filled" color={getCount("Pending") > 0 ? "orange" : activeTab === "Pending" ? "#b0163f" : "gray"}>{getCount("Pending")}</Badge>
-              </Group>
-            </Tabs.Tab>
-            <Tabs.Tab value="Failed">
-              <Group gap="xs">
-                <span>{t.status.Failed}</span>
-                <Badge size="xs" variant="filled" color={activeTab === "Failed" ? "#b0163f" : "gray"}>{getCount("Failed")}</Badge>
-              </Group>
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          value: activeTab,
+          onChange: value => { setActiveTab(value); setPage(1); },
+          items: [
+            { value: "All", label: "All Payments", count: getCount("All") },
+            { value: "Completed", label: t.status.Completed, count: getCount("Completed") },
+            { value: "Pending", label: t.status.Pending, count: getCount("Pending") },
+            { value: "Failed", label: t.status.Failed, count: getCount("Failed") },
+          ],
+        }}
+      >
 
         <ListFilterPanel mb="xl" resetUncontrolled
           onReset={() => {

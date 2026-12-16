@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 let app: App | null = null;
 
-export function initFirebaseAdmin({ quiet = false } = {}): boolean {
+export function initFirebaseAdmin(): boolean {
   if (app) return true;
   const apps = getApps();
   if (apps.length > 0) {
@@ -31,11 +31,14 @@ export function initFirebaseAdmin({ quiet = false } = {}): boolean {
     if (fs.existsSync(keyPath)) {
       const raw = fs.readFileSync(keyPath, "utf-8");
       const parsed = JSON.parse(raw);
-      app = initializeApp({
-        credential: cert(parsed),
-      });
-      console.log("[PushNotification] Firebase Admin initialized from serviceAccountKey.json");
-      return true;
+      // An empty local placeholder must not block the alternate key file below.
+      if (parsed?.private_key && parsed?.client_email && parsed?.project_id) {
+        app = initializeApp({
+          credential: cert(parsed),
+        });
+        console.log("[PushNotification] Firebase Admin initialized from serviceAccountKey.json");
+        return true;
+      }
     }
 
     // 3. Check for any json file matching sky-heven-service*.json in project root
@@ -53,13 +56,13 @@ export function initFirebaseAdmin({ quiet = false } = {}): boolean {
       }
     } catch (_) {}
 
-    if (!quiet) console.warn(
+    console.warn(
       "[PushNotification] No Firebase service account credentials found. " +
-      "Place 'serviceAccountKey.json' in sky-haven-admin or set FIREBASE_SERVICE_ACCOUNT."
+      "Place 'serviceAccountKey.json' in the project root or set FIREBASE_SERVICE_ACCOUNT."
     );
     return false;
   } catch (err) {
-    if (!quiet) console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
+    console.error("[PushNotification] Failed to initialize Firebase Admin:", err);
     return false;
   }
 }
@@ -117,7 +120,7 @@ export async function sendPushToStaff(opts: PushOptions): Promise<boolean> {
           priority: "max",
           defaultSound: true,
           defaultVibrateTimings: true,
-          visibility: "public",
+          visibility: opts.data?.type === "VIP_REQUEST_ASSIGNED" ? "private" : "public",
           notificationCount: 1,
         },
       },

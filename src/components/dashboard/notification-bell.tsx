@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActionIcon, Badge, Box, Group, Indicator, Menu, Portal, Progress, Text } from "@mantine/core";
 import { IconBell, IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
+import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import type { ResourceRow } from "@/lib/client/use-resource";
 
@@ -68,8 +69,8 @@ export function NotificationBell() {
       for (const request of requests) {
         if (!seenRequests.current.has(request.id)) {
           setAlert({
-            title: request.category === "VIP-Visitor" ? "New VIP request" : "New maintenance request",
-            message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
+            title: request.category === "VIP-Visitor" ? "New VIP visitor" : "New maintenance request",
+            message: request.category === "VIP-Visitor" ? `${request.code} · ${request.host ?? "-"} · ${request.requestDateTime}` : `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
             color: "orange",
           });
         }
@@ -78,6 +79,12 @@ export function NotificationBell() {
     seenRequests.current = current;
   }, [requests]);
   const items = WAITING.map((w, i) => ({ ...w, count: results[i].data?.length ?? 0 })).filter((w) => w.count > 0);
+  const vipCount = requests?.filter(request => request.category === "VIP-Visitor").length ?? 0;
+  if (vipCount) {
+    const maintenance = items.findIndex(item => item.resource === "maintenance-requests");
+    if (maintenance >= 0 && (items[maintenance].count -= vipCount) === 0) items.splice(maintenance, 1);
+    items.push({ resource: "vip-visitor", label: "VIP visitors", href: vipVisitor.href, count: vipCount });
+  }
   const total = items.reduce((s, w) => s + w.count, 0) + completions.length;
 
   return (
@@ -113,11 +120,11 @@ export function NotificationBell() {
         )}
         {!!requests?.length && <>
           <Menu.Divider />
-          <Menu.Label>Recent maintenance requests</Menu.Label>
+          <Menu.Label>Recent requests</Menu.Label>
           {requests.slice(0, 5).map((request) => (
-            <Menu.Item key={request.id} component={Link} href={`/dashboard/maintenance/${request.id}`}>
+            <Menu.Item key={request.id} component={Link} href={`${request.category === "VIP-Visitor" ? vipVisitor.href : "/dashboard/maintenance"}/${request.id}`}>
               <Text size="sm" fw={500}>{request.code} · {request.category}</Text>
-              <Text size="xs" c="dimmed">Unit {request.unit}</Text>
+              <Text size="xs" c="dimmed">{request.category === "VIP-Visitor" ? `Host ${request.host ?? "-"} · ${request.requestDateTime}` : `Unit ${request.unit}`}</Text>
             </Menu.Item>
           ))}
         </>}

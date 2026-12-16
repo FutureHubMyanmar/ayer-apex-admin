@@ -10,3 +10,5 @@ dist-electron
 *.log
 backups
 deploy
+serviceAccountKey.json
+*firebase-adminsdk*.json

@@ -1,19 +1,25 @@
 import { readdir, stat, open, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
+import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 
-import { recognitionKey, type RecognitionSource } from "./vip-recognition";
+import { recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
 
-type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" };
-function configuredSources(): Source[] {
+type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" };
+export function configuredSources(): Source[] {
   const sources: Source[] = [];
   function add(folder: string | undefined, kind: Source["kind"]) {
     const dir = folder?.trim();
     if (dir && dir.toLowerCase() !== "null") sources.push({ folder: path.resolve(dir), kind });
   }
+  // These two folders contain preselected VIP events, including unnamed captures.
+  add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image");
+  add(process.env.VIP_LPR_IMAGE_FOLDER, "lpr-image");
+  if (sources.length) return sources;
   add(process.env.VIP_FACE_FOLDER, "face");
   add(process.env.VIP_ALPR_FOLDER, "alpr");
+  add(process.env.VIP_LPR_FOLDER, "lpr");
   const ztech = process.env.ZTECH_VIP_FOLDER?.trim();
   if (ztech && path.basename(path.resolve(ztech)).toUpperCase() === "VIP") add(ztech, "ztech");
   if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
@@ -37,13 +43,23 @@ export function startVisitorImageWatcher() {
   if (!sources.length) return;
   if (globalWatcher.visitorImageWatcher) return;
   globalWatcher.visitorImageWatcher = true;
+  const scan = createVisitorScanner(sources);
+  void scan();
+  setInterval(() => void scan(), 2000).unref();
+}
+
+export function createVisitorScanner(sources: Source[], db = prisma) {
   let running = false;
+  let failures = 0;
+  const unavailable = new Set<string>();
   const processed = new Set<string>();
   const scanFolder = async ({ folder, kind }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
+      unavailable.delete(folder);
       for (const entry of entries) {
         const accepted = kind === "legacy" ? visitorImageName
+          : kind === "lpr" ? /^[^_]+_.+\.(png|jpe?g)$/i
           : kind === "ztech" ? /^[^_]+_.+\.jpe?g$/i
           : /\.(png|jpe?g)$/i;
         if (!entry.isFile() || !accepted.test(entry.name)) continue;
@@ -57,43 +73,80 @@ export function startVisitorImageWatcher() {
           if (!Number.isFinite(since) || info.mtimeMs < since) continue;
         }
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
-        const ztechName = kind === "ztech" ? entry.name.split("_")[0].trim() : null;
+        if (kind === "lpr" && process.env.VIP_LPR_SINCE) {
+          const since = Date.parse(process.env.VIP_LPR_SINCE);
+          if (!Number.isFinite(since) || Math.max(info.birthtimeMs, info.mtimeMs) < since) continue;
+        }
+        let capturedAt = info.mtime;
+        const timestamp = /(?:^|_)(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_(\d{3}))?(?=_|\.)/i.exec(entry.name);
+        if (timestamp) {
+          const [, year, month, day, hour, minute, second, ms = "000"] = timestamp;
+          const local = [year, month, day].join("-") + "T" + [hour, minute, second].join(":") + "." + ms;
+          if (Number.isFinite(Date.parse(local))) capturedAt = appDayjs(local).toDate();
+        }
+        const ztechName = kind === "ztech" || kind === "face-image" ? entry.name.split("_")[0].trim() : null;
         if (kind === "ztech" && !ztechName) continue;
         let identityKey: ReturnType<typeof recognitionKey> = null;
+        if (kind === "lpr" || kind === "lpr-image") {
+          identityKey = recognitionKey("alpr", { plateNumber: entry.name.split("_")[0] });
+          if (kind === "lpr" && !identityKey) continue;
+        }
         if (kind === "face" || kind === "alpr") {
           const metadata = path.join(folder, path.parse(entry.name).name + ".json");
           const details = await lstat(metadata);
           if (!details.isFile() || details.size > 65536 || Date.now() - details.mtimeMs < 2000) continue;
           const event: unknown = JSON.parse((await readFile(metadata, "utf8")).replace(/^\uFEFF/, ""));
+          const time = (event as { capturedAt?: unknown } | null)?.capturedAt;
+          if (typeof time === "string" && /^\d{4}-\d{2}-\d{2}T/.test(time) && Number.isFinite(Date.parse(time))) {
+            capturedAt = appDayjs(time).toDate();
+          }
           identityKey = recognitionKey(kind, event);
           if (!identityKey) continue;
         }
-        const imported = await prisma.$transaction(async (tx) => {
+        const imported = await db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
           if (existing.length) return true;
           const namedIdentities = ztechName ? await tx.vipIdentity.findMany({
-            where: { active: true, displayName: { equals: ztechName, mode: "insensitive" } },
-            select: { id: true, active: true }, take: 2,
+            where: { active: true, type: "FACE", displayName: { equals: ztechName, mode: "insensitive" } },
+            select: { id: true, active: true, displayName: true }, take: 2,
           }) : [];
-          if (ztechName && namedIdentities.length !== 1) return false;
-          const identity = ztechName ? namedIdentities[0] : identityKey ? await tx.vipIdentity.findUnique({
-            where: { type_identifier: identityKey }, select: { id: true, active: true },
+          if (kind === "ztech" && namedIdentities.length !== 1) return false;
+          const identity = namedIdentities.length === 1 ? namedIdentities[0] : identityKey ? await tx.vipIdentity.findUnique({
+            where: { type_identifier: identityKey }, select: { id: true, active: true, displayName: true },
           }) : null;
-          if (identityKey && !identity?.active) return false;
-          const code = await nextCode(tx, "REQ");
-          const staff = await tx.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", OR: [{ name: { equals: "Security", mode: "insensitive" } }, { name: { equals: "Manager", mode: "insensitive" } }] } } }, select: { id: true }, orderBy: { id: "asc" } });
-          const request = await tx.maintenanceRequest.create({ data: { code, vipIdentityId: identity?.id, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: new Date() } });
+          if (kind !== "lpr-image" && identityKey && !identity?.active) return false;
+          const host = kind === "legacy" ? "" : kind === "alpr" || kind === "lpr" || kind === "lpr-image" ? "LPR" : "Face";
+          const requestCode = await nextCode(tx, "REQ");
+          const staff = await tx.staff.findMany({
+            where: { status: "Active", staffType: { is: {
+              status: "Active", name: { in: ["Security", "Security Guard", "Manager"], mode: "insensitive" },
+            } } },
+            select: { id: true }, orderBy: { id: "asc" },
+          });
+          const request = await tx.maintenanceRequest.create({ data: { code: requestCode, vipIdentityId: identity?.active ? identity.id : null, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description: "vip visitor", status: "Pending", approvedAt: new Date(), cost: null, date: capturedAt } });
+          const { code } = request;
+          // The request trigger cannot infer a camera from an unregistered visitor.
+          if (kind === "face-image" || kind === "lpr-image") {
+            await tx.vipVisitor.update({ where: { requestId: request.id }, data: { host } });
+          }
           const task = await tx.workOrder.create({ data: {
             code: await nextCode(tx, "WO"), requestId: request.id, task: "VIP visitor", category: "VIP-Visitor",
-            location: "Condo", priority: "High", status: "Pending", staffId: staff[0]?.id,
+            location: "Condo", date: capturedAt, priority: "High", status: "Pending", staffId: staff[0]?.id,
             assignees: { create: staff.map(({ id }) => ({ staffId: id })) },
           } });
+          const visitorName = visitorNameFromImage(entry.name, identity?.active ? identity.displayName : null);
+          const title = "New VIP Visitor";
+          const message = [code + ": " + (visitorName || "VIP visitor"), host, task.location,
+            formatAppTime(capturedAt, "YYYY-MM-DD HH:mm:ss") + " MMT"].filter(Boolean).join(" · ");
+          const pushData = {
+            type: "VIP_REQUEST_ASSIGNED", taskId: task.id, taskCode: task.code,
+            requestId: request.id, requestCode: code, visitorName: visitorName ?? "",
+            location: task.location, host, capturedAt: capturedAt.toISOString(), status: task.status,
+          };
           for (const person of staff) {
-            const title = "New VIP Request";
-            const message = `${code}: VIP visitor at Condo`;
             await tx.notification.create({ data: { code: await nextCode(tx, "NOT"), staffId: person.id, requestId: request.id, title, message, type: "VIP_REQUEST_ASSIGNED" } });
-            await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: { type: "VIP_REQUEST_ASSIGNED", taskId: task.id, taskCode: task.code, requestId: request.id, status: task.status } } });
+            await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: pushData } });
           }
           await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;
           console.info(`[visitor image] Created ${code} for ${entry.name}`);
@@ -102,21 +155,25 @@ export function startVisitorImageWatcher() {
         if (imported) processed.add(key);
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT" && !(error instanceof SyntaxError)) {
+            failures++;
             console.error(`[visitor image] Could not import ${entry.name}:`, error);
           }
         }
       }
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error("[visitor image] Scan failed:", error);
+      failures++;
+      if (!unavailable.has(folder)) console.error("[visitor image] Scan failed:", kind, (error as NodeJS.ErrnoException).code);
+      unavailable.add(folder);
     }
   };
   const scan = async () => {
     if (running) return;
     running = true;
+    failures = 0;
     try {
-      for (const source of sources) await scanFolder(source);
+      await Promise.all(sources.map(scanFolder));
+      return { failures };
     } finally { running = false; }
   };
-  void scan();
-  setInterval(() => void scan(), 2000).unref();
+  return scan;
 }
