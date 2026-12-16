@@ -135,7 +135,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
     <Paper component="section" p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.panel}>
       <Stack gap="md">
         <Group justify="space-between" gap="xs">
-          <Title order={3} className={styles.title}>{t.title}</Title>
+          <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
             <SegmentedControl
               size="xs"

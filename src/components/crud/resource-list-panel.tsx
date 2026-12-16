@@ -47,7 +47,7 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   return <ExportSelectionProvider><ResourceListFilterContext.Provider value={filtersOpen}>
     <Paper ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
       <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
-        <div className={styles.title}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
+        <div className={`${styles.title} dashboard-heading`}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
         <Group className={styles.toolbarActions} gap={4} data-extra-action={toolbarAction ? true : undefined}>
           {toolbarAction}

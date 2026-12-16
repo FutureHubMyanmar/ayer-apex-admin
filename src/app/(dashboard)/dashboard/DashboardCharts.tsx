@@ -99,7 +99,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
+                <Title order={3} className="dashboard-heading" truncate>{t.financeOverview}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.financeSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
@@ -130,7 +130,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
+                <Title order={3} className="dashboard-heading" truncate>{t.bookingBills}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.bookingSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
@@ -205,7 +205,7 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
+                <Title order={3} className="dashboard-heading" truncate>{t.billingTrends}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.billingSub}</Text>
               </Stack>
               <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>

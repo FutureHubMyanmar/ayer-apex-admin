@@ -14,7 +14,6 @@
   .panel .toolbar[data-with-middle] .toolbarActions { flex-wrap: wrap; }
   .toolbar [data-filter-tabs] { order: 3; max-width: 100%; }
 }
-.title { color: #1a1c1c; font: 600 16px/22px 'Red Hat Display', sans-serif; }
 .tool:global(.mantine-ActionIcon-root) { width: 32px; height: 32px; color: #5d5f5f; border-radius: 8px; }
 .tool svg { width: 16px; height: 16px; }
 .tool:global(.mantine-ActionIcon-root[data-active]) { background: #fdebee; color: #b0163f; }

@@ -21,7 +21,7 @@ export function SectionCard({ title, headingId, ariaLabel, description, icon, ac
     <div className={styles.header}>
       <div className={styles.heading}>
         {icon && <span className={styles.icon} data-tone={iconTone} aria-hidden="true">{icon}</span>}
-        <div><h2 id={headingId}>{title}</h2>{description && <p className={styles.description}>{description}</p>}</div>
+        <div><h2 id={headingId} className="dashboard-heading">{title}</h2>{description && <p className={styles.description}>{description}</p>}</div>
       </div>
       {actions}
     </div>

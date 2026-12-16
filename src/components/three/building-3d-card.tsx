@@ -81,7 +81,7 @@ export function Building3DCard() {
     <Paper ref={ref} radius="md" style={{ border: "2px solid #dee2e6", overflow: "hidden", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)" }}>
       <Group justify="space-between" p="lg" pb="sm" gap="sm">
         <Stack gap={0} style={{ minWidth: 0 }}>
-          <Title order={3} c="#b0163f">{t.title}</Title>
+          <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Text size="xs" c="dimmed" fw={500}>{t.subtitle}</Text>
         </Stack>
         <Group gap="xs">

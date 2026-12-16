@@ -384,7 +384,7 @@ export default function DashboardPage() {
       {visitorCrud.modal}
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Stack gap={4}>
-          <Title order={1} c="#b0163f" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
+          <Title order={1} className="dashboard-heading" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
         </Stack>
         <Group gap="xs" wrap="wrap">
@@ -417,7 +417,7 @@ export default function DashboardPage() {
             <Group gap="sm" wrap="nowrap">
               <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
               <Stack gap={2}>
-                <Title order={3} fz="h4">{t.visitorActivity}</Title>
+                <Title order={3} className="dashboard-heading">{t.visitorActivity}</Title>
                 <Text size="xs" c="dimmed">{t.todayHint}</Text>
               </Stack>
             </Group>
@@ -460,7 +460,7 @@ export default function DashboardPage() {
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
-                    <Title order={3} c="#b0163f">{t.expenses.title}</Title>
+                    <Title order={3} className="dashboard-heading">{t.expenses.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.expenses.subtitle}</Text>
                   </Stack>
                   <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" radius="md">{t.expenses.viewReport}</Button>
@@ -497,7 +497,7 @@ export default function DashboardPage() {
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
-                    <Title order={3} c="#b0163f">{t.occupancy.title}</Title>
+                    <Title order={3} className="dashboard-heading">{t.occupancy.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.occupancy.subtitle}</Text>
                   </Stack>
                   <Button component={Link} href="/dashboard/reports/occupancy" variant="light" size="xs" radius="md">{t.occupancy.viewDetail}</Button>
