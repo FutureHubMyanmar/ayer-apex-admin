@@ -25,6 +25,10 @@
 .page > * { min-width: 0; }
 .page .tab { flex: none; }
 .page > section > :first-child { flex-wrap: wrap; }
+@media print {
+  .headerActions, .tabList { display: none !important; }
+  .page > section { overflow: visible; box-shadow: none; }
+}
 @media (max-width: 767px) {
   .page > :first-child > div:has(> .headerActions) { flex-direction: column; }
   .headerActions { justify-content: flex-start; }

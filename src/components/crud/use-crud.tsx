@@ -28,10 +28,10 @@ const pageFormResources = new Set([
  *   const crud = useCrud("invoices");
  *   crud.rows ... <Button onClick={crud.openCreate}> ... {crud.modal}
  */
-export function useCrud(resource: string, params?: Record<string, string | undefined>) {
+export function useCrud(resource: string, params?: Record<string, string | undefined>, loadList = true) {
   const router = useRouter();
   const pathname = usePathname();
-  const list = useResourceList(resource, params);
+  const list = useResourceList(resource, params, loadList);
   const { remove } = useResourceMutations(resource);
   const [state, setState] = useState<{ opened: boolean; row: ResourceRow | null; overrides?: Record<string, unknown> }>({
     opened: false,

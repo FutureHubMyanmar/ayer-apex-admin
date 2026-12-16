@@ -2,15 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Badge, Button, Tabs } from "@mantine/core";
+import { Badge, Button } from "@mantine/core";
 import { IconBed, IconChevronRight, IconEdit, IconHome, IconRulerMeasure } from "@tabler/icons-react";
-import { PageHeading } from "@/components/admin-ui/page-heading";
-import { StatisticCards, type StatisticCard } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
 import { SectionCard } from "@/components/ui/section-card";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
+import { RecordDetail, type RecordDetailProps } from "@/components/admin-ui/record-detail";
 import styles from "./property-detail.module.css";
 
 export const text = (v: unknown) => v == null || v === "" || v === "-" ? "—" : String(v);
@@ -18,40 +16,21 @@ const statusColor = (v: unknown) => /occupied|active|complete|paid/i.test(String
 
 const names = { floors: "Floor", buildings: "Building", units: "Unit", facilities: "Facility" };
 
-export function PropertyDetail({ resource, item, label, subtitle, actions, cards, tabs, tab, onChange, children, title }: {
+export function PropertyDetail({ resource, item, label, actions, title, ...props }: Omit<RecordDetailProps, "breadcrumbs" | "title"> & {
   resource: keyof typeof names;
   item: ResourceRow;
   label: string;
-  subtitle: ReactNode;
-  actions?: ReactNode;
-  cards: StatisticCard[];
-  tabs: { id: string; label: string }[];
-  tab: string;
-  onChange: (tab: string) => void;
-  children: ReactNode;
   title?: string;
 }) {
   const name = names[resource];
-  return <div className={styles.page}>
-    <PageHeading
-      breadcrumb={<VisitorBreadcrumb items={[
-        { label: "Property", href: "/dashboard/overview/property" },
-        { label: name + " List", href: "/dashboard/" + resource },
-        { label },
-      ]} />}
-      title={title ?? name + " Details"}
-      subtitle={subtitle}
-      action={<div className={styles.headerActions}>
-        {actions}
-        <EditRecordButton resource={resource} row={item} variant="light" color="#b0163f" leftSection={<IconEdit size={16} />}>Edit {name}</EditRecordButton>
-      </div>}
-    />
-    <StatisticCards cards={cards} />
-    <Tabs value={tab} onChange={value => value && onChange(value)} color="#b0163f" classNames={{ list: styles.tabList, tab: styles.tab }}>
-      <Tabs.List>{tabs.map(entry => <Tabs.Tab key={entry.id} value={entry.id}>{entry.label}</Tabs.Tab>)}</Tabs.List>
-    </Tabs>
-    {children}
-  </div>;
+  return <RecordDetail {...props} breadcrumbs={[
+    { label: "Property", href: "/dashboard/overview/property" },
+    { label: name + " List", href: "/dashboard/" + resource },
+    { label },
+  ]} title={title ?? name + " Details"} actions={<>
+    {actions}
+    <EditRecordButton resource={resource} row={item} variant="light" color="#b0163f" leftSection={<IconEdit size={16} />}>Edit {name}</EditRecordButton>
+  </>} />;
 }
 
 export function PropertyLink({ resource, id, label }: { resource: string; id?: string; label: unknown }) {
