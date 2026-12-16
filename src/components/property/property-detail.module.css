@@ -18,6 +18,17 @@
 .note { margin: 14px 0 0; color: #5d5f5f; font-size: 12px; line-height: 18px; }
 .tableBody { padding: 0 !important; }
 .tableNote { margin: 0; padding: 12px 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px 24px; margin: 0; }
+.fields dt { font-weight: 500; color: #5d5f5f; }
+.fields dd { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; font-weight: 600; }
+.page a.building:hover { text-decoration: underline; }
+.page > * { min-width: 0; }
+.page .tab { flex: none; }
+.page > section > :first-child { flex-wrap: wrap; }
+@media (max-width: 767px) {
+  .page > :first-child > div:has(> .headerActions) { flex-direction: column; }
+  .headerActions { justify-content: flex-start; }
+}
 @media (max-width: 1000px) { .rooms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .stats { grid-template-columns: 1fr; } .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .rooms { grid-template-columns: 1fr; } }
