@@ -121,19 +121,24 @@ export function createResidenceExterior(scene: THREE.Object3D) {
   const garden = new THREE.MeshStandardMaterial({ color: "#35431f", roughness: .95 });
   for (const material of [bronze, stone, reflection, lobby, terrace, garden]) materials.add(material);
 
+  // Offices and roof service enclosures have no residential status.
+  const architecturalGlass = glazing("#438c88", 0);
+  architecturalGlass.transparent = false;
+  materials.add(architecturalGlass);
+  const upperOffices = new Set<THREE.Object3D>();
   const walls = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   for (const mesh of scene.getObjectsByProperty("isMesh", true) as THREE.Mesh[]) {
     if (Array.isArray(mesh.material)) continue;
     const name = mesh.material.name;
     if (name === "Parking and service floor") mesh.material = terrace;
     if (name === "Planted area") mesh.material = garden;
-    if (name === "Interior partition" && mesh.parent?.userData.use === "Office") mesh.material = windows(null);
+    if (name === "Interior partition" && mesh.parent?.userData.use === "Office") mesh.material = architecturalGlass;
     if (name === "Bronze aluminum") mesh.material = bronze;
     if (name === "Limestone architectural concrete") mesh.material = stone;
     if (name === "See-through exterior glazing") {
       const section = mesh.parent?.parent;
       const service = section?.userData.level === 24 && section.children.some(child => child.name.startsWith("Mechanical_service_floor"));
-      mesh.material = mesh.matrixWorld.elements[13] < 12 ? lobby : service ? windows(null) : reflection;
+      mesh.material = mesh.matrixWorld.elements[13] < 12 ? lobby : service ? architecturalGlass : reflection;
       if (mesh.material === reflection) mesh.renderOrder = 1;
     }
     if (!mesh.name.startsWith("Unit_floor_and_slab_edge")) continue;
@@ -150,9 +155,32 @@ export function createResidenceExterior(scene: THREE.Object3D) {
       walls.set(mesh.geometry, wall);
       geometries.add(wall);
     }
-    const glass = new THREE.Mesh(wall, windows(null));
+    const office = mesh.parent?.userData.use === "Office";
+    if (office && [24, 25].includes(mesh.parent!.userData.level)) upperOffices.add(mesh.parent!);
+    const glass = new THREE.Mesh(wall, office ? architecturalGlass : windows(null));
     glass.userData.residenceGlass = true;
     mesh.parent!.add(glass);
+  }
+
+  // The two office slabs step in at different places. Carry one curtain wall
+  // around their outer corner, leaving the plan and the pickable homes intact.
+  for (const office of upperOffices) {
+    // Plan grid 337–468 by 197–450, converted to the GLB's local metres.
+    const scale = 93.3 / 994;
+    const x = (337 - 842) * scale - .13;
+    const z = (197 - 565) * scale - .13;
+    const width = 131 * scale + .13;
+    const depth = 253 * scale + .13;
+    const add = (w: number, h: number, d: number, cx: number, cy: number, cz: number, mat: THREE.Material) => {
+      const geometry = new THREE.BoxGeometry(w, h, d).translate(cx, cy, cz);
+      geometries.add(geometry);
+      office.add(new THREE.Mesh(geometry, mat));
+    };
+    add(width, 3.12, .08, x + width/2, 1.58, z, architecturalGlass);
+    add(.08, 3.12, depth, x, 1.58, z + depth/2, architecturalGlass);
+    add(.22, 3.3, .22, x, 1.65, z, bronze);
+    add(width + .32, .33, .48, x + width/2, -.02, z, stone);
+    add(.48, .33, depth + .32, x, -.02, z + depth/2, stone);
   }
 
   const accents = addArchitecturalDetails(scene);

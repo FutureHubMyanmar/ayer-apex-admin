@@ -104,7 +104,7 @@ async function seedReference() {
         code: await code("USR"),
         email,
         name: "Admin User",
-        password: await hash(process.env.SEED_ADMIN_PASSWORD ?? "password123", 10),
+        password: await hash(process.env.SEED_ADMIN_PASSWORD ?? "admin123", 10),
         roleId: superAdmin.id,
       },
     });

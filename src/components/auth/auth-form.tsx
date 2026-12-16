@@ -58,7 +58,8 @@ export function AuthForm({ passwordSignInHref }: { passwordSignInHref?: string }
                 label="Email"
                 type="email"
                 name="email"
-                value={"admin@skyhaven.com"}
+                value="admin@skyhaven.com"
+                defaultValue="admin@skyhaven.com"
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -68,8 +69,8 @@ export function AuthForm({ passwordSignInHref }: { passwordSignInHref?: string }
               <PasswordInput
                 id="login-password"
                 label="Password"
+                value="admin123"
                 name="password"
-                value={"admin123"}
                 autoComplete="current-password"
                 placeholder="Your password"
                 required

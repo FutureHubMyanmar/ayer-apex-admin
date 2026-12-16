@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAX Residence • Architecture</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#303144 url(dusk.webp) center/100% 100% no-repeat;color:white;font:15px system-ui;height:100dvh;overflow:hidden}
+canvas{display:block}header,footer{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:22px 3%;gap:12px;flex-wrap:wrap;pointer-events:none}
+header{top:0;background:linear-gradient(#10182bc9,transparent)}footer{bottom:0;background:linear-gradient(transparent,#0d1123e6);font-size:13px}
+strong{font:26px Georgia;letter-spacing:.02em}small{display:block;letter-spacing:.18em;font-size:10px;margin-top:6px;text-transform:uppercase;color:#ffdda3}
+nav{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}button,select{font:600 13px system-ui;border:1px solid #ffffff44;color:white;background:#182436e8;padding:10px 13px;border-radius:9px;cursor:pointer;max-width:45vw}
+button:hover,select:hover{background:#384b62}button.primary{background:#ffdda3;color:#31261d}
+dialog{border:none;padding:0;width:96vw;height:94dvh;border-radius:16px;background:#172233;color:white}
+dialog::backdrop{background:#080e1ed9}dialog div{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;height:60px}iframe{width:100%;height:calc(100% - 60px);border:0}
+body.plan{background:radial-gradient(ellipse,#74909a,#152435)}
+@media(max-width:730px){header,footer{padding:12px}strong{font-size:20px}button,select{padding:8px;font-size:12px}footer{gap:7px}}
+</style></head><body>
+<header><div><strong>MAX Residence</strong><small>Architectural explorer</small></div>
+<nav><select id="tower" aria-label="Tower"><option value="">Both towers</option><option value="A">Tower A</option><option value="B">Tower B</option></select>
+<select id="level" aria-label="Level"><option value="">All levels</option></select>
+<select id="unit" aria-label="Residence"><option value="">Select unit</option></select>
+<button id="reset">Reset view</button></nav></header>
+<footer><div id="detail">Loading architecture…</div>
+<nav><button id="top">Top view</button><button class="primary" id="sample" hidden>Furnished 3D sample ↗</button></nav></footer>
+<dialog><div><span id="title"></span><button id="close">Close ×</button></div><iframe title="Furnished sample" sandbox="allow-scripts"></iframe></dialog>
+<!-- bundle -->
+</body></html>

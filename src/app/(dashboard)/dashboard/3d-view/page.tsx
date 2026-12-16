@@ -44,7 +44,7 @@ const RESIDENCE_MODEL = {
   modelUrl: "/condo/max-residence-towers-plan.glb",
   modelScale: 1,
 };
-const isResidenceModel = (fileName: string | null) => /^max-residence-towers-(?:24f|register|plan)\.glb$/i.test(fileName ?? "");
+const isResidenceModel = (fileName: string | null) => /^max-residence(?:-towers-(?:24f|register|plan))?\.glb$/i.test(fileName ?? "");
 
 const T = {
   en: {
