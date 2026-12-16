@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -167,7 +168,7 @@ export function DeliveryLogs() {
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="delivery-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="delivery-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="delivery-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.compactTable}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
@@ -228,7 +229,7 @@ export function DeliveryLogs() {
         }}
         footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && deliveries.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
 
     <ConfirmDeleteModal opened={!!deleteRow} onClose={() => { if (!deleting.current) setDeleteRow(null); }} onConfirm={() => void confirmDelete()}
       title={t.deleteTitle} subtitle={t.deleteSubtitle} message={t.deleteMessage} warning={t.deleteWarning} recordCode={detailText(deleteRow?.code)} recordName={detailText(deleteRow?.company)}

@@ -161,7 +161,7 @@ export default function FacilitiesPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Open", "Closed", "Under Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "location", "openingTime", "closeTime", "capacity", "remark", "status"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, ["name", "code"], "location", "openingTime", "closeTime", "capacity", "remark", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {

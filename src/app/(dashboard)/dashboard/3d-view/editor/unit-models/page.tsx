@@ -206,7 +206,7 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
             </Group>
           </Group>
           <ListExportButtons title={t.units} source={{
-            rows: visible.map(unit => ({
+            rows: visible.filter(unit => !checked.size || checked.has(unit.id)).map(unit => ({
               unitNumber: unit.unitNumber,
               floor: unit.floorId ? floorById.get(unit.floorId)?.name : "",
               unitType: unit.unitType?.name,

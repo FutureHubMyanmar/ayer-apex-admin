@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -159,6 +160,7 @@ export default function DocumentListPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'code'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('code')}>{t.columns.id}</Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
               <Th sorted={sortConfig?.key === 'documentType'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('documentType')}>{t.columns.documentType}</Th>
@@ -171,6 +173,7 @@ export default function DocumentListPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}><Text fw={500} size="sm">{item.code}</Text></Table.Td>
                 <Table.Td><Text size="sm">{item.name}</Text></Table.Td>
                 <Table.Td>

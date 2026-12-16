@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectionProvider, ExportSelectRow, ExportSelectAll } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -50,12 +51,13 @@ export default function ToursPage() {
   );
 
   return (
-    <Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
+    <ExportSelectionProvider><Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
       {crud.modal}
       <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
       <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
+      <ExportSelectAll ids={rows.map(row => String(row.id))} />
       <ListExportButtons title={t.title} source={{ rows: rows, columns: ["code", "title", "building", "unit"] }} />
         <ListFilterPanel onReset={() => {
         dateRange.reset();
@@ -77,6 +79,7 @@ export default function ToursPage() {
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing="lg">
           {rows.map((r) => (
             <SectionCard key={r.id} title={r.title} actions={<Group className={visitorStyles.actions} gap={4} wrap="nowrap">
+              <ExportSelectRow id={String(r.id)} />
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.viewAction}`} onClick={() => setViewing(r)} aria-label={t.view}><IconView360 size={16} /></ActionIcon>
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.editAction}`} onClick={() => crud.openEdit(r)} aria-label={lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit"}><IconEdit size={16} /></ActionIcon>
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.deleteAction}`} onClick={() => crud.confirmDelete(r)} aria-label={lang === "mm" ? "ဖျက်ရန်" : "Delete"}><IconTrash size={16} /></ActionIcon>
@@ -109,6 +112,6 @@ export default function ToursPage() {
       <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? t.view} lang={lang === "mm" ? "my" : "en"} size="90%">
         {viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}
       </AdminModal>
-    </Stack>
+    </Stack></ExportSelectionProvider>
   );
 }

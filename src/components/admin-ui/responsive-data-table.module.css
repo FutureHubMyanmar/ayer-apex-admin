@@ -1,4 +1,6 @@
 .root { min-width: 0; }
+.mobileCheck { padding: 8px 12px; }
+.table [data-export-select] { width: 44px; }
 .visibilityBar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #e2e2e2; }
 .visibilityBar .columnsButton { height: 30px; min-height: 30px; padding: 6px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif; }
 .columnsButton :global(.mantine-Button-section) { margin-inline-end: 5px; }

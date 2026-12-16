@@ -1,16 +1,47 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
+  IconRouter, IconCalendar, IconMessage, IconSpeakerphone, IconBell, IconBroadcast, IconTruck, IconQrcode, IconUserCheck,
+  IconArrowBackUp, IconBolt, IconChartBar, IconClock, IconTools,
   IconHistory, IconKey, IconArrowRight, IconBriefcase, IconBuilding, IconClipboardList, IconCreditCard,
-  IconFileText, IconFolder, IconReceipt, IconSettings, IconUsers, IconWallet,
+  IconArrowsExchange, IconUser, IconBuildingEstate, IconDoor, IconFileText, IconFolder, IconReceipt, IconSettings, IconStack, IconUsers, IconWallet,
 } from "@tabler/icons-react";
 import styles from "./overview-cards.module.css";
 
 const icons: Record<string, typeof IconSettings> = {
+  "saved-settings": IconSettings,
+  aquara: IconRouter,
+  "work-orders": IconTools,
+  "preventive-tasks": IconCalendar,
+  complaints: IconMessage,
+  staff: IconBriefcase,
+  attendance: IconUserCheck,
+  shifts: IconClock,
+  announcements: IconSpeakerphone,
+  notices: IconBell,
+  broadcasts: IconBroadcast,
+  feedback: IconMessage,
+  "visitor-approvals": IconUserCheck,
+  deliveries: IconTruck,
+  "visitor-passes": IconQrcode,
+  residents: IconUser,
+  "family-members": IconUsers,
+  "move-requests": IconArrowsExchange,
   users: IconUsers,
   roles: IconKey,
   "access-logs": IconHistory,
+  invoices: IconReceipt,
   payments: IconCreditCard,
-  units: IconBuilding,
+  "maintenance-fees": IconTools,
+  "utility-bills": IconBolt,
+  "late-fees": IconClock,
+  refunds: IconArrowBackUp,
+  expenses: IconWallet,
+  "financial-reports": IconChartBar,
+  buildings: IconBuilding,
+  floors: IconStack,
+  units: IconDoor,
+  facilities: IconBuildingEstate,
   "maintenance-requests": IconClipboardList,
   visitors: IconUsers,
   documents: IconFolder,
@@ -29,16 +60,18 @@ type Card = {
   href: string;
   label: string;
   value: string;
-  note: string;
+  note: ReactNode;
+  icon?: typeof IconSettings;
   active: boolean;
-  description: string;
+  description?: string;
+  tone?: "warning" | "info" | "rose";
 };
 
 export function OverviewCards({ cards, view }: { cards: Card[]; view: string }) {
   return <div className={styles.container}>
     <div className={styles.grid} data-count={cards.length}>
       {cards.map(card => {
-        const Icon = icons[card.id] ?? IconSettings;
+        const Icon = card.icon ?? icons[card.id] ?? IconSettings;
         return <Link key={card.id} href={card.href} className={styles.card} title={view}>
           <span className={styles.title}>
             <span className={styles.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
@@ -47,9 +80,9 @@ export function OverviewCards({ cards, view }: { cards: Card[]; view: string }) 
           </span>
           <span className={styles.metrics}>
             <strong>{card.value}</strong>
-            <span className={card.active ? styles.active : styles.note}>{card.note}</span>
+            <span className={card.tone ? styles[card.tone] : card.active ? styles.active : styles.note}>{card.note}</span>
           </span>
-          <span className={styles.description}>{card.description}</span>
+          {card.description && <span className={styles.description}>{card.description}</span>}
         </Link>;
       })}
     </div>

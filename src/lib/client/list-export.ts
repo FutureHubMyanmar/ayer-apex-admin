@@ -2,6 +2,7 @@ import { exportBrand, exportLogo, exportSummary } from "./export-brand";
 
 export type ListSource = {
   rows: readonly object[] | (() => Promise<readonly object[]>);
+  rowId?: (row: object) => string;
   // Each entry corresponds to a displayed column. Split composite cells into separate export fields.
   columns: (string | string[] | null)[];
 };
@@ -26,9 +27,12 @@ function value(cell: unknown): Value {
   return "";
 }
 
-export async function listData(title: string, source: ListSource, hidden: number[] = []): Promise<ListData> {
+export async function listData(title: string, source: ListSource, hidden: number[] = [], selected?: ReadonlySet<string>): Promise<ListData> {
   const fields = source.columns.flatMap((column, i) => hidden.includes(i + 1) || !column ? [] : column);
-  const records = typeof source.rows === "function" ? await source.rows() : source.rows;
+  const rows = typeof source.rows === "function" ? await source.rows() : source.rows;
+  const records = selected?.size
+    ? rows.filter(row => selected.has(source.rowId?.(row) ?? String((row as { id?: unknown }).id)))
+    : rows;
   return {
     title,
     headers: fields.map(label),

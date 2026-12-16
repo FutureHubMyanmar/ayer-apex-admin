@@ -151,7 +151,7 @@ export default function UnitsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "floor", "type", "status", "resident"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "floor", "type", "status", "resident"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,

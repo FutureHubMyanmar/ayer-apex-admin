@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -109,7 +110,7 @@ export default function BroadcastPage() {
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", ["channel", "title"], "audience", "sentAt", "status"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["channel", "title"], "audience", "sentAt", "status"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -155,6 +156,7 @@ export default function BroadcastPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={pageRows.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -218,13 +220,14 @@ export default function BroadcastPage() {
           <Table.Tbody>
             {pageRows.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={6}>
+                <Table.Td colSpan={7}>
                   <Text ta="center" c="dimmed" py="lg">{mockData.length === 0 ? 'No broadcasts yet. Click "Add New" to create one.' : "No broadcasts match the filters."}</Text>
                 </Table.Td>
               </Table.Tr>
             )}
             {pageRows.map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>

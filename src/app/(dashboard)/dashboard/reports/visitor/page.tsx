@@ -66,6 +66,7 @@ export default function VisitorReportPage() {
 
   const pageRows = sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage);
   const selection = useReportSelection(pageRows.map((item) => item.id));
+  const exportRows = selection.hasSelection ? sortedData.filter(item => selection.isChecked(item.id)) : sortedData;
 
   return (
     <Stack gap="xl" p="md">
@@ -87,14 +88,14 @@ export default function VisitorReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ReportTableToolbar title={t.title} source={{ rows: sortedData, columns: ["code", "title", "period", "totalVisitors", "mostVisited", "status"] }}
+        <ReportTableToolbar title={t.title} source={{ rows: exportRows, columns: ["code", "title", "period", "totalVisitors", "mostVisited", "status"] }}
           search={search}
           dates={dates}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("visitor-report.csv", sortedData)}
+          onExport={() => dates.exportCsv("visitor-report.csv", exportRows)}
         />
 
         <Table.ScrollContainer minWidth={760}>

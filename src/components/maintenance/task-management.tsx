@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -106,6 +107,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
   const rows = sortedRows.map((row) => (
     <Table.Tr key={row.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color={priorityColor(row.priority)}>
@@ -253,6 +255,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead bg="#b0163f">
                   <Table.Tr>
+                    <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedRows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                     <Th sortKey="code">{mm ? "တာဝန်နံပါတ် (Task ID)" : "Task ID"}</Th>
                     <Th sortKey="requestCode">{mm ? "တောင်းဆိုမှုနံပါတ် (Request ID)" : "Request ID"}</Th>
                     <Th sortKey="category">{mm ? "ဝန်ဆောင်မှု / တည်နေရာ" : "Service / Location"}</Th>
@@ -268,7 +271,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                     ? rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)
                     : (
                       <Table.Tr>
-                        <Table.Td colSpan={8}>
+                        <Table.Td colSpan={9}>
                           <Text ta="center" c="dimmed" py="xl">
                             {mm ? "ဤအခြေအနေတွင် လုပ်ငန်းမရှိပါ။" : "No tasks found. Try clearing the filters."}
                           </Text>

@@ -58,7 +58,7 @@ export function RegisterForm() {
         <Alert color="teal" icon={<IconCheck size={16} />} title="Account created">
           Your account is waiting for an administrator to activate it. You can sign in once it is approved.
         </Alert>
-        <Button component={Link} href="/login" variant="light" color="#014F86">Back to sign in</Button>
+        <Button component={Link} href="/login" variant="light" color="#b0163f">Back to sign in</Button>
       </Stack>
     );
   }
@@ -92,7 +92,7 @@ export function RegisterForm() {
             placeholder="Confirm your password"
             {...form.getInputProps("confirmPassword")}
           />
-          <Button type="submit" fullWidth mt="sm" color="#014F86" loading={loading}>
+          <Button type="submit" fullWidth mt="sm" loading={loading}>
             Register
           </Button>
         </Stack>
@@ -101,7 +101,7 @@ export function RegisterForm() {
 
       <Text c="dimmed" size="sm" ta="center" mt="md">
         Already have an account?{" "}
-        <Anchor component={Link} href="/login" size="sm" fw={500} c="#014F86">
+        <Anchor component={Link} href="/login" size="sm" fw={500} c="var(--mantine-primary-color-filled)">
           Sign in
         </Anchor>
       </Text>

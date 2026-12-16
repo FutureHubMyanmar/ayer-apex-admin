@@ -1,11 +1,13 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
-import { ListExportButtons } from "@/components/crud/list-export-buttons";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
-import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { OverviewCards } from "@/components/dashboard/overview-cards";
+import activity from "@/components/dashboard/visitor-activity.module.css";
 import { useState } from "react";
 import {
   Grid,
@@ -22,25 +24,25 @@ import {
   Progress,
   SimpleGrid,
   ActionIcon,
-  ScrollArea,
   TextInput,
   Select,
   Pagination,
   UnstyledButton,
   Center,
-  Collapse,
   Skeleton,
   Alert,
 } from "@mantine/core";
 import {
   IconUsers,
+  IconMapPin,
+  IconLogin,
+  IconClipboardList,
   IconBuilding,
   IconTools,
   IconReceipt,
   IconArrowUpRight,
   IconArrowDownRight,
   IconClock,
-  IconSearch,
   IconEye,
   IconEdit,
   IconTrash,
@@ -48,7 +50,6 @@ import {
   IconChevronUp,
   IconChevronDown,
   IconUser,
-  IconFilter,
   IconShieldCheck,
   IconUserPlus,
   IconRotate,
@@ -79,43 +80,11 @@ type DashboardData = {
 };
 
 const stats = [
-  {
-    id: "occupancy_rate",
-    title: "Occupancy Rate",
-    value: "85%",
-    diff: 5,
-    icon: IconBuilding,
-    color: "#b0163f",
-    description: "Up from 80% last month",
-  },
-  {
-    id: "pending_payments",
-    title: "Pending Payments",
-    value: "12",
-    diff: -8,
-    icon: IconReceipt,
-    color: "#FF6B6B",
-    description: "3 overdue by 7+ days",
-  },
-  {
-    id: "maintenance_tickets",
-    title: "Open Maintenance",
-    value: "8",
-    diff: -15,
-    icon: IconTools,
-    color: "#FFA94D",
-    description: "2 emergency, 6 normal",
-  },
-  {
-    id: "active_residents",
-    title: "Active Residents",
-    value: "245",
-    diff: 2,
-    icon: IconUsers,
-    color: "#00AC79",
-    description: "2 new move-ins this week",
-  },
-];
+  { id: "occupancy_rate", icon: IconBuilding, href: "/dashboard/units", description: "desc_occupancy" },
+  { id: "pending_payments", icon: IconReceipt, href: "/dashboard/billing/invoice", description: "desc_payments" },
+  { id: "maintenance_tickets", icon: IconTools, href: "/dashboard/maintenance", description: "desc_maintenance" },
+  { id: "active_residents", icon: IconUsers, href: "/dashboard/residents/directory", description: "desc_residents" },
+] as const;
 
 const translations = {
   en: {
@@ -123,14 +92,12 @@ const translations = {
     pageSubtitle: "Monitor your property performance and recent activities at a glance.",
     lastUpdate: "Last updated",
     registerVisitor: "Register Visitor",
-    needsAttention: "Needs attention",
-    needsAttentionHint: "Queues waiting for action",
-    visitorApprovals: "Visitor approvals",
+    visitorActivity: "Visitor activity",
+    onSite: "On site now",
     reviewPending: "Review pending",
-    today: "Today",
     todayHint: "Myanmar time (Asia/Yangon)",
-    pendingRequestedToday: "Visitor requests today",
-    visitorsCheckedInToday: "Visitors checked in today",
+    pendingRequestedToday: "Requests today",
+    visitorsCheckedInToday: "Check-ins today",
     queueUnavailable: "Counts unavailable",
     retry: "Retry",
     stats: {
@@ -215,14 +182,12 @@ const translations = {
     pageSubtitle: "သင်၏အိမ်ခြံမြေလုပ်ဆောင်ချက်များနှင့် လတ်တလောလှုပ်ရှားမှုများကို တစ်နေရာတည်းတွင် ကြည့်ရှုပါ။",
     lastUpdate: "နောက်ဆုံးရရှိချိန်",
     registerVisitor: "ဧည့်သည်မှတ်ပုံတင်ရန်",
-    needsAttention: "ချက်ချင်းဆောင်ရွက်ရန်",
-    needsAttentionHint: "စောင့်ဆိုင်းနေသော လုပ်ငန်းစာရင်းများ",
-    visitorApprovals: "ဧည့်သည်အတည်ပြုချက်များ",
+    visitorActivity: "ဧည့်သည်စာရင်း",
+    onSite: "လက်ရှိရှိနေသူ",
     reviewPending: "စောင့်ဆိုင်းနေသူများကို ကြည့်ရန်",
-    today: "ယနေ့",
     todayHint: "မြန်မာစံတော်ချိန် (Asia/Yangon)",
     pendingRequestedToday: "ယနေ့ တောင်းဆိုချက်များ",
-    visitorsCheckedInToday: "ယနေ့ ဝင်ရောက်လာသော ဧည့်သည်များ",
+    visitorsCheckedInToday: "ယနေ့ဝင်ရောက်သူ",
     queueUnavailable: "အရေအတွက်ကို မရနိုင်ပါ",
     retry: "ထပ်မံကြိုးစားရန်",
     stats: {
@@ -305,13 +270,14 @@ const translations = {
 };
 
 export default function DashboardPage() {
-  const { lang, mounted } = useTranslation();
+  const { lang } = useTranslation();
   const t = translations[lang];
 
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
+  const [visitorSearch, setVisitorSearch] = useState("");
   const [visitorNameFilter, setVisitorNameFilter] = useState<string | null>(null);
   const [hostUnitFilter, setHostUnitFilter] = useState<string | null>(null);
   const [contactInfoFilter, setContactInfoFilter] = useState("");
@@ -360,7 +326,9 @@ export default function DashboardPage() {
   const visitorNames = Array.from(new Set(activeVisitors.map(v => v.name)));
   const hostUnits = Array.from(new Set(activeVisitors.map(v => v.host)));
 
+  const query = visitorSearch.trim().toLowerCase();
   const filteredVisitors = activeVisitors.filter(v => {
+    if (query && ![v.name, v.passNo, v.host, v.phone, v.type].some(value => String(value ?? "").toLowerCase().includes(query))) return false;
     if (!dateRange.matches(v.row.date)) return false;
     const matchesName = !visitorNameFilter || v.name === visitorNameFilter;
     const matchesHost = !hostUnitFilter || v.host === hostUnitFilter;
@@ -382,12 +350,12 @@ export default function DashboardPage() {
   const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
     const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
     return (
-      <Table.Th c="white">
+      <Table.Th>
         <UnstyledButton onClick={onSort} style={{ width: '100%', color: 'inherit' }}>
           <Group justify="space-between" wrap="nowrap">
-            <Text fw={700} fz="sm" c="white">{children}</Text>
+            <Text fw={700} fz="sm">{children}</Text>
             <Center>
-              <Icon size={14} color={sorted ? "white" : "rgba(255,255,255,0.5)"} />
+              <Icon size={14} color={sorted ? "#b0163f" : "currentColor"} />
             </Center>
           </Group>
         </UnstyledButton>
@@ -397,17 +365,17 @@ export default function DashboardPage() {
 
   const cards = stats.map((base) => {
     const live = dash?.stats?.[base.id];
-    const descKey = base.id === "occupancy_rate" ? "desc_occupancy" :
-      base.id === "active_residents" ? "desc_residents" :
-      base.id === "maintenance_tickets" ? "desc_maintenance" : "desc_payments";
     const diff = live?.diff ?? 0;
     const DiffIcon = diff > 0 ? IconArrowUpRight : IconArrowDownRight;
     return {
-      label: t.stats[base.id as keyof typeof t.stats] || base.id,
+      id: base.id,
+      icon: base.icon,
+      href: base.href,
+      label: t.stats[base.id],
       value: live?.value ?? "?",
-      description: live?.description ?? t.stats[descKey as keyof typeof t.stats],
+      description: live?.description ?? t.stats[base.description],
       note: <><DiffIcon size={12} />{Math.abs(diff)}%</>,
-      tone: "neutral",
+      active: false,
     };
   });
 
@@ -439,95 +407,44 @@ export default function DashboardPage() {
         </Group>
       </Group>
 
-      {/* Pilot order (Phase 1B): Needs attention -> Today -> KPIs/trends */}
-      <Grid gutter="lg">
-        <Grid.Col span={{ base: 12, lg: 7 }}>
-          <Paper withBorder p="lg" radius="md" h="100%">
-            <Stack gap="sm">
-              <Stack gap={0}>
-                <Title order={3} fz="h4">{t.needsAttention}</Title>
-                <Text size="xs" c="dimmed">{t.needsAttentionHint}</Text>
-              </Stack>
-              {dashLoading ? (
-                <Skeleton height={56} radius="md" />
-              ) : dashError || !dash?.queues ? (
-                <Alert color="red" variant="light" title={t.queueUnavailable}>
-                  <Group>
-                    <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>
-                      {t.retry}
-                    </Button>
-                  </Group>
-                </Alert>
-              ) : (
-                <Group justify="space-between" wrap="wrap" gap="sm">
-                  <Group gap="sm" wrap="nowrap">
-                    <ThemeIcon size="lg" variant="light" color="orange" radius="md">
-                      <IconShieldCheck size={20} aria-hidden="true" />
-                    </ThemeIcon>
-                    <Stack gap={0}>
-                      <Group gap="xs" wrap="nowrap">
-                        <Text fw={600}>{t.visitorApprovals}</Text>
-                        <Badge color="orange" variant="light" size="lg" aria-label={`${t.visitorApprovals}: ${dash.queues.visitorApprovalsPending}`}>
-                          {dash.queues.visitorApprovalsPending}
-                        </Badge>
-                      </Group>
-                      <Text size="xs" c="dimmed">
-                        {t.lastUpdate}: {dash.generatedAt ? dayjs(dash.generatedAt).format("hh:mm A") : "—"}
-                      </Text>
-                    </Stack>
-                  </Group>
-                  <Button
-                    component={Link}
-                    href="/dashboard/visitors/approval?status=Pending"
-                    variant="light"
-                    color="orange"
-                    radius="md"
-                    leftSection={<IconEye size={16} />}
-                  >
-                    {t.reviewPending}
-                  </Button>
-                </Group>
-              )}
-            </Stack>
-          </Paper>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, lg: 5 }}>
-          <Paper withBorder p="lg" radius="md" h="100%">
-            <Stack gap="sm">
-              <Stack gap={0}>
-                <Title order={3} fz="h4">{t.today}</Title>
+      <Paper withBorder radius="md" p="md">
+        {dashLoading ? <Skeleton height={48} radius="md" /> : dashError || !dash?.queues || !dash.today ? (
+          <Alert color="red" title={t.queueUnavailable}>
+            <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>{t.retry}</Button>
+          </Alert>
+        ) : (
+          <Group gap="md" justify="space-between">
+            <Group gap="sm" wrap="nowrap">
+              <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
+              <Stack gap={2}>
+                <Title order={3} fz="h4">{t.visitorActivity}</Title>
                 <Text size="xs" c="dimmed">{t.todayHint}</Text>
               </Stack>
-              {dashLoading ? (
-                <SimpleGrid cols={2} spacing="md">
-                  <Skeleton height={48} radius="md" />
-                  <Skeleton height={48} radius="md" />
-                </SimpleGrid>
-              ) : dashError || !dash?.today ? (
-                <Group gap="xs">
-                  <Text size="sm" c="dimmed">{t.queueUnavailable}</Text>
-                  <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>
-                    {t.retry}
-                  </Button>
-                </Group>
-              ) : (
-                <SimpleGrid cols={2} spacing="md">
-                  <Stack gap={0}>
-                    <Text fw={800} fz="xl">{dash.today.visitorApprovalsRequested}</Text>
-                    <Text size="xs" c="dimmed">{t.pendingRequestedToday}</Text>
-                  </Stack>
-                  <Stack gap={0}>
-                    <Text fw={800} fz="xl">{dash.today.visitorsCheckedIn}</Text>
-                    <Text size="xs" c="dimmed">{t.visitorsCheckedInToday}</Text>
-                  </Stack>
-                </SimpleGrid>
-              )}
-            </Stack>
-          </Paper>
-        </Grid.Col>
-      </Grid>
+            </Group>
+            <div className={activity.metrics}>
+              {[
+                { label: t.onSite, value: visitorCrud.isLoading || visitorCrud.error ? "—" : activeVisitors.length, icon: IconMapPin },
+                { label: t.visitorsCheckedInToday, value: dash.today.visitorsCheckedIn, icon: IconLogin },
+                { label: t.pendingRequestedToday, value: dash.today.visitorApprovalsRequested, icon: IconClipboardList },
+              ].map(({ label, value, icon: Icon }) => (
+                <div key={label} className={activity.metric}>
+                  <span className={activity.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
+                  <Text fw={700} size="xl" lh={1.3}>{value}</Text>
+                  <Text size="xs" c="dimmed" className={activity.label}>{label}</Text>
+                </div>
+              ))}
+            </div>
+            {dash.queues.visitorApprovalsPending > 0 && (
+              <Button component={Link} href="/dashboard/visitors/approval?status=Pending" variant="light" color="orange" radius="md"
+                leftSection={<IconShieldCheck size={18} />} rightSection={<Badge color="orange">{dash.queues.visitorApprovalsPending}</Badge>}>
+                {t.reviewPending}
+              </Button>
+            )}
+          </Group>
+        )}
+      </Paper>
 
-      <StatisticCards cards={cards} />
+      <OverviewCards cards={cards} view={t.occupancy.viewDetail} />
 
       <ElectricityGauges language={lang} linkToRecords />
 
@@ -635,17 +552,16 @@ export default function DashboardPage() {
       </Grid>
 
       {/* Active Visitors - Full Width */}
-      <Paper p="lg" radius="md" style={{ border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)' }}>
-        <Group justify="space-between" mb="md">
-          <Stack gap={0}>
-            <Title order={3} c="#b0163f">Active Visitors</Title>
-            <Text size="xs" c="dimmed" fw={500}>Currently on premises</Text>
-          </Stack>
-          <Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md">View Detail</Button>
-        </Group>
-        
-        <ListExportButtons title={"Active Visitors"} source={{ rows: sortedVisitors, columns: ["passNo", "name", "host", "phone", "type"] }} />
-        <ListFilterPanel mt="md" mb="xl"
+      <ResourceListPanel
+        title="Active Visitors"
+        subtitle="Currently on premises"
+        toolbarAction={<Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md" mr={4}>View Detail</Button>}
+        exportSource={{ rows: sortedVisitors, columns: [["passNo", "name"], "host", "phone", "type"] }}
+        search={visitorSearch}
+        onSearchChange={value => { setVisitorSearch(value); setPage(1); }}
+        filtersActive={Boolean(visitorNameFilter || hostUnitFilter || contactInfoFilter || typeFilter || dateRange.active)}
+      >
+        <ListFilterPanel
           onReset={() => {
             dateRange.reset();
             setVisitorNameFilter(null);
@@ -655,7 +571,7 @@ export default function DashboardPage() {
             setPage(1);
           }}
         >
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
+          <SimpleGrid data-list-fields="4" cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.visitors.thName}</Text>}
               placeholder="Select Visitor"
@@ -665,7 +581,7 @@ export default function DashboardPage() {
               clearable
               searchable
               value={visitorNameFilter}
-              onChange={setVisitorNameFilter}
+              onChange={value => { setVisitorNameFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -677,7 +593,7 @@ export default function DashboardPage() {
               clearable
               searchable
               value={hostUnitFilter}
-              onChange={setHostUnitFilter}
+              onChange={value => { setHostUnitFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <TextInput
@@ -686,7 +602,7 @@ export default function DashboardPage() {
               size="sm"
               radius="md"
               value={contactInfoFilter}
-              onChange={(e) => setContactInfoFilter(e.currentTarget.value)}
+              onChange={(e) => { setContactInfoFilter(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <Select
@@ -697,18 +613,18 @@ export default function DashboardPage() {
               radius="md"
               clearable
               value={typeFilter}
-              onChange={setTypeFilter}
+              onChange={value => { setTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
             <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
-        <ScrollArea mt="sm">
-          <Table.ScrollContainer minWidth={760}>
+        <Table.ScrollContainer minWidth={760}>
           <Table verticalSpacing="md" horizontalSpacing="md" highlightOnHover>
-            <Table.Thead bg="#b0163f">
+            <Table.Thead>
               <Table.Tr>
+                <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedVisitors.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                 <Th 
                   sorted={sortConfig?.key === 'name'} 
                   reversed={sortConfig?.direction === 'desc'} 
@@ -737,12 +653,13 @@ export default function DashboardPage() {
                 >
                   {t.visitors.thType}
                 </Th>
-                <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">{t.visitors.thActions}</Table.Th>
+                <Table.Th data-actions-column fw={700} fz="sm" ta="right">{t.visitors.thActions}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {sortedVisitors.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((visitor) => (
                 <Table.Tr key={visitor.id}>
+                  <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(visitor.id)} /></Table.Td>
                   <Table.Td>
                     <Group gap="sm">
                       <ThemeIcon size="md" variant="light" color="blue" radius="md">
@@ -781,23 +698,22 @@ export default function DashboardPage() {
               ))}
               {sortedVisitors.length === 0 && (
                 <Table.Tr>
-                  <Table.Td colSpan={5} ta="center" py="xl">
+                  <Table.Td colSpan={6} ta="center" py="xl">
                     <Text c="dimmed" size="sm">No active visitors found</Text>
                   </Table.Td>
                 </Table.Tr>
               )}
             </Table.Tbody>
           </Table>
-          </Table.ScrollContainer>
-        </ScrollArea>
+        </Table.ScrollContainer>
         
-        <Group justify="space-between" mt="md">
+        <Group justify="space-between">
           <Text size="sm" c="dimmed">
             Showing {sortedVisitors.length === 0 ? 0 : (activePage - 1) * itemsPerPage + 1} to {Math.min(activePage * itemsPerPage, sortedVisitors.length)} of {sortedVisitors.length} entries
           </Text>
           <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
-      </Paper>
+      </ResourceListPanel>
     </Stack>
   );
 }

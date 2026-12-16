@@ -145,7 +145,7 @@ export default function FloorsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Active", "Empty"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["floor", "code"], "building", "units", "type"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, ["floor", "code"], "building", "units", "type"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow, ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -99,7 +100,7 @@ export default function VisitorHistoryPage() {
       </Group>
 
       
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
         <ListExportButtons title={t.title} source={{ rows: sortedData, columns: ["code", "visitor", "hostUnit", "purpose", "entryTime", "exitTime", "status"] }} />
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -146,6 +147,7 @@ export default function VisitorHistoryPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -209,6 +211,7 @@ export default function VisitorHistoryPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>
@@ -256,7 +259,7 @@ export default function VisitorHistoryPage() {
           <Pagination total={Math.ceil(sortedData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
-      </Paper>
+      </Paper></ExportSelectionProvider>
     </Stack>
   );
 }

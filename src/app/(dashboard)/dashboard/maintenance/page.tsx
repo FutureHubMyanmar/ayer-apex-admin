@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -140,6 +141,7 @@ export default function MaintenancePage() {
 
   const rows = sortedData.map((element, index) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>{index + 1}</Table.Td>
       <Table.Td>
         <Group gap="sm">
@@ -243,6 +245,7 @@ export default function MaintenancePage() {
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white" scope="col">No.</Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>

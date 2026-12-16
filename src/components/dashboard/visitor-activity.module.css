@@ -1,0 +1,36 @@
+.metrics {
+  container-type: inline-size;
+  flex: 1 1 455px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metric {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 10px;
+  padding-inline: 16px 4px;
+  border-left: 1px solid #e3e4e6;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  color: #b0163f;
+  background: #fff0f3;
+}
+.metric .icon {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+@container (max-width: 465px) {
+  .metric { padding-inline: 6px; gap: 5px; align-content: start; }
+  .metric:first-child { border: 0; padding-left: 0; }
+  .metric .icon { grid-row: auto; width: 26px; height: 26px; }
+  .label { grid-column: 1 / -1; overflow-wrap: anywhere; }
+}

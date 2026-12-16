@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectionProvider, ExportSelectRow, ExportSelectAll } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -58,7 +59,8 @@ export default function AnnouncementsPage() {
         title={t.title} subtitle={t.subtitle}
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
+        <ExportSelectAll ids={filtered.map(row => String(row.id))} />
         <ListExportButtons title={t.title} source={{ rows: filtered, columns: ["code", "title", "content", "priority", "date"] }} />
         <TextInput
           placeholder={t.searchPlaceholder}
@@ -74,6 +76,7 @@ export default function AnnouncementsPage() {
             <Card key={item.id} withBorder padding="lg" radius="md">
               <Group justify="space-between" align="flex-start" mb="xs">
                 <Group gap="sm">
+                  <ExportSelectRow id={String(item.id)} />
                   <ThemeIcon 
                     size="lg" 
                     variant="light" 
@@ -101,7 +104,7 @@ export default function AnnouncementsPage() {
             </Card>
           ))}
         </Stack>
-      </Paper>
+      </Paper></ExportSelectionProvider>
     </Stack>
   );
 }

@@ -37,8 +37,12 @@
 }
 .metrics { flex-wrap: wrap; margin: 6px 0 1px; }
 .metrics strong { font: 700 25px/30px 'Red Hat Display', sans-serif; font-variant-numeric: tabular-nums; }
-.note, .active { border-radius: 20px; padding: 2px 9px; font-size: 12px; line-height: 1.6; font-weight: 600; }
+.note, .active, .warning, .info, .rose { border-radius: 20px; padding: 2px 9px; font-size: 12px; line-height: 1.6; font-weight: 600; }
+.warning { background: #fff3d6; color: #704609; }
+.info { background: #e8f1fa; color: #24527a; }
+.rose { background: #ffeced; color: #97153a; }
 .note { color: #505660; background: #f2f4f6; }
+.note:has(svg) { display: inline-flex; align-items: center; gap: 3px; }
 .active { color: #096547; background: #e4f7ee; }
 .description { color: #5d626a; font-size: 13px; line-height: 1.6; }
 

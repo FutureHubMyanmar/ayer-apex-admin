@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import type { ReactNode } from "react";
 import { Badge, Group, Pagination, Stack, Table, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react";
@@ -42,6 +43,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
         <Table verticalSpacing="md" highlightOnHover className={styles.scheduleList}>
           <Table.Thead>
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={tasks.slice(first, first + PAGE_SIZE).map(record => String(record.id))} /></Table.Th>
               {COLUMNS.map((key) => {
                 const direction = sort?.key === key ? sort.direction : undefined;
                 const SortIcon = direction === "asc" ? IconChevronUp : direction === "desc" ? IconChevronDown : IconSelector;
@@ -63,6 +65,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
           <Table.Tbody>
             {tasks.slice(first, first + PAGE_SIZE).map((task) => (
               <Table.Tr key={task.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(task.id)} /></Table.Td>
                 <Table.Td fw={700} className={styles.rowCode}>{task.code}</Table.Td>
                 <Table.Td>
                   <Text size="sm" fw={500}>{task.equipment}</Text>

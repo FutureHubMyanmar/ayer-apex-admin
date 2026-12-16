@@ -6,16 +6,18 @@ import { IconFileSpreadsheet, IconFileTypePdf } from "@tabler/icons-react";
 import { useState } from "react";
 import type { ListSource } from "@/lib/client/list-export";
 import { exportFilename } from "@/lib/client/export-brand";
+import { ExportSelectionCount, useExportSelection } from "./export-selection";
 
 export function ListExportButtons({ title, source, hidden, disabled }: {
   title: string; source: ListSource; hidden?: number[]; disabled?: boolean;
 }) {
   const [busy, setBusy] = useState<"xlsx" | "pdf" | null>(null);
+  const selection = useExportSelection();
   async function download(format: "xlsx" | "pdf") {
     setBusy(format);
     try {
       const { listData, workbook } = await import("@/lib/client/list-export");
-      const data = await listData(title, source, hidden);
+      const data = await listData(title, source, hidden, selection?.ids);
       if (!data.rows.length || !data.headers.length) {
         notifications.show({ message: "No matching records to export.", color: "orange" });
         return;
@@ -36,7 +38,8 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
     }
   }
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
-  return <Group gap={6} wrap="nowrap">
+  return <Group gap={6}>
+    <ExportSelectionCount />
     <Button type="button" size="xs" px={9} color="teal" variant="light" radius="md" aria-label="Export Excel"
       leftSection={<IconFileSpreadsheet size={16} />} disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>Excel</Button>
     <Button type="button" size="xs" px={9} color="#b0163f" variant="light" radius="md" aria-label="Export PDF"

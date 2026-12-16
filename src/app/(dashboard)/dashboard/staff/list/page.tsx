@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -164,6 +165,7 @@ export default function EmployeeDirectoryPage() {
           <Table verticalSpacing="md" highlightOnHover>
             <Table.Thead bg="#b0163f">
               <Table.Tr>
+                <Table.Th data-export-select w={44}><ExportSelectAll ids={filtered.slice(offset, offset + pageSize).map(record => String(record.id))} /></Table.Th>
                 {columns.map(key => {
                   const selected = sort.key === key;
                   const Icon = !selected ? IconSelector : sort.ascending ? IconChevronUp : IconChevronDown;
@@ -183,6 +185,7 @@ export default function EmployeeDirectoryPage() {
               {filtered.slice(offset, offset + pageSize).map(employee => {
                 const href = `/dashboard/staff/list/${encodeURIComponent(employee.id)}`;
                 return <Table.Tr key={employee.id}>
+                  <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(employee.id)} /></Table.Td>
                   <Table.Td>{employee.code}</Table.Td>
                   <Table.Td>
                     <Text component={Link} href={href} fw={600} c="#b0163f" size="sm">{employee.name}</Text>

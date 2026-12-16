@@ -75,20 +75,20 @@ export function AuthForm({ passwordSignInHref }: { passwordSignInHref?: string }
               />
             </>
           )}
-          <Button type="submit" fullWidth mt="sm" color="#014F86" loading={loading}>
+          <Button type="submit" fullWidth mt="sm" loading={loading}>
             Sign in
           </Button>
         </Stack>
       </form>
       <Text c="dimmed" size="sm" ta="center" mt="md">
         {passwordSignInHref ? (
-          <Anchor component={Link} href={passwordSignInHref} size="sm" c="#014F86">
+          <Anchor component={Link} href={passwordSignInHref} size="sm" c="var(--mantine-primary-color-filled)">
             Sign in with email and password
           </Anchor>
         ) : (
           <>
             Don&apos;t have an account?{" "}
-            <Anchor component={Link} href="/register" size="sm" fw={500} c="#014F86">
+            <Anchor component={Link} href="/register" size="sm" fw={500} c="var(--mantine-primary-color-filled)">
               Register
             </Anchor>
           </>

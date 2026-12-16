@@ -43,7 +43,7 @@ const visitors = resource("visitors", "Visitors", "ဧည့်သည်မျ�
 const documents = resource("documents", "Documents", "စာရွက်စာတမ်းများ", "/dashboard/documents/list");
 const roles = resource("roles", "Roles", "အသုံးပြုသူအဆင့်များ", "/dashboard/user-management/roles");
 const aquara: DashboardSource = {
-  id: "aquara", label: ["Aqara hubs", "??????????????????"],
+  id: "aquara", label: ["Aqara hubs", "Aqara ဟပ်များ"],
   href: "/dashboard/aquara", url: "/api/aquara/summary",
 };
 

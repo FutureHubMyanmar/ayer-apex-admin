@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -202,7 +203,7 @@ export function ApprovalList() {
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="approval-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="approval-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="approval-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.tableCompact}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
@@ -267,7 +268,7 @@ export function ApprovalList() {
         }}
         footer={<span className={`${styles.resultCount} ${approvalStyles.resultCount}`}>{!contextReady || approvals.isLoading || approvals.isError ? "—" : t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && approvals.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
     <ConfirmDeleteModal opened={!!deleteRow} onClose={() => { if (!deleting.current) setDeleteRow(null); }} onConfirm={() => void confirmDelete()}
       title={t.deleteTitle} subtitle={t.deleteSubtitle} message={t.deleteMessage} warning={t.deleteWarning}
       recordCode={detailText(deleteRow?.code)} recordName={detailText(deleteRow?.visitor)} confirmLabel={t.deleteConfirm}

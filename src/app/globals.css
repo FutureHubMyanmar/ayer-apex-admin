@@ -1,4 +1,5 @@
 :root {
+  --ayer-accent: #b0163f;
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
   --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));

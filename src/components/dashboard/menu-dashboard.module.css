@@ -1,15 +1,4 @@
-.page { width: 100%; max-width: 1440px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: 24px; }
-.primary, .side { min-width: 0; }
-.side { display: flex; flex-direction: column; gap: 24px; }
-.createCard:global(.mantine-Paper-root), .quickAccess:global(.mantine-Paper-root) { border: 1px solid #e2e2e2; border-radius: 12px; box-shadow: 0 1px 2px #0000000d; }
-.createCard:global(.mantine-Paper-root) { border-color: #b0163f; background: linear-gradient(135deg, #ce214b, #b0163f); color: #fff; }
-.createCard :global(.mantine-Text-root) { color: rgba(255,255,255,.9) !important; }
-.quickAccess:global(.mantine-Paper-root) { background: white; }
-.createButton:global(.mantine-Button-root) { border: 0; border-radius: 8px; background: white; color: #b0163f; }
-.createButton:global(.mantine-Button-root):hover { background: #fff1f3; color: #b0163f; }
-.directory { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
-.directoryHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; }
-.search { width: min(100%, 260px); }
+.page { width: 100%; min-width: 0; max-width: 1440px; margin-inline: auto; }
 .tableScroll { overflow-x: auto; }
 .directoryTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }
 .directoryTable th { padding: 10px 16px; border-block: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
@@ -49,20 +38,3 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-
-.shortcut {
-  padding: 14px 16px;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-}
-
-.shortcut:hover {
-  background: #ffeced;
-}
-
-.shortcut:focus-visible {
-  outline: 2px solid #b0163f;
-  outline-offset: 2px;
-}
-@media (max-width: 1100px) { .page { grid-template-columns: minmax(0, 1fr); } .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
-@media (max-width: 767px) { .page, .side { display: flex; flex-direction: column; gap: 16px; } .side { width: 100%; } .directoryHeader { align-items: stretch; flex-direction: column; } .search { width: 100%; } }

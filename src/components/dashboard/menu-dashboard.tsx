@@ -1,14 +1,15 @@
 "use client";
 
-import { ListExportButtons } from "@/components/crud/list-export-buttons";
+import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { useListFilters } from "@/components/crud/use-list-filters";
 
 import { useState } from "react";
 import Link from "next/link";
 import {
   Alert, Badge, Box, Button, Center, Grid, Group, Paper, Progress, Select,
-  Skeleton, Stack, Text, TextInput, Title, UnstyledButton,
+  Skeleton, Stack, Text, Title,
 } from "@mantine/core";
-import { IconEye, IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh, IconSearch, IconPlus } from "@tabler/icons-react";
+import { IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh, IconPlus } from "@tabler/icons-react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardChartContainer } from "./dashboard-chart-container";
@@ -22,7 +23,6 @@ import classes from "./menu-dashboard.module.css";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
-import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { OverviewCards } from "./overview-cards";
 
 const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
@@ -43,7 +43,7 @@ const words = {
     failed: "Some summaries could not be loaded. Available data is still shown.",
     failedChart: "The activity chart could not be loaded.",
     unavailable: "Unavailable", denied: "No access", retry: "Try again",
-    shortcuts: "Quick access", updatedAt: "Last fetched", all: "All records",
+    updatedAt: "Last fetched", all: "All records",
     countNote: "Cards show record counts, not monetary totals. Monthly activity uses record creation time.",
     settingsNote: "Setting activity uses each section's latest update time, not an edit history. Active Aqara hubs are enabled in the registry. This count uses saved status.",
     storedNote: "Statuses are saved values; expiry and overdue rules may be shown separately on the detail pages.",
@@ -61,7 +61,7 @@ const words = {
     failed: "အကျဉ်းချုပ်အချို့ကို ရယူ၍မရပါ။ ရယူနိုင်သောအချက်အလက်များကို ပြထားပါသည်။",
     failedChart: "လစဉ်ဇယားကို ရယူ၍မရပါ။",
     unavailable: "ရယူ၍မရပါ", denied: "ကြည့်ခွင့်မရှိပါ", retry: "ထပ်မံကြိုးစားရန်",
-    shortcuts: "အမြန်ဝင်ရောက်ရန်", updatedAt: "နောက်ဆုံးရယူချိန်", all: "မှတ်တမ်းအားလုံး",
+    updatedAt: "နောက်ဆုံးရယူချိန်", all: "မှတ်တမ်းအားလုံး",
     countNote: "ကတ်များသည် ငွေပမာဏမဟုတ်ဘဲ မှတ်တမ်းအရေအတွက် ဖြစ်သည်။ လစဉ်ဇယားကို မှတ်တမ်းဖန်တီးချိန်အလိုက် ပြထားသည်။",
     settingsNote: "ဆက်တင်ဇယားသည် ကဏ္ဍတစ်ခုစီ၏ နောက်ဆုံးပြင်ဆင်ချိန်ကိုသာ ပြသည်။ Active controller ဆိုသည်မှာ စာရင်းတွင် ဖွင့်ထားခြင်းဖြစ်ပြီး လက်ရှိချိတ်ဆက်နေကြောင်း စစ်ထားခြင်းမဟုတ်ပါ။",
     storedNote: "အခြေအနေများသည် သိမ်းထားသောတန်ဖိုးများဖြစ်သည်။ သက်တမ်းကုန်ခြင်းနှင့် ရက်လွန်ခြင်းကို အသေးစိတ်စာမျက်နှာတွင် သီးခြားပြနိုင်သည်။",
@@ -137,8 +137,6 @@ export function MenuDashboardView({ menu, config, sources }: {
   const trend = detail.data?.trend.map(item => ({
     ...item, name: dayjs(`${item.month}-01`).format("MMM YY"),
   })) ?? [];
-  const shortcuts = [...sources.map(source => ({ label: source.label, href: source.href })), ...(config.links ?? [])]
-    .filter((link, index, links) => links.findIndex(item => item.href === link.href) === index);
   const create = menu === "property" && sources.some(source => source.id === "buildings")
     ? { href: "/dashboard/buildings/create", label: lang === "mm" ? "အဆောက်အအုံ အသစ်ထည့်ရန်" : "Create Building" }
     : menu === "residents" && sources.some(source => source.id === "residents")
@@ -146,7 +144,22 @@ export function MenuDashboardView({ menu, config, sources }: {
       : null;
   const directory = menu === "property" ? units : menu === "residents" ? residents : null;
   const directoryEnabled = menu === "property" ? sources.some(source => source.id === "units") : menu === "residents" && sources.some(source => source.id === "residents");
-  const directoryRows = (directory?.rows ?? []).filter((row) => [row.name, row.unitNumber, row.unit, row.building, row.code].some(value => String(value ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+  const [directoryTab, setDirectoryTab] = useState("");
+  const records = directory?.rows ?? [];
+  const isUnit = menu === "property";
+  const mm = lang === "mm";
+  const category = isUnit ? "status" : "residentType";
+  const tabs = ["", ...new Set(records.map(row => String(row[category] ?? "")).filter(Boolean))];
+  const fields: Record<string, string> = {
+    building: mm ? "အဆောက်အအုံ" : "Building",
+    ...(isUnit ? { floorName: mm ? "အထပ်" : "Floor", type: mm ? "အခန်းအမျိုးအစား" : "Unit type" }
+      : { name: mm ? "အမည်" : "Name", unit: mm ? "အခန်း" : "Unit" }),
+    [isUnit ? "unitNumber" : "status"]: isUnit ? (mm ? "အခန်း" : "Unit") : (mm ? "အခြေအနေ" : "Status"),
+  };
+  const filters = useListFilters(records, fields, () => {}, () => { setSearch(""); setDirectoryTab(""); },
+    row => isUnit ? row._raw?.createdAt : row.moveInDate);
+  const directoryRows = records.filter(row => (!directoryTab || row[category] === directoryTab) && filters.matches(row)
+    && matchesResourceSearch(row, search, ["name", "unitNumber", "unit", "building", "code", "floorName", "type", "residentType", "status"]));
   if (directorySort) directoryRows.sort((a, b) => String(a[directorySort.key] ?? "").localeCompare(String(b[directorySort.key] ?? ""), undefined, { numeric: true, sensitivity: "base" }) * (directorySort.direction === "asc" ? 1 : -1));
   const directoryTitle = menu === "property" ? (lang === "mm" ? "ယူနစ်စာရင်း" : "Unit Directory") : (lang === "mm" ? "နေထိုင်သူစာရင်း" : "Resident Directory");
   const directoryHref = menu === "property" ? "/dashboard/units" : "/dashboard/residents/directory";
@@ -158,10 +171,8 @@ export function MenuDashboardView({ menu, config, sources }: {
     { key: "actions", label: lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action", align: "right", render: row => <Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button> },
   ];
 
-  const compactOverview = ["master-setting", "user-management", "reports", "documents"].includes(menu);
   return (
-    <div className={classes.page}>
-    <Stack gap={compactOverview ? "md" : "xl"} className={classes.primary} style={compactOverview ? { gridColumn: "1 / -1" } : undefined}>
+    <Stack gap="md" className={classes.page}>
       <VisitorBreadcrumb items={[{ label: label(config.title) }]} />
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
         <Group justify="space-between" align="flex-start" gap="lg">
@@ -173,9 +184,14 @@ export function MenuDashboardView({ menu, config, sources }: {
             <Title order={1} size="h2" mb="xs">{label(config.title)}</Title>
             <Text size="md" className={classes.heroDescription}>{label(config.description)}</Text>
           </Box>
-          <Button variant="default" leftSection={<IconRefresh size={16} />} loading={busy} onClick={() => void refresh()}>
-            {t.refresh}
-          </Button>
+          <Group gap="xs">
+            <Button variant="default" leftSection={<IconRefresh size={16} />} loading={busy} onClick={() => void refresh()}>
+              {t.refresh}
+            </Button>
+            {create && <Button component={Link} href={create.href} color="#b0163f" leftSection={<IconPlus size={16} />}>
+              {create.label}
+            </Button>}
+          </Group>
         </Group>
         {lastFetched > 0 && <Text size="xs" mt="lg" className={classes.heroDescription}>
           {t.updatedAt}: {dayjs(lastFetched).format("DD MMM YYYY, HH:mm")} MMT
@@ -189,24 +205,25 @@ export function MenuDashboardView({ menu, config, sources }: {
           <Button size="xs" variant="light" color="orange" mt="xs" onClick={() => void refresh()}>{t.retry}</Button>
         </Alert>}
 
-        {compactOverview ? <OverviewCards cards={cards} view={t.view} /> :
-          <StatisticCards cards={cards.map(card => ({
-            ...card, tone: "neutral",
-            footer: <Button component={Link} href={card.href} variant="subtle" size="compact-xs">{t.view}</Button>,
-          }))} />}
+        <OverviewCards cards={cards} view={t.view} />
 
-        {directory && directoryEnabled && <section className={classes.directory} aria-label={directoryTitle}>
-          <div className={classes.directoryHeader}>
-            <div><Title order={2} size="h4">{directoryTitle}</Title><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေသည်" : "Searches the first 100 records"}</Text></div>
-            <ListExportButtons title={directoryTitle} source={{ rows: directoryRows, columns: menu === "property"
-              ? ["unitNumber", "floorName", "building", "type", "status"] : ["name", "unit", "building", "residentType", "status"] }} />
-            <TextInput type="search" aria-label={lang === "mm" ? "အမည် သို့မဟုတ် ယူနစ် ရှာရန်" : "Search name or unit"} placeholder={lang === "mm" ? "ရှာဖွေရန်..." : "Search name or unit..."} leftSection={<IconSearch size={16} />} value={search} onChange={event => setSearch(event.currentTarget.value)} className={classes.search} />
-          </div>
+        {directory && directoryEnabled && <ResourceListPanel
+          title={directoryTitle} search={search} onSearchChange={setSearch} filtersActive={filters.active}
+          exportSource={{ rows: directoryRows, columns: [null, isUnit ? ["unitNumber", "floorName"] : ["name", "unit"], "building", isUnit ? "type" : "residentType", "status"] }}
+          filterTabs={{
+            value: directoryTab, onChange: setDirectoryTab,
+            items: tabs.map(value => ({
+              value, label: value ? statusLabel(value) : mm ? "အားလုံး" : "All",
+              count: value ? records.filter(row => row[category] === value).length : records.length,
+            })),
+          }}
+        >
+          {filters.panel}
           <ResponsiveDataTable label={directoryTitle} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
             serialNumber={{ label: "No." }} sort={directorySort} onSort={key => setDirectorySort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }))}
             message={directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : directoryRows.length === 0 ? (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.") : undefined} />
-          <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၆ ခုကို ပြထားသည်" : "Showing up to 6 matches"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>
-        </section>}
+          <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေပြီး ၆ ခုအထိ ပြထားသည်" : "Showing up to 6 matches from the first 100 records"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>
+        </ResourceListPanel>}
 
         <Group justify="space-between" align="flex-end">
           <Box>
@@ -284,21 +301,5 @@ export function MenuDashboardView({ menu, config, sources }: {
 
       </>}
     </Stack>
-    {!compactOverview && sources.length > 0 && <aside className={classes.side} aria-label={t.shortcuts}>
-      {create && <Paper withBorder radius="lg" p="lg" className={classes.createCard}>
-        <Title order={2} size="h4" mb="xs">{create.label}</Title>
-        <Text size="sm" c="dimmed" mb="md">{label(config.description)}</Text>
-        <Button component={Link} href={create.href} className={classes.createButton} leftSection={<IconPlus size={18} />} fullWidth>{create.label}</Button>
-      </Paper>}
-      <Paper withBorder radius="lg" p="lg" className={classes.quickAccess}>
-        <Title order={2} size="h4" mb="md">{t.shortcuts}</Title>
-        <Stack gap="xs">
-          {shortcuts.map(link => <UnstyledButton key={link.href} component={Link} href={link.href} className={classes.shortcut}>
-            <Group justify="space-between" wrap="nowrap" gap="sm"><Text size="sm" fw={500}>{label(link.label)}</Text><IconEye size={18} /></Group>
-          </UnstyledButton>)}
-        </Stack>
-      </Paper>
-    </aside>}
-    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -240,7 +241,7 @@ export function VisitorRegistration() {
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="registration-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="registration-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="registration-table-title" title={t.registered} aria-label={t.registered}>{lang === "mm"
           ? <><span className={styles.fullTableTitle}>{t.registered}</span><span className={styles.compactTableTitle}>{t.registeredCompact}</span></>
@@ -322,7 +323,7 @@ export function VisitorRegistration() {
         }}
         footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && crud.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
 
     <VisitorPassQrModal opened={!!qrRow && !reactivating} onClose={() => setQrRow(null)} pass={qrRow}
       onReactivate={reactivateQrPass} reactivating={update.isPending} />

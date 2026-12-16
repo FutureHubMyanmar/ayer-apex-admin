@@ -1,6 +1,6 @@
 "use client";
 
-import { MantineProvider, Modal, createTheme, localStorageColorSchemeManager } from "@mantine/core";
+import { Loader, MantineProvider, Modal, createTheme, localStorageColorSchemeManager } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = createTheme({
     primaryColor: mounted ? primaryColor : "blue",
     components: {
+      Loader: Loader.extend({ defaultProps: { color: "var(--ayer-accent)" } }),
       // Status badges show their whole label ("COMPLETED", not "COMPLE…"); the column grows instead
       Badge: { styles: { root: { maxWidth: "none", overflow: "visible", flexShrink: 0 }, label: { overflow: "visible", textOverflow: "clip" } } },
       // Column headers stay on one line where possible and don't squeeze sort icons

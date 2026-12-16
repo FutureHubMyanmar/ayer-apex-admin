@@ -5,6 +5,11 @@
 .toolbar[data-with-middle] .toolbarActions { flex-wrap: nowrap; }
 .toolbarActions { justify-self: end; justify-content: flex-end; }
 @media (max-width: 540px) {
+  .toolbar:has([data-extra-action]) { gap: 8px 4px; }
+  .toolbar [data-extra-action],
+  .toolbar [data-extra-action] > :global(.mantine-Group-root) { display: contents; }
+  .toolbar [data-extra-action] > a { margin-left: auto; }
+  .toolbar [data-extra-action] :global([aria-label="Export Excel"]) { margin-left: auto; }
   .panel .toolbar[data-with-middle] { display: flex; flex-wrap: wrap; padding-block: 8px; }
   .panel .toolbar[data-with-middle] .toolbarActions { flex-wrap: wrap; }
   .toolbar [data-filter-tabs] { order: 3; max-width: 100%; }
@@ -15,10 +20,37 @@
 .tool:global(.mantine-ActionIcon-root[data-active]) { background: #fdebee; color: #b0163f; }
 .search { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .content { min-width: 0; }
-.content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
+.content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { container: listFilters / inline-size; padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .panel .content :global(.dashboard-filter-panel) { --dashboard-filter-height: 34px; margin: 0 !important; background: #fff; padding: 0; }
 .panel .content :global(.dashboard-filter-panel:has(> .mantine-SimpleGrid-root + .dashboard-filter-reset)) { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-items: end; gap: 10px; }
 .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; align-items: end; gap: 10px; }
+/* Reserve the last two slots for the date range. */
+.panel .content :global(.dashboard-filter-panel > [data-list-fields] > *) { min-width: 0; }
+@container listFilters (min-width: 884px) {
+  .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root[data-list-fields="4"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(140px, 1fr)) !important;
+  }
+}
+@container listFilters (min-width: 550px) and (max-width: 883px) {
+  .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root[data-list-fields="4"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@container listFilters (min-width: 550px) and (max-width: 821px) {
+  .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root[data-list-fields="3"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+@container listFilters (max-width: 549px) {
+  .panel .content :global(.dashboard-filter-panel:has(> [data-list-fields])) { grid-template-columns: minmax(0, 1fr); }
+  .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root:is([data-list-fields="4"], [data-list-fields="3"])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .panel .content :global([data-list-fields="3"] > .mantine-Select-root:nth-of-type(3)) { grid-column: 1 / -1; }
+}
+@container listFilters (max-width: 289px) {
+  .panel .content :global(.dashboard-filter-panel > .mantine-SimpleGrid-root[data-list-fields]) { grid-template-columns: minmax(0, 1fr) !important; }
+}
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label),
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif !important; letter-spacing: .4px; text-transform: uppercase; }
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label) { margin-bottom: 4px !important; }
@@ -44,6 +76,7 @@
 .panel .content :global(tbody > tr > td) { padding: 14px 16px !important; border-bottom: 1px solid #e2e2e2; vertical-align: middle; }
 .panel .content :global(tbody > tr:last-child > td) { border-bottom: 0; }
 .panel .content :global(tbody > tr > td:first-child) { width: 64px; min-width: 56px; font: 500 12px/16px 'Reddit Mono', monospace !important; }
+.panel .content :global(table tr > [data-export-select]:first-child) { width: 44px; min-width: 44px; padding-inline: 14px !important; }
 .panel .content :global(tbody > tr > td:has(> .mantine-Group-root > .mantine-ThemeIcon-root)) { min-width: 205px; }
 .panel .content :global(tbody > tr > td > .mantine-Group-root:has(> .mantine-ThemeIcon-root)) { flex-wrap: nowrap; }
 .panel .content :global(tbody > tr > td > .mantine-Group-root > .mantine-Stack-root) { min-width: 0; }

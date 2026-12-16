@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -152,6 +153,7 @@ export default function AmenitiesPage() {
     const AmenityIcon = AMENITY_ICONS[item.icon] ?? IconBuilding;
     return (
       <Table.Tr key={item.id} style={{ transition: 'all 0.2s ease' }}>
+        <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
         <Table.Td>
           <Group gap="md">
             <ThemeIcon 
@@ -263,6 +265,7 @@ export default function AmenitiesPage() {
           <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
             <Table.Thead bg="#b0163f">
               <Table.Tr>
+                <Table.Th data-export-select w={44}><ExportSelectAll ids={filteredAmenities.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.amenity}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.status}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.capacity}</Table.Th>

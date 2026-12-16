@@ -125,7 +125,7 @@ export default function MoveInOutPage() {
       <ResourceListSummary rows={mockData} loading={crud.isLoading} error={crud.error} statuses={["Pending", "Approved", "Completed"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "type", "residentName", "unit", "date", "status"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "type", "residentName", "unit", "date", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {

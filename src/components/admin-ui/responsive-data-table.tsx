@@ -6,6 +6,7 @@ import type { Key, ReactNode } from "react";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import type { TableColumnVisibility } from "./use-table-column-visibility";
 import styles from "./responsive-data-table.module.css";
+import { ExportSelectAll, ExportSelectRow, useExportSelection } from "@/components/crud/export-selection";
 
 export type DataTableSort = { key: string; direction: "asc" | "desc" };
 
@@ -100,6 +101,9 @@ export function ResponsiveDataTable<Row>({
   label, rows, columns, rowKey, renderMobileCard, sort, onSort, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
+  const selection = useExportSelection();
+  const selectAll = selection && <ExportSelectAll ids={rows.map(row => String(rowKey(row)))} />;
+  const selectRow = (row: Row) => <ExportSelectRow id={String(rowKey(row))} />;
   const isVisible = (key: string) => visibility?.isVisible(key) ?? true;
   const shownColumns = columns.filter((column) => isVisible(column.key));
   const showSerial = !!serialNumber && isVisible(SERIAL_COLUMN_KEY);
@@ -114,7 +118,7 @@ export function ResponsiveDataTable<Row>({
       <div hidden={!!visibility && !visibility.ready}>
       <div className={styles.tableScroll}>
         <table className={styles.table} aria-label={label} style={{ minWidth }}>
-          <thead><tr>{showSerial && <th scope="col" className={styles.serialHeader}>{serialNumber?.label}</th>}{shownColumns.map((column) => {
+          <thead><tr>{selection && <th scope="col" data-export-select>{selectAll}</th>}{showSerial && <th scope="col" className={styles.serialHeader}>{serialNumber?.label}</th>}{shownColumns.map((column) => {
             const active = !!column.sortKey && sort?.key === column.sortKey;
             return <th key={column.key} scope="col" data-actions-column={column.key === "actions" || undefined} style={{ textAlign: column.align }}
               aria-sort={active ? (sort?.direction === "asc" ? "ascending" : "descending") : undefined}>
@@ -126,12 +130,19 @@ export function ResponsiveDataTable<Row>({
             </th>;
           })}</tr></thead>
           <tbody>{rows.map((row, index) => <tr key={rowKey(row)}>
+            {selection && <td data-export-select>{selectRow(row)}</td>}
             {showSerial && <td className={styles.serialCell}>{serialStart + index}</td>}
             {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align }}>{column.render(row)}</td>)}
           </tr>)}</tbody>
         </table>
       </div>
-      {renderMobileCard && <div className={styles.mobileList} role="list" aria-label={label}>{rows.map((row, index) => <div key={rowKey(row)} className={styles.mobileItem} role="listitem">{renderMobileCard(row, index, isVisible)}</div>)}</div>}
+      {renderMobileCard && <div className={styles.mobileList} role="list" aria-label={label}>
+        {selection && <div className={styles.mobileCheck}>{selectAll}</div>}
+        {rows.map((row, index) => <div key={rowKey(row)} className={styles.mobileItem} role="listitem">
+          {selection && <div className={styles.mobileCheck}>{selectRow(row)}</div>}
+          {renderMobileCard(row, index, isVisible)}
+        </div>)}
+      </div>}
       {message && <div className={styles.message} role="status">{message}</div>}
       </div>
       {(footer || pagination) && <div className={`${styles.footer} ${footerClassName ?? ""}`}>

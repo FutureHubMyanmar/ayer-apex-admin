@@ -177,7 +177,7 @@ export default function ResidentDirectoryPage() {
         note: crud.isLoading || crud.error ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />
       </Stack>
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,

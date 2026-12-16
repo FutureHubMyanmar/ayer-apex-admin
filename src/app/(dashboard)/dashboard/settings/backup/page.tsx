@@ -1,4 +1,5 @@
 "use client";
+import { ExportSelectAll, ExportSelectRow, ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -105,7 +106,7 @@ export default function BackupPage() {
         </Paper>
       </SimpleGrid>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
         <Group justify="space-between" mb="md"><Text fw={700}>{t.history}</Text>
           <TextInput placeholder="Filter backup history" aria-label="Filter backup history" value={query} onChange={e => setQuery(e.currentTarget.value)} />
           <ListExportButtons title={t.history} source={{ rows: history, columns: ["code", "action", "user", "timestamp", "status"] }} /></Group>
@@ -114,6 +115,7 @@ export default function BackupPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={history.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Log ID</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Action</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">User</Table.Th>
@@ -124,6 +126,7 @@ export default function BackupPage() {
           <Table.Tbody>
             {history.map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={700}>{item.code}</Text></Table.Td>
                 <Table.Td>{item.action}</Table.Td>
                 <Table.Td>{item.user}</Table.Td>
@@ -135,13 +138,13 @@ export default function BackupPage() {
             ))}
             {history.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={5}><Text ta="center" c="dimmed" size="sm" py="md">No backups yet.</Text></Table.Td>
+                <Table.Td colSpan={6}><Text ta="center" c="dimmed" size="sm" py="md">No backups yet.</Text></Table.Td>
               </Table.Tr>
             )}
           </Table.Tbody>
         </Table>
         </Table.ScrollContainer>
-      </Paper>
+      </Paper></ExportSelectionProvider>
     </Stack>
   );
 }

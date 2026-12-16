@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow, ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -120,6 +121,7 @@ export default function VisitorsPage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <Avatar size="sm" radius="xl" color={element.color}>{element.name.charAt(0)}</Avatar>
@@ -177,7 +179,7 @@ export default function VisitorsPage() {
         <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#014F86">{t.addBtn}</Button>
       </Group>
 
-      <Paper p="md" radius="md" withBorder shadow="sm">
+      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
                 <Group justify="space-between" mb="xs">
           <TextInput
             placeholder={t.searchPlaceholder}
@@ -241,6 +243,7 @@ export default function VisitorsPage() {
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#014F86">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -311,7 +314,7 @@ export default function VisitorsPage() {
           <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
         </Group>
       
-      </Paper>
+      </Paper></ExportSelectionProvider>
     </Stack>
   );
 }
