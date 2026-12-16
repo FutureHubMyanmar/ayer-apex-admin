@@ -33,7 +33,6 @@ export const POST = handle(async (req: Request) => {
 
   // Find staff by code, email, or phone
   const staff = await prisma.staff.findFirst({
-    include: { staffType: { select: { name: true } } },
     where: {
       status: "Active",
       OR: [
@@ -43,6 +42,7 @@ export const POST = handle(async (req: Request) => {
         ...(normalized ? [{ phone: { contains: normalized } }] : []),
       ],
     },
+    include: { staffType: { select: { name: true, status: true } } },
   });
 
   const valid = staff && !!staff.mobilePassword && (await compare(password, staff.mobilePassword));
@@ -53,5 +53,5 @@ export const POST = handle(async (req: Request) => {
 
   await prisma.staff.update({ where: { id: staff.id }, data: { lastMobileLogin: new Date() } });
   await writeAccessLog(staff.name, "Staff Mobile Login", clientIp(req), "Success");
-  return NextResponse.json({ token: issueStaffToken(staff.id, staff.mobilePassword), staff: staffProfileOf({ staff }) });
+  return NextResponse.json({ token: issueStaffToken(staff.id, staff.mobilePassword), staff: staffProfileOf(staff) });
 });

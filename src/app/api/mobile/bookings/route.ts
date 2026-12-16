@@ -66,6 +66,33 @@ export const POST = handle(async (req: Request) => {
       },
     });
     await queueBookingEmails(tx, created.id);
+
+    const rawUnit = resident.unit?.unitNumber?.trim();
+    const unitLabel = rawUnit
+      ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+      : "";
+    const facilityLower = amenity.title.trim().toLowerCase();
+    const dateStr = startAt.format("D MMM YYYY");
+    const timeRange = `from ${startAt.format("h:mm A")} to ${endAt.format("h:mm A")}`;
+    const users = await tx.user.findMany({
+      where: {
+        status: "Active",
+        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+      },
+      select: { id: true },
+    });
+    for (const user of users) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          userId: user.id,
+          type: "BOOKING_REQUESTED",
+          title: `New booking request for the ${facilityLower}`,
+          message: `A resident${unitLabel ? ` of ${unitLabel}` : ""} has requested the ${facilityLower} for ${dateStr} ${timeRange}. Please check availability in the Sky Haven web portal.`,
+        },
+      });
+    }
+
     return created;
   });
   return NextResponse.json(serializeBooking(booking), { status: 201 });

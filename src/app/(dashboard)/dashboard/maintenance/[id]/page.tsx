@@ -25,7 +25,9 @@ import {
   Card,
   Avatar,
   Box,
-  Table
+  Table,
+  Modal,
+  Textarea
 } from "@mantine/core";
 import {
   IconArrowLeft,
@@ -113,11 +115,13 @@ export default function MaintenanceDetailPage() {
   const { data: found, isLoading } = useResourceItem("maintenance-requests", id);
   const { update, busy } = useRecordActions("maintenance-requests", id);
   const taskList = useResourceList("work-orders", { requestId: id });
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
 
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Record not found."}</Text>;
   const request: any = { ...found };
-  const canCreateTask = canManage && !!request.approvedAt && !["Completed", "Cancelled"].includes(request.status);
+  const canCreateTask = canManage && !!request.approvedAt && !["Completed", "Cancelled", "Declined"].includes(request.status);
   const tasks: any[] = taskList.rows.length ? taskList.rows : (request.tasks ?? []);
   const assignedStaff = [...new Map<string, StaffOption>(tasks.flatMap(task =>
     (task.assignedStaffMembers ?? []).map((person: StaffOption) => [person.id, person] as const),
@@ -140,6 +144,7 @@ export default function MaintenanceDetailPage() {
       case "In Progress": return "blue";
       case "Pending": return "yellow";
       case "Cancelled": return "gray";
+      case "Declined": return "red";
       default: return "gray";
     }
   };
@@ -209,10 +214,46 @@ export default function MaintenanceDetailPage() {
               </Grid>
               {canManage && <>
                 <Group gap="sm" justify="flex-end" mt="lg">
-                  <Button color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-green-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
+                  <Button color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={!!request.approvedAt || ["Cancelled", "Declined"].includes(request.status)} style={!!request.approvedAt || ["Cancelled", "Declined"].includes(request.status) ? { backgroundColor: "var(--mantine-color-green-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
                   {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders" color="var(--sidebar-blue)" radius="md" leftSection={<IconClipboardList size={16} />}>Assign Tasks</Button>}
-                  <Button color="red" radius="md" leftSection={<IconX size={16} />} disabled={!!request.approvedAt || request.status === "Cancelled"} style={!!request.approvedAt || request.status === "Cancelled" ? { backgroundColor: "var(--mantine-color-red-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Reject this request? The resident will see it as cancelled." })}>{t.reject}</Button>
+                  <Button color="red" radius="md" leftSection={<IconX size={16} />} disabled={!!request.approvedAt || ["Cancelled", "Declined"].includes(request.status)} style={!!request.approvedAt || ["Cancelled", "Declined"].includes(request.status) ? { backgroundColor: "var(--mantine-color-red-4)", color: "white", opacity: 0.7 } : undefined} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); setDeclineOpen(true); }}>{t.reject}</Button>
                 </Group>
+                <Modal
+                  opened={declineOpen}
+                  onClose={() => setDeclineOpen(false)}
+                  title={lang === "mm" ? "တောင်းဆိုချက် ပယ်ဖျက်ရန်" : "Decline Service Request"}
+                  centered
+                >
+                  <Stack gap="md">
+                    <Text size="sm" c="dimmed">
+                      {lang === "mm"
+                        ? "နေထိုင်သူဆီ ပယ်ဖျက်ကြောင်း အသိပေးချက် ပို့ပေးပါမည်။"
+                        : "The resident will be notified that this service request was declined."}
+                    </Text>
+                    <Textarea
+                      label={lang === "mm" ? "အကြောင်းပြချက် (ရွေးချယ်နိုင်)" : "Reason (optional)"}
+                      placeholder={lang === "mm" ? "ဥပမာ - ရှိပြီးသား တောင်းဆိုချက်နှင့် ထပ်နေပါသည်။" : "e.g. The request duplicates an existing repair ticket."}
+                      minRows={3}
+                      value={declineReason}
+                      onChange={(e) => setDeclineReason(e.currentTarget.value)}
+                    />
+                    <Group justify="flex-end" gap="sm">
+                      <Button variant="default" onClick={() => setDeclineOpen(false)}>
+                        {lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
+                      </Button>
+                      <Button
+                        color="red"
+                        loading={busy === "Declined"}
+                        onClick={async () => {
+                          await update({ status: "Declined", declineReason: declineReason.trim() || undefined });
+                          setDeclineOpen(false);
+                        }}
+                      >
+                        {lang === "mm" ? "ပယ်ဖျက်မည်" : "Decline Request"}
+                      </Button>
+                    </Group>
+                  </Stack>
+                </Modal>
               </>}
             </Paper>
 

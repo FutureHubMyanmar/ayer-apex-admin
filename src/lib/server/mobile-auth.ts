@@ -99,17 +99,24 @@ export async function requireServiceStaff(req: Request) {
   return context;
 }
 
-export function staffProfileOf(r: { staff: MobileStaff["staff"] & { staffType: { name: string } | null } }) {
+type StaffProfileSource = MobileStaff["staff"] & {
+  staffType: { name: string; status: string } | null;
+};
+
+export function staffProfileOf(staff: StaffProfileSource) {
+  const staffTypeName = staff.staffType?.status === "Active" ? staff.staffType.name : null;
+  // The mobile app uses its Service dashboard for maintenance technicians.
+  const staffType = staffTypeName?.trim().toLowerCase() === "technician" ? "Service" : staffTypeName;
   return {
-    id: r.staff.id,
-    code: r.staff.code,
-    name: r.staff.name,
-    email: r.staff.email,
-    phone: r.staff.phone,
-    position: r.staff.position,
-    department: r.staff.department,
-    staffType: r.staff.staffType?.name ?? null,
-    status: r.staff.status,
+    id: staff.id,
+    code: staff.code,
+    name: staff.name,
+    email: staff.email,
+    phone: staff.phone,
+    position: staff.position,
+    department: staff.department,
+    status: staff.status,
+    staffType,
   };
 }
 
