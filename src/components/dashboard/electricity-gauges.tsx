@@ -99,7 +99,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, color 
           )}
         </div>
         <Stack gap={3} align="center">
-          <Text className={styles.value} fw={750} aria-hidden={value !== null || undefined}>{valueLabel ?? "—"}</Text>
+          <Text className={`${styles.value} dashboard-chart-value`} aria-hidden={value !== null || undefined}>{valueLabel ?? "—"}</Text>
           <Text className={styles.description} ta="center" size="xs" c="dimmed">{description}</Text>
         </Stack>
       </Stack>

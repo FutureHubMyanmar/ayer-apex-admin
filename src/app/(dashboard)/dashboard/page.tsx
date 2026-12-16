@@ -429,7 +429,7 @@ export default function DashboardPage() {
               ].map(({ label, value, icon: Icon }) => (
                 <div key={label} className={activity.metric}>
                   <span className={activity.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
-                  <Text fw={700} size="xl" lh={1.3}>{value}</Text>
+                  <Text className="dashboard-chart-value">{value}</Text>
                   <Text size="xs" c="dimmed" className={activity.label}>{label}</Text>
                 </div>
               ))}
@@ -523,7 +523,7 @@ export default function DashboardPage() {
                         </PieChart>
                       </DashboardChartContainer>
                       <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
-                        <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>{occupancyPct}%</Text>
+                        <Text ta="center" className="dashboard-chart-value">{occupancyPct}%</Text>
                         <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>{t.occupancy.occupied}</Text>
                       </Stack>
                     </>

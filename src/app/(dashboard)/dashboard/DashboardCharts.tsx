@@ -160,7 +160,7 @@ export function DashboardCharts({
                 </PieChart>
               </DashboardChartContainer>
               <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
-                <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>1.2K</Text>
+                <Text ta="center" className="dashboard-chart-value">1.2K</Text>
                 <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>Total</Text>
               </Stack>
             </Box>

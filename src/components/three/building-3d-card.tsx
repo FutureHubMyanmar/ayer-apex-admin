@@ -177,7 +177,7 @@ export function Building3DCard() {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <Paper withBorder radius="md" p="xs" ta="center">
-      <Text size="xl" fw={800} c="#b0163f" lh={1.2}>{value}</Text>
+      <Text className="dashboard-chart-value" c="#b0163f">{value}</Text>
       <Text size="xs" c="dimmed" fw={600}>{label}</Text>
     </Paper>
   );
