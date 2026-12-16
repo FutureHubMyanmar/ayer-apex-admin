@@ -4,7 +4,7 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ActionIcon, Badge, Box, Button, Group, Pagination, Paper, Select, SimpleGrid, Stack, Table, Tabs, Text, Title, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Box, Button, Group, Pagination, Paper, Select, SimpleGrid, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconEdit, IconEye, IconPlus, IconSelector } from "@tabler/icons-react";
 import Link from "next/link";
 import { api } from "@/lib/client/api";
@@ -45,10 +45,17 @@ export default function EvChargingBillsPage() {
 
   return <Stack gap="xl" p="md">
     <Group justify="space-between"><Stack gap={4}><Title order={2} c="#b0163f">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">Add New</Button></Group>
-    <ResourceListPanel title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-      <Tabs value={tab} onChange={(value) => { setTab(value); setPage(1); }} mb="md" color="#b0163f"><Tabs.List>
-        {["All", "Resident", "Visitor"].map((item) => <Tabs.Tab key={item} value={item}><Group gap="xs"><span>{item}</span><Badge size="xs" color={tab === item ? "#b0163f" : "gray"}>{!metadata || metadataError ? "—" : item === "All" ? metadata.counts.all : item === "Resident" ? metadata.counts.resident : metadata.counts.visitor}</Badge></Group></Tabs.Tab>)}
-      </Tabs.List></Tabs>
+    <ResourceListPanel title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      filterTabs={{
+        value: tab,
+        onChange: value => { setTab(value); setPage(1); },
+        items: [
+          { value: "All", label: "All", count: !metadata || metadataError ? "?" : metadata.counts.all },
+          { value: "Resident", label: "Resident", count: !metadata || metadataError ? "?" : metadata.counts.resident },
+          { value: "Visitor", label: "Visitor", count: !metadata || metadataError ? "?" : metadata.counts.visitor },
+        ],
+      }}
+    >
       <ListFilterPanel mb="xl"
         onReset={() => {
           setResident(null);

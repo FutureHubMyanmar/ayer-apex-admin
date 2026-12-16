@@ -36,7 +36,7 @@ function ResidentNavigation({ tabs, active, onSelect }: {
   active: string | null;
   onSelect: (id: string) => void;
 }) {
-  const { ref, width } = useElementSize<HTMLElement>();
+  const { ref, width } = useElementSize();
   // Reserve space for More and keep Household in the menu at every width.
   const count = 1 + [280, 440, 640, 840, 960].filter(min => width >= min).length;
   const overflow = tabs.slice(count);

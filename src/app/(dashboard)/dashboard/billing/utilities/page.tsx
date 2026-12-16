@@ -5,7 +5,7 @@ import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/reso
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
+import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconDroplet, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -99,22 +99,16 @@ export default function UtilityBillsPage() {
 
       <ElectricityGauges language={lang} selection={{ scope: crud.isLoading ? null : scope, onChange: changeScope }} />
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <Tabs value={activeTab} onChange={(val) => { setActiveTab(val); setPage(1); }} mb="md" color="#b0163f">
-          <Tabs.List>
-            {tabsUtilityTypes.map(type => {
-              const count = type === "All" ? scopedRows.length : scopedRows.filter(i => i.type === type).length;
-              return (
-                <Tabs.Tab key={type} value={type}>
-                  <Group gap="xs">
-                    <span>{type}</span>
-                    <Badge size="xs" variant="filled" color={activeTab === type ? "#b0163f" : "gray"}>{count}</Badge>
-                  </Group>
-                </Tabs.Tab>
-              );
-            })}
-          </Tabs.List>
-        </Tabs>
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          value: activeTab,
+          onChange: value => { setActiveTab(value); setPage(1); },
+          items: tabsUtilityTypes.map(type => ({
+            value: type, label: type,
+            count: type === "All" ? scopedRows.length : scopedRows.filter(row => row.type === type).length,
+          })),
+        }}
+      >
 
         <ListFilterPanel mb="xl"
           onReset={() => {

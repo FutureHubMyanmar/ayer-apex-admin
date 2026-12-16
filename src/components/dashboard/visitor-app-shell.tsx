@@ -13,7 +13,8 @@ import { signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useVisibleTabs } from "@/hooks/use-visible-tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
@@ -70,37 +71,7 @@ function SectionNavigation({ items, active, title, more }: {
   title: string;
   more: string;
 }) {
-  const container = useRef<HTMLElement>(null);
-  const measure = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(0);
-
-  useEffect(() => {
-    const nav = container.current;
-    const row = measure.current;
-    if (!nav || !row) return;
-    // Measure all labels independently of which links are currently visible.
-    const resize = () => {
-      const available = nav.getBoundingClientRect().width;
-      if (!available) return;
-      const tabs = Array.from(row.children);
-      const button = tabs.pop()!;
-      const gap = parseFloat(getComputedStyle(row).columnGap);
-      const buttonWidth = button.getBoundingClientRect().width;
-      let width = row.getBoundingClientRect().width - buttonWidth - gap;
-      if (width <= available) return setVisible(tabs.length);
-      width += buttonWidth + gap;
-      while (tabs.length && width > available) {
-        width -= tabs.pop()!.getBoundingClientRect().width + gap;
-      }
-      setVisible(tabs.length);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(nav);
-    observer.observe(row);
-    for (const label of Array.from(row.children)) observer.observe(label);
-    return () => observer.disconnect();
-  }, [items.length]);
-
+  const { container, measure, visible } = useVisibleTabs<HTMLElement>(items.length);
   const hidden = items.slice(visible);
   const linkClass = (selected: boolean) => `${styles.subnavLink} ${selected ? styles.subnavActive : ""}`;
   const trigger = <>{more}<IconChevronDown size={14} aria-hidden /></>;

@@ -8,7 +8,7 @@ import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Tabs, Box, SimpleGrid, Select } from "@mantine/core";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { IconAddressBook, IconChevronLeft, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -16,7 +16,6 @@ import Link from "next/link";
 import dayjs from "dayjs";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "./resident-directory.module.css";
-import tabStyles from "@/components/admin-ui/status-tabs.module.css";
 
 export default function ResidentDirectoryPage() {
   const [search, setSearch] = useState("");
@@ -179,22 +178,15 @@ export default function ResidentDirectoryPage() {
         note: crud.isLoading || crud.error ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />
       </Stack>
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} toolbarMiddle={
-        <Tabs className={tabStyles.statusTabs} value={activeTab} onChange={(value) => changeFilter(setActiveTab, value ?? "All")} color="#b0163f">
-          <Tabs.List>
-            {residentTypes.map(type => {
-              const count = type === "All" ? mockData.length : mockData.filter(i => i.residentType === type).length;
-              return (
-                <Tabs.Tab key={type} value={type}>
-                  <Group gap="xs">
-                    <span>{type}</span>
-                    <Badge size="xs" variant="filled" color={activeTab === type ? "#b0163f" : "gray"}>{count}</Badge>
-                  </Group>
-                </Tabs.Tab>
-              );
-            })}
-          </Tabs.List>
-        </Tabs>}
+      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+        filterTabs={{
+          value: activeTab,
+          onChange: value => { changeFilter(setActiveTab, value); },
+          items: residentTypes.map(type => ({
+            value: type, label: type,
+            count: type === "All" ? mockData.length : mockData.filter(row => row.residentType === type).length,
+          })),
+        }}
       >
 
         <ListFilterPanel mb="md"

@@ -5,6 +5,7 @@ import { IconColumns3, IconFilter, IconSearch } from "@tabler/icons-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { ResourceListFilterContext } from "./resource-list-context";
+import { StatusTabs, type StatusTabsProps } from "@/components/admin-ui/status-tabs";
 import styles from "./resource-list-panel.module.css";
 
 export function matchesResourceSearch(row: ResourceRow, query: string, fields: string[]) {
@@ -12,11 +13,11 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ title, search, onSearchChange, toolbarMiddle, children, showFilters = true }: {
+export function ResourceListPanel({ title, search, onSearchChange, filterTabs, children, showFilters = true }: {
   title: string;
   search: string;
   onSearchChange: (value: string) => void;
-  toolbarMiddle?: ReactNode;
+  filterTabs?: StatusTabsProps;
   showFilters?: boolean;
   children: ReactNode;
 }) {
@@ -38,9 +39,9 @@ export function ResourceListPanel({ title, search, onSearchChange, toolbarMiddle
 
   return <ResourceListFilterContext.Provider value={filtersOpen}>
     <Paper ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
-      <Group className={styles.toolbar} data-with-middle={toolbarMiddle ? true : undefined} justify="space-between" wrap="wrap">
+      <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
         <Text className={styles.title}>{title}</Text>
-        {toolbarMiddle && <div className={styles.toolbarMiddle}>{toolbarMiddle}</div>}
+        {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
         <Group className={styles.toolbarActions} gap={4}>
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || undefined}
             aria-label="Filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}><IconFilter size={19} /></ActionIcon>}
