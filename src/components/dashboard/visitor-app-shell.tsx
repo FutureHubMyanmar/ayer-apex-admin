@@ -6,14 +6,14 @@ import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
   IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
-  IconFileText, IconChartBar, IconKey, IconAdjustments,
+  IconFileText, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
@@ -61,6 +61,80 @@ const visitorPages = (session: Session | null) => [
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
   { en: "History", mm: "မှတ်တမ်း", href: "/dashboard/visitors/history" },
 ];
+
+type SectionTab = { href: string; label: React.ReactNode };
+
+function SectionNavigation({ items, active, title, more }: {
+  items: SectionTab[];
+  active?: string;
+  title: string;
+  more: string;
+}) {
+  const container = useRef<HTMLElement>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(0);
+
+  useEffect(() => {
+    const nav = container.current;
+    const row = measure.current;
+    if (!nav || !row) return;
+    // Measure all labels independently of which links are currently visible.
+    const resize = () => {
+      const available = nav.getBoundingClientRect().width;
+      if (!available) return;
+      const tabs = Array.from(row.children);
+      const button = tabs.pop()!;
+      const gap = parseFloat(getComputedStyle(row).columnGap);
+      const buttonWidth = button.getBoundingClientRect().width;
+      let width = row.getBoundingClientRect().width - buttonWidth - gap;
+      if (width <= available) return setVisible(tabs.length);
+      width += buttonWidth + gap;
+      while (tabs.length && width > available) {
+        width -= tabs.pop()!.getBoundingClientRect().width + gap;
+      }
+      setVisible(tabs.length);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(nav);
+    observer.observe(row);
+    for (const label of Array.from(row.children)) observer.observe(label);
+    return () => observer.disconnect();
+  }, [items.length]);
+
+  const hidden = items.slice(visible);
+  const linkClass = (selected: boolean) => `${styles.subnavLink} ${selected ? styles.subnavActive : ""}`;
+  const trigger = <>{more}<IconChevronDown size={14} aria-hidden /></>;
+  return (
+    <nav ref={container} className={styles.navContainer} aria-label={title}>
+      <div ref={measure} className={`${styles.subnav} ${styles.measure}`} aria-hidden="true">
+        {items.map(item => <span key={item.href} className={linkClass(item.href === active)}>{item.label}</span>)}
+        <span className={linkClass(true)}>{trigger}</span>
+      </div>
+      <div className={styles.subnav}>
+        {items.slice(0, visible).map(({ href, label }) => (
+          <Link key={href} href={href} aria-current={href === active ? "page" : undefined} className={linkClass(href === active)}>
+            {label}
+          </Link>
+        ))}
+        {hidden.length > 0 && (
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <button type="button" className={linkClass(hidden.some(item => item.href === active))}>{trigger}</button>
+            </Menu.Target>
+            <Menu.Dropdown mah="70dvh" style={{ overflowY: "auto" }}>
+              {hidden.map(({ href, label }) => (
+                <Menu.Item component={Link} key={href} href={href} aria-current={href === active ? "page" : undefined}
+                  color={href === active ? "#b0163f" : undefined} fw={href === active ? 600 : 400}>
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </div>
+    </nav>
+  );
+}
 
 export function VisitorAppShell({ children, session }: { children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
@@ -125,17 +199,17 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
     </Link>
   ));
 
-  const navigation = (
-    <nav className={styles.subnav} aria-label={config?.title[locale] ?? "Dashboard pages"}>
-      {sectionPages.map(({ en, mm, href }) => {
-        const active = href === activePage;
-        return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${styles.subnavLink} ${active ? styles.subnavActive : ""}`}>
-          {lang === "mm" ? mm : en}
+  const navigation = sectionPages.length ? (
+    <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage}
+      more={lang === "mm" ? "နောက်ထပ်" : "More"}
+      items={sectionPages.map(({ en, mm, href }) => ({
+        href,
+        label: <>{lang === "mm" ? mm : en}
           {isVisitor && en === "Approvals" && pending > 0 && <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
-        </Link>;
-      })}
-    </nav>
-  );
+        </>,
+      }))}
+    />
+  ) : null;
 
   return (
     <div className={styles.shell}>

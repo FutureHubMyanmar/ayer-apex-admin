@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Badge, Button, Tabs } from "@mantine/core";
+import { Badge, Button, Menu } from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
+import { IconCheck, IconChevronDown } from "@tabler/icons-react";
 import { IconBolt, IconBuilding, IconCalendar, IconCash, IconDeviceTv, IconEdit, IconHome, IconPhone, IconTools, IconTrash, IconUsers, IconWifi } from "@tabler/icons-react";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
@@ -28,6 +30,41 @@ const activityColumns: DataTableColumn<Activity>[] = [
   { key: "reference", label: "Reference", sortKey: "reference", render: row => row.reference },
   { key: "status", label: "Status", sortKey: "status", render: row => <Badge color={badgeColor(row.status)} variant="light">{row.status}</Badge> },
 ];
+
+function ResidentNavigation({ tabs, active, onSelect }: {
+  tabs: { id: string; label: string }[];
+  active: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const { ref, width } = useElementSize<HTMLElement>();
+  // Reserve space for More and keep Household in the menu at every width.
+  const count = 1 + [280, 440, 640, 840, 960].filter(min => width >= min).length;
+  const overflow = tabs.slice(count);
+  return (
+    <nav ref={ref} className={styles.tabList} aria-label="Resident details">
+      {tabs.slice(0, count).map(({ id, label }) => (
+        <button key={id} type="button" className={styles.tab} aria-pressed={active === id} onClick={() => onSelect(id)}>
+          {label}
+        </button>
+      ))}
+      <Menu position="bottom-end" withinPortal>
+        <Menu.Target>
+          <button type="button" className={styles.tab} data-active={overflow.some(t => t.id === active)}>
+            More <IconChevronDown size={15} aria-hidden />
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {overflow.map(({ id, label }) => (
+            <Menu.Item key={id} onClick={() => onSelect(id)} aria-current={active === id}
+              rightSection={active === id ? <IconCheck size={16} /> : null}>
+              {label}
+            </Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
+    </nav>
+  );
+}
 
 export default function ResidentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -73,17 +110,18 @@ export default function ResidentDetailPage() {
 
   return <div className={styles.page}>
     <VisitorBreadcrumb items={[{ label: "Resident", href: "/dashboard/overview/residents" }, { label: "Resident List", href: "/dashboard/residents/directory" }, { label: value(item.code) }]} />
+    <h1 className={styles.pageTitle}>Resident Detail</h1>
     <header className={styles.profile}>
       <div className={styles.profileTop}>
         <div className={styles.identity}><span className={styles.avatar}>{String(item.name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((part: string) => part[0]).join("").toUpperCase()}</span>
-          <div><div className={styles.nameLine}><h1>{value(item.name)}</h1><Badge color={item.status === "Active" ? "green" : "gray"} variant="light">{value(item.status)}</Badge><Badge color="red" variant="light">{value(item.residentType)}</Badge></div><p>Resident ID: {value(item.code)}</p></div>
+          <div><div className={styles.nameLine}><h2>{value(item.name)}</h2><Badge tt="none" size="lg" fw={500} color={item.status === "Active" ? "green" : "gray"} variant="light">{value(item.status)}</Badge><Badge tt="none" size="lg" fw={500} color="red" variant="light">{value(item.residentType)}</Badge></div><p>Resident ID: {value(item.code)}</p></div>
         </div>
         <div className={styles.actions}>{unitHref && <Button component={Link} href={unitHref} variant="default" className={styles.secondary} leftSection={<IconBuilding size={18} />}>View Unit</Button>}
           <EditRecordButton resource="residents" row={item} className={styles.primary} leftSection={<IconEdit size={18} />}>Edit Profile</EditRecordButton></div>
       </div>
-      <div className={styles.metadata}><span><IconHome />Unit {value(item.unit)}</span><span><IconBuilding />{value(item.building)}</span><span><IconPhone />{value(item.phone)}</span><span><IconCalendar />Move-in: {date(item._raw.moveInDate)}</span><span><IconUsers />Household: {family.isLoading ? "…" : family.isError ? "Unavailable" : `${family.rows.length} family members`}</span></div>
+      <div className={styles.metadata}><span><IconHome />Unit {value(item.unit)}</span><span><IconBuilding />{value(item.building)}</span><span><IconPhone />{value(item.phone)}</span><span><IconCalendar />Move-in: {date(item._raw.moveInDate)}</span><span><IconUsers />Household: {family.isLoading ? "…" : family.isError ? "Unavailable" : `${family.rows.length} ${family.rows.length === 1 ? "member" : "members"}`}</span></div>
     </header>
-    <Tabs value={tab} onChange={changeTab} color="#b0163f" classNames={{ list: styles.tabList, tab: styles.tab }}><Tabs.List>{tabs.map(t => <Tabs.Tab key={t.id} value={t.id}>{t.label}</Tabs.Tab>)}</Tabs.List></Tabs>
+    <ResidentNavigation tabs={tabs} active={tab} onSelect={changeTab} />
     {tab === "overview" ? <>
       <StatisticCards cards={[
         { label: "Unpaid utility bills", value: summaryValue(bills.isLoading, bills.isError, pendingBills.length), description: "For the assigned unit" },
@@ -92,7 +130,7 @@ export default function ResidentDetailPage() {
       ]} />
       <div className={styles.grid}><SectionCard title="Recent activity" variant="detail" icon={<IconCalendar size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Recent activity" rows={sortRows(activities.slice(0, 8))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={sourceMessage} /></SectionCard>
         <div className={styles.side}><SectionCard title="Billing overview" variant="detail" icon={<IconCash size={18} />} iconTone="pink"><div className={styles.billing}>{[["utility", "Utilities"], ["internet", "Internet"], ["entertainment", "Entertainment"]].map(([kind, label]) => <button type="button" key={kind} onClick={() => changeTab(kind)}><span>{label}</span><strong>{!unitId ? "No unit" : bills.isLoading ? "Loading…" : bills.isError ? "Unavailable" : `${pendingBills.filter(row => typeOfBill(row) === kind).length} unpaid`}</strong><span>View history ›</span></button>)}</div><p className={styles.note}>Based on utility bill types for this unit.</p></SectionCard>
-          <SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUsers />{family.isLoading ? "Loading family members…" : family.isError ? "Family members unavailable" : `${family.rows.length} family members`}</p><p><IconCalendar />Move-in: {date(item._raw.moveInDate)}</p><p><IconBuilding />{value(item.unit)} · {value(item.building)}</p><button type="button" onClick={() => changeTab("household")}>View household ›</button></div></SectionCard></div>
+          <SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUsers />{family.isLoading ? "Loading family members…" : family.isError ? "Family members unavailable" : `${family.rows.length} ${family.rows.length === 1 ? "member" : "members"}`}</p><p><IconCalendar />Move-in: {date(item._raw.moveInDate)}</p><p><IconBuilding />{value(item.unit)} · {value(item.building)}</p><button type="button" onClick={() => changeTab("household")}>View household ›</button></div></SectionCard></div>
       </div><p className={styles.note}>Activity and bills are associated with the current unit and may include other occupants. Results are limited to 5,000 records per category.</p>
     </> : tab === "household" ? <SectionCard title="Family members" variant="detail" icon={<IconUsers size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Family members" rows={sortRows(family.rows)} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} columns={[{ key: "name", label: "Name", sortKey: "name", render: row => <Link href={`/dashboard/residents/family/${encodeURIComponent(row.id)}`}>{value(row.name)}</Link> }, { key: "relation", label: "Relationship", sortKey: "relation", render: row => value(row.relation) }, { key: "phone", label: "Phone", sortKey: "phone", render: row => value(row.phone) }, { key: "status", label: "Status", sortKey: "status", render: row => value(row.status) }]} message={family.isLoading ? "Loading family members…" : family.isError ? "Family members could not be loaded." : !family.rows.length ? "No family members recorded." : undefined} /></SectionCard>
       : <SectionCard title={tabs.find(t => t.id === tab)?.label ?? "History"} variant="detail" icon={historyIcons[tab ?? ""]} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="History" rows={sortRows(history(tab ?? ""))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={!unitId ? "No unit is assigned to this resident." : (tab === "requests" ? requests.isLoading : tab === "visitors" ? visitors.isLoading : bills.isLoading) ? "Loading history…" : (tab === "requests" ? requests.isError : tab === "visitors" ? visitors.isError : bills.isError) ? "History could not be loaded." : history(tab ?? "").length === 0 ? "No records found for this unit." : undefined} /><p className={`${styles.note} ${styles.tableNote}`}>History belongs to the assigned unit and may include other occupants.</p></SectionCard>}

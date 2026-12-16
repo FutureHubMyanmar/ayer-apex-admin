@@ -18,14 +18,15 @@
 .railExpanded .moduleLabel { display: inline; }
 .railBottom { border-top: 1px solid #e2e2e2; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.header { position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 8px 24px 8px 12px; background: white; border-bottom: 1px solid #e2e2e2; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.header { position: sticky; top: 0; z-index: 20; min-height: 64px; padding: 8px 24px 8px 12px; background: white; border-bottom: 1px solid #e2e2e2; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: nowrap; }
 .headerLeft, .utilities, .context { display: flex; align-items: center; }
-.headerLeft { gap: 24px; flex-wrap: wrap; min-width: 0; }
+.headerLeft { gap: 24px; flex: 1; min-width: 0; }
 .context { gap: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; }
 .headerLeft .railToggle { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; color: #5d5f5f; }
 .headerLeft .railToggle + .context { margin-left: -16px; padding-left: 12px; border-left: 1px solid #e2e2e2; }
 .headerLeft .railToggle:hover { background: #f1f1f1; color: #1a1c1c; }
-.contextName { color: #b0163f; font-size: 14px; }
+.context { min-width: 0; }
+.contextName { overflow: hidden; text-overflow: ellipsis; color: #b0163f; font-size: 14px; }
 .subnav { display: flex; align-items: center; gap: 4px; background: #f6f6f6; padding: 4px; border: 1px solid #e2e2e2; border-radius: 8px; width: max-content; }
 .subnavLink { padding: 6px 12px; border-radius: 4px; color: #5d5f5f; text-decoration: none; font-size: 12px; line-height: 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .subnavLink:hover { color: #1a1c1c; }
@@ -75,7 +76,12 @@
 .pageMain :global(.mantine-Button-root) { --button-radius: 8px; font-family: 'Commissioner', sans-serif; font-weight: 600; }
 .pageMain :global(.mantine-Button-root[data-variant='filled']:not([data-color])) { --button-bg: #b0163f; --button-hover: #941236; }
 .pageMain :global(.mantine-Pagination-control[data-active]) { background: #b0163f; border-color: #b0163f; color: white; }
-.desktopSubnav { min-width: 0; max-width: min(60vw, 900px); overflow-x: auto; }
+.desktopSubnav { flex: 1 0 104px; min-width: 0; }
+.navContainer { position: relative; overflow: clip; }
+.measure { position: absolute; visibility: hidden; pointer-events: none; }
+button.subnavLink { border: 0; cursor: pointer; font-family: inherit; }
+button.subnavLink:not(.subnavActive) { background: transparent; }
+.subnavLink:focus-visible { outline-offset: -2px; }
 .headerLeft .mobileMenu, .mobileBrand, .mobileDrawer, .mobileSubnav { display: none; }
 .railBottom .moduleLink { display: flex; }
 @media (min-width: 1440px) { .clock { display: flex; } }
@@ -93,7 +99,8 @@
   .utilities .account { border: 0; padding: 0; }
   .mobileDrawer { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: white; border-bottom: 1px solid #e2e2e2; }
   .mobileDrawer .moduleLabel { display: inline; }
-  .mobileSubnav { display: block; background: white; border-bottom: 1px solid #e2e2e2; padding: 8px 16px; overflow-x: auto; }
+  .mobileSubnav { display: block; background: white; border-bottom: 1px solid #e2e2e2; padding: 8px 16px; }
+  .mobileSubnav:empty { display: none; }
   .mobileSubnav .subnav { padding: 0; border: 0; background: transparent; gap: 6px; }
   .mobileSubnav .subnavLink { border-radius: 999px; background: #f6f6f6; padding: 6px 12px; }
   .mobileSubnav .subnavActive { background: #b0163f; color: white; box-shadow: none; }
