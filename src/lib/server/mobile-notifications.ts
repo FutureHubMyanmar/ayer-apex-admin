@@ -132,6 +132,17 @@ export async function notificationsFor(r: MobileResident) {
       const unitLabel = rawUnit
         ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
         : "";
+      if (m.status === "Pending") {
+        const category = m.category.trim().toLowerCase();
+        const requestLabel = category ? `${category} request` : "service request";
+        return {
+          id: `req-${m.id}-Approved`,
+          type: "request" as const,
+          title: "Service request approved",
+          message: `Management has approved your ${requestLabel}${unitLabel ? ` for ${unitLabel}` : ""}. We'll let you know when work begins.`,
+          date: appISOString(m.approvedAt ?? m.updatedAt),
+        };
+      }
       if (m.status === "Done") {
         return {
           id: `req-${m.id}-Done`,
@@ -173,7 +184,7 @@ export async function notificationsFor(r: MobileResident) {
       return {
         id: `req-${m.id}-${m.status}`,
         type: "request" as const,
-        title: `${m.category} request ${m.status === "In Progress" ? "in progress" : "approved"}`,
+        title: `${m.category} request in progress`,
         message: `Request ${m.code} is now ${m.status}.`,
         date: appISOString(m.updatedAt),
       };
