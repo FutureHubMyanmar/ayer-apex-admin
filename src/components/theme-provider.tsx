@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useThemeStore } from "@/lib/theme-store";
 import { COLOR_SCHEME_STORAGE_KEY, DEFAULT_COLOR_SCHEME } from "@/lib/color-scheme";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useModalDrag } from "./use-modal-drag";
 import dialogStyles from "./dialogs.module.css";
 
@@ -14,6 +15,7 @@ const colorSchemeManager = localStorageColorSchemeManager({ key: COLOR_SCHEME_ST
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useModalDrag();
+  const dashboard = usePathname() === "/dashboard";
   const primaryColor = useThemeStore((state) => state.primaryColor);
   const [mounted, setMounted] = useState(false);
   const [queryClient] = useState(
@@ -29,7 +31,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const theme = createTheme({
-    primaryColor: mounted ? primaryColor : "blue",
+    primaryColor: dashboard ? "apex" : mounted ? primaryColor : "blue",
+    ...(dashboard && {
+      primaryShade: 6,
+      colors: {
+        apex: ["#fff1f4", "#ffdee6", "#fbb5c7", "#f387a4", "#e75a80", "#cd305b", "#b0163f", "#941236", "#780e2c", "#5f0a21"],
+      },
+    }),
     components: {
       // Status badges show their whole label ("COMPLETED", not "COMPLE…"); the column grows instead
       Badge: { styles: { root: { maxWidth: "none", overflow: "visible", flexShrink: 0 }, label: { overflow: "visible", textOverflow: "clip" } } },

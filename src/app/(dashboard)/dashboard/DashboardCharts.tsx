@@ -102,7 +102,7 @@ export function DashboardCharts({
                 <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.financeSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
@@ -133,7 +133,7 @@ export function DashboardCharts({
                 <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.bookingSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="xl">
@@ -208,7 +208,7 @@ export function DashboardCharts({
                 <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.billingSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>

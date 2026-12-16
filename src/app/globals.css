@@ -154,6 +154,14 @@ body {
   --table-action-color: var(--mantine-color-blue-light-color);
 }
 
+.mantine-AppShell-main [data-dashboard-overview] tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-eye, .tabler-icon-edit)) {
+  --table-action-color: var(--mantine-primary-color-filled);
+}
+
+body:has([data-dashboard-overview], [data-dashboard-loading]) {
+  --navigation-progress: #b0163f;
+}
+
 .mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-edit, .tabler-icon-pencil)) {
   --table-action-color: var(--mantine-color-orange-light-color);
 }
