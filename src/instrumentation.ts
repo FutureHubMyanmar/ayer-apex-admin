@@ -5,6 +5,8 @@ export async function register() {
         import("./lib/server/request-email"), import("./lib/prisma"),
       ]);
       await startRequestEmailWorker(prisma);
+      const { startMaintenanceEmailWorker } = await import("./lib/server/maintenance-email");
+      await startMaintenanceEmailWorker(prisma);
     }
     if (process.env.PUSH_WORKER_ENABLED !== "false") {
       const [{ startTaskPushWorker }, { prisma }] = await Promise.all([

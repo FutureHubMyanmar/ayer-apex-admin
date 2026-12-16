@@ -380,7 +380,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <Stack gap="xl" p="md">
+    <Stack data-dashboard-overview gap="xl" p="md">
       {visitorCrud.modal}
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Stack gap={4}>
@@ -463,7 +463,7 @@ export default function DashboardPage() {
                     <Title order={3} c="#b0163f">{t.expenses.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.expenses.subtitle}</Text>
                   </Stack>
-                  <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" color="blue" radius="md">{t.expenses.viewReport}</Button>
+                  <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" radius="md">{t.expenses.viewReport}</Button>
                 </Group>
               </Box>
               <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
@@ -500,7 +500,7 @@ export default function DashboardPage() {
                     <Title order={3} c="#b0163f">{t.occupancy.title}</Title>
                     <Text size="xs" c="dimmed" fw={500}>{t.occupancy.subtitle}</Text>
                   </Stack>
-                  <Button component={Link} href="/dashboard/reports/occupancy" variant="light" size="xs" color="blue" radius="md">{t.occupancy.viewDetail}</Button>
+                  <Button component={Link} href="/dashboard/reports/occupancy" variant="light" size="xs" radius="md">{t.occupancy.viewDetail}</Button>
                 </Group>
               </Box>
               <Box p="xl">
@@ -662,7 +662,7 @@ export default function DashboardPage() {
                   <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(visitor.id)} /></Table.Td>
                   <Table.Td>
                     <Group gap="sm">
-                      <ThemeIcon size="md" variant="light" color="blue" radius="md">
+                      <ThemeIcon size="md" variant="light" radius="md">
                         <IconUser size={18} />
                       </ThemeIcon>
                       <Stack gap={0}>
@@ -690,7 +690,7 @@ export default function DashboardPage() {
                   <Table.Td>
                     <Group gap={4} justify="flex-end">
                       <ActionIcon component={Link} href={`/dashboard/visitors/history/${visitor.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-                      <ActionIcon variant="subtle" color="blue" onClick={() => visitorCrud.openEdit(visitor.row)}><IconEdit size={16} /></ActionIcon>
+                      <ActionIcon variant="subtle" onClick={() => visitorCrud.openEdit(visitor.row)}><IconEdit size={16} /></ActionIcon>
                       <ActionIcon variant="subtle" color="red" onClick={() => visitorCrud.confirmDelete(visitor.row)}><IconTrash size={16} /></ActionIcon>
                     </Group>
                   </Table.Td>
