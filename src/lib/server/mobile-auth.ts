@@ -99,19 +99,6 @@ export async function requireServiceStaff(req: Request) {
   return context;
 }
 
-<<<<<<< Updated upstream
-export function staffProfileOf(r: { staff: MobileStaff["staff"] & { staffType: { name: string } | null } }) {
-  return {
-    id: r.staff.id,
-    code: r.staff.code,
-    name: r.staff.name,
-    email: r.staff.email,
-    phone: r.staff.phone,
-    position: r.staff.position,
-    department: r.staff.department,
-    staffType: r.staff.staffType?.name ?? null,
-    status: r.staff.status,
-=======
 type StaffProfileSource = MobileStaff["staff"] & {
   staffType: { name: string; status: string } | null;
 };
@@ -130,7 +117,6 @@ export function staffProfileOf(staff: StaffProfileSource) {
     department: staff.department,
     status: staff.status,
     staffType,
->>>>>>> Stashed changes
   };
 }
 

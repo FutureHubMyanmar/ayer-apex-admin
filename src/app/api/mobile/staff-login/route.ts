@@ -33,7 +33,6 @@ export const POST = handle(async (req: Request) => {
 
   // Find staff by code, email, or phone
   const staff = await prisma.staff.findFirst({
-    include: { staffType: { select: { name: true } } },
     where: {
       status: "Active",
       OR: [

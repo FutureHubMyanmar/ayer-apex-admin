@@ -209,9 +209,6 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
   where: { kind },
   defaults: { kind },
   schema: bookingSchema,
-  afterWrite: async (tx, record, before) => {
-    if (record && !before) await queueBookingEmails(tx, record.id);
-  },
   include: { resident: { include: { unit: true } }, unit: true },
   orderBy: { startAt: "desc" },
   label: (r) => r.code,
@@ -244,7 +241,12 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
     };
   },
   afterWrite: async (tx, record, before) => {
-    if (!record || !before || record.status === before.status) return;
+    if (!record) return;
+    if (!before) {
+      await queueBookingEmails(tx, record.id);
+      return;
+    }
+    if (record.status === before.status) return;
     if (!["Confirmed", "Approved", "Rejected", "Unavailable", "Cancelled"].includes(record.status)) return;
     const residentIds = new Set<string>();
     if (record.residentId) residentIds.add(String(record.residentId));

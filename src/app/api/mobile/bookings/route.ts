@@ -48,17 +48,10 @@ export const POST = handle(async (req: Request) => {
   });
   if (clash) throw new HttpError(409, "This time slot is already booked. Please choose another time.");
 
-<<<<<<< Updated upstream
   const kind = bookingKind(amenity.title, amenity.icon);
   const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", BBQ: "BQ", EVENT: "EH" }[kind]!;
   const booking = await prisma.$transaction(async (tx) => {
     const created = await tx.amenityBooking.create({
-=======
-  const kind = bookingKind(amenity.title);
-  const prefix = { GYM: "GB", POOL: "PB", MEETING: "MR", EVENT: "EH" }[kind]!;
-  const booking = await prisma.$transaction(async (tx) => {
-    const saved = await tx.amenityBooking.create({
->>>>>>> Stashed changes
       data: {
         code: await nextCode(tx, prefix),
         kind,
@@ -72,10 +65,7 @@ export const POST = handle(async (req: Request) => {
         status: "Pending",
       },
     });
-<<<<<<< Updated upstream
     await queueBookingEmails(tx, created.id);
-    return created;
-=======
 
     const rawUnit = resident.unit?.unitNumber?.trim();
     const unitLabel = rawUnit
@@ -103,8 +93,7 @@ export const POST = handle(async (req: Request) => {
       });
     }
 
-    return saved;
->>>>>>> Stashed changes
+    return created;
   });
   return NextResponse.json(serializeBooking(booking), { status: 201 });
 });
