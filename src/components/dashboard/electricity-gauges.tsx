@@ -80,8 +80,9 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   locale: string;
   icon: ReactNode;
 }) {
-  const maximum = value === null ? undefined : capacity || scaleMaximum(value);
-  const angle = value === null || maximum === undefined ? undefined : (value / maximum) * 180 - 90;
+  const maximum = capacity ?? (value === null ? undefined : scaleMaximum(value));
+  const dialValue = value === null || maximum === undefined ? undefined : Math.min(maximum, Math.max(0, value));
+  const angle = dialValue === undefined || maximum === undefined ? undefined : (dialValue / maximum) * 180 - 90;
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
 
   return (
@@ -97,8 +98,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
             role={value === null ? undefined : "meter"}
             aria-label={value === null ? undefined : label}
             aria-valuemin={value === null ? undefined : 0}
-            aria-valuemax={maximum}
-            aria-valuenow={value ?? undefined}
+            aria-valuemax={value === null ? undefined : maximum}
+            aria-valuenow={dialValue}
             aria-valuetext={valueLabel ?? undefined}
             aria-hidden={value === null || undefined}
           >
@@ -186,7 +187,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
             label={t.livePower}
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
-            capacity={reading && reading.total * reading.wattsPerSwitch}
+            capacity={100}
             value={reading?.watts ?? null}
             valueLabel={reading?.watts == null ? null : `${number.format(reading.watts)} W`}
             description={reading?.watts == null ? status : `${number.format(reading.active)}/${number.format(reading.total)} ${t.on} · ${number.format(reading.active)} × ${number.format(reading.wattsPerSwitch)} W`}
@@ -195,7 +196,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
             label={t.liveCost}
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
-            capacity={reading && reading.total * reading.wattsPerSwitch * reading.pricePerWatt}
+            capacity={50_000}
             value={reading?.amountKyat ?? null}
             valueLabel={reading?.amountKyat == null ? null : `${cost.format(reading.amountKyat)} ${t.kyat}`}
             description={reading?.amountKyat == null ? status : ""}
