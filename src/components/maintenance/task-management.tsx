@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -180,6 +181,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb />
       {/* Page Header */}
       <Group justify="space-between">
         <Stack gap={4}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ReportTableToolbar } from "../report-table-toolbar";
 import { useReportSelection } from "../use-report-selection";
 import { useState } from "react";
@@ -70,6 +71,7 @@ export default function MaintenanceReportPage() {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb />
       <Group justify="space-between">
         <Stack gap={4}>
           <Title order={2} c="#b0163f">{t.title}</Title>

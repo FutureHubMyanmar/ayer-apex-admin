@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -173,7 +174,8 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
 
   return (
     <Stack gap="lg" p="md" className={devicePage ? "aquara-device-page" : undefined}>
-      {devicePage && <style>{`.aquara-device-page > :not([data-device-content]) { display: none; }`}</style>}
+      <VisitorBreadcrumb title={devicePage ? editingDevice?.name ?? "Device Settings" : "Aqara Setup"} />
+      {devicePage && <style>{`.aquara-device-page > :not([data-device-content], nav) { display: none; }`}</style>}
       <Group justify="space-between">
         <Stack gap={4}>
           <Title order={2} c="#b0163f">Aqara Setup</Title>

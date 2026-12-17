@@ -182,7 +182,7 @@ export function MenuDashboardView({ menu, config, sources }: {
 
   return (
     <Stack gap="md" className={classes.page}>
-      <VisitorBreadcrumb items={[{ label: label(config.title) }]} />
+      <VisitorBreadcrumb />
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
         <Group justify="space-between" align="flex-start" gap="lg">
           <Box maw={820}>
@@ -264,7 +264,7 @@ export function MenuDashboardView({ menu, config, sources }: {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--mantine-color-default-border)" />
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={45} />
-                      <Tooltip cursor={{ fill: "var(--mantine-color-blue-light)" }} />
+                      <Tooltip cursor={{ fill: menu === "billing" ? "var(--mantine-color-apex-light)" : "var(--mantine-color-blue-light)" }} />
                       <Bar dataKey="value" name={activityLabel} fill="#b0163f" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
                     </BarChart>
                   </DashboardChartContainer>

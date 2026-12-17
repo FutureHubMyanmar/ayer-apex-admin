@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { useState } from "react";
 import Link from "next/link";
@@ -58,6 +59,7 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
     ) },
   ];
   return <Stack gap="md">
+    <VisitorBreadcrumb />
     {crud.modal}
     <Group justify="space-between">
       <Title order={2}>{title}</Title>

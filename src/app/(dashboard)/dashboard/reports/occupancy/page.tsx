@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ReportTableToolbar } from "../report-table-toolbar";
 import { useReportSelection } from "../use-report-selection";
@@ -71,6 +72,7 @@ export default function OccupancyReportPage() {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb />
       <Group justify="space-between">
         <Stack gap={4}>
           <Title order={2} c="#b0163f">{t.title}</Title>

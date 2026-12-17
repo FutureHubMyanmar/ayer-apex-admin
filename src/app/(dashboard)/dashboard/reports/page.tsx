@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Title, Paper, Group, Stack, Text, SimpleGrid, ThemeIcon, UnstyledButton } from "@mantine/core";
@@ -84,6 +85,7 @@ export default function ReportsPage() {
 
   return (
     <Stack gap="xl">
+      <VisitorBreadcrumb title={t.title} />
       <Stack gap={0}>
         <Title order={2} c="#b0163f">{t.title}</Title>
         <Text c="dimmed" size="sm">{t.subtitle}</Text>

@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -92,6 +93,7 @@ export default function UtilityBillsPage() {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb />
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>

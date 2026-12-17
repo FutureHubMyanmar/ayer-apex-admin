@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -62,6 +63,7 @@ export default function EvChargingBillsPage() {
   const toggleSort = (key: Key) => { setPage(1); setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" })); };
 
   return <Stack gap="xl" p="md">
+    <VisitorBreadcrumb />
     <Group justify="space-between"><Stack gap={4}><Title order={2} c="#b0163f">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">Add New</Button></Group>
     <ResourceListPanel exportSource={{ rows: exportRecords, columns: ["chargingNo", "resident", "vehicleNo", "chargerNo", "energy", ["amount", "status"]] }}
         title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}

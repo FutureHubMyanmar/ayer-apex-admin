@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
@@ -62,6 +63,7 @@ export default function GuestParkingPage() {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb title={t.title} />
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
