@@ -100,8 +100,8 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         where: { status: "Active", staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
       });
       const capture = "7A-1234_20261215_120000_000_bbcfb7c1";
-      const path = join(folder, capture + "_1.jpg");
-      for (const suffix of ["_2.jpg", "_10.jpg", ".jpg", "_1.jpg"]) {
+      const path = join(folder, capture + "_FULL.jpg");
+      for (const suffix of ["_PLATE.jpg", "_1.jpg", "_2.jpg", "_10.jpg", ".jpg", "_FULL_PLATE.jpg", "_FULL.jpg"]) {
         const file = capture + suffix;
         files.push(file);
         await writeFile(join(folder, file), Buffer.from([255, 216, 255, 217]));

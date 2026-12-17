@@ -61,7 +61,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
       unavailable.delete(folder);
       for (const entry of entries) {
         const accepted = kind === "legacy" ? visitorImageName
-          : kind === "parking" ? /_1\.(png|jpe?g)$/i
+          : kind === "parking" ? /_FULL\.(png|jpe?g)$/i
           : kind === "lpr" ? /^[^_]+_.+\.(png|jpe?g)$/i
           : kind === "ztech" ? /^[^_]+_.+\.jpe?g$/i
           : /\.(png|jpe?g)$/i;
