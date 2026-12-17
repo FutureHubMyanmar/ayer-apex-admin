@@ -1,11 +1,14 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge, Pagination, UnstyledButton, Box, SimpleGrid } from "@mantine/core";
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -60,6 +63,7 @@ export default function UnitTypesPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -85,7 +89,7 @@ export default function UnitTypesPage() {
     );
   };
 
-  const filteredData = elements.filter(item =>
+  const filteredData = elements.filter(item => dateRange.matches(item._raw?.createdAt) &&
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -100,6 +104,7 @@ export default function UnitTypesPage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="md" variant="light" color={element.color} radius="md">
@@ -129,6 +134,7 @@ export default function UnitTypesPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" component="a" href={`/dashboard/master-setting/unit-types/${encodeURIComponent(element.id)}`}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
@@ -147,9 +153,11 @@ export default function UnitTypesPage() {
         <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "size", "rooms", "price", ["isServiceApartment", "isOffice"]] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setPage(1);
           }}
@@ -163,6 +171,7 @@ export default function UnitTypesPage() {
               onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -170,6 +179,7 @@ export default function UnitTypesPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thType}</Th>
               <Th sorted={sortConfig?.key === 'size'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('size')}>{t.thSize}</Th>
               <Th sorted={sortConfig?.key === 'rooms'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('rooms')}>{t.thRooms}</Th>

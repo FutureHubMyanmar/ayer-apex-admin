@@ -56,45 +56,12 @@ async function maintenance(): Promise<Row[]> {
       code: `MNT-${m.format("YYYYMM")}`,
       title: `Maintenance Summary · ${requests.length} requests, ${orders.length} work orders`,
       period: m.format("MMM YYYY"),
+      requests: requests.length,
+      orders: orders.length,
       cost: money(all.reduce((s, r) => s + num(r.cost), 0), ctx),
       status: all.length === 0 ? "No Activity" : open ? "Pending" : "Completed",
     });
   }
-  return rows;
-}
-
-async function parking(): Promise<Row[]> {
-  const slots = await prisma.parkingSlot.findMany({ select: { zone: true, type: true, status: true } });
-  const zones = Array.from(new Set(slots.map((s) => s.zone))).sort();
-  const today = dayjs();
-  const period = today.format("MMM YYYY");
-  const dates = reportDates(today);
-  const rows: Row[] = zones.map((zone) => {
-    const z = slots.filter((s) => s.zone === zone);
-    const occupied = z.filter((s) => s.status === "Occupied").length;
-    return {
-      id: zone,
-      ...dates,
-      code: `PRK-${zone.replace(/\W+/g, "").toUpperCase()}`,
-      title: `${zone} Parking Usage`,
-      period,
-      totalSlots: z.length,
-      occupied,
-      status: z.length && occupied / z.length >= 0.85 ? "High Demand" : "Normal",
-    };
-  });
-  const guestSlots = slots.filter((s) => s.type === "Guest").length;
-  const activeGuests = await prisma.guestParking.count({ where: { status: "Active" } });
-  rows.push({
-    id: "guest",
-    ...dates,
-    code: "PRK-GUEST",
-    title: "Guest Parking Activity",
-    period,
-    totalSlots: guestSlots,
-    occupied: activeGuests,
-    status: guestSlots && activeGuests / guestSlots >= 0.85 ? "High Demand" : "Normal",
-  });
   return rows;
 }
 
@@ -119,6 +86,7 @@ async function payment(): Promise<Row[]> {
         code: `PAY-${m.format("YYYYMM")}-${title.split(" ")[0].toUpperCase()}`,
         title,
         period: m.format("MMM YYYY"),
+        records: items.length,
         totalAmount: money(sum(items), ctx),
         collected: money(sum(items.filter((i) => i.status === "Paid")), ctx),
         status: closed ? "Closed" : "Ongoing",
@@ -165,7 +133,7 @@ async function visitor(): Promise<Row[]> {
   return rows;
 }
 
-const REPORTS: Record<string, () => Promise<Row[]>> = { occupancy, maintenance, parking, payment, visitor };
+const REPORTS: Record<string, () => Promise<Row[]>> = { occupancy, maintenance, payment, visitor };
 
 export const GET = handle(async (_req: Request, { params }: { params: { type: string } }) => {
   const session = await requireSession();

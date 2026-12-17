@@ -1,5 +1,10 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
+
 import { ActionIcon, Button, Select, TextInput, UnstyledButton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { IconEdit, IconEye, IconFilter, IconRefresh, IconSearch, IconSortAscending, IconSortDescending, IconTrash, IconTruck, IconX } from "@tabler/icons-react";
@@ -89,6 +94,7 @@ export function DeliveryLogs() {
   const [status, setStatus] = useState<string | null>(null);
   const [sort, setSort] = useState<DeliveryLogSort | null>(null);
   const [page, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
   const deleting = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -101,15 +107,16 @@ export function DeliveryLogs() {
     if (visibility.ready && sort && visibility.hidden.includes(sortColumns[sort.key])) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
 
-  const filtered = useMemo(() => sortDeliveryLogs(filterDeliveryLogs(deliveries.rows, { search, unit, item, status }), sort), [deliveries.rows, search, unit, item, status, sort]);
+  const { matches } = dateRange;
+  const filtered = useMemo(() => sortDeliveryLogs(filterDeliveryLogs(deliveries.rows.filter(row => matches(row.arrival)), { search, unit, item, status }), sort), [matches, deliveries.rows, search, unit, item, status, sort]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
   const last = Math.min(currentPage * pageSize, filtered.length);
-  const hasSelectFilters = Boolean(unit || item || status);
+  const hasSelectFilters = dateRange.active || Boolean(unit || item || status);
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
-  const resetFilters = () => { setSearch(""); setUnit(null); setItem(null); setStatus(null); setPage(1); };
+  const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setItem(null); setStatus(null); setPage(1); };
   const changeSort = (key: string) => {
     const nextKey = key as DeliveryLogSortKey;
     setSort((current) => ({ key: nextKey, direction: current?.key === nextKey && current.direction === "asc" ? "desc" : "asc" }));
@@ -161,10 +168,12 @@ export function DeliveryLogs() {
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="delivery-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="delivery-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="delivery-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.compactTable}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
+          <ListExportButtons title={t.table} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
+            source={{ rows: filtered, columns: ["code", ["company", "unit"], "item", "arrival", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="delivery-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
@@ -181,6 +190,9 @@ export function DeliveryLogs() {
         <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Arrived", "Delivered", "Returned", ...options(deliveries.rows, "status")])).map((entry) => ({ value: entry, label: (t.statuses as Record<string, string>)[entry] ?? entry }))} clearable />
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
+        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          <ListDateFields range={dateRange} />
+        </div>
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
             value={sort?.key ?? null} onChange={(key) => { setSort((current) => key ? { key: key as DeliveryLogSortKey, direction: current?.key === key ? current.direction : "asc" } : null); setPage(1); }}
@@ -217,7 +229,7 @@ export function DeliveryLogs() {
         }}
         footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && deliveries.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
 
     <ConfirmDeleteModal opened={!!deleteRow} onClose={() => { if (!deleting.current) setDeleteRow(null); }} onConfirm={() => void confirmDelete()}
       title={t.deleteTitle} subtitle={t.deleteSubtitle} message={t.deleteMessage} warning={t.deleteWarning} recordCode={detailText(deleteRow?.code)} recordName={detailText(deleteRow?.company)}

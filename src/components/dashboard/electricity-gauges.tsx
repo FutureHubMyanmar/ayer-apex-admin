@@ -99,7 +99,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, color 
           )}
         </div>
         <Stack gap={3} align="center">
-          <Text className={styles.value} fw={750} aria-hidden={value !== null || undefined}>{valueLabel ?? "—"}</Text>
+          <Text className={`${styles.value} dashboard-chart-value`} aria-hidden={value !== null || undefined}>{valueLabel ?? "—"}</Text>
           <Text className={styles.description} ta="center" size="xs" c="dimmed">{description}</Text>
         </Stack>
       </Stack>
@@ -135,7 +135,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
     <Paper component="section" p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.panel}>
       <Stack gap="md">
         <Group justify="space-between" gap="xs">
-          <Title order={3} className={styles.title}>{t.title}</Title>
+          <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
             <SegmentedControl
               size="xs"

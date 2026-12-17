@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -15,6 +18,7 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string | null>("All");
   const [statusFilter, setStatusFilter] = useState<string | null>("All");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const handleSort = (key: string) => {
@@ -50,6 +54,7 @@ export default function UsersPage() {
   const roles = ["All", ...Array.from(new Set(mockData.map(item => item.role)))];
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesSearch = 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -92,9 +97,11 @@ export default function UsersPage() {
         </Group>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["name", "email"], "role", "lastLogin", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setRoleFilter("All");
             setStatusFilter("All");
@@ -128,6 +135,7 @@ export default function UsersPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -135,6 +143,7 @@ export default function UsersPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -198,6 +207,7 @@ export default function UsersPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
                 </Table.Td>

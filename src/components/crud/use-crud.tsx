@@ -18,7 +18,7 @@ const pageFormResources = new Set([
   "amenities", "pool-bookings", "gym-bookings", "meeting-bookings", "bbq-bookings", "event-bookings",
   "announcements", "notices", "broadcasts", "feedback", "panoramas",
   "staff", "shifts", "attendance", "documents", "technicians", "maintenance-requests",
-  "preventive-tasks", "complaints", "work-orders", "invoices", "utility-bills",
+  "preventive-tasks", "complaints", "work-orders", "invoices", "utility-bills", "internet-bills", "entertainment-bills",
   "maintenance-fees", "expenses", "financial-reports", "late-fees", "refunds", "payments",
 ]);
 
@@ -28,10 +28,10 @@ const pageFormResources = new Set([
  *   const crud = useCrud("invoices");
  *   crud.rows ... <Button onClick={crud.openCreate}> ... {crud.modal}
  */
-export function useCrud(resource: string, params?: Record<string, string | undefined>) {
+export function useCrud(resource: string, params?: Record<string, string | undefined>, loadList = true) {
   const router = useRouter();
   const pathname = usePathname();
-  const list = useResourceList(resource, params);
+  const list = useResourceList(resource, params, loadList);
   const { remove } = useResourceMutations(resource);
   const [state, setState] = useState<{ opened: boolean; row: ResourceRow | null; overrides?: Record<string, unknown> }>({
     opened: false,

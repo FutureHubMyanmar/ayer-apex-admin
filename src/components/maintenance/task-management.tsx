@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { TaskEditor } from "./task-editor";
@@ -30,6 +33,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
   const router = useRouter();
   const pathname = usePathname();
@@ -72,6 +76,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   };
 
   const filteredRows = list.rows.filter(r => {
+    if (!dateRange.matches(r.createdAt)) return false;
     const reqCode = getRequestCode(r);
     return (!status || r.status === status) &&
       (!categoryFilter || r.category === categoryFilter) &&
@@ -102,6 +107,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
   const rows = sortedRows.map((row) => (
     <Table.Tr key={row.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color={priorityColor(row.priority)}>
@@ -197,10 +203,12 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {list.error && <Alert color="red">{list.error.message}</Alert>}
 
       {/* Table Card */}
-      <ResourceListPanel title={mm ? "လုပ်ငန်းတာဝန်များ" : "Tasks"} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedRows, columns: ["code", "requestId", ["category", "location"], ["assignedTo", "department"], "priority", "status", "createdAt"] }}
+        title={mm ? "လုပ်ငန်းတာဝန်များ" : "Tasks"} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         {/* Filter Bar */}
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearch("");
             setCategoryFilter(null);
             setStatus(requestId ? null : "Pending");
@@ -234,6 +242,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               onChange={(value) => { setStatus(value); setPage(1); }}
               styles={{ input: { backgroundColor: "white" } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -246,6 +255,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead bg="#b0163f">
                   <Table.Tr>
+                    <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedRows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                     <Th sortKey="code">{mm ? "တာဝန်နံပါတ် (Task ID)" : "Task ID"}</Th>
                     <Th sortKey="requestCode">{mm ? "တောင်းဆိုမှုနံပါတ် (Request ID)" : "Request ID"}</Th>
                     <Th sortKey="category">{mm ? "ဝန်ဆောင်မှု / တည်နေရာ" : "Service / Location"}</Th>
@@ -261,7 +271,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                     ? rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)
                     : (
                       <Table.Tr>
-                        <Table.Td colSpan={8}>
+                        <Table.Td colSpan={9}>
                           <Text ta="center" c="dimmed" py="xl">
                             {mm ? "ဤအခြေအနေတွင် လုပ်ငန်းမရှိပါ။" : "No tasks found. Try clearing the filters."}
                           </Text>

@@ -1,11 +1,9 @@
 "use client";
 
 import {
-  Title,
   Paper,
   Stack,
   Text,
-  ColorPicker,
   Group,
   ColorSwatch,
   useMantineTheme,
@@ -14,6 +12,8 @@ import {
   useMantineColorScheme,
   Switch,
 } from "@mantine/core";
+import { SettingsDetail } from "@/components/settings/settings-detail";
+import { SectionCard } from "@/components/ui/section-card";
 import { useThemeStore } from "@/lib/theme-store";
 import { StatusColorsSettings } from "@/components/three/status-colors-settings";
 
@@ -38,16 +38,10 @@ export default function SettingsPage() {
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
 
   return (
-    <Stack gap="xl">
-      <Stack gap={0}>
-        <Title order={2} c="#b0163f">Settings</Title>
-        <Text c="dimmed" size="sm">Manage your application preferences and appearance.</Text>
-      </Stack>
-
-      <Paper p="lg" radius="md" withBorder shadow="sm">
+    <SettingsDetail title="Settings" subtitle="Manage your application preferences and appearance.">
+      <SectionCard title="Appearance" variant="detail">
         <Stack gap="lg">
           <div>
-            <Title order={4}>Appearance</Title>
             <Text size="sm" c="dimmed">Customize how the dashboard looks on your device.</Text>
           </div>
           <Group justify="space-between">
@@ -66,12 +60,10 @@ export default function SettingsPage() {
             />
           </Group>
         </Stack>
-      </Paper>
-
-      <Paper p="lg" radius="md" withBorder shadow="sm">
+      </SectionCard>
+      <SectionCard title="Theme Color" variant="detail">
         <Stack gap="lg">
           <Box>
-            <Title order={4}>Theme Color</Title>
             <Text size="sm" c="dimmed">
               Select the primary accent color for the application interface.
             </Text>
@@ -103,18 +95,15 @@ export default function SettingsPage() {
             ))}
           </SimpleGrid>
         </Stack>
-      </Paper>
+      </SectionCard>
 
       <StatusColorsSettings />
 
-      <Paper p="md" radius="md" withBorder>
-        <Stack gap="md">
-          <Title order={4}>About</Title>
+      <SectionCard title="About" variant="detail">
           <Text size="sm">
             <Text component="span" c="#b0163f" fw={700}>Ayer Apex CMS</Text> v0.1.0
           </Text>
-        </Stack>
-      </Paper>
-    </Stack>
+      </SectionCard>
+    </SettingsDetail>
   );
 }

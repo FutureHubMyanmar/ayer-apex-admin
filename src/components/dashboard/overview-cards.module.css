@@ -1,0 +1,66 @@
+.container { container-type: inline-size; min-width: 0; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e3e4e6;
+  border-radius: 14px;
+  background: white;
+  color: #1a1c1c;
+  box-shadow: 0 2px 4px #17192106;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color .15s, box-shadow .15s;
+}
+.card:hover, .card:focus-visible {
+  border-color: #da92a5;
+  box-shadow: 0 3px 12px #94133610;
+}
+.card:focus-visible { outline: 2px solid #b0163f; outline-offset: 2px; }
+.title, .metrics { display: flex; align-items: center; gap: 8px; }
+.title { font-size: 14px; line-height: 1.55; font-weight: 600; }
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: #b0163f;
+  background: #fff0f3;
+  border-radius: 9px;
+}
+.metrics { flex-wrap: wrap; margin: 6px 0 1px; }
+.metrics strong { font: 700 25px/30px 'Red Hat Display', sans-serif; font-variant-numeric: tabular-nums; }
+.note, .active, .warning, .info, .rose { border-radius: 20px; padding: 2px 9px; font-size: 12px; line-height: 1.6; font-weight: 600; }
+.warning { background: #fff3d6; color: #704609; }
+.info { background: #e8f1fa; color: #24527a; }
+.rose { background: #ffeced; color: #97153a; }
+.note { color: #505660; background: #f2f4f6; }
+.note:has(svg) { display: inline-flex; align-items: center; gap: 3px; }
+.active { color: #096547; background: #e4f7ee; }
+.description { color: #5d626a; font-size: 13px; line-height: 1.6; }
+
+.arrow { margin-left: auto; flex: none; color: #b0163f; }
+@container (min-width: 852px) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 425px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .card { padding: 10px 14px; }
+}
+
+.grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 426px) {
+  .grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid[data-count="3"] .card:last-child { grid-column: 1 / -1; }
+}
+@container (min-width: 636px) {
+  .grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid[data-count="3"] .card:last-child { grid-column: auto; }
+}

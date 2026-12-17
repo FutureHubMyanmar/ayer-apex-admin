@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { useListFilters } from "@/components/crud/use-list-filters";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -50,7 +53,8 @@ export default function AccessLogsPage() {
   const crud = useCrud("access-logs");
   const mockData = crud.rows;
 
-  const sortedData = mockData.filter((row) => matchesResourceSearch(row, search, ["code", "user", "action", "ipAddress", "timestamp", "status"])).sort((a, b) => {
+  const filters = useListFilters(mockData, {"user": "User", "action": "Action", "status": "Status"}, () => setPage(1), () => setSearch(""));
+  const sortedData = mockData.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code", "user", "action", "ipAddress", "timestamp", "status"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -78,7 +82,9 @@ export default function AccessLogsPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["user", "action"], "ipAddress", "timestamp", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        {filters.panel}
         <Group justify="flex-end" p="md">
           <Button
             variant="outline"
@@ -95,6 +101,7 @@ export default function AccessLogsPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -158,6 +165,7 @@ export default function AccessLogsPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="dimmed">{item.code}</Text>
                 </Table.Td>

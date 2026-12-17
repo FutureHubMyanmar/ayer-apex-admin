@@ -1,7 +1,7 @@
 .card { min-width: 0; overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(26, 28, 28, .04); }
 .header { min-height: 53px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #e2e2e2; background: rgba(246, 246, 246, .5); }
 .heading { min-width: 0; display: flex; align-items: center; gap: 8px; }
-.heading h2 { margin: 0; overflow-wrap: anywhere; font: 600 18px/24px 'Red Hat Display', sans-serif; }
+.heading h2 { margin: 0; overflow-wrap: anywhere; }
 .description { margin: 0; color: #5d5f5f; font-size: 12px; line-height: 16px; }
 .icon { display: grid; place-items: center; flex-shrink: 0; color: #b0163f; }
 .body { padding: 24px; }

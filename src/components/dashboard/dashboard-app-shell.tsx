@@ -32,6 +32,8 @@ import {
   IconAddressBook,
   IconFileInvoice,
   IconDroplet,
+  IconWifi,
+  IconDeviceTv,
   IconChargingPile,
   IconAlertTriangle,
   IconHistory,
@@ -80,7 +82,7 @@ import { useState, useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import classes from "./dashboard-app-shell.module.css";
 import { canManageAquara } from "@/lib/aquara-permissions";
-import { vipVisitor } from "@/lib/menu-dashboards";
+import { integrationsLink, vipVisitor } from "@/lib/menu-dashboards";
 import { canReadServices, canManageServices } from "@/lib/service-permissions";
 import { NotificationBell } from "./notification-bell";
 import { APP_TIME_ZONE } from "@/lib/date-time";
@@ -113,11 +115,13 @@ function NavClock() {
 }
 
 export function DashboardAppShell({
+  showIntegrations,
   children,
   session,
 }: {
   children: React.ReactNode;
   session: Session | null;
+  showIntegrations: boolean;
 }) {
   const pathname = usePathname();
 
@@ -183,6 +187,8 @@ export function DashboardAppShell({
       invoiceGeneration: "Invoice Generation",
       maintenanceFees: "Monthly Maintenance Fees",
       utilityBills: "Utility Bills",
+      internetBills: "Internet Bills",
+      entertainmentBills: "Entertainment Bills",
       evChargingBills: "EV Charging Bills",
       lateFees: "Late Fees / Penalties",
       paymentRecords: "Payment Records",
@@ -234,7 +240,6 @@ export function DashboardAppShell({
       occupancyReport: "Occupancy Report",
       maintenanceReport: "Maintenance Report",
       visitorReport: "Visitor Report",
-      parkingReport: "Parking Report",
       userManagement: "User Management",
       users: "Users",
       roles: "Roles & Permissions",
@@ -272,6 +277,8 @@ export function DashboardAppShell({
       invoiceGeneration: "ငွေတောင်းခံလွှာထုတ်ခြင်း",
       maintenanceFees: "လစဉ်ထိန်းသိမ်းခများ",
       utilityBills: "ယူတီလီတီဘေလ်များ",
+      internetBills: "အင်တာနက်ဘေလ်များ",
+      entertainmentBills: "ဖျော်ဖြေရေးဘေလ်များ",
       evChargingBills: "EV အားသွင်းဘေလ်များ",
       lateFees: "နောက်ကျကြေးများ",
       paymentRecords: "ငွေပေးချေမှုမှတ်တမ်းများ",
@@ -324,7 +331,6 @@ export function DashboardAppShell({
       occupancyReport: "နေထိုင်မှုအစီရင်ခံစာ",
       maintenanceReport: "ပြုပြင်ထိန်းသိမ်းမှုအစီရင်ခံစာ",
       visitorReport: "ဧည့်သည်အစီရင်ခံစာ",
-      parkingReport: "ကားပါကင်အစီရင်ခံစာ",
       userManagement: "အသုံးပြုသူစီမံခန့်ခွဲမှု",
       users: "အသုံးပြုသူများ",
       roles: "အခန်းကဏ္ဍနှင့် ခွင့်ပြုချက်များ",
@@ -414,7 +420,7 @@ export function DashboardAppShell({
   );
 
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
-    return <VisitorAppShell session={session}>{children}</VisitorAppShell>;
+    return <VisitorAppShell session={session} showIntegrations={showIntegrations}>{children}</VisitorAppShell>;
   }
 
   return (
@@ -599,6 +605,8 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/billing/invoice" label={t.invoiceGeneration} leftSection={<IconFileInvoice size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/invoice")} />
             <NavLink component={Link} href="/dashboard/billing/maintenance" label={t.maintenanceFees} leftSection={<IconTools size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/maintenance")} />
             <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/utilities")} />
+            <NavLink component={Link} href="/dashboard/billing/internet" label={t.internetBills} leftSection={<IconWifi size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/internet")} />
+            <NavLink component={Link} href="/dashboard/billing/entertainment" label={t.entertainmentBills} leftSection={<IconDeviceTv size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/entertainment")} />
             <NavLink component={Link} href="/dashboard/billing/ev-charging" label={t.evChargingBills} leftSection={<IconChargingPile size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/ev-charging")} />
             <NavLink component={Link} href="/dashboard/billing/late-fees" label={t.lateFees} leftSection={<IconAlertTriangle size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/late-fees")} />
             <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/payments")} />
@@ -646,7 +654,7 @@ export function DashboardAppShell({
             onChange={setVisitorOpened}
           >
             {overviewLink("visitors")}
-            <NavLink component={Link} href="/dashboard/visitors/registration" label="Visitor Registration" leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
+            <NavLink component={Link} href="/dashboard/visitors/registration" label={safeLang === "mm" ? "ဧည့်သည်များ" : "Visitors"} leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
             {canReadServices(session) && <NavLink component={Link} href={vipVisitor.href} label={vipVisitor[safeLang]} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, vipVisitor.href)} />}
             <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
             <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/approval")} />
@@ -723,7 +731,6 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/reports/occupancy" label={t.occupancyReport} leftSection={<IconHome size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/occupancy")} />
             <NavLink component={Link} href="/dashboard/reports/maintenance" label={t.maintenanceReport} leftSection={<IconTools size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/maintenance")} />
             <NavLink component={Link} href="/dashboard/reports/visitor" label={t.visitorReport} leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/visitor")} />
-            <NavLink component={Link} href="/dashboard/reports/parking" label={t.parkingReport} leftSection={<IconCar size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/reports/parking")} />
           </NavLink>
 
           <NavLink
@@ -767,6 +774,7 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/settings/currency-tax" label={t.currencyTax} leftSection={<IconCoin size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/currency-tax")} />
             <NavLink component={Link} href="/dashboard/settings/notification-settings" label={t.notificationSettings} leftSection={<IconBell size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/notification-settings")} />
             <NavLink component={Link} href="/dashboard/settings/backup" label={t.backup} leftSection={<IconDeviceFloppy size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/settings/backup")} />
+            {showIntegrations && <NavLink component={Link} href={integrationsLink.href} label={integrationsLink.label[safeLang === "mm" ? 1 : 0]} leftSection={<IconSettings size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, integrationsLink.href)} />}
             {canManageAquara(session?.user) && <NavLink component={Link} href="/dashboard/aquara" label={t.aquara} leftSection={<IconCpu size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/aquara")} />}
           </NavLink>
 

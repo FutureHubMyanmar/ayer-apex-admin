@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import type { ResourceRow } from "@/lib/client/use-resource";
@@ -92,7 +94,10 @@ export default function UnitsPage() {
   const unitTypes = Array.from(new Set(elements.map(e => e.type)));
   const floors = Array.from(new Set(elements.map(e => e.floor.toString())));
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesTab = activeTab === "All" || item.status === activeTab;
     const matchesUnitNumber = !unitNumberFilter || item.id === unitNumberFilter;
     const matchesType = !typeFilter || item.type === typeFilter;
@@ -110,7 +115,6 @@ export default function UnitsPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -147,7 +151,8 @@ export default function UnitsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "floor", "type", "status", "resident"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -162,6 +167,7 @@ export default function UnitsPage() {
 
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setUnitNumberFilter(null);
             setFloorFilter(null);
             setTypeFilter(null);
@@ -205,6 +211,7 @@ export default function UnitsPage() {
               onChange={(value) => { setTypeFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

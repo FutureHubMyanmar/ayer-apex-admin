@@ -1,9 +1,13 @@
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+import type { ListSource } from "@/lib/client/list-export";
 import { Box, Button, Group, Text, TextInput } from "@mantine/core";
 import { IconDownload, IconRotate, IconSearch } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { useReportDates } from "./use-report-dates";
 
 type ReportTableToolbarProps = {
+  title: string;
+  source: ListSource;
   search: string;
   onSearchChange: (value: string) => void;
   dates: ReturnType<typeof useReportDates>;
@@ -11,7 +15,7 @@ type ReportTableToolbarProps = {
 };
 
 export function ReportTableToolbar({
-  search,
+  title, source, search,
   onSearchChange,
   dates,
   onExport,
@@ -66,6 +70,7 @@ export function ReportTableToolbar({
             {lang === "mm" ? "ပြန်သတ်မှတ်ရန်" : "Reset"}
           </Button>
         </Group>
+        <ListExportButtons title={title} source={source} disabled={dates.invalid} />
         <Button
           leftSection={<IconDownload size={16} />}
           color="#b0163f"

@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -8,8 +11,7 @@ import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/reso
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
 import { Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
-import { DatePickerInput } from "@mantine/dates";
-import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconCalendar } from "@tabler/icons-react";
+import {  IconFileInvoice, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
@@ -25,6 +27,7 @@ export default function InvoiceGenerationPage() {
   const [residentFilter, setResidentFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
   const itemsPerPage = 5;
 
@@ -45,6 +48,7 @@ export default function InvoiceGenerationPage() {
   const residentNames = Array.from(new Set(mockData.map(e => e.resident)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesTab = activeTab === "All" || item.status === activeTab;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesResident = !residentFilter || item.resident === residentFilter;
@@ -119,7 +123,8 @@ export default function InvoiceGenerationPage() {
         }))} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["unit", "resident"], "amount", ["date", "dueDate"], "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -127,8 +132,9 @@ export default function InvoiceGenerationPage() {
         }}
       >
 
-        <ListFilterPanel mb="md" resetUncontrolled
+        <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setUnitFilter(null);
             setResidentFilter(null);
             setStatusFilter(null);
@@ -173,15 +179,7 @@ export default function InvoiceGenerationPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
-            <DatePickerInput
-              label={<Text fw={700} size="xs" mb={5}>Date</Text>}
-              placeholder="Filter by date"
-              leftSection={<IconCalendar size={16} />}
-              clearable
-              size="sm"
-              radius="md"
-              styles={{ input: { backgroundColor: '#fff' } }}
-            />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -189,6 +187,7 @@ export default function InvoiceGenerationPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -252,6 +251,7 @@ export default function InvoiceGenerationPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>

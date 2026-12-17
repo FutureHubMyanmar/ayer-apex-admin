@@ -1,11 +1,14 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Pagination, Box, SimpleGrid, Badge, UnstyledButton } from "@mantine/core";
-import { IconSearch, IconPlus, IconEdit, IconTrash, IconCreditCard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { IconSearch, IconPlus, IconEye, IconEdit, IconTrash, IconCreditCard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -65,6 +68,7 @@ export default function PaymentTypePage() {
   const paymentTypes = crud.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [searchQuery, setSearchQuery] = useState("");
   const itemsPerPage = 5;
 
@@ -91,7 +95,7 @@ export default function PaymentTypePage() {
     );
   };
 
-  const filteredData = paymentTypes.filter(item =>
+  const filteredData = paymentTypes.filter(item => dateRange.matches(item._raw?.createdAt) &&
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -106,6 +110,7 @@ export default function PaymentTypePage() {
 
   const rows = sortedData.map((type) => (
     <Table.Tr key={type.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(type.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color="blue">
@@ -122,6 +127,7 @@ export default function PaymentTypePage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(type)}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(type)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(type)}><IconTrash size={16} /></ActionIcon>
         </Group>
@@ -140,9 +146,11 @@ export default function PaymentTypePage() {
         <Button onClick={() => crud.openCreate()} color="#b0163f" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["name", "description", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setPage(1);
           }}
@@ -156,6 +164,7 @@ export default function PaymentTypePage() {
               onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -163,6 +172,7 @@ export default function PaymentTypePage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thName}</Th>
               <Th sorted={sortConfig?.key === 'description'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('description')}>{t.thDescription}</Th>
               <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.thStatus}</Th>

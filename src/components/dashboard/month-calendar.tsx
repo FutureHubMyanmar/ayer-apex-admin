@@ -15,11 +15,12 @@ type CalendarLabels = Record<"calendar" | "today" | "month" | "previousMonth" | 
   jump: (month: string) => string;
 };
 
-type CalendarEvent = { id: string; date: string; title: string; description: string; tooltip?: string; status: string; href?: string };
+type CalendarEvent = { id: string; date: string; title: string; description: string; tooltip?: string; status: string; href?: string; startTime?: string };
 const EVENTS_PER_CELL = 2;
 const dateKey = (date: ReturnType<typeof appDayjs>) => date.format("YYYY-MM-DD");
 
-export function MonthCalendar<T extends CalendarEvent>({ events, today, selectedDay, onSelectDay, locale, labels: t, statusColors, renderActions, renderDetails, agendaId }: {
+export function MonthCalendar<T extends CalendarEvent>({ events, today, selectedDay, onSelectDay, locale, labels: t, statusColors, renderActions, renderDetails, agendaId, legend }: {
+  legend?: ReactNode;
   events: T[];
   today: string;
   selectedDay: string;
@@ -79,7 +80,8 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
             <IconChevronRight size={18} />
           </ActionIcon>
         </Group>
-        <Button variant="light" radius="md" size="sm" px={{ base: "xs", xs: "sm" }} onClick={() => onSelectDay(today)}>{t.today}</Button>
+        {legend && <div className={styles.legend}>{legend}</div>}
+        <Button variant="light" color={legend ? "#b0163f" : undefined} radius="md" size="sm" px={{ base: "xs", xs: "sm" }} onClick={() => onSelectDay(today)}>{t.today}</Button>
       </Group>
 
       <Box className={styles.calendarFrame}>
@@ -91,13 +93,13 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
               ))}
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>
+          <Table.Tbody key={monthKey}>
             {Array.from({ length: weekCount }, (_, week) => (
               <Table.Tr key={week}>
                 {Array.from({ length: 7 }, (_, column) => {
                   const date = firstWeekday.add(week * 7 + column, "day");
                   const key = dateKey(date);
-                  if (!date.isSame(month, "month")) return <Table.Td key={key} className={styles.outsideDay} />;
+                  if (!date.isSame(month, "month")) return <Table.Td key={key} className={styles.outsideDay} aria-hidden="true"><span className={styles.adjacent}>{date.date()}</span></Table.Td>;
                   const dayEvents = byDay.get(key) ?? [];
                   return (
                     <Table.Td key={key} className={styles.day} data-selected={selectedDay === key || undefined}>
@@ -124,7 +126,9 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
                           };
                           return event.href
                             ? <UnstyledButton key={event.id} component={Link} href={event.href} prefetch={false} {...props}>{event.title}</UnstyledButton>
-                            : <UnstyledButton key={event.id} component="a" href={`#${agendaId}`} onClick={() => onSelectDay(key)} {...props}>{event.title}</UnstyledButton>;
+                            : <UnstyledButton key={event.id} component="a" href={`#${agendaId}`} onClick={() => onSelectDay(key)} {...props}>
+                                {event.startTime && <time className={styles.startTime}>{event.startTime}</time>}{event.title}
+                              </UnstyledButton>;
                         })}
                         {dayEvents.length > EVENTS_PER_CELL && (
                           <UnstyledButton component="a" href={`#${agendaId}`} className={styles.more} onClick={() => onSelectDay(key)}>

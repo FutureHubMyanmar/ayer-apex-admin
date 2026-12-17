@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -18,6 +21,7 @@ export default function UtilityBillsPage() {
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
   const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const itemsPerPage = 5;
@@ -48,6 +52,7 @@ export default function UtilityBillsPage() {
   const unitNumbers = Array.from(new Set(scopedRows.map(e => e.unit)));
 
   const filteredData = scopedRows.filter(item => {
+    if (!dateRange.matches(item.dueDate)) return false;
     const matchesTab = activeTab === "All" || item.type === activeTab;
     const matchesType = !typeFilter || item.type === typeFilter;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
@@ -99,7 +104,8 @@ export default function UtilityBillsPage() {
 
       <ElectricityGauges language={lang} selection={{ scope: crud.isLoading ? null : scope, onChange: changeScope }} />
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["type", "unit"], "reading", "amount", ["month", "dueDate"], "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
           onChange: value => { setActiveTab(value); setPage(1); },
@@ -112,6 +118,7 @@ export default function UtilityBillsPage() {
 
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearch("");
             setTypeFilter(null);
             setUnitFilter(null);
@@ -155,6 +162,7 @@ export default function UtilityBillsPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -162,6 +170,7 @@ export default function UtilityBillsPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -226,6 +235,7 @@ export default function UtilityBillsPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>

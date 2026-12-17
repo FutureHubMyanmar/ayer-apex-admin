@@ -19,7 +19,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
-import { menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
+import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
 import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
@@ -56,7 +56,7 @@ const additionalPages: Record<string, { en: string; mm: string; href: string }[]
 
 const visitorPages = (session: Session | null) => [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
-  { en: "Registration", mm: "မှတ်ပုံတင်ခြင်း", href: "/dashboard/visitors/registration" },
+  { en: "Visitors", mm: "ဧည့်သည်များ", href: "/dashboard/visitors/registration" },
   ...(canReadServices(session) ? [vipVisitor] : []),
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
@@ -107,7 +107,7 @@ function SectionNavigation({ items, active, title, more }: {
   );
 }
 
-export function VisitorAppShell({ children, session }: { children: React.ReactNode; session: Session | null }) {
+export function VisitorAppShell({ children, session, showIntegrations }: { showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
   const [contextPath, setContextPath] = useState(pathname);
@@ -131,7 +131,7 @@ export function VisitorAppShell({ children, session }: { children: React.ReactNo
   const sectionPages = isVisitor ? visitorPages(session) : config ? [
     { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
     ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
-    ...(config.links ?? []).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+    ...dashboardLinks(config, showIntegrations).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...extraPages,
   ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
   const activePage = sectionPages.filter((item) => contextPath === item.href || contextPath.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;

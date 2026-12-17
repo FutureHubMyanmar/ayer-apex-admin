@@ -16,6 +16,7 @@ export function useReportSelection(pageIds: string[]) {
   }
 
   return {
+    hasSelection: selected.size > 0,
     allChecked: pageIds.length > 0 && selectedCount === pageIds.length,
     someChecked: selectedCount > 0 && selectedCount < pageIds.length,
     isChecked: (id: string) => selected.has(id),

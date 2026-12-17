@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -13,6 +16,7 @@ export default function UtilityBillsTypePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>("All");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang } = useTranslation();
@@ -66,6 +70,7 @@ export default function UtilityBillsTypePage() {
   const mockData = crud.rows;
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesSearch = 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -105,6 +110,7 @@ export default function UtilityBillsTypePage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="md" variant="light" color="cyan" radius="md">
@@ -131,6 +137,7 @@ export default function UtilityBillsTypePage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(element)}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
@@ -151,9 +158,11 @@ export default function UtilityBillsTypePage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "description", "unit", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setStatusFilter("All");
             setPage(1);
@@ -174,9 +183,10 @@ export default function UtilityBillsTypePage() {
               leftSection={<IconFilter size={16} />}
               data={["All", "Active", "Inactive"]}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -184,6 +194,7 @@ export default function UtilityBillsTypePage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
               <Th sorted={sortConfig?.key === 'description'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('description')}>{t.columns.description}</Th>
               <Th sorted={sortConfig?.key === 'unit'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('unit')}>{t.columns.unit}</Th>

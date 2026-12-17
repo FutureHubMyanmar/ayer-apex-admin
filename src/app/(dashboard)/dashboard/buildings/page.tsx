@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
@@ -57,6 +59,7 @@ export default function BuildingsPage() {
   const [buildingIdFilter, setBuildingIdFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const handleSort = (key: string) => {
@@ -71,6 +74,7 @@ export default function BuildingsPage() {
   const buildingIds = Array.from(new Set(elements.map(e => e.id)));
 
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesName = !buildingNameFilter || item.name === buildingNameFilter;
     const matchesId = !buildingIdFilter || item.id === buildingIdFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
@@ -139,9 +143,11 @@ export default function BuildingsPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Active", "Under Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, ["code", "name"], "floors", "units", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setBuildingNameFilter(null);
             setBuildingIdFilter(null);
             setStatusFilter(null);
@@ -184,6 +190,7 @@ export default function BuildingsPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

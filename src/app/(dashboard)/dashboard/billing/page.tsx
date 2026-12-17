@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { useListFilters } from "@/components/crud/use-list-filters";
+
 import { cancelButtonProps } from "@/components/crud/form-action-props";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -112,7 +115,8 @@ export default function BillingPage() {
     setSortConfig({ key, direction });
   };
 
-  const sortedData = elements.filter((row) => matchesResourceSearch(row, search, ["code","type","unit","status","date"])).sort((a, b) => {
+  const filters = useListFilters(elements, {"type": "Type", "unit": "Unit", "status": "Status"}, () => setPage(1), () => setSearch(""));
+  const sortedData = elements.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code","type","unit","status","date"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -130,6 +134,7 @@ export default function BillingPage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color="blue">
@@ -172,11 +177,14 @@ export default function BillingPage() {
 
       <ElectricityGauges language={lang} linkToRecords />
 
-      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "unit", "type", "amount", "date", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">

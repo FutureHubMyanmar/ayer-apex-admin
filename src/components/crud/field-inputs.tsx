@@ -8,16 +8,7 @@ import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
 import { api } from "@/lib/client/api";
 import { staffAssignmentOptions } from "@/lib/client/staff-assignment";
 
-export type LineItem = { description: string; quantity: number | string; unitPrice: number | string };
-export const emptyLineItem: LineItem = { description: "", quantity: "", unitPrice: "" };
-
-export function withLineItemDefaults(item: LineItem): LineItem {
-  return {
-    ...item,
-    quantity: item.quantity === "" ? 1 : item.quantity,
-    unitPrice: item.unitPrice === "" ? 0 : item.unitPrice,
-  };
-}
+import { emptyLineItem, feeChoices, invoiceLines, selectFee, type LineItem } from "@/lib/client/invoice-items";
 
 export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
   const options = useResourceOptions(resource);
@@ -46,31 +37,74 @@ export function StaffAssignmentSelect(props: Omit<React.ComponentProps<typeof Se
 
 export function LineItemsEditor({
   value,
+  monthlyFee,
+  notice,
+  prior,
+  retry,
+  restore,
   onChange,
   error,
 }: {
   value: LineItem[];
+  monthlyFee?: number;
+  notice?: string;
+  prior?: string[];
+  retry?: () => void;
+  restore?: () => void;
   onChange: (v: LineItem[]) => void;
   error?: React.ReactNode;
 }) {
   const items = value ?? [];
+  const utilities = useResourceList("utility-bill-types");
+  const choices = feeChoices(utilities.rows.map(({ name, status, _raw }) => ({ name, status, rate: _raw.rate, unit: _raw.unit })));
   const set = (i: number, patch: Partial<LineItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
-  const total = items.reduce((sum, item) => {
-    const { quantity, unitPrice } = withLineItemDefaults(item);
-    return sum + Number(quantity) * Number(unitPrice);
-  }, 0);
+  const lines = invoiceLines(items, monthlyFee);
+  const total = lines.reduce((sum, item) => sum + item.quantity * Number(item.unitPrice), 0);
 
   return (
     <Stack gap="xs">
       <Text size="sm" fw={500}>Line Items</Text>
-      {items.map((it, i) => (
-        <Grid key={i} gutter="xs" align="center">
-          <Grid.Col span={{ base: 12, xs: 5 }}><TextInput aria-label={`Item ${i + 1} description`} placeholder="Description" value={it.description} onChange={(e) => set(i, { description: e.currentTarget.value })} /></Grid.Col>
-          <Grid.Col span={{ base: 4, xs: 2 }}><NumberInput aria-label={`Item ${i + 1} quantity`} placeholder="Qty" min={1} value={it.quantity} onChange={(v) => set(i, { quantity: v })} /></Grid.Col>
-          <Grid.Col span={{ base: 6, xs: 4 }}><NumberInput aria-label={`Item ${i + 1} price`} placeholder="Price" min={0} decimalScale={2} thousandSeparator="," value={it.unitPrice} onChange={(v) => set(i, { unitPrice: v })} /></Grid.Col>
-          <Grid.Col span={{ base: 2, xs: 1 }}><ActionIcon variant="subtle" color="red" onClick={() => onChange(items.filter((_, idx) => idx !== i))} aria-label={`Remove item ${i + 1}`}><IconTrash size={16} /></ActionIcon></Grid.Col>
-        </Grid>
-      ))}
+      {notice && <Group gap="xs">
+        <Text size="sm" c={retry ? "red" : "dimmed"}>{notice}</Text>
+        {retry && <Button size="compact-xs" variant="light" onClick={retry}>Retry</Button>}
+        {restore && <Button size="compact-xs" variant="light" onClick={restore}>Restore bills</Button>}
+      </Group>}
+      {!!prior?.length && <Text size="sm" c="orange.9">Check for duplicate charges in this month’s invoices with manual items ({prior.join(", ")}).</Text>}
+      {utilities.isError && <Text size="xs" c="red">Utility rates unavailable. Use Other to enter a bill manually.</Text>}
+      {items.map((it, i) => {
+        if (it.sourceKey) return (
+          <Group key={it.sourceKey} wrap="nowrap" gap="sm" py="xs" px="sm" bg="var(--mantine-color-default-hover)" style={{ borderRadius: 8 }}>
+            <Text size="sm" style={{ flex: 1 }}>{it.description}</Text>
+            <Text size="sm" fw={600}>{Number(it.unitPrice).toLocaleString("en-US", { minimumFractionDigits: 2 })}</Text>
+            <ActionIcon variant="subtle" color="red" onClick={() => onChange(items.filter(item => item !== it))} aria-label={`Remove ${it.description}`}><IconTrash size={16} /></ActionIcon>
+          </Group>
+        );
+        const custom = it.custom || (!!it.description && !choices.some(c => c.value === it.description && c.value !== "other"));
+        return (
+          <Grid key={i} gutter="xs" align="flex-start">
+            <Grid.Col span={{ base: 12, xs: 5 }}>
+              <Stack gap="xs">
+                <Select
+                  label="Fee or bill" aria-label={`Item ${i + 1} fee type`}
+                  placeholder="Select fee or bill"
+                  searchable
+                  allowDeselect={false}
+                  data={choices}
+                  value={custom ? "other" : it.description || null}
+                  onChange={(value) => {
+                    const choice = choices.find(c => c.value === value);
+                    if (choice) set(i, selectFee(choice));
+                  }}
+                />
+                {custom && <TextInput aria-label={`Item ${i + 1} description`} placeholder="Description" value={it.description} onChange={(e) => set(i, { custom: true, description: e.currentTarget.value })} />}
+              </Stack>
+            </Grid.Col>
+            <Grid.Col span={{ base: 4, xs: 2 }}><NumberInput label="Qty" aria-label={`Item ${i + 1} quantity`} placeholder="Qty" min={1} allowDecimal={false} value={it.quantity} onChange={(v) => set(i, { quantity: v })} /></Grid.Col>
+            <Grid.Col span={{ base: 6, xs: 4 }}><NumberInput label="Unit price" aria-label={`Item ${i + 1} price`} placeholder="Unit price" min={0} decimalScale={2} thousandSeparator="," value={lines[i].unitPrice} onChange={(v) => set(i, { unitPrice: v, useMonthlyFee: false })} /></Grid.Col>
+            <Grid.Col span={{ base: 2, xs: 1 }}><ActionIcon mt={28} variant="subtle" color="red" onClick={() => onChange(items.filter((_, idx) => idx !== i))} aria-label={`Remove item ${i + 1}`}><IconTrash size={16} /></ActionIcon></Grid.Col>
+          </Grid>
+        );
+      })}
       <Group justify="space-between">
         <Button variant="light" size="xs" leftSection={<IconPlus size={14} />} onClick={() => onChange([...items, { ...emptyLineItem }])}>
           Add item

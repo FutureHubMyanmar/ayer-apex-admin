@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -28,6 +31,7 @@ export default function MeetingRoomPage() {
   
 
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -56,6 +60,7 @@ export default function MeetingRoomPage() {
   const rooms = Array.from(new Set(mockData.map(e => e.room)));
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item.date)) return false;
     const matchesUnit = !unitFilter || item.unit === unitFilter;
     const matchesRoom = !roomFilter || item.room === roomFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
@@ -99,9 +104,11 @@ export default function MeetingRoomPage() {
       </Group>
 
       
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["organizer", "unit"], "datetime", "room", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setUnitFilter(null);
             setRoomFilter(null);
@@ -141,12 +148,13 @@ export default function MeetingRoomPage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={['Approved', 'Pending', 'Rejected']}
+              data={['Pending', 'Confirmed', 'Approved', 'Cancelled', 'Completed', 'Rejected']}
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -154,6 +162,7 @@ export default function MeetingRoomPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -217,6 +226,7 @@ export default function MeetingRoomPage() {
           <Table.Tbody>
             {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
               <Table.Tr key={item.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
                 </Table.Td>

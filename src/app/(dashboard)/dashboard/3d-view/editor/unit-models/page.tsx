@@ -1,5 +1,8 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -50,7 +53,7 @@ type Model = { id: string; name: string; size: number; createdAt: string };
 type EditorData = {
   buildingModelName: string | null;
   floors: { id: string; name: string; level: number }[];
-  units: { id: string; unitNumber: string; floorId: string | null; interiorModelFileId: string | null; unitType: { name: string; isOffice: boolean } | null }[];
+  units: { id: string; createdDate: string; unitNumber: string; floorId: string | null; interiorModelFileId: string | null; unitType: { name: string; isOffice: boolean } | null }[];
   models: Model[];
 };
 
@@ -151,7 +154,8 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
   const floorById = new Map(data.floors.map((floor) => [floor.id, floor]));
   const modelById = new Map(data.models.map((model) => [model.id, model]));
   const query = search.trim().toLowerCase();
-  const visible = data.units.filter((unit) => (!floorId || unit.floorId === floorId) && unit.unitNumber.toLowerCase().includes(query));
+  const dateRange = useListDateRange();
+  const visible = data.units.filter((unit) => dateRange.matches(unit.createdDate) && (!floorId || unit.floorId === floorId) && unit.unitNumber.toLowerCase().includes(query));
   const shownSelected = visible.filter(({ id }) => checked.has(id)).length;
   const allShownSelected = visible.length > 0 && shownSelected === visible.length;
   const canReset = data.units.some((unit) => checked.has(unit.id) && unit.interiorModelFileId);
@@ -186,6 +190,7 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
         <Stack gap="md">
           <Title order={3} size="h4">{t.units}</Title>
           <Group align="flex-end">
+            <ListDateFields range={dateRange} />
             <Select label={t.floor} placeholder={t.allFloors} clearable value={floorId} onChange={setFloorId}
               data={data.floors.map(({ id, name }) => ({ value: id, label: name }))} />
             <TextInput aria-label={t.search} placeholder={t.search} value={search}
@@ -200,7 +205,16 @@ function Assignments({ buildingId, initialUnitId, data, t }: {
               </Button>
             </Group>
           </Group>
-          <Table.ScrollContainer minWidth={480} type="native" style={{ maxHeight: 480, overflow: "auto" }}>
+          <ListExportButtons title={t.units} source={{
+            rows: visible.filter(unit => !checked.size || checked.has(unit.id)).map(unit => ({
+              unitNumber: unit.unitNumber,
+              floor: unit.floorId ? floorById.get(unit.floorId)?.name : "",
+              unitType: unit.unitType?.name,
+              assignedModel: unit.interiorModelFileId ? modelById.get(unit.interiorModelFileId)?.name : "",
+            })),
+            columns: ["unitNumber", "floor", "unitType", "assignedModel"],
+          }} />
+        <Table.ScrollContainer minWidth={480} type="native" style={{ maxHeight: 480, overflow: "auto" }}>
             <Table stickyHeader stickyHeaderOffset={0} highlightOnHover verticalSpacing="xs">
               <Table.Thead>
                 <Table.Tr>

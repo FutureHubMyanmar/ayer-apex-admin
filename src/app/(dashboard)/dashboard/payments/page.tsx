@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { useListFilters } from "@/components/crud/use-list-filters";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -84,7 +87,8 @@ export default function PaymentsPage() {
     setSortConfig({ key, direction });
   };
 
-  const sortedData = elements.filter((row) => matchesResourceSearch(row, search, ["code","resident","method","status","date"])).sort((a, b) => {
+  const filters = useListFilters(elements, {"method": "Payment method", "status": "Status"}, () => setPage(1), () => setSearch(""));
+  const sortedData = elements.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code","resident","method","status","date"])).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
     if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
@@ -102,6 +106,7 @@ export default function PaymentsPage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color="green">
@@ -152,11 +157,14 @@ export default function PaymentsPage() {
         <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} showFilters={false} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "resident", "amount", "method", "date", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+        {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">

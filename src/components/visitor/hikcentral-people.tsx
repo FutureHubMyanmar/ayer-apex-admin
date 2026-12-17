@@ -1,7 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { Alert, Button, Container, FileInput, Group, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { Fields } from "@/components/property/property-detail";
+import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { useTranslation } from "@/hooks/useTranslation";
+import { integrationsLink } from "@/lib/menu-dashboards";
+import { Alert, Button, FileInput, Group, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SectionCard } from "@/components/ui/section-card";
 import { api } from "@/lib/client/api";
@@ -13,6 +18,7 @@ const peoplePath = "/api/hikcentral/persons";
 const timeFormat = "YYYY-MM-DDTHH:mm";
 
 export function HikCentralPeople() {
+  const mm = useTranslation().lang === "mm";
   const [lookup, setLookup] = useState("");
   const [person, setPerson] = useState<Person | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -111,15 +117,17 @@ export function HikCentralPeople() {
     });
   };
 
-  return <Container size="lg" py="xl">
+  return <VisitorDetailLayout>
     <Stack gap="lg">
-      <Group justify="space-between">
-        <Title order={1}>HikCentral Persons</Title>
-        <Button component={Link} href="/dashboard/visitors/registration" variant="default">Visitor Registration</Button>
-      </Group>
+      <PageHeading title="HikCentral Persons" subtitle={mm ? "လူစာရင်း၊ မျက်နှာဓာတ်ပုံနှင့် QR ကုဒ်များကို စီမံရန်" : "Manage people, face photos and QR codes."}
+        breadcrumb={<VisitorBreadcrumb items={[
+        { label: mm ? "ဆက်တင်များ" : "Settings", href: "/dashboard/overview/settings" },
+        { label: integrationsLink.label[mm ? 1 : 0], href: integrationsLink.href },
+        { label: "HikCentral" },
+      ]} />} />
       {message && <Alert color={message.error ? "red" : "green"} role={message.error ? "alert" : "status"}>{message.text}</Alert>}
       <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <SectionCard title="Add Person">
+        <SectionCard variant="detail" title="Add Person">
           <form onSubmit={create}>
             <Stack gap="sm">
               <TextInput name="personCode" label="Person code" required pattern="[A-Za-z0-9]{1,16}" maxLength={16} />
@@ -130,12 +138,12 @@ export function HikCentralPeople() {
               <TextInput name="card" label="Card number" pattern="[A-Fa-f0-9]{1,32}" maxLength={32} />
               <TextInput name="start" label="Valid from (Myanmar time)" type="datetime-local" defaultValue={initialTimes.start} required />
               <TextInput name="end" label="Valid until (Myanmar time)" type="datetime-local" defaultValue={initialTimes.end} required />
-              <Group><Button type="submit" loading={busy === "create"} disabled={!!busy}>Add Person</Button></Group>
+              <Group><Button color="var(--ayer-accent)" type="submit" loading={busy === "create"} disabled={!!busy}>Add Person</Button></Group>
             </Stack>
           </form>
         </SectionCard>
         <Stack>
-          <SectionCard title="Find Person">
+          <SectionCard variant="detail" title="Find Person">
             <form onSubmit={find}>
               <Group align="end">
                 <TextInput label="Person code" value={lookup} onChange={event => setLookup(event.currentTarget.value)}
@@ -144,13 +152,13 @@ export function HikCentralPeople() {
               </Group>
             </form>
           </SectionCard>
-          {person && <SectionCard title={person.name || person.code}>
+          {person && <SectionCard variant="detail" title={person.name || person.code}>
             <Stack gap="sm">
-              <Text size="sm">{person.code} · HikCentral ID {person.id}</Text>
-              <Text size="sm" c="dimmed">{person.hasFace ? "Face photo on file" : "Face photo pending"}</Text>
+              <Fields entries={[["Person code", person.code], ["HikCentral ID", person.id],
+                ["Face photo", person.hasFace ? "On file" : "Pending"], ["Card", person.hasCard ? "Assigned" : "Unassigned"]]} />
               <FileInput label="Face photo" accept="image/jpeg,image/png" value={photo} onChange={setPhoto} clearable disabled={!!busy} />
               <Group>
-                <Button onClick={uploadFace} disabled={!!busy || !photo} loading={busy === "face"}>Upload face</Button>
+                <Button color="var(--ayer-accent)" onClick={uploadFace} disabled={!!busy || !photo} loading={busy === "face"}>Upload face</Button>
                 <Button variant="default" onClick={requestQr} disabled={!!busy || !person.hasCard} loading={busy === "qr"}>Get Person QR</Button>
               </Group>
               {!person.hasCard && <Text size="sm" c="dimmed">Assign a card in HikCentral to get a Person QR.</Text>}
@@ -164,5 +172,5 @@ export function HikCentralPeople() {
         </Stack>
       </SimpleGrid>
     </Stack>
-  </Container>;
+  </VisitorDetailLayout>;
 }

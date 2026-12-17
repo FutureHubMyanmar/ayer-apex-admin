@@ -1,5 +1,7 @@
 "use client";
 
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
@@ -76,7 +78,10 @@ export default function FacilitiesPage() {
   const facilityNames = Array.from(new Set(elements.map(e => e.name)));
   const locations = Array.from(new Set(elements.map(e => e.location)));
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesName = !facilityNameFilter || item.name === facilityNameFilter;
     const matchesLocation = !locationFilter || item.location === locationFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
@@ -93,7 +98,6 @@ export default function FacilitiesPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -157,9 +161,11 @@ export default function FacilitiesPage() {
       <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Open", "Closed", "Under Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, ["name", "code"], "location", "openingTime", "closeTime", "capacity", "remark", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
+            dateRange.reset();
             setFacilityNameFilter(null);
             setLocationFilter(null);
             setStatusFilter(null);
@@ -202,6 +208,7 @@ export default function FacilitiesPage() {
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: '#fff' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 

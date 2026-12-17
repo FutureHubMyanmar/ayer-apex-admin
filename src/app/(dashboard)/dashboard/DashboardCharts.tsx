@@ -86,6 +86,7 @@ export function DashboardCharts({
     }
   }[lang === "mm" ? "mm" : "en"];
 
+  const invoiceTotal = bookingData.reduce((sum, item) => sum + item.value, 0);
   const translatedBookingData = bookingData.map(item => ({
     ...item,
     name: t.labels[item.name.toLowerCase() as keyof typeof t.labels] || item.name
@@ -99,10 +100,10 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.financeOverview}</Title>
+                <Title order={3} className="dashboard-heading" lineClamp={1}>{t.financeOverview}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.financeSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/reports/payment" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
@@ -130,10 +131,10 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.bookingBills}</Title>
+                <Title order={3} className="dashboard-heading" lineClamp={1}>{t.bookingBills}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.bookingSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing/invoice" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="xl">
@@ -160,14 +161,13 @@ export function DashboardCharts({
                 </PieChart>
               </DashboardChartContainer>
               <Stack gap={0} align="center" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
-                <Text ta="center" style={{ fontSize: '1.8rem', fontWeight: 900, lineHeight: 1.2 }}>1.2K</Text>
+                <Text ta="center" className="dashboard-chart-value">{invoiceTotal.toLocaleString("en-US")}</Text>
                 <Text ta="center" size="xs" c="dimmed" fw={700} tt="uppercase" lts={1}>Total</Text>
               </Stack>
             </Box>
             
             <Stack gap="sm">
               {translatedBookingData.map((item, index) => {
-                const percentage = Math.round((item.value / 1200) * 100);
                 return (
                   <Group justify="space-between" mb={-5} key={item.name}>
                     <Group gap="xs">
@@ -182,7 +182,7 @@ export function DashboardCharts({
                 {translatedBookingData.map((item, index) => (
                   <Progress.Section 
                     key={item.name} 
-                    value={Math.round((item.value / 1200) * 100)} 
+                    value={invoiceTotal ? item.value / invoiceTotal * 100 : 0}
                     color={COLORS[index % COLORS.length]} 
                   />
                 ))}
@@ -205,10 +205,10 @@ export function DashboardCharts({
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} c="#b0163f" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{t.billingTrends}</Title>
+                <Title order={3} className="dashboard-heading" lineClamp={1}>{t.billingTrends}</Title>
                 <Text size="xs" c="dimmed" fw={500} truncate="end">{t.billingSub}</Text>
               </Stack>
-              <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" color="blue" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
+              <Button component={Link} href="/dashboard/billing" variant="light" size="compact-xs" radius="md" style={{ flexShrink: 0 }}>View Detail</Button>
             </Group>
           </Box>
           <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>

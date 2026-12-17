@@ -267,7 +267,7 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
   return <div className={styles.root} lang={lang === "mm" ? "my" : "en"}>
     <div className={styles.workspace}>
       <section className={styles.heading}>
-        <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "မှတ်ပုံတင်ခြင်း" : "Registration", href: "/dashboard/visitors/registration" }, { label: edit ? editText.title : lang === "mm" ? "ဝင်ခွင့်ဖန်တီးရန်" : "Create Pass" }]} />
+        <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "ဧည့်သည်များ" : "Visitors", href: "/dashboard/visitors/registration" }, { label: edit ? editText.title : lang === "mm" ? "ဝင်ခွင့်ဖန်တီးရန်" : "Create Pass" }]} />
         <div className={styles.titleLine}><h1>{edit ? editText.title : t.title}</h1>{edit?.code && <span className={styles.passCode}>{edit.code}</span>}</div>
         <p className={styles.desktopOnly}>{edit ? editText.subtitle : t.subtitle}</p><p className={styles.mobileOnly}>{edit ? editText.subtitle : t.mobileSubtitle}</p>
       </section>

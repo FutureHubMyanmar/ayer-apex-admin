@@ -1,5 +1,10 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
+
 import { ActionIcon, Button, Select, TextInput, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
@@ -35,7 +40,7 @@ const visibilityMigrations = [
 
 const words = {
   en: {
-    title: "Visitor Registration", subtitle: "Register visitors, manage entry passes, and generate QR codes.",
+    title: "Visitors", subtitle: "Register visitors, manage entry passes, and generate QR codes.",
     create: "Create Visitor", createMobile: "Create", total: "Total Passes", entries: "entries", active: "Active", validQr: "Valid QR",
     singleEntry: "Single Entry", expired: "Expired", searchLabel: "Search Visitor", searchPlaceholder: "Search Pass ID or Visitor",
     searchButton: "Search", searchActive: "Search (active)", clearSearch: "Clear search", filterButton: "Filters", filterActive: "Filters (active)",
@@ -55,7 +60,7 @@ const words = {
     statusLabels: { Active: "Active", Expired: "Expired", Revoked: "Revoked", Pending: "Pending" },
   },
   mm: {
-    title: "ဧည့်သည်မှတ်ပုံတင်ခြင်း", subtitle: "ဧည့်သည်များ မှတ်ပုံတင်ခြင်း၊ ဝင်ခွင့်ကတ်များ စီမံခြင်းနှင့် QR ကုဒ်များ ထုတ်ပေးခြင်း။",
+    title: "ဧည့်သည်များ", subtitle: "ဧည့်သည်များ မှတ်ပုံတင်ခြင်း၊ ဝင်ခွင့်ကတ်များ စီမံခြင်းနှင့် QR ကုဒ်များ ထုတ်ပေးခြင်း။",
     create: "ဧည့်သည်ထည့်ရန်", createMobile: "ထည့်ရန်", total: "ကတ်စုစုပေါင်း", entries: "ခု", active: "အသုံးပြုဆဲ", validQr: "သက်တမ်းရှိ QR",
     singleEntry: "တစ်ကြိမ်ဝင်ခွင့်", expired: "သက်တမ်းကုန်", searchLabel: "ဧည့်သည်ရှာရန်", searchPlaceholder: "ကတ်နံပါတ် သို့မဟုတ် ဧည့်သည်အမည်",
     searchButton: "ရှာဖွေရန်", searchActive: "ရှာဖွေမှု ရှိနေသည်", clearSearch: "ရှာဖွေမှု ရှင်းရန်", filterButton: "စစ်ထုတ်ရန်", filterActive: "စစ်ထုတ်မှု ရှိနေသည်",
@@ -98,7 +103,7 @@ function PassActions({ row, lang, onQr, onDelete }: {
   </div>;
 }
 
-export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?: boolean }) {
+export function VisitorRegistration() {
   const { lang } = useTranslation();
   const t = words[lang];
   const crud = useCrud("visitor-passes");
@@ -115,6 +120,7 @@ export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?:
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const visibility = useTableColumnVisibility("visitors.registration.passes.v3", registrationColumns, true, visibilityMigrations);
   const [page, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [qrRow, setQrRow] = useState<ResourceRow | null>(null);
   const [reactivating, setReactivating] = useState(false);
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
@@ -133,23 +139,24 @@ export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?:
   }, [visibility.ready, visibility.hidden, sort]);
 
   const options = (key: string) => Array.from(new Set(crud.rows.map((row) => value(row[key])).filter((item) => item !== "—" && item !== "-"))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const { matches } = dateRange;
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const rows = crud.rows.filter((row) => (!query || `${value(row.code)} ${value(row.visitor)}`.toLowerCase().includes(query)) &&
+    const rows = crud.rows.filter((row) => matches(row.validFrom) && (!query || `${value(row.code)} ${value(row.visitor)}`.toLowerCase().includes(query)) &&
       (!unit || row.hostUnit === unit) && (!type || row.type === type) && (!status || row.status === status));
     if (!sort) return rows;
     const key = sort.key;
     const sortValue = (row: ResourceRow) => key === "validFrom" || key === "validTo" ? row._raw?.[key] ?? row[key] : row[key];
     return [...rows].sort((a, b) => value(sortValue(a)).localeCompare(value(sortValue(b)), undefined, { numeric: true, sensitivity: "base" }) * (sort.direction === "asc" ? 1 : -1));
-  }, [crud.rows, search, unit, type, status, sort]);
+  }, [matches, crud.rows, search, unit, type, status, sort]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
   const last = Math.min(currentPage * pageSize, filtered.length);
-  const hasSelectFilters = Boolean(unit || type || status);
+  const hasSelectFilters = dateRange.active || Boolean(unit || type || status);
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
-  const resetFilters = () => { setSearch(""); setUnit(null); setType(null); setStatus(null); setPage(1); };
+  const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setType(null); setStatus(null); setPage(1); };
   const changeSort = (key: string) => { setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" })); setPage(1); };
   const saveQrPass = async (id: string, values: Record<string, unknown>) => {
     const saved = await update.mutateAsync({ id, values });
@@ -225,22 +232,23 @@ export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?:
 
   return <div className={styles.page} lang={lang === "mm" ? "my" : "en"}>
     <section className={styles.hero} aria-labelledby="registration-title">
-      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: lang === "mm" ? "မှတ်ပုံတင်ခြင်း" : "Registration" }]} />
+      <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: t.title }]} />
       <div className={styles.heading}>
         <div><h1 id="registration-title">{t.title}</h1><p>{t.subtitle}</p></div>
-        {showHikPeople && <Button component={Link} href="/dashboard/visitors/hikcentral" variant="subtle">HikCentral Persons</Button>}
         <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
       </div>
       <StatisticCards cards={cards.map(card => ({ label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.note, tone: card.tone }))} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="registration-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="registration-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="registration-table-title" title={t.registered} aria-label={t.registered}>{lang === "mm"
           ? <><span className={styles.fullTableTitle}>{t.registered}</span><span className={styles.compactTableTitle}>{t.registeredCompact}</span></>
           : t.registered}</h2>
         <div className={styles.toolbarActions}>
+          <ListExportButtons title={t.registered} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
+            source={{ rows: filtered, columns: ["code", "visitor", "hostUnit", "type", "validFrom", "validTo", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton}
             title={hasSelectFilters ? t.filterActive : t.filterButton} aria-expanded={filterOpen} aria-controls="visitor-registration-filters"
             data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}>
@@ -263,6 +271,9 @@ export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?:
         <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} className={styles.statusSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Active", "Expired", "Revoked", ...options("status")])).map((item) => ({ value: item, label: (t.statusLabels as Record<string, string>)[item] ?? item }))} clearable />
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
+        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          <ListDateFields range={dateRange} />
+        </div>
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect}
             classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
@@ -312,7 +323,7 @@ export function VisitorRegistration({ showHikPeople = false }: { showHikPeople?:
         }}
         footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && crud.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
 
     <VisitorPassQrModal opened={!!qrRow && !reactivating} onClose={() => setQrRow(null)} pass={qrRow}
       onReactivate={reactivateQrPass} reactivating={update.isPending} />

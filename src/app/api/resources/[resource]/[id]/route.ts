@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { clientIp, handle, requireSession } from "@/lib/server/session";
-import { deleteRecord, getRecord, getResource, updateRecord } from "@/lib/server/crud";
+import { deleteRecord, getFormatCtx, getRecord, getResource, updateRecord } from "@/lib/server/crud";
+import { dashboardScope } from "@/lib/server/dashboard-summary";
+import { money } from "@/lib/server/format";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { prisma } from "@/lib/prisma";
 
@@ -11,6 +13,32 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
   const session = await requireSession();
   const row = await getRecord(getResource(params.resource), params.id, session);
+  const model = getResource(params.resource).model;
+  if (model === "maintenanceFee" || model === "utilityBill" || model === "lateFee") {
+    // The invoice line stores the source model and ID, even for internet and entertainment.
+    const line = await prisma.invoiceItem.findFirst({
+      where: {
+        sourceKey: model + ":" + params.id,
+        invoice: { ...dashboardScope(getResource("invoices"), session), status: { not: "Cancelled" } },
+      },
+      select: { invoice: { select: { id: true, code: true, status: true } } },
+      orderBy: { invoice: { issueDate: "desc" } },
+    });
+    const parentInvoice = line?.invoice ?? null;
+    if (model === "lateFee") return NextResponse.json({ ...row, parentInvoice });
+    const payment = await prisma.payment.aggregate({
+      where: {
+        ...dashboardScope(getResource("payments"), session),
+        ...(model === "maintenanceFee" ? { maintenanceFeeId: params.id } : { utilityBillId: params.id }),
+        status: "Completed",
+      },
+      _sum: { amount: true },
+    });
+    const ctx = await getFormatCtx();
+    const direct = payment._sum.amount;
+    const outstandingAmount = Math.max(0, Math.round(Number(row._raw.amount) * 100) - Math.round(Number(direct) * 100)) / 100;
+    return NextResponse.json({ ...row, parentInvoice, directPaid: money(direct, ctx), outstandingAmount });
+  }
   if (params.resource === "maintenance-requests") {
     const tables = await prisma.$queryRaw<{ name: string | null }[]>`SELECT to_regclass('public."VisitorImageImport"')::text AS name`;
     if (!tables[0]?.name) return NextResponse.json(row);

@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import type { ReactNode } from "react";
 import { Badge, Group, Pagination, Stack, Table, Text, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconSelector } from "@tabler/icons-react";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import styles from "@/components/dashboard/schedule.module.css";
 
+export type ScheduleSort = { key: SortKey; direction: "asc" | "desc" } | null;
 type SortKey = "code" | "equipment" | "frequency" | "nextDue";
 type Labels = Record<SortKey | "status" | "actions" | "empty", string> & {
   showing: (first: number, last: number, total: number) => string;
@@ -14,22 +16,19 @@ type Labels = Record<SortKey | "status" | "actions" | "empty", string> & {
 const COLUMNS: SortKey[] = ["code", "equipment", "frequency", "nextDue"];
 const PAGE_SIZE = 5;
 
-export function ScheduleList({ tasks, page, onPageChange, labels, statusColors, renderActions }: {
+export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels, statusColors, renderActions }: {
   tasks: ResourceRow[];
+  sort: ScheduleSort;
+  setSort: (sort: ScheduleSort) => void;
   page: number;
   onPageChange: (page: number) => void;
   labels: Labels;
   statusColors: Record<string, string>;
   renderActions: (task: ResourceRow) => ReactNode;
 }) {
-  const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" } | null>(null);
   const pageCount = Math.ceil(tasks.length / PAGE_SIZE);
   const activePage = Math.min(page, Math.max(pageCount, 1));
   const first = (activePage - 1) * PAGE_SIZE;
-  const sorted = sort ? [...tasks].sort((a, b) => {
-    const order = String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? ""), undefined, { numeric: true });
-    return sort.direction === "asc" ? order : -order;
-  }) : tasks;
 
   const sortBy = (key: SortKey) => {
     setSort({ key, direction: sort?.key === key && sort.direction === "asc" ? "desc" : "asc" });
@@ -44,6 +43,7 @@ export function ScheduleList({ tasks, page, onPageChange, labels, statusColors, 
         <Table verticalSpacing="md" highlightOnHover className={styles.scheduleList}>
           <Table.Thead>
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={tasks.slice(first, first + PAGE_SIZE).map(record => String(record.id))} /></Table.Th>
               {COLUMNS.map((key) => {
                 const direction = sort?.key === key ? sort.direction : undefined;
                 const SortIcon = direction === "asc" ? IconChevronUp : direction === "desc" ? IconChevronDown : IconSelector;
@@ -63,8 +63,9 @@ export function ScheduleList({ tasks, page, onPageChange, labels, statusColors, 
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sorted.slice(first, first + PAGE_SIZE).map((task) => (
+            {tasks.slice(first, first + PAGE_SIZE).map((task) => (
               <Table.Tr key={task.id}>
+                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(task.id)} /></Table.Td>
                 <Table.Td fw={700} className={styles.rowCode}>{task.code}</Table.Td>
                 <Table.Td>
                   <Text size="sm" fw={500}>{task.equipment}</Text>

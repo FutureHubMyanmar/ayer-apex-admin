@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Button, Stack } from "@mantine/core";
+import { Button, Group } from "@mantine/core";
 import { IconCheck, IconCreditCard, IconReceipt, IconX } from "@tabler/icons-react";
 import { useCrud } from "./use-crud";
 import { useRecordActions } from "./record-actions";
@@ -27,7 +26,7 @@ const STEPS: Record<string, Record<string, Step[]>> = {
 };
 
 /** Bills that are settled by recording a payment against them */
-const PAYABLE: Record<string, string> = { invoices: "invoiceId", "maintenance-fees": "maintenanceFeeId", "utility-bills": "utilityBillId" };
+export const PAYABLE: Record<string, string> = { invoices: "invoiceId", "maintenance-fees": "maintenanceFeeId", "utility-bills": "utilityBillId", "internet-bills": "utilityBillId", "entertainment-bills": "utilityBillId" };
 
 const amountOf = (v: unknown) => Number(String(v ?? "").replace(/[^\d.]/g, "")) || 0;
 
@@ -35,9 +34,9 @@ const amountOf = (v: unknown) => Number(String(v ?? "").replace(/[^\d.]/g, "")) 
  * Main action buttons on a billing detail page: "Record Payment" for bills,
  * status steps (approve / confirm / publish …) for everything else.
  */
-export function BillingActions({ resource, id, item }: { resource: string; id: string; item: ResourceRow }) {
+export function BillingActions({ resource, id, item, onViewPayments }: { onViewPayments: () => void; resource: string; id: string; item: ResourceRow }) {
   const { update, busy } = useRecordActions(resource, id);
-  const payments = useCrud("payments");
+  const payments = useCrud("payments", undefined, false);
   const status = String(item.status ?? "");
 
   const payField = PAYABLE[resource];
@@ -47,18 +46,17 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
       <>
         {payments.modal}
         {settled ? (
-          <Button component={Link} href="/dashboard/billing/payments" fullWidth size="lg" radius="md" color="#b0163f" leftSection={<IconReceipt size={20} />}>
+          <Button onClick={onViewPayments} size="sm" radius="md" color="#b0163f" leftSection={<IconReceipt size={20} />}>
             View Payments
           </Button>
         ) : (
           <Button
-            fullWidth
-            size="lg"
+            size="sm"
             radius="md"
             color="#b0163f"
             leftSection={<IconCreditCard size={20} />}
             // Opens the payment form pre-filled for this bill; saving it as Completed marks the bill Paid
-            onClick={() => payments.openCreate({ [payField]: id, amount: amountOf(item.balance ?? item.amount), status: "Completed" })}
+            onClick={() => payments.openCreate({ [payField]: id, amount: item.outstandingAmount ?? amountOf(item.balance ?? item.amount), status: "Completed" })}
           >
             Record Payment
           </Button>
@@ -69,22 +67,21 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
 
   const steps = STEPS[resource]?.[status] ?? [];
   return (
-    <Stack gap="xs">
+    <Group gap="xs">
       {resource === "payments" && item.receiptUrl && (
-        <Button component="a" href={String(item.receiptUrl)} target="_blank" fullWidth size="md" radius="md" variant="light" color="teal" leftSection={<IconReceipt size={18} />}>
+        <Button component="a" href={String(item.receiptUrl)} target="_blank" size="sm" radius="md" variant="light" color="teal" leftSection={<IconReceipt size={18} />}>
           View Transfer Screenshot
         </Button>
       )}
       {steps.length === 0 ? (
-        <Button fullWidth size="lg" radius="md" color="gray" variant="light" disabled leftSection={<IconCheck size={20} />}>
+        <Button size="sm" radius="md" color="gray" variant="light" disabled leftSection={<IconCheck size={20} />}>
           {status || "No action"}
         </Button>
       ) : (
-        steps.map((step, i) => (
+        steps.map(step => (
           <Button
             key={step.status}
-            fullWidth
-            size={i === 0 ? "lg" : "md"}
+            size="sm"
             radius="md"
             color={step.color ?? "#b0163f"}
             variant={step.variant ?? "filled"}
@@ -96,6 +93,6 @@ export function BillingActions({ resource, id, item }: { resource: string; id: s
           </Button>
         ))
       )}
-    </Stack>
+    </Group>
   );
 }

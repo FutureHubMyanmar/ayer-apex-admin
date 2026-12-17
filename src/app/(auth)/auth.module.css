@@ -1,0 +1,17 @@
+.page {
+  --mantine-primary-color-filled: var(--ayer-accent);
+  --mantine-primary-color-filled-hover: #901132;
+  --mantine-color-dimmed: #716569;
+  background: #f8f5f6;
+  caret-color: var(--mantine-primary-color-filled);
+}
+
+.page input:is(:autofill, :-webkit-autofill) {
+  box-shadow: inset 0 0 0 1000px var(--mantine-color-body);
+  -webkit-text-fill-color: var(--mantine-color-text);
+}
+
+.page input::selection {
+  background: #f6ccd7;
+  color: #39101c;
+}

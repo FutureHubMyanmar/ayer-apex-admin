@@ -1,11 +1,14 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Collapse, Box, SimpleGrid, Select } from "@mantine/core";
-import { IconMessageReport, IconSearch, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
+import { IconMessageReport, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export default function RequestTypePage() {
@@ -14,6 +17,7 @@ export default function RequestTypePage() {
   const [categoryFilter, setCategoryFilter] = useState<string | null>("All");
   const [statusFilter, setStatusFilter] = useState<string | null>("All");
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
 
   const { lang } = useTranslation();
@@ -71,6 +75,7 @@ export default function RequestTypePage() {
   const categories = ["All", ...Array.from(new Set(mockData.map(item => item.category)))];
 
   const filteredData = mockData.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesSearch = 
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -111,6 +116,7 @@ export default function RequestTypePage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="md" variant="light" color="blue" radius="md">
@@ -137,6 +143,7 @@ export default function RequestTypePage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(element)}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
@@ -157,9 +164,11 @@ export default function RequestTypePage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "description", "category", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setCategoryFilter("All");
             setStatusFilter("All");
@@ -181,7 +190,7 @@ export default function RequestTypePage() {
               leftSection={<IconFilter size={16} />}
               data={categories}
               value={categoryFilter}
-              onChange={setCategoryFilter}
+              onChange={(value) => { setCategoryFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
             <Select
@@ -190,9 +199,10 @@ export default function RequestTypePage() {
               leftSection={<IconFilter size={16} />}
               data={["All", "Active", "Inactive"]}
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => { setStatusFilter(value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -200,6 +210,7 @@ export default function RequestTypePage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
               <Th sorted={sortConfig?.key === 'description'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('description')}>{t.columns.description}</Th>
               <Th sorted={sortConfig?.key === 'category'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('category')}>{t.columns.category}</Th>

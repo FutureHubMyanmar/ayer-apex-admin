@@ -1,5 +1,10 @@
 "use client";
 
+import { ExportSelectionProvider, ExportSelectRow, ExportSelectAll } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { ActionIcon, Badge, Box, Button, Center, Group, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
@@ -40,23 +45,30 @@ export default function ToursPage() {
 
   const buildings = Array.from(new Set(crud.rows.map((r) => r.building).filter((b) => b && b !== "-")));
   const q = query.trim().toLowerCase();
+  const dateRange = useListDateRange();
   const rows = crud.rows.filter(
-    (r) => (!building || r.building === building) && (!q || r.title.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
+    (r) => dateRange.matches(r.date) && (!building || r.building === building) && (!q || r.title.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
   );
 
   return (
-    <Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
+    <ExportSelectionProvider><Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
       {crud.modal}
       <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
       <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
-      <ListFilterPanel inline onReset={() => {
+      <ExportSelectAll ids={rows.map(row => String(row.id))} />
+      <ListExportButtons title={t.title} source={{ rows: rows, columns: ["code", "title", "building", "unit"] }} />
+        <ListFilterPanel onReset={() => {
+        dateRange.reset();
         setQuery("");
         setBuilding(null);
       }}>
-        <TextInput aria-label={t.search} w={{ base: "100%", sm: 260 }} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
-        <Select aria-label={t.building} w={200} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} style={{ alignItems: "end" }}>
+          <TextInput aria-label={t.search} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+          <Select aria-label={t.building} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+          <ListDateFields range={dateRange} />
+        </SimpleGrid>
       </ListFilterPanel>
       </SectionCard>
 
@@ -67,6 +79,7 @@ export default function ToursPage() {
         <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing="lg">
           {rows.map((r) => (
             <SectionCard key={r.id} title={r.title} actions={<Group className={visitorStyles.actions} gap={4} wrap="nowrap">
+              <ExportSelectRow id={String(r.id)} />
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.viewAction}`} onClick={() => setViewing(r)} aria-label={t.view}><IconView360 size={16} /></ActionIcon>
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.editAction}`} onClick={() => crud.openEdit(r)} aria-label={lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit"}><IconEdit size={16} /></ActionIcon>
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.deleteAction}`} onClick={() => crud.confirmDelete(r)} aria-label={lang === "mm" ? "ဖျက်ရန်" : "Delete"}><IconTrash size={16} /></ActionIcon>
@@ -99,6 +112,6 @@ export default function ToursPage() {
       <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? t.view} lang={lang === "mm" ? "my" : "en"} size="90%">
         {viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}
       </AdminModal>
-    </Stack>
+    </Stack></ExportSelectionProvider>
   );
 }

@@ -66,6 +66,7 @@ export default function PaymentReportPage() {
 
   const pageRows = sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage);
   const selection = useReportSelection(pageRows.map((item) => item.id));
+  const exportRows = selection.hasSelection ? sortedData.filter(item => selection.isChecked(item.id)) : sortedData;
 
   return (
     <Stack gap="xl" p="md">
@@ -87,14 +88,14 @@ export default function PaymentReportPage() {
 
       
       <Paper p="md" radius="md" withBorder shadow="sm">
-        <ReportTableToolbar
+        <ReportTableToolbar title={t.title} source={{ rows: exportRows, columns: ["code", "title", "period", "totalAmount", "collected", "status"] }}
           search={search}
           dates={dates}
           onSearchChange={(value) => {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("payment-report.csv", reportRows)}
+          onExport={() => dates.exportCsv("payment-report.csv", exportRows)}
         />
 
         <Table.ScrollContainer minWidth={760}>
@@ -216,7 +217,7 @@ export default function PaymentReportPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href="/dashboard/billing/payments" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon component={Link} aria-label="View report" href={`/dashboard/reports/payment/${encodeURIComponent(item.id)}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>

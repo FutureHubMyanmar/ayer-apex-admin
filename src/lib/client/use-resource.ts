@@ -13,7 +13,7 @@ const LIVE_RESOURCES = new Set([
   "payments",
   "invoices",
   "maintenance-fees",
-  "utility-bills",
+  "utility-bills", "internet-bills", "entertainment-bills",
   "maintenance-requests",
   "work-orders",
 ]);

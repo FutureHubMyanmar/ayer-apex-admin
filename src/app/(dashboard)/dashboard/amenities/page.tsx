@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -130,6 +133,7 @@ export default function AmenitiesPage() {
   const crud = useCrud("amenities");
   const amenities = crud.rows;
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const itemsPerPage = 5;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -140,14 +144,16 @@ export default function AmenitiesPage() {
   
   const t = translations[lang as keyof typeof translations] || translations.en;
 
-  const rows = amenities.filter((item) =>
+  const filteredAmenities = amenities.filter((item) => dateRange.matches(item._raw?.createdAt) &&
     (!statusFilter || item.status === statusFilter) &&
     matchesResourceSearch(item, search, ["code", "title", "schedule"])
-  ).map((item) => {
+  );
+  const rows = filteredAmenities.map((item) => {
     const id = item.code;
     const AmenityIcon = AMENITY_ICONS[item.icon] ?? IconBuilding;
     return (
       <Table.Tr key={item.id} style={{ transition: 'all 0.2s ease' }}>
+        <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
         <Table.Td>
           <Group gap="md">
             <ThemeIcon 
@@ -230,9 +236,11 @@ export default function AmenitiesPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: filteredAmenities, columns: [["code", "title"], "status", "capacity", "schedule"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
             <ListFilterPanel mt="md" mb="md"
               onReset={() => {
+                dateRange.reset();
                 setStatusFilter(null);
                 setSearch("");
                 setPage(1);
@@ -249,6 +257,7 @@ export default function AmenitiesPage() {
                   value={statusFilter}
                   onChange={(value) => { setStatusFilter(value); setPage(1); }}
                 />
+                <ListDateFields range={dateRange} />
               </SimpleGrid>
             </ListFilterPanel>
 
@@ -256,6 +265,7 @@ export default function AmenitiesPage() {
           <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
             <Table.Thead bg="#b0163f">
               <Table.Tr>
+                <Table.Th data-export-select w={44}><ExportSelectAll ids={filteredAmenities.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.amenity}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.status}</Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.capacity}</Table.Th>

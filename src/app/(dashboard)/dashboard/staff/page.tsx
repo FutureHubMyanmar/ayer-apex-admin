@@ -1,5 +1,8 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
@@ -73,7 +76,10 @@ export default function StaffPage() {
     setSortConfig({ key, direction });
   };
 
+  const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const filteredData = elements.filter(item => {
+    if (!dateRange.matches(item._raw?.createdAt)) return false;
     const matchesRole = !roleFilter || item.role === roleFilter;
     const matchesStatus = !statusFilter || item.status === statusFilter;
     return matchesRole && matchesStatus && matchesResourceSearch(item, search, ["code", "name", "email", "role", "status"]);
@@ -87,7 +93,6 @@ export default function StaffPage() {
     return 0;
   });
 
-  const [activePage, setPage] = useState(1);
   const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
@@ -97,6 +102,7 @@ export default function StaffPage() {
 
   const rows = sortedData.map((element) => (
     <Table.Tr key={element.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
           <Avatar radius="xl" color={element.color} size="sm">{element.name.charAt(0)}</Avatar>
@@ -118,7 +124,7 @@ export default function StaffPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
-          <ActionIcon component={Link} href="/dashboard/user-management/users" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+          <ActionIcon title="View details" onClick={() => crud.openView(element)} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           <ActionIcon component={Link} href="/dashboard/user-management/roles" variant="subtle" color="blue"><IconShieldLock size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
@@ -141,9 +147,11 @@ export default function StaffPage() {
         </Group>
       </Group>
 
-      <ResourceListPanel title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "email"], "role", "status"] }}
+        title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
           <ListFilterPanel mt="md" mb="md"
             onReset={() => {
+              dateRange.reset();
               setRoleFilter(null);
               setStatusFilter(null);
               setSearch("");
@@ -171,6 +179,7 @@ export default function StaffPage() {
                 value={statusFilter}
                 onChange={(value) => { setStatusFilter(value); setPage(1); }}
               />
+              <ListDateFields range={dateRange} />
             </SimpleGrid>
           </ListFilterPanel>
 
@@ -178,6 +187,7 @@ export default function StaffPage() {
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">

@@ -1,11 +1,14 @@
 "use client";
 
+import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Avatar, Pagination, Box, SimpleGrid, UnstyledButton, Badge } from "@mantine/core";
-import { IconSearch, IconPlus, IconEdit, IconTrash, IconWallet, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { IconSearch, IconPlus, IconEye, IconEdit, IconTrash, IconWallet, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -56,6 +59,7 @@ export default function PaymentMethodPage() {
   const crud = useCrud("payment-methods");
   const paymentMethods = crud.rows;
   const [activePage, setPage] = useState(1);
+  const dateRange = useListDateRange(setPage);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const itemsPerPage = 5;
@@ -83,7 +87,7 @@ export default function PaymentMethodPage() {
     setSortConfig({ key, direction });
   };
 
-  const filteredData = paymentMethods.filter(item =>
+  const filteredData = paymentMethods.filter(item => dateRange.matches(item._raw?.createdAt) &&
     item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.account.toLowerCase().includes(searchQuery.toLowerCase()) ||
     item.type.toLowerCase().includes(searchQuery.toLowerCase())
@@ -99,6 +103,7 @@ export default function PaymentMethodPage() {
 
   const rows = sortedData.map((method) => (
     <Table.Tr key={method.id}>
+      <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(method.id)} /></Table.Td>
       <Table.Td>
         <Avatar src={method.logo} alt={method.name} radius="xl" size="sm" color="blue">{method.name?.trim().charAt(0).toUpperCase()}</Avatar>
       </Table.Td>
@@ -119,6 +124,7 @@ export default function PaymentMethodPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(method)}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(method)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(method)}><IconTrash size={16} /></ActionIcon>
         </Group>
@@ -137,9 +143,11 @@ export default function PaymentMethodPage() {
         <Button onClick={() => crud.openCreate()} color="#b0163f" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
+      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "name", "type", "account", "status"] }}
+        title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
+            dateRange.reset();
             setSearchQuery("");
             setPage(1);
           }}
@@ -153,6 +161,7 @@ export default function PaymentMethodPage() {
               onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
               styles={{ input: { backgroundColor: 'white' } }}
             />
+            <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
 
@@ -160,6 +169,7 @@ export default function PaymentMethodPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thLogo}</Text></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thName}</Th>
               <Th sorted={sortConfig?.key === 'type'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('type')}>{t.thType}</Th>

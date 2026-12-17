@@ -1,5 +1,10 @@
 "use client";
 
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -77,6 +82,7 @@ export function ApprovalList() {
   const [sort, setSort] = useState<ApprovalSortKey | null>(initial.sort);
   const [direction, setDirection] = useState<"asc" | "desc">(initial.dir);
   const [page, setPage] = useState(initial.page);
+  const dateRange = useListDateRange(setPage);
   const [unit, setUnit] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [contextReady, setContextReady] = useState(false);
@@ -119,7 +125,8 @@ export function ApprovalList() {
     if (visibility.ready && sort && visibility.hidden.includes(sort)) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
 
-  const filtered = useMemo(() => sortApprovals(filterApprovals(approvals.rows, { search, unit, status }), sort, direction), [approvals.rows, search, unit, status, sort, direction]);
+  const { matches } = dateRange;
+  const filtered = useMemo(() => sortApprovals(filterApprovals(approvals.rows.filter(row => matches(row.requestedAt)), { search, unit, status }), sort, direction), [matches, approvals.rows, search, unit, status, sort, direction]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   useEffect(() => {
@@ -128,13 +135,13 @@ export function ApprovalList() {
   const visible = contextReady && !approvals.isError ? filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize) : [];
   const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
   const last = Math.min(currentPage * pageSize, filtered.length);
-  const hasSelectFilters = Boolean(unit) || status !== "All";
+  const hasSelectFilters = dateRange.active || Boolean(unit) || status !== "All";
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
   const hostOptions = Array.from(new Set(approvals.rows.flatMap((row) => {
     const host = detailText(row.hostUnit);
     return host ? [host] : [];
   }))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-  const resetFilters = () => { setSearch(""); setUnit(null); setStatus("All"); setSort(null); setDirection("asc"); setPage(1); };
+  const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setStatus("All"); setSort(null); setDirection("asc"); setPage(1); };
   const changeSort = (key: string) => {
     const next = key as ApprovalSortKey;
     if (sort === next) setDirection((current) => current === "asc" ? "desc" : "asc");
@@ -196,10 +203,12 @@ export function ApprovalList() {
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 
-    <section className={styles.directory} aria-labelledby="approval-table-title">
+    <ExportSelectionProvider><section className={styles.directory} aria-labelledby="approval-table-title">
       <div className={styles.directoryHeader}>
         <h2 id="approval-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.tableCompact}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
+          <ListExportButtons title={t.table} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
+            source={{ rows: filtered, columns: ["code", "visitor", "hostUnit", "gate", "requestedAt", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="approval-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
@@ -215,6 +224,9 @@ export function ApprovalList() {
           onChange={(next) => { setStatus((next as ApprovalStatusFilter) ?? "All"); setPage(1); }} data={APPROVAL_STATUSES.map((entry) => ({ value: entry, label: approvalStatusLabel(entry, lang) }))} clearable
           classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }} />
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!hasFilters && !sort}>{t.reset}</Button>
+        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+          <ListDateFields range={dateRange} />
+        </div>
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect}
             classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }} value={sort}
@@ -256,7 +268,7 @@ export function ApprovalList() {
         }}
         footer={<span className={`${styles.resultCount} ${approvalStyles.resultCount}`}>{!contextReady || approvals.isLoading || approvals.isError ? "—" : t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && approvals.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
-    </section>
+    </section></ExportSelectionProvider>
     <ConfirmDeleteModal opened={!!deleteRow} onClose={() => { if (!deleting.current) setDeleteRow(null); }} onConfirm={() => void confirmDelete()}
       title={t.deleteTitle} subtitle={t.deleteSubtitle} message={t.deleteMessage} warning={t.deleteWarning}
       recordCode={detailText(deleteRow?.code)} recordName={detailText(deleteRow?.visitor)} confirmLabel={t.deleteConfirm}

@@ -18,6 +18,16 @@ export type MenuDashboard = {
   focus?: string;
 };
 
+export const integrationsLink = {
+  label: ["Integrations", "ချိတ်ဆက်မှုများ"],
+  href: "/dashboard/settings/integrations",
+} as const;
+
+export function dashboardLinks(config: MenuDashboard, showIntegrations: boolean) {
+  const links = config.links ?? [];
+  return config === menuDashboards.settings && showIntegrations ? [...links, integrationsLink] : links;
+}
+
 const resource = (
   id: string, en: string, mm: string, href: string,
   access: Pick<DashboardSource, "permission" | "managersOnly"> = {},
@@ -33,7 +43,7 @@ const visitors = resource("visitors", "Visitors", "ဧည့်သည်မျ�
 const documents = resource("documents", "Documents", "စာရွက်စာတမ်းများ", "/dashboard/documents/list");
 const roles = resource("roles", "Roles", "အသုံးပြုသူအဆင့်များ", "/dashboard/user-management/roles");
 const aquara: DashboardSource = {
-  id: "aquara", label: ["Aqara hubs", "??????????????????"],
+  id: "aquara", label: ["Aqara hubs", "Aqara ဟပ်များ"],
   href: "/dashboard/aquara", url: "/api/aquara/summary",
 };
 
@@ -67,6 +77,8 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       invoices, payments,
       resource("maintenance-fees", "Maintenance fees", "လစဉ်ထိန်းသိမ်းခများ", "/dashboard/billing/maintenance"),
       resource("utility-bills", "Utility bills", "ယူတီလီတီဘေလ်များ", "/dashboard/billing/utilities"),
+      resource("internet-bills", "Internet bills", "အင်တာနက်ဘေလ်များ", "/dashboard/billing/internet"),
+      resource("entertainment-bills", "Entertainment bills", "ဖျော်ဖြေရေးဘေလ်များ", "/dashboard/billing/entertainment"),
       resource("late-fees", "Late fees", "နောက်ကျကြေးများ", "/dashboard/billing/late-fees"),
       resource("refunds", "Refunds", "ငွေပြန်အမ်းမှုများ", "/dashboard/billing/refunds"),
       resource("expenses", "Expenses", "အသုံးစရိတ်များ", "/dashboard/billing/expenses"),
@@ -136,7 +148,6 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       { ...units, href: "/dashboard/reports/occupancy" },
       { ...requests, href: "/dashboard/reports/maintenance" },
       { ...visitors, href: "/dashboard/reports/visitor" },
-      resource("parking-slots", "Parking slots", "ကားပါကင်နေရာများ", "/dashboard/reports/parking"),
     ],
   },
   "master-setting": {

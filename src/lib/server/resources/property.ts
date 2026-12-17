@@ -130,6 +130,7 @@ export const propertyResources: Record<string, ResourceDef> = {
       floor: r.floor?.level ?? "-",
       floorName: r.floor?.name ?? "-",
       type: r.unitType?.name ?? "-",
+      isOffice: r.unitType?.isOffice ?? false,
       bedrooms: r.bedrooms,
       bathrooms: r.bathrooms,
       size: r.size,

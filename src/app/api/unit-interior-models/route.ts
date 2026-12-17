@@ -1,3 +1,4 @@
+import { d } from "@/lib/server/format";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -32,7 +33,7 @@ export const GET = handle(async (req: Request) => {
         units: {
           orderBy: { unitNumber: "asc" },
           select: {
-            id: true, unitNumber: true, floorId: true, interiorModelFileId: true,
+            id: true, createdAt: true, unitNumber: true, floorId: true, interiorModelFileId: true,
             unitType: { select: { name: true, isOffice: true } },
           },
         },
@@ -49,7 +50,7 @@ export const GET = handle(async (req: Request) => {
     buildingName: building.name,
     buildingModelName: building.modelKind === "unit" ? building.modelFile?.name ?? null : null,
     floors: building.floors,
-    units: building.units,
+    units: building.units.map(({ createdAt, ...unit }) => ({ ...unit, createdDate: d(createdAt) })),
     models,
   });
 });
