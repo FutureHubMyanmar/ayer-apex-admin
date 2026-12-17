@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -76,8 +77,7 @@ const options = (rows: ResourceRow[], key: string) => Array.from(new Set(rows.fl
 
 function DeliveryStatus({ status, lang }: { status: string; lang: Language }) {
   const label = (words[lang].statuses as Record<string, string>)[status] ?? status;
-  const tone = status === "Arrived" ? styles.info : status === "Delivered" ? styles.success : status === "Pending" ? styles.warning : styles.neutral;
-  return <span className={`${styles.statusBadge} ${tone}`}>{label}</span>;
+  return <ListStatusBadge status={status}>{label}</ListStatusBadge>;
 }
 
 export function DeliveryLogs() {

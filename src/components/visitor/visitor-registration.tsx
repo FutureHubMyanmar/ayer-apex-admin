@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -83,11 +84,10 @@ const words = {
 
 const value = (item: unknown) => item == null || item === "" ? "—" : String(item);
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-const statusClass = (status: string) => status === "Active" ? styles.success : status === "Expired" ? styles.error : status === "Revoked" ? styles.neutral : styles.warning;
 
 function PassStatus({ status, lang }: { status: string; lang: Language }) {
   const labels: Record<string, string> = words[lang].statusLabels;
-  return <span className={`${styles.statusBadge} ${statusClass(status)}`}>{labels[status] ?? status}</span>;
+  return <ListStatusBadge status={status}>{labels[status] ?? status}</ListStatusBadge>;
 }
 
 function PassActions({ row, lang, onQr, onDelete }: {

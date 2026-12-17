@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow, ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -141,9 +142,7 @@ export default function VisitorsPage() {
         </Group>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={element.status === "Checked In" ? "green" : "gray"}>
-          {t.statuses[element.status as keyof typeof t.statuses] || element.status}
-        </Badge>
+        <ListStatusBadge status={element.status}>{t.statuses[element.status as keyof typeof t.statuses] || element.status}</ListStatusBadge>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">

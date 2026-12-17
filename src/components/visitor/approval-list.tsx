@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -16,7 +17,6 @@ import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
-import { ApprovalStatus } from "@/components/visitor/approval-status";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useTranslation } from "@/hooks/useTranslation";
 import { filterApprovals, sortApprovals } from "@/lib/admin-ui/approval-list";
@@ -177,7 +177,7 @@ export function ApprovalList() {
     { key: "hostUnit", label: t.host, sortKey: "hostUnit", render: host },
     { key: "gate", label: t.gate, sortKey: "gate", render: (row) => value(row.gate) },
     { key: "requestedAt", label: t.requested, sortKey: "requestedAt", render: (row) => <span className={`${styles.mono} ${styles.muted} ${styles.nowrap}`}>{value(row.requestedAt)}</span> },
-    { key: "status", label: t.status, sortKey: "status", render: (row) => <ApprovalStatus status={value(row.status)} lang={lang} /> },
+    { key: "status", label: t.status, sortKey: "status", render: (row) => <ListStatusBadge status={value(row.status)}>{approvalStatusLabel(value(row.status), lang)}</ListStatusBadge> },
     { key: "actions", label: t.actions, align: "right", render: actions },
   ];
   const serialNumber = { label: t.serial };
@@ -259,7 +259,7 @@ export function ApprovalList() {
                 {meta.length > 0 && <small className={styles.mono}>{meta.join(" · ")}</small>}
                 {isVisible("hostUnit") && <small>{t.host}: {host(row)}</small>}
               </div></div>}
-              {isVisible("status") && <ApprovalStatus status={value(row.status)} lang={lang} />}
+              {isVisible("status") && <ListStatusBadge status={value(row.status)}>{approvalStatusLabel(value(row.status), lang)}</ListStatusBadge>}
             </div>}
             {(details.length > 0 || isVisible("actions")) && <div className={[styles.cardBottom, !visitorVisible ? styles.noAvatar : ""].join(" ")}>
               {details.length > 0 && <span className={`${styles.mono} ${styles.muted}`}>{details.join(" · ")}</span>}{isVisible("actions") && actions(row)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
@@ -10,7 +11,7 @@ import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
-import { Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
+import { Title, Paper, Table, Group, Button, TextInput, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
 import {  IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconBuildingCommunity , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -131,7 +132,7 @@ export default function UnitsPage() {
     { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text size="sm" fw={500}>{item.code}</Text></Group> },
     { key: "floor", label: t.thFloor, sortKey: "floor", render: (item) => item.floor },
     { key: "type", label: t.thType, sortKey: "type", render: (item) => t.types[item.type as keyof typeof t.types] || item.type },
-    { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <Badge variant="dot" color={item.status === "Occupied" ? "blue" : item.status === "Available" ? "green" : "orange"}>{t.status[item.status as keyof typeof t.status] || item.status}</Badge> },
+    { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <ListStatusBadge status={item.status}>{t.status[item.status as keyof typeof t.status] || item.status}</ListStatusBadge> },
     { key: "resident", label: t.thResident, render: (item) => <Text size="sm" c={item.resident === "-" ? "dimmed" : "inherit"}>{item.resident}</Text> },
     { key: "actions", label: t.thActions, align: "right", render: (item) => <Group gap={4} justify="flex-end" wrap="nowrap">
       <ActionIcon component={Link} href={`/dashboard/units/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>

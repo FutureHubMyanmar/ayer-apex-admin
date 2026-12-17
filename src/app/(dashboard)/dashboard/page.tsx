@@ -1,5 +1,7 @@
 "use client";
 
+import { RecordViewLink } from "@/components/dashboard/record-view-link";
+
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -43,7 +45,6 @@ import {
   IconArrowUpRight,
   IconArrowDownRight,
   IconClock,
-  IconEye,
   IconEdit,
   IconTrash,
   IconSelector,
@@ -689,7 +690,7 @@ export default function DashboardPage() {
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4} justify="flex-end">
-                      <ActionIcon component={Link} href={`/dashboard/visitors/history/${visitor.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                      <RecordViewLink href={`/dashboard/visitors/history/${visitor.id}`} record={visitor.name} />
                       <ActionIcon variant="subtle" onClick={() => visitorCrud.openEdit(visitor.row)}><IconEdit size={16} /></ActionIcon>
                       <ActionIcon variant="subtle" color="red" onClick={() => visitorCrud.confirmDelete(visitor.row)}><IconTrash size={16} /></ActionIcon>
                     </Group>

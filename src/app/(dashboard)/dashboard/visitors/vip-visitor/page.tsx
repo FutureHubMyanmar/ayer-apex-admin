@@ -1,23 +1,17 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ActionIcon, Badge, Group, Image, Pagination, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, Group, Image, Pagination, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
 import { IconEye, IconSearch } from "@tabler/icons-react";
 import { useResourceList } from "@/lib/client/use-resource";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
-
-const statusColors: Record<string, string> = {
-  Pending: "orange",
-  "In Progress": "blue",
-  Completed: "green",
-  Cancelled: "gray",
-};
 
 export default function VipVisitorPage() {
   const router = useRouter();
@@ -73,9 +67,7 @@ export default function VipVisitorPage() {
                   <Table.Td>{row.destination || "-"}</Table.Td>
                   <Table.Td>{row.description}</Table.Td>
                   <Table.Td>
-                    <Badge variant="light" color={statusColors[row.status] ?? "gray"} tt="none">
-                      {row.status || "Unknown"}
-                    </Badge>
+                    <ListStatusBadge status={row.status}>{row.status || "Unknown"}</ListStatusBadge>
                   </Table.Td>
                   <Table.Td>{row.requestDateTime}</Table.Td>
                   <Table.Td><Group justify="flex-end"><ActionIcon component={Link} href={`/dashboard/visitors/vip-visitor/${row.id}`} variant="subtle" color="gray" aria-label={`View ${row.code}`}><IconEye size={16} /></ActionIcon></Group></Table.Td>
