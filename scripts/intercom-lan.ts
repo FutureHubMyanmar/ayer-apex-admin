@@ -13,8 +13,8 @@ const origin = `https://${host}:${port}`;
 const tls = (process.env.INTERCOM_TLS_DIR ?? ".local/mobile-lan-tls") + "/";
 const db = new URL(process.env.DATABASE_URL!);
 if (process.env.INTERCOM_DB_NAME) db.pathname = "/" + process.env.INTERCOM_DB_NAME;
-const callsOnly = ["/max_residence", "/max_residence_demo_full"].includes(db.pathname);
-if (!["localhost", "127.0.0.1"].includes(db.hostname) || (!callsOnly && db.pathname !== "/skyhaven")) throw Error("Local pilot database required");
+const maxResidence = ["/max_residence", "/max_residence_demo_full"].includes(db.pathname);
+if (!["localhost", "127.0.0.1"].includes(db.hostname) || (!maxResidence && db.pathname !== "/skyhaven")) throw Error("Local pilot database required");
 db.hostname = "127.0.0.1";
 db.port = process.env.INTERCOM_DB_PORT ?? "55432";
 process.env.DATABASE_URL = db.href;
@@ -55,10 +55,15 @@ async function main() {
     "GET /api/mobile/intercom": intercom.GET,
     "POST /api/mobile/intercom": intercom.POST,
   };
-  if (!callsOnly) {
+  if (!maxResidence) {
     routes["GET /api/mobile/me/qr"] = residentQr.GET;
-    routes["POST /api/mobile/access-control/door"] = door.POST;
   }
+  // MAX login is limited to the intercom pilot. Require an explicit door assignment too.
+  const doorAssigned = pilot.id === process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID &&
+    pilot.unitId === process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID;
+  routes["POST /api/mobile/access-control/door"] = maxResidence && !doorAssigned
+    ? async () => Response.json({ error: "Door control unavailable" }, { status: 503 })
+    : door.POST;
   const server = createServer({
     cert: readFileSync(tls + "server.pem"), key: readFileSync(tls + "server.key"),
     minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,

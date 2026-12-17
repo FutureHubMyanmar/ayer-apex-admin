@@ -7,7 +7,7 @@ Keep the main app client for bills, controls, and requests. Use a dedicated Dio 
 ```dart
 Future<bool> sendDoorCommand(Dio pilot, String token, String action) async {
   if (action != 'open' && action != 'close') throw ArgumentError('Invalid action');
-  final uri = Uri.https('192.168.16.137:8443', '/api/mobile/access-control/door');
+  final uri = Uri.https('192.168.16.145:8443', '/api/mobile/access-control/door');
   final response = await pilot.postUri<Map<String, dynamic>>(
     uri,
     data: {'action': action},
@@ -22,7 +22,7 @@ Future<bool> sendDoorCommand(Dio pilot, String token, String action) async {
 
 For DioException inspect only `e.requestOptions.uri.origin`, `e.requestOptions.uri.path`, status and error code. HTTP 503 with `details.code == DOOR_HTTPS_REQUIRED` means the request was blocked before dispatch. Fix the URL before any new tap. To check the authenticated path without actuating hardware, POST an empty JSON object `{}` to the HTTPS door URL. Expect 400 with “Expected open or close” after authentication and configuration checks.
 
-For the A-1001 pilot send door commands to `https://192.168.16.137:8443/api/mobile/access-control/door`. The HTTP development server on port 3000 rejects door commands. Use the trusted pilot CA and resident login on 8443. Never retry an old command after changing origin.
+For the A-1001 pilot send door commands to `https://192.168.16.145:8443/api/mobile/access-control/door`. Match the host to `INTERCOM_LAN_IP` in the root `.env` and the server certificate. The HTTP development server on port 3000 rejects door commands. Use the trusted pilot CA and resident login on 8443. Never retry an old command after changing origin.
 
 Use POST /api/mobile/login with phone and password. Use the returned token on the same trusted HTTPS origin. This route works on the HTTPS admin backend independently of SIP. The shared 8443 test server still requires its existing intercom setup and only allows its designated test login. Require a deliberate tap and confirmation for each command. Disable automatic retries and duplicate taps. This endpoint is independent of call state. A signed-in, designated pilot resident can send a command even outside a call when enabled.
 
