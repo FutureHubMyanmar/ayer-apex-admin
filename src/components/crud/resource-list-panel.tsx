@@ -16,7 +16,7 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, filtersActive = false }: {
+export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, filtersActive = false, onFiltersOpenChange }: {
   exportSource: ListSource;
   title: string;
   subtitle?: string;
@@ -26,6 +26,7 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   filterTabs?: StatusTabsProps;
   showFilters?: boolean;
   filtersActive?: boolean;
+  onFiltersOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -53,7 +54,10 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
           {toolbarAction}
           <ListExportButtons title={title} source={exportSource} hidden={hidden} />
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || filtersActive || undefined}
-            aria-label="Filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((value) => !value)}><IconFilter size={19} /></ActionIcon>}
+            aria-label="Filters" aria-expanded={filtersOpen} onClick={() => {
+              setFiltersOpen(!filtersOpen);
+              onFiltersOpenChange?.(!filtersOpen);
+            }}><IconFilter size={19} /></ActionIcon>}
           <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={searchOpen || Boolean(search) || undefined}
             aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen((value) => !value)}><IconSearch size={19} /></ActionIcon>
           <Popover position="bottom-end" withinPortal shadow="md" onOpen={readColumns}>

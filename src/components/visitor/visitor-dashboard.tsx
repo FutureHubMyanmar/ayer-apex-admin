@@ -10,18 +10,20 @@ import { useListFilters } from "@/components/crud/use-list-filters";
 import { Button, Select, TextInput, UnstyledButton } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDebouncedValue } from "@mantine/hooks";
+import type { visitorLog } from "@/lib/server/visitor-log";
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IconQrcode, IconRefresh, IconTruck,
   IconUserPlus,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
 import { api } from "@/lib/client/api";
-import { useResourceList, useResourceMutations, type Option, type ResourceRow } from "@/lib/client/use-resource";
+import { useResourceList, useResourceMutations, type Option } from "@/lib/client/use-resource";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs, appISOString } from "@/lib/date-time";
 import styles from "./visitor-dashboard.module.css";
@@ -29,7 +31,8 @@ import styles from "./visitor-dashboard.module.css";
 const logId = (row: LogRow) => row.kind + "-" + row.id;
 const resources = ["visitors", "visitor-approvals", "deliveries", "visitor-passes"] as const;
 type Resource = typeof resources[number];
-type LogRow = { id: string; kind: "visitor" | "delivery"; name: string; description: string; unit: string; code: string; time: string; date: string; timestamp: number; status: string };
+type LogPage = Awaited<ReturnType<typeof visitorLog>>;
+type LogRow = LogPage["rows"][number];
 
 const copy = {
   en: {
@@ -96,7 +99,7 @@ export function VisitorDashboard() {
   const [metric, setMetric] = useState<Resource>("visitors");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [visibleCount, setVisibleCount] = useState(5);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [visitorName, setVisitorName] = useState("");
   const [hostUnit, setHostUnit] = useState("");
   const [formError, setFormError] = useState("");
@@ -113,20 +116,49 @@ export function VisitorDashboard() {
     staleTime: 60_000,
   });
   const activePasses = useQuery({ queryKey: ["visitor-dashboard", "active-passes"], queryFn: () => api<{ activePasses: number }>("/api/visitor-dashboard"), staleTime: 60_000 });
-  const visitors = useResourceList("visitors");
-  const deliveries = useResourceList("deliveries");
-  const pendingApprovals = useResourceList("visitor-approvals", { status: "Pending" });
-  const units = useQuery({ queryKey: ["units", "options"], queryFn: () => api<Option[]>("/api/resources/units?options=1"), staleTime: 60_000 });
+  const [query] = useDebouncedValue(search.trim(), 300);
+  const options = useQuery({
+    queryKey: ["visitor-dashboard", "log-options"],
+    queryFn: () => api<Record<string, string[]>>("/api/visitor-dashboard?log=options"),
+    enabled: filtersOpen,
+  });
+  const logFilters = useListFilters<LogRow>([], { name: t.person, unit: t.destination, status: t.status },
+    () => {}, () => { setSearch(""); setFilter("all"); }, undefined, options.data);
+  const params = {
+    log: "page", q: query, tab: filter, start: logFilters.start, end: logFilters.end,
+    name: logFilters.values.name ?? "", unit: logFilters.values.unit ?? "", status: logFilters.values.status ?? "",
+  };
+  const loadLog = (skip: number, take: number, signal?: AbortSignal) =>
+    api<LogPage>("/api/visitor-dashboard?" + new URLSearchParams({ ...params, skip: String(skip), take: String(take) }), { signal });
+  const log = useInfiniteQuery({
+    queryKey: ["visitor-dashboard", "log", params],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => loadLog(pageParam, pageParam === 0 ? 5 : 10, signal),
+    getNextPageParam: last => last.next ?? undefined,
+  });
+  const visibleRows = log.data?.pages.flatMap(page => page.rows) ?? [];
+  async function exportLog() {
+    const rows: LogRow[] = [];
+    let skip: number | null = 0;
+    while (skip !== null) {
+      const page: LogPage = await loadLog(skip, 250);
+      rows.push(...page.rows);
+      skip = page.next;
+    }
+    return rows;
+  }
+  const pendingApprovals = useResourceList("visitor-approvals", { status: "Pending", take: "1" });
+  const units = useQuery({ queryKey: ["units", "options"], queryFn: () => api<Option[]>("/api/resources/units?options=1"), enabled: creating, staleTime: 60_000 });
   const visitorMutation = useResourceMutations("visitors");
   const approvalMutation = useResourceMutations("visitor-approvals");
   const [visitorSummary, approvalSummary, deliverySummary] = summaries.map((query) => query.data);
   const pending = statusCount(approvalSummary, "Pending");
   const inside = statusCount(visitorSummary, "Checked In");
   const arrived = statusCount(deliverySummary, "Arrived");
-  const busy = summaries.some((query) => query.isFetching) || visitors.isFetching || deliveries.isFetching || pendingApprovals.isFetching || trend.isFetching || activePasses.isFetching;
-  const timestamps = [...summaries.map((query) => query.dataUpdatedAt), visitors.dataUpdatedAt, deliveries.dataUpdatedAt, pendingApprovals.dataUpdatedAt, activePasses.dataUpdatedAt];
+  const busy = summaries.some((query) => query.isFetching) || log.isFetching || pendingApprovals.isFetching || trend.isFetching || activePasses.isFetching;
+  const timestamps = [...summaries.map((query) => query.dataUpdatedAt), log.dataUpdatedAt, pendingApprovals.dataUpdatedAt, activePasses.dataUpdatedAt];
   const syncedAt = timestamps.every(Boolean) ? Math.min(...timestamps) : 0;
-  const hasError = summaries.some((query) => query.isError) || visitors.isError || deliveries.isError || pendingApprovals.isError || activePasses.isError;
+  const hasError = summaries.some((query) => query.isError) || log.isError || pendingApprovals.isError || activePasses.isError;
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ["menu-summary"] }), client.invalidateQueries({ queryKey: ["visitor-dashboard"] }),
     client.invalidateQueries({ queryKey: ["visitors"] }), client.invalidateQueries({ queryKey: ["visitor-approvals"] }),
@@ -145,24 +177,6 @@ export function VisitorDashboard() {
     return () => window.clearInterval(timer);
   }, [client]);
 
-  const rows = useMemo<LogRow[]>(() => {
-    const visitorRows = visitors.rows.map((row: ResourceRow): LogRow => ({
-      id: row.id, kind: "visitor", name: row.name || "—", description: [row.type, row.purpose !== "-" ? row.purpose : null].filter(Boolean).join(" · "),
-      unit: row.unit || "—", code: row.code || "—", date: row.date, time: logTime(row._raw.checkIn), timestamp: new Date(row._raw.checkIn).getTime() || 0, status: row.status || "—",
-    }));
-    const deliveryRows = deliveries.rows.map((row: ResourceRow): LogRow => ({
-      id: row.id, kind: "delivery", name: row.company || "—", description: [row.item, row.gate].filter(Boolean).join(" · "),
-      unit: row.unit || "—", code: row.code || "—", date: row.arrival, time: logTime(row._raw.arrival), timestamp: new Date(row._raw.arrival).getTime() || 0, status: row.status || "—",
-    }));
-    return [...visitorRows, ...deliveryRows].sort((a, b) => b.timestamp - a.timestamp);
-  }, [visitors.rows, deliveries.rows]);
-  const logFilters = useListFilters(rows, { name: t.person, unit: t.destination, status: t.status },
-    () => setVisibleCount(5), () => { setSearch(""); setFilter("all"); });
-  const filteredRows = rows.filter((row) => {
-    const matchesFilter = filter === "all" || (filter === "checked-in" && row.kind === "visitor" && row.status === "Checked In") || (filter === "deliveries" && row.kind === "delivery");
-    return logFilters.matches(row) && matchesFilter && `${row.name} ${row.unit} ${row.code}`.toLowerCase().includes(search.trim().toLowerCase());
-  });
-  const visibleRows = filteredRows.slice(0, visibleCount);
   const selectPage = <ExportSelectAll ids={visibleRows.map(logId)} />;
   const focusSummary = trend.data ?? summaries[resources.indexOf(metric)]?.data;
   const statusTotal = focusSummary?.statuses.reduce((sum, item) => sum + item.value, 0) ?? 0;
@@ -254,10 +268,10 @@ export function VisitorDashboard() {
 
         <section className={styles.live} aria-label={t.log}>
           <ResourceListPanel title={t.log} search={search} filtersActive={logFilters.active}
-            onSearchChange={value => { setSearch(value); setVisibleCount(5); }}
-            exportSource={{ rows: filteredRows, rowId: row => logId(row as LogRow), columns: [["name", "description"], "unit", ["code", "time"], "status"] }}
+            onSearchChange={setSearch} onFiltersOpenChange={setFiltersOpen}
+            exportSource={{ rows: exportLog, rowId: row => logId(row as LogRow), columns: [["name", "description"], "unit", ["code", "time"], "status"] }}
             filterTabs={{
-              value: filter, onChange: value => { setFilter(value); setVisibleCount(5); },
+              value: filter, onChange: setFilter,
               items: [
                 { value: "all", label: t.all, count: visitorSummary && deliverySummary ? visitorSummary.total + deliverySummary.total : "—" },
                 { value: "checked-in", label: t.checkedIn, count: visitorSummary ? inside : "—" },
@@ -280,8 +294,8 @@ export function VisitorDashboard() {
                 <LogAction row={row} checkoutLabel={t.checkout} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} />
               </div>
             ))}</div>
-          {(visitors.isLoading || deliveries.isLoading) ? <p className={styles.logMessage}>{t.loading}</p> : (visitors.isError || deliveries.isError) && !rows.length ? <p className={styles.logMessage}>{t.liveUnavailable}</p> : !filteredRows.length ? <p className={styles.logMessage}>{t.empty}</p> : null}
-          {filteredRows.length > visibleCount && <div className={styles.logFooter}><span>{t.recorded}</span><UnstyledButton type="button" onClick={() => setVisibleCount((value) => value + 10)}>{t.more}</UnstyledButton></div>}
+          {log.isLoading ? <p className={styles.logMessage}>{t.loading}</p> : log.isError && !visibleRows.length ? <p className={styles.logMessage}>{t.liveUnavailable}</p> : !visibleRows.length ? <p className={styles.logMessage}>{t.empty}</p> : null}
+          {log.hasNextPage && <div className={styles.logFooter}><span>{t.recorded}</span><UnstyledButton type="button" disabled={log.isFetching} onClick={() => void log.fetchNextPage()}>{t.more}</UnstyledButton></div>}
           </ResourceListPanel>
         </section>
 

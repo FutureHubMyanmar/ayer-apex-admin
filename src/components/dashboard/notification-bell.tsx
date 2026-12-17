@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActionIcon, Badge, Box, Group, Indicator, Menu, Portal, Progress, Text } from "@mantine/core";
 import { IconBell, IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
 import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
-import type { ResourceRow } from "@/lib/client/use-resource";
 
 const SERVICE_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
@@ -70,14 +69,16 @@ export function NotificationBell() {
     }
     seenCompletions.current = current;
   }, [completionQuery.data]);
-  const results = useQueries({
-    queries: WAITING.map((w) => ({
-      queryKey: [w.resource, "list", { status: "Pending" }],
-      queryFn: () => api<ResourceRow[]>(`/api/resources/${w.resource}?status=Pending`),
-      refetchInterval: w.resource === "maintenance-requests" ? 2_000 : 60_000,
-    })),
+  const { data: counts } = useQuery({
+    queryKey: ["pending-counts"],
+    queryFn: () => api<Record<string, number>>("/api/notifications/pending"),
+    refetchInterval: 60_000,
   });
-  const requests = results[1].data;
+  const { data: requests } = useQuery({
+    queryKey: ["maintenance-requests", "pending-alerts"],
+    queryFn: () => api<{ id: string; code: string; category: string; unit: string; host?: string; requestDateTime?: string }[]>("/api/notifications/pending?requests=1"),
+    refetchInterval: 2_000,
+  });
   const seenRequests = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!requests) return;
@@ -95,7 +96,8 @@ export function NotificationBell() {
     }
     seenRequests.current = current;
   }, [requests]);
-  const items = WAITING.map((w, i) => ({ ...w, count: results[i].data?.length ?? 0 })).filter((w) => w.count > 0);
+  const items = WAITING.map(w => ({ ...w, count: w.resource === "maintenance-requests"
+    ? requests?.length ?? 0 : counts?.[w.resource] ?? 0 })).filter(w => w.count > 0);
   const vipCount = requests?.filter(request => request.category === "VIP-Visitor").length ?? 0;
   if (vipCount) {
     const maintenance = items.findIndex(item => item.resource === "maintenance-requests");

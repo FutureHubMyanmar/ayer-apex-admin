@@ -50,6 +50,16 @@ function filterFromParams(def: ResourceDef, params: URLSearchParams) {
   return where;
 }
 
+export async function pendingCount(def: ResourceDef, session: Session): Promise<number> {
+  try {
+    assertCan(def, session, "read");
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 403) return 0;
+    throw error;
+  }
+  return delegate(prisma, def).count({ where: { status: "Pending", ...def.where, ...def.whereForSession?.(session) } });
+}
+
 export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
   if (def.permission) {
     if (!session) throw new HttpError(401, "Unauthorized");
