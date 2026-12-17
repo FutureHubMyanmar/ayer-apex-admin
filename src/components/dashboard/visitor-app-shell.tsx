@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionIcon, Menu, Tooltip, UnstyledButton } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
@@ -17,8 +17,9 @@ import { useEffect, useState } from "react";
 import { useVisibleTabs } from "@/hooks/use-visible-tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
+import { menuSummary } from "@/lib/client/menu-summary";
 import { api } from "@/lib/client/api";
-import type { DashboardSummary } from "@/lib/dashboard-summary";
+import { visibleDashboardSources } from "@/lib/menu-dashboards";
 import { appDayjs } from "@/lib/date-time";
 import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
@@ -142,7 +143,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const [now, setNow] = useState<Date | null>(null);
   const approvals = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
-    queryFn: () => api<DashboardSummary>("/api/resources/visitor-approvals/summary"),
+    queryFn: () => menuSummary("/api/resources/visitor-approvals/summary"),
     staleTime: 60_000,
     enabled: isVisitor,
   });
@@ -180,12 +181,37 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     section: section && { label: localized(section), href: section.href },
     current: page ? localized(page) : config?.sources.find(item => item.href === contextPath)?.label[locale],
   };
+  const client = useQueryClient();
+  // Start data and route loading together, only for the clicked module.
+  function loadOverview(href: string) {
+    if (href === "/dashboard") {
+      void client.prefetchQuery({ queryKey: ["dashboard"], queryFn: () => api("/api/dashboard") });
+      return;
+    }
+    const menu = href.split("/")[3];
+    if (menu === "amenities" || !Object.hasOwn(menuDashboards, menu)) return;
+    const target = menuDashboards[menu];
+    const sources = visibleDashboardSources(target, session);
+    const focus = sources.find(source => source.id === target.focus) ?? sources[0];
+    for (const { url } of sources) {
+      void client.prefetchQuery({
+        queryKey: ["menu-summary", url], queryFn: () => menuSummary(url), staleTime: 60_000, retry: false,
+      });
+    }
+    if (focus) void client.prefetchQuery({
+      queryKey: ["menu-summary", focus.url, "trend"], queryFn: () => menuSummary(focus.url, true),
+      staleTime: 60_000, retry: false,
+    });
+  }
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
     const link = (
       <Link key={href} href={href} className={`${styles.moduleLink} ${active ? styles.moduleActive : ""}`}
-        aria-current={active ? "page" : undefined} aria-label={label} onClick={() => setMobileOpen(false)}>
+        aria-current={active ? "page" : undefined} aria-label={label} onClick={event => {
+          setMobileOpen(false);
+          if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && href !== pathname) loadOverview(href);
+        }}>
         <Icon size={20} stroke={1.7} aria-hidden="true" />
         <span className={styles.moduleLabel}>{label}</span>
       </Link>

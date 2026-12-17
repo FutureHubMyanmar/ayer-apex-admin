@@ -23,6 +23,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
 import { api } from "@/lib/client/api";
+import { menuSummary } from "@/lib/client/menu-summary";
 import { useResourceList, useResourceMutations, type Option } from "@/lib/client/use-resource";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs, appISOString } from "@/lib/date-time";
@@ -107,12 +108,12 @@ export function VisitorDashboard() {
 
   const summaries = useQueries({ queries: resources.map((resource) => ({
     queryKey: ["menu-summary", `/api/resources/${resource}/summary`],
-    queryFn: () => api<DashboardSummary>(`/api/resources/${resource}/summary`),
+    queryFn: () => menuSummary(`/api/resources/${resource}/summary`),
     staleTime: 60_000,
   })) });
   const trend = useQuery({
     queryKey: ["menu-summary", `/api/resources/${metric}/summary`, "trend"],
-    queryFn: () => api<DashboardSummary>(`/api/resources/${metric}/summary?trend=1`),
+    queryFn: () => menuSummary(`/api/resources/${metric}/summary`, true),
     staleTime: 60_000,
   });
   const activePasses = useQuery({ queryKey: ["visitor-dashboard", "active-passes"], queryFn: () => api<{ activePasses: number }>("/api/visitor-dashboard"), staleTime: 60_000 });

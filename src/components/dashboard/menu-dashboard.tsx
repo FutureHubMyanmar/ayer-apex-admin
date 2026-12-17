@@ -18,9 +18,10 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxi
 import { DashboardChartContainer } from "./dashboard-chart-container";
 import { ElectricityGauges, electricitySummaryQueryKey } from "./electricity-gauges";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
+import { menuSummary } from "@/lib/client/menu-summary";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useTranslation } from "@/hooks/useTranslation";
-import { api, ApiError } from "@/lib/client/api";
+import { ApiError } from "@/lib/client/api";
 import type { DashboardLabel, DashboardSource, MenuDashboard } from "@/lib/menu-dashboards";
 import classes from "./menu-dashboard.module.css";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -100,14 +101,14 @@ export function MenuDashboardView({ menu, config, sources }: {
   const summaries = useQueries({
     queries: sources.map(source => ({
       queryKey: ["menu-summary", source.url],
-      queryFn: () => api<DashboardSummary>(source.url),
+      queryFn: () => menuSummary(source.url),
       staleTime: 60_000,
       retry,
     })),
   });
   const detail = useQuery({
     queryKey: ["menu-summary", focus?.url, "trend"],
-    queryFn: () => api<DashboardSummary>(`${focus!.url}?trend=1`),
+    queryFn: () => menuSummary(focus!.url, true),
     enabled: !!focus,
     staleTime: 60_000,
     retry,

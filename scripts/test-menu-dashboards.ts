@@ -5,6 +5,31 @@ import { join } from "node:path";
 import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { dashboardScope, summarizeRecords, type SummaryDelegate } from "../src/lib/server/dashboard-summary";
+import { menuSummary } from "../src/lib/client/menu-summary";
+
+test("overview cards and trend share a request and a denied card fails independently", async t => {
+  const calls: string[] = [];
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {} });
+  t.after(() => { Reflect.deleteProperty(globalThis, "window"); });
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    return Response.json({
+      visitors: { data: { total: 20, trend: [{ month: "2026-11", value: 4 }] } },
+      deliveries: { data: { total: 10 } },
+      users: { status: 403, error: "Forbidden" },
+    });
+  });
+  const [visitors, deliveries, trend] = await Promise.all([
+    menuSummary("/api/resources/visitors/summary"),
+    menuSummary("/api/resources/deliveries/summary"),
+    menuSummary("/api/resources/visitors/summary", true),
+    assert.rejects(menuSummary("/api/resources/users/summary"), { status: 403 }),
+  ]);
+  assert.deepEqual(calls, ["/api/resources/visitors/summary?trend=1&also=deliveries&also=users"]);
+  assert.equal(visitors.total, 20);
+  assert.equal(deliveries.total, 10);
+  assert.equal(trend.trend[0].value, 4);
+});
 import { resources } from "../src/lib/server/resources";
 import { menuDashboards, visibleDashboardNavigation, visibleDashboardSources } from "../src/lib/menu-dashboards";
 import { appDayjs } from "../src/lib/date-time";
@@ -73,7 +98,7 @@ test("six-month summaries count all records using Myanmar calendar boundaries", 
   assert.deepEqual(result.statuses, [{ name: "Approved", value: 6000 }, { name: "Pending", value: 2 }]);
   assert.deepEqual(result.trend.map(item => item.month), ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
   assert.deepEqual(result.trend.map(item => item.value), [0, 0, 0, 0, 1, 2]);
-  assert.equal(countCalls, 8);
+  assert.equal(countCalls, 6);
   assert.deepEqual(Object.keys(result).sort(), ["activity", "generatedAt", "statuses", "thisMonth", "total", "trend"]);
 });
 

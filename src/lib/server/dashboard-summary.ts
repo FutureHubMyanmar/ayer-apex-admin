@@ -35,19 +35,21 @@ export async function summarizeRecords(
   const months = options.trend
     ? Array.from({ length: 6 }, (_, index) => start.subtract(5 - index, "month"))
     : [];
-  const [total, thisMonth, groups, trend] = await Promise.all([
-    delegate.count({ where: options.where }),
-    delegate.count({ where: inMonth(start) }),
+  // Status groups cover every row, including null. Reuse the current month in the trend.
+  const current = delegate.count({ where: inMonth(start) });
+  const [count, thisMonth, groups, trend] = await Promise.all([
+    options.statusField ? undefined : delegate.count({ where: options.where }),
+    current,
     options.statusField
       ? delegate.groupBy({ by: [options.statusField], where: options.where, _count: { _all: true } })
       : Promise.resolve([]),
     Promise.all(months.map(async month => ({
       month: month.format("YYYY-MM"),
-      value: await delegate.count({ where: inMonth(month) }),
+      value: await (month.valueOf() === start.valueOf() ? current : delegate.count({ where: inMonth(month) })),
     }))),
   ]);
   return {
-    total,
+    total: count ?? groups.reduce((sum, group) => sum + (group._count as { _all: number })._all, 0),
     thisMonth,
     activity: options.activity ?? "created",
     statuses: groups.map(group => ({

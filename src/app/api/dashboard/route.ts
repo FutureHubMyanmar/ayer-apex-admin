@@ -36,22 +36,17 @@ export const GET = handle(async () => {
   const tomorrowStart = now.add(1, "day").startOf("day").toDate();
 
   const [
-    totalUnits, occupiedUnits, activeResidents, newResidentsThisMonth, newResidentsLastMonth,
-    unpaidInvoices, openMaintenance, urgentMaintenance, maintThisMonth, maintLastMonth,
+    activeResidents, newResidentsThisMonth, newResidentsLastMonth,
+    openMaintenance, urgentMaintenance,
     invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
     pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday,
   ] = await Promise.all([
-    prisma.unit.count(),
-    prisma.unit.count({ where: { status: "Occupied" } }),
     prisma.resident.count({ where: { status: "Active" } }),
     prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }),
     prisma.resident.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
-    prisma.invoice.findMany({ where: { status: "Unpaid" }, select: { dueDate: true } }),
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] } } }),
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] }, priority: { in: ["High", "Urgent"] } } }),
-    prisma.maintenanceRequest.count({ where: { ...serviceScope, createdAt: { gte: startOfMonth } } }),
-    prisma.maintenanceRequest.count({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
     prisma.invoice.findMany({ where: { issueDate: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, issueDate: true } }),
     prisma.utilityBill.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
     prisma.maintenanceFee.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
@@ -70,7 +65,12 @@ export const GET = handle(async () => {
     prisma.visitor.count({ where: { checkIn: { gte: todayStart, lt: tomorrowStart } } }),
   ]);
 
-  const overdue = unpaidInvoices.filter((i) => dayjs(i.dueDate).isBefore(now, "day")).length;
+  const totalUnits = unitStatuses.reduce((sum, group) => sum + group._count._all, 0);
+  const occupiedUnits = unitStatuses.find(group => group.status === "Occupied")?._count._all ?? 0;
+  const maintThisMonth = maintRecent.filter(row => row.createdAt >= startOfMonth).length;
+  const maintLastMonth = maintRecent.length - maintThisMonth;
+  const unpaidInvoices = invoiceStatuses.filter(row => row.status === "Unpaid");
+  const overdue = unpaidInvoices.filter((i) => i.dueDate < todayStart).length;
   const occupancy = totalUnits ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
 
   const inv = byMonth(invoices.map((i) => ({ amount: i.amount, date: i.issueDate })), months12);
@@ -96,7 +96,7 @@ export const GET = handle(async () => {
   for (const i of invoiceStatuses) {
     if (i.status === "Paid") statusCounts.Paid++;
     else if (i.status === "Cancelled") statusCounts.Cancelled++;
-    else if (dayjs(i.dueDate).isBefore(now, "day")) statusCounts.Overdue++;
+    else if (i.dueDate < todayStart) statusCounts.Overdue++;
     else statusCounts.Pending++;
   }
 
