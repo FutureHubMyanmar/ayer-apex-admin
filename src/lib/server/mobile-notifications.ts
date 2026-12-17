@@ -4,7 +4,7 @@ import { getFormatCtx } from "@/lib/server/crud";
 import { d, money as fmtMoney } from "@/lib/server/format";
 import type { MobileResident } from "@/lib/server/mobile-auth";
 import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
-import { extractDeclineReason } from "@/lib/server/service-workflow";
+import { completedFollowUpForReview, extractDeclineReason, reworkReviewNotificationId } from "@/lib/server/service-workflow";
 
 export type MobileNotification = {
   id: string;
@@ -45,7 +45,7 @@ export async function notificationsFor(r: MobileResident) {
               { status: { in: ["Cancelled", "Declined"] } },
             ],
           },
-          include: { unit: { select: { unitNumber: true } } },
+          include: { unit: { select: { unitNumber: true } }, workOrders: completedFollowUpForReview },
           orderBy: { updatedAt: "desc" },
           take: 30,
         })
@@ -144,11 +144,12 @@ export async function notificationsFor(r: MobileResident) {
         };
       }
       if (m.status === "Done") {
+        const followUp = m.workOrders[0];
         return {
-          id: `req-${m.id}-Done`,
+          id: followUp ? reworkReviewNotificationId(followUp.id) : `req-${m.id}-Done`,
           type: "request" as const,
-          title: unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work",
-          message: "The technician has marked your request as Done. Please check the work and select Complete in Sky Haven if you're satisfied.",
+          title: followUp ? "Please check the rework" : unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work",
+          message: `Please review the work for ${m.code}. Select Complete if you're satisfied, or Request Rework if something still needs attention.`,
           date: appISOString(m.updatedAt),
         };
       }

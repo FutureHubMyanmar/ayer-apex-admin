@@ -173,7 +173,7 @@ export default function MaintenanceDetailPage() {
                   <Text size="sm" c="dimmed" mt={4}>{t.date}: {request.requestDateTime}</Text>
                 </Stack>
                 <Badge size="xl" variant="dot" color={getStatusColor(request.status)}>
-                  {request.status === "Completed" ? "Done" : request.status}
+                  {request.status === "Completed" ? "Done" : request.status === "Rework Requested" ? "Rework" : request.status}
                 </Badge>
               </Group>
 
@@ -338,6 +338,11 @@ export default function MaintenanceDetailPage() {
                             </Badge>
                           </Table.Td>
                           <Table.Td ta="right">
+                            {canManage && request.status === "Rework Requested" && taskItem.followUpOfId && taskItem.status === "Pending" && taskItem.assignedTo === "Unassigned" && (
+                              <Button size="xs" variant="light" mr="xs" component={Link} href={`/dashboard/maintenance/task-form?${new URLSearchParams({ task: taskItem.id, mode: "edit", returnTo: `/dashboard/maintenance/${id}` })}`}>
+                                {lang === "mm" ? "တာဝန်ပေးရန်" : "Assign rework"}
+                              </Button>
+                            )}
                             <ActionIcon
                               variant="subtle"
                               color="gray"

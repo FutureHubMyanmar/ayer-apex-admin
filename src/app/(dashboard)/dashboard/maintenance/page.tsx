@@ -41,6 +41,7 @@ const translations = {
     statuses: {
       Pending: "Pending",
       "In Progress": "In Progress",
+      "Rework Requested": "Rework",
       Completed: "Done",
       Done: "Done",
       Cancelled: "Cancelled",
@@ -76,6 +77,7 @@ const translations = {
     statuses: {
       Pending: "စောင့်ဆိုင်းဆဲ",
       "In Progress": "ဆောင်ရွက်ဆဲ",
+      "Rework Requested": "Rework",
       Completed: "ပြီးစီး (Done)",
       Done: "ပြီးစီး (Done)",
       Cancelled: "ပယ်ဖျက်ပြီး",
@@ -224,7 +226,7 @@ export default function MaintenancePage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={[{ value: "Pending", label: "Pending" }, { value: "In Progress", label: "In Progress" }, { value: "Done", label: "Done" }, { value: "Completed", label: "Completed" }, { value: "Declined", label: "Declined" }, { value: "Cancelled", label: "Cancelled" }]}
+              data={[{ value: "Pending", label: "Pending" }, { value: "Rework Requested", label: t.statuses["Rework Requested"] }, { value: "In Progress", label: "In Progress" }, { value: "Done", label: "Done" }, { value: "Completed", label: "Completed" }, { value: "Declined", label: "Declined" }, { value: "Cancelled", label: "Cancelled" }]}
               clearable
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}

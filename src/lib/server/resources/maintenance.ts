@@ -50,7 +50,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       declineReason: optStr,
       description: str,
       priority: z.preprocess((value) => value ?? undefined, str.default("Medium")),
-      status: z.enum(["Pending", "In Progress", "Done", "Completed", "Cancelled", "Declined"]).default("Pending"),
+      status: z.enum(["Pending", "In Progress", "Done", "Completed", "Cancelled", "Declined", "Rework Requested"]).default("Pending"),
       date: date.default(() => new Date()),
       cost: optMoney,
     }),
