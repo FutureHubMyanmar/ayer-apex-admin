@@ -3,6 +3,14 @@ import { hash } from "bcryptjs";
 import { str, optStr, ref, date, optDate, optInt } from "@/lib/server/zod";
 import { d } from "@/lib/server/format";
 import type { ResourceDef, Tx } from "./types";
+import { residentQrEnabled, syncResidentDoor } from "../hikcentral/resident-door";
+import { canManageHikCentral } from "../hikcentral-access";
+
+const residentInclude = {
+  unit: { include: { building: true, floor: { select: { building: { select: { name: true } } } } } },
+  residentType: true,
+  _count: { select: { family: true } },
+};
 
 /** A unit is Occupied while it has at least one active resident. */
 export async function syncUnitOccupancy(tx: Tx, unitId?: string | null) {
@@ -33,12 +41,10 @@ export const residentResources: Record<string, ResourceDef> = {
       /** Turns off mobile-app access */
       revokeApp: z.coerce.boolean().optional(),
     }),
-    hidden: ["appPassword"],
-    include: {
-      unit: { include: { building: true, floor: { select: { building: { select: { name: true } } } } } },
-      residentType: true,
-      _count: { select: { family: true } },
-    },
+    hidden: ["appPassword", "doorCredential"],
+    include: residentInclude,
+    includeForSession: session => residentQrEnabled() && canManageHikCentral(session)
+      ? { ...residentInclude, doorCredential: { select: { status: true } } } : residentInclude,
     orderBy: { name: "asc" },
     label: (r) => (r.unit ? `${r.name} (${r.unit.unitNumber})` : r.name),
     toData: async (input) => {
@@ -60,12 +66,17 @@ export const residentResources: Record<string, ResourceDef> = {
       moveInDate: d(r.moveInDate),
       moveOutDate: d(r.moveOutDate),
       familyCount: r._count?.family ?? 0,
+      qrStatus: r.doorCredential?.status,
       appAccess: r.appPassword ? "Enabled" : "Not set",
       lastAppLogin: r.lastAppLogin ? d(r.lastAppLogin) : "-",
       status: r.status,
       color: r.residentType?.name === "Owner" ? "blue" : "teal",
     }),
     afterWrite: async (tx, record, before) => {
+      if (record && residentQrEnabled()) {
+        const registering = !before || before.status !== "Active" || !before.unitId;
+        await syncResidentDoor(tx, await tx.resident.findUniqueOrThrow({ where: { id: record.id } }), registering);
+      }
       await syncUnitOccupancy(tx, record?.unitId);
       if (before?.unitId && before.unitId !== record?.unitId) await syncUnitOccupancy(tx, before.unitId);
     },
@@ -130,7 +141,7 @@ export const residentResources: Record<string, ResourceDef> = {
         const exists = await tx.resident.findFirst({ where: { name: record.residentName, unitId: record.unitId } });
         if (!exists) {
           const { nextCode } = await import("@/lib/server/codes");
-          await tx.resident.create({
+          const created = await tx.resident.create({
             data: {
               code: await nextCode(tx, "RES"),
               name: record.residentName,
@@ -139,14 +150,20 @@ export const residentResources: Record<string, ResourceDef> = {
               moveInDate: record.date,
             },
           });
+          await syncResidentDoor(tx, created);
         } else {
-          await tx.resident.update({ where: { id: exists.id }, data: { status: "Active", moveInDate: record.date, moveOutDate: null } });
+          const updated = await tx.resident.update({ where: { id: exists.id }, data: { status: "Active", moveInDate: record.date, moveOutDate: null } });
+          await syncResidentDoor(tx, updated);
         }
       } else {
-        await tx.resident.updateMany({
+        const moved = await tx.resident.findMany({
           where: { name: record.residentName, unitId: record.unitId, status: "Active" },
-          data: { status: "Moved Out", moveOutDate: record.date },
         });
+        for (const resident of moved) {
+          const updated = await tx.resident.update({ where: { id: resident.id },
+            data: { status: "Moved Out", moveOutDate: record.date } });
+          await syncResidentDoor(tx, updated);
+        }
       }
       await syncUnitOccupancy(tx, record.unitId);
     },

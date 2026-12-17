@@ -342,6 +342,26 @@ model Resident {
   bookings   AmenityBooking[]
   feedback   Feedback[]
   visitorInvites VisitorPass[]
+  doorCredential ResidentDoorCredential?
+}
+
+model ResidentDoorCredential {
+  id String @id @default(cuid())
+  residentId String? @unique
+  resident Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  serverOrigin String
+  orgIndexCode String
+  personCode String @unique
+  cardNo String @unique
+  personId String?
+  status String @default("Pending")
+  nextAttemptAt DateTime
+  validFrom DateTime
+  validTo DateTime
+  encryptedImage String? @db.Text
+  imageContentType String?
+
+  @@index([status, nextAttemptAt])
 }
 
 model FamilyMember {

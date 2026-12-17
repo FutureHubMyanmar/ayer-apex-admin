@@ -6,14 +6,16 @@ import type { Duplex } from "node:stream";
 import { createHash } from "node:crypto";
 import { pilotNetworks } from "./intercom-networks";
 
-const host = "192.168.16.137";
+const host = process.env.INTERCOM_LAN_IP ?? "192.168.16.137";
+if (!pilotNetworks()(host)) throw Error("Expected a building LAN address");
 const port = 8443;
 const origin = `https://${host}:${port}`;
-const tls = ".local/mobile-lan-tls/";
+const tls = (process.env.INTERCOM_TLS_DIR ?? ".local/mobile-lan-tls") + "/";
 const db = new URL(process.env.DATABASE_URL!);
-if (!["localhost", "127.0.0.1"].includes(db.hostname) || db.pathname !== "/skyhaven") throw Error("Local pilot database required");
+const callsOnly = db.pathname === "/max_residence";
+if (!["localhost", "127.0.0.1"].includes(db.hostname) || (!callsOnly && db.pathname !== "/skyhaven")) throw Error("Local pilot database required");
 db.hostname = "127.0.0.1";
-db.port = "55432";
+db.port = process.env.INTERCOM_DB_PORT ?? "55432";
 process.env.DATABASE_URL = db.href;
 process.env.NEXTAUTH_URL = origin;
 const clients = new Map<string, number[]>();
@@ -34,6 +36,7 @@ async function main() {
   const intercom = await import("../src/app/api/mobile/intercom/route");
   const door = await import("../src/app/api/mobile/access-control/door/route");
   const me = await import("../src/app/api/mobile/me/route");
+  const residentQr = await import("../src/app/api/mobile/me/qr/route");
   const home = await import("../src/app/api/mobile/home/route");
   const pilot = await prisma.resident.findFirst({
     where: { id: process.env.INTERCOM_PILOT_RESIDENT_ID, status: "Active", appPassword: { not: null } },
@@ -50,8 +53,11 @@ async function main() {
     "GET /api/mobile/home": home.GET,
     "GET /api/mobile/intercom": intercom.GET,
     "POST /api/mobile/intercom": intercom.POST,
-    "POST /api/mobile/access-control/door": door.POST,
   };
+  if (!callsOnly) {
+    routes["GET /api/mobile/me/qr"] = residentQr.GET;
+    routes["POST /api/mobile/access-control/door"] = door.POST;
+  }
   const server = createServer({
     cert: readFileSync(tls + "server.pem"), key: readFileSync(tls + "server.key"),
     minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,
@@ -64,8 +70,10 @@ async function main() {
     try {
       if (!permitted(ip)) return send(403, { error: "Network outside pilot", clientIp: ip });
       if (!allowed(ip, 90, "http")) return send(429, { error: "Try later" });
-      if (req.url === "/health" && req.method === "GET") return send(200, { status: "ok" });
       const path = req.url?.split("?")[0];
+      if (req.method === "GET" && (path === "/" || path === "/health")) {
+        return send(200, { status: "ok" });
+      }
       const handler = routes[req.method + " " + path];
       if (!handler) return send(404, { error: "Unknown pilot route" });
       const headers = { authorization: req.headers.authorization ?? "", "x-real-ip": ip, "content-type": "application/json" };
@@ -88,6 +96,11 @@ async function main() {
         if (!resident.unitId || !mobileIntercomEnabled(resident.id, resident.unitId)) return send(403, { error: "Outside pilot" });
       }
       const result = await handler(input);
+      if (handler === residentQr.GET && result.ok) {
+        res.writeHead(result.status, Object.fromEntries(result.headers));
+        res.end(Buffer.from(await result.arrayBuffer()));
+        return;
+      }
       const body = await result.json();
       if (isLogin && result.ok && body.resident?.id !== pilot.id) return send(403, { error: "Outside pilot" });
       send(result.status, body);

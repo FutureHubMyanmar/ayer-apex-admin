@@ -1,5 +1,10 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.INTEGRATION_HIKCENTRAL_RESIDENT_ORG_ID) {
+      const { startResidentDoorWorker } = await import("./lib/server/hikcentral/resident-door");
+      const { prisma } = await import("./lib/prisma");
+      startResidentDoorWorker(prisma);
+    }
     if (process.env.EMAIL_ENABLED === "true" && process.env.EMAIL_WORKER_ENABLED !== "false") {
       const [{ startRequestEmailWorker }, { prisma }] = await Promise.all([
         import("./lib/server/request-email"), import("./lib/prisma"),

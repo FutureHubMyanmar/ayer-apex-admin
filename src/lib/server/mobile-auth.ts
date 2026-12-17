@@ -130,6 +130,8 @@ export function requireUnit(resident: MobileResident) {
 
 export function profileOf(r: MobileResident) {
   return {
+    qrUrl: r.unitId && process.env.INTEGRATION_HIKCENTRAL_PERSON_ENABLED === "true" &&
+      process.env.INTEGRATION_HIKCENTRAL_RESIDENT_ORG_ID?.trim() ? "/api/mobile/me/qr" : null,
     id: r.id,
     code: r.code,
     name: r.name,

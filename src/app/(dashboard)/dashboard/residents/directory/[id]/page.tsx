@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ResidentQr } from "@/components/crud/resident-qr";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Badge, Button, Menu } from "@mantine/core";
@@ -117,6 +118,7 @@ export default function ResidentDetailPage() {
           <div><div className={styles.nameLine}><h2>{value(item.name)}</h2><Badge tt="none" size="lg" fw={500} color={item.status === "Active" ? "green" : "gray"} variant="light">{value(item.status)}</Badge><Badge tt="none" size="lg" fw={500} color="red" variant="light">{value(item.residentType)}</Badge></div><p>Resident ID: {value(item.code)}</p></div>
         </div>
         <div className={styles.actions}>{unitHref && <Button component={Link} href={unitHref} variant="default" className={styles.secondary} leftSection={<IconBuilding size={18} />}>View Unit</Button>}
+          {unitId && item.status === "Active" && !!item.qrStatus && <ResidentQr key={id} id={id} name={value(item.name)} />}
           <EditRecordButton resource="residents" row={item} className={styles.primary} leftSection={<IconEdit size={18} />}>Edit Profile</EditRecordButton></div>
       </div>
       <div className={styles.metadata}><span><IconHome />Unit {value(item.unit)}</span><span><IconBuilding />{value(item.building)}</span><span><IconPhone />{value(item.phone)}</span><span><IconCalendar />Move-in: {date(item._raw.moveInDate)}</span><span><IconUsers />Household: {family.isLoading ? "…" : family.isError ? "Unavailable" : `${family.rows.length} ${family.rows.length === 1 ? "member" : "members"}`}</span></div>

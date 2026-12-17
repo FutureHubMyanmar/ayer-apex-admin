@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, randomBytes, randomInt } from "node:crypto";
+import { imageKey, encryptImage, decryptImage } from "./qr-storage";
+import { randomBytes, randomInt } from "node:crypto";
 import type { Prisma, PrismaClient, VisitorPass } from "@prisma/client";
 import { z } from "zod";
 import { HttpError } from "@/lib/server/session";
@@ -19,12 +20,6 @@ type LegacyClient = ReturnType<typeof createHikCentralVisitorClient>;
 type PersonClient = Pick<ReturnType<typeof createHikPersonClient>,
   "serverOrigin" | "assertStaticQr" | "create" | "findByCode" | "findManagedPerson" | "getStaticQr" | "remove" | "updateVisitorPerson">;
 type PassForDoor = Pick<VisitorPass, "hostUnitId" | "validFrom" | "validTo" | "status">;
-
-function imageKey() {
-  const value = process.env.INTEGRATION_HIKCENTRAL_QR_STORAGE_KEY ?? "";
-  if (!/^[0-9a-f]{64}$/i.test(value)) throw new Error("HikCentral QR storage requires a 64-character hex key");
-  return Buffer.from(value, "hex");
-}
 
 function doorSettings() {
   const accessLevelId = z.coerce.number().int().positive().max(2_147_483_647)
@@ -118,21 +113,6 @@ export async function guardVisitorDoorChange(tx: Prisma.TransactionClient, id: s
     },
   });
   if (!queued.count) throw new HttpError(409, "The HikCentral pass changed while saving. Try again.");
-}
-
-function encryptImage(key: Buffer, id: string, image: Buffer) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  cipher.setAAD(Buffer.from(id));
-  return Buffer.concat([iv, cipher.update(image), cipher.final(), cipher.getAuthTag()]).toString("base64");
-}
-
-function decryptImage(id: string, encryptedImage: string) {
-  const encoded = Buffer.from(encryptedImage, "base64");
-  const decipher = createDecipheriv("aes-256-gcm", imageKey(), encoded.subarray(0, 12));
-  decipher.setAAD(Buffer.from(id));
-  decipher.setAuthTag(encoded.subarray(-16));
-  return Buffer.concat([decipher.update(encoded.subarray(12, -16)), decipher.final()]);
 }
 
 export async function visitorDoorQrResponse(db: PrismaClient, passId: string, hostUnitId?: string) {
