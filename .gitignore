@@ -64,3 +64,4 @@ serviceAccountKey.json
 /ftp
 /.vip-test/
 /debug.log
+/background-server.log

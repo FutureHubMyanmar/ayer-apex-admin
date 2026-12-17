@@ -3,6 +3,7 @@ name: sky-haven-asterisk-pilot
 services:
   pbx:
     build: .
+    restart: always
     environment:
       SIP_LAN_IP: ${SIP_LAN_IP:?Set SIP_LAN_IP to the Windows LAN IPv4 address}
     ports:
