@@ -43,11 +43,11 @@ export function ExportSelectionCount() {
   </UnstyledButton>;
 }
 
-export function ExportSelectAll({ ids }: { ids: string[] }) {
+export function ExportSelectAll({ ids, label }: { ids: string[]; label?: string }) {
   const selection = useExportSelection();
   if (!selection) return null;
   const count = ids.filter(id => selection.ids.has(id)).length;
-  return <Checkbox size="xs" color="#b0163f" aria-label={selection.mm ? "ဤစာမျက်နှာရှိ အားလုံးရွေးရန်" : "Select all on this page"}
+  return <Checkbox size="xs" color="#b0163f" label={label} aria-label={label ?? (selection.mm ? "ဤစာမျက်နှာရှိ အားလုံးရွေးရန်" : "Select all on this page")}
     disabled={!ids.length} checked={!!ids.length && count === ids.length} indeterminate={count > 0 && count < ids.length}
     onChange={event => selection.update(ids, event.currentTarget.checked)} />;
 }

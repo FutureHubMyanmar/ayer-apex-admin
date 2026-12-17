@@ -4,7 +4,8 @@ import { ExportSelectionProvider, ExportSelectRow, ExportSelectAll } from "@/com
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
-import { useCrud } from "@/components/crud/use-crud";import { SimpleGrid, Title, Paper, Group, Button, TextInput, Stack, Card, Text, Badge, ThemeIcon, ActionIcon } from "@mantine/core";
+import { useCrud } from "@/components/crud/use-crud";
+import { SimpleGrid, Divider, Paper, Group, Button, TextInput, Stack, Card, Text, Badge, ThemeIcon, ActionIcon } from "@mantine/core";
 import { IconPlus, IconSearch, IconSpeakerphone, IconCalendar, IconEye, IconEdit, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useState } from "react";
@@ -19,6 +20,8 @@ const translations = {
     title: "Announcements",
     subtitle: "Broadcast important news and updates to all residents.",
     addBtn: "Create Announcement",
+    selectAll: "Select all",
+    search: "Search",
     searchPlaceholder: "Search announcements...",
     priorityLabel: "Priority",
     priorities: {
@@ -31,6 +34,8 @@ const translations = {
     title: "အသိပေးချက်များ",
     subtitle: "နေထိုင်သူများအားလုံးအတွက် အရေးကြီးသော သတင်းနှင့် အပ်ဒိတ်များကို ကြေညာပါ။",
     addBtn: "အသိပေးချက်အသစ်ဖန်တီးရန်",
+    selectAll: "အားလုံးရွေးရန်",
+    search: "ရှာဖွေရန်",
     searchPlaceholder: "အသိပေးချက်များကို ရှာဖွေရန်...",
     priorityLabel: "ဦးစားပေး",
     priorities: {
@@ -47,7 +52,7 @@ export default function AnnouncementsPage() {
   const [search, setSearch] = useState("");
   const dateRange = useListDateRange();
   const filtered = announcements.filter((item) => dateRange.matches(item.date) && matchesResourceSearch(item, search, ["code", "title", "content", "priority", "date"]));
-  const { lang, mounted } = useTranslation();
+  const { lang } = useTranslation();
   const t = translations[lang];
 
   
@@ -60,17 +65,26 @@ export default function AnnouncementsPage() {
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
 
       <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
-        <ExportSelectAll ids={filtered.map(row => String(row.id))} />
-        <ListExportButtons title={t.title} source={{ rows: filtered, columns: ["code", "title", "content", "priority", "date"] }} />
-        <TextInput
-          placeholder={t.searchPlaceholder}
-          leftSection={<IconSearch size={16} />}
-          mb="xl"
-          size="md"
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
-        />
-        <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md"><ListDateFields range={dateRange} /></SimpleGrid>
+        <Group justify="space-between" gap="xs">
+          <ExportSelectAll label={t.selectAll} ids={filtered.map(row => String(row.id))} />
+          <Group ml="auto">
+            <ListExportButtons title={t.title} source={{ rows: filtered, columns: ["code", "title", "content", "priority", "date"] }} />
+          </Group>
+        </Group>
+        <Divider mt="sm" />
+        <SimpleGrid className={visitorStyles.searchPanel} lang={lang === "mm" ? "my" : "en"}
+          cols={{ base: 1, sm: 3 }} spacing="sm" mb="md" style={{ paddingInline: 0 }}>
+          <TextInput
+            label={t.search}
+            placeholder={t.searchPlaceholder}
+            leftSection={<IconSearch size={16} />}
+            radius="md"
+            classNames={{ label: visitorStyles.inputLabel, input: visitorStyles.filterInput }}
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+          <ListDateFields range={dateRange} classNames={{ label: visitorStyles.inputLabel, input: visitorStyles.filterInput, placeholder: visitorStyles.datePlaceholder }} />
+        </SimpleGrid>
         <Stack gap="md">
           {filtered.map((item) => (
             <Card key={item.id} withBorder padding="lg" radius="md">
