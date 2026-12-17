@@ -13,7 +13,8 @@ import {
 } from "@tabler/icons-react";
 import { SectionCard } from "@/components/ui/section-card";
 import { ReactivatePassModal } from "@/components/visitor/reactivate-pass-modal";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { DetailPanels } from "@/components/admin-ui/detail-panels";
+import { PropertyLink } from "@/components/property/property-detail";
 import { downloadVisitorPassQr, VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
 import { useTranslation } from "@/hooks/useTranslation";
 import { detailText, visitorPassOptionalDetails, visitorPassValidityLabel } from "@/lib/admin-ui/visitor-pass-detail";
@@ -182,85 +183,77 @@ export default function VisitorRegistrationDetailPage() {
   </>;
 
   return <div className={styles.page}>
-    <section className={styles.hero} aria-labelledby="pass-detail-title">
-      <VisitorBreadcrumb items={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.registration, href: "/dashboard/visitors/registration" }, { label: `${t.pass}${code ? " " + code : ""}` }]} />
-      <div className={styles.heading}>
-        <div className={styles.headingText}>
-          <div className={styles.titleLine}>
-            <h1 id="pass-detail-title"><span className={styles.desktopOnly}>{t.title}</span><span className={styles.mobileOnly}>{t.pass}{code ? " " + code : ""}</span></h1>
-            {code && <span className={styles.codeChip}>{code}</span>}
-            {status && <span className={styles.desktopOnly}><Status status={status} dot /></span>}
-          </div>
-          {registeredAt && <p className={styles.desktopSubtitle}>{t.registered} {registeredAt}</p>}
-          {(name || type) && <p className={styles.mobileSubtitle}>{[name, type].filter(Boolean).join(" · ")}</p>}
-        </div>
-        {status && <span className={styles.mobileStatus}><Status status={status} /></span>}
-        <div className={styles.desktopActions}>{actionButtons}</div>
-      </div>
-      {feedback && <div className={[styles.feedback, feedback.error ? styles.feedbackError : ""].join(" ")} role={feedback.error ? "alert" : "status"}>
+    <DetailPanels title={t.title} breadcrumbs={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.registration, href: "/dashboard/visitors/registration" }, { label: `${t.pass}${code ? " " + code : ""}` }]}
+      subtitle={[code, name, type, registeredAt && t.registered + " " + registeredAt].filter(Boolean).join(" · ")}
+      actions={<div className={styles.desktopActions}>{actionButtons}</div>}
+      cards={[
+        { label: lang === "mm" ? "အခြေအနေ" : "Status", value: status ? <Status status={status} dot /> : "—" },
+        { label: t.hostUnit, value: <PropertyLink resource="units" id={item._raw.hostUnitId} label={hostUnit} /> },
+        { label: t.validFrom, value: from || "—" }, { label: t.validTo, value: to || "—" },
+      ]}
+      notice={feedback && <div className={[styles.feedback, feedback.error ? styles.feedbackError : ""].join(" ")} role={feedback.error ? "alert" : "status"}>
         <IconCircleCheck size={18} aria-hidden="true" /><span>{feedback.text}</span>
         <ActionIcon variant="subtle" color="gray" aria-label="Dismiss" onClick={() => setFeedback(null)}><IconX size={16} /></ActionIcon>
       </div>}
-    </section>
-
-    <div className={styles.content}>
-      <SectionCard title={t.qr} ariaLabel={t.qr} icon={<IconQrcode size={18} />} actions={type && <span className={styles.typeBadge}>{type}</span>}
-        bodyClassName={styles.qrBody} compactOnMobile>
-          {code && <div className={styles.qrFrame} ref={qrRef}>
-            <VisitorPassQrCode code={code} doorQr={doorQr} size={196} label={t.qr + " " + code} />
-          </div>}
-          {(code || status || hasDates) && <div className={styles.passSummary}>
-            <div>{code && <strong className={styles.mono}>{code}</strong>}{status && <Status status={status} />}</div>
-            {hasDates && <p>{t.validWindow}: {from && to ? from + " " + t.to + " " + to : from ? t.from + " " + from : t.to + " " + to}</p>}
-          </div>}
-          {(optional.remainingUses !== undefined || optional.authorizedZones.length > 0) && <div className={styles.qrExtras}>
-            {optional.remainingUses !== undefined && <div className={styles.usage}><span className={styles.fieldLabel}>{t.remaining}</span><span className={styles.mono}>{optional.remainingUses}{optional.totalUses !== undefined ? " " + t.of + " " + optional.totalUses : ""} {t.entries}</span></div>}
-            {optional.authorizedZones.length > 0 && <div className={styles.zones}><span className={styles.fieldLabel}>{t.zones}</span><div>{optional.authorizedZones.map((zone, index) => <span className={styles.zone} key={zone + index}>{zone}</span>)}</div></div>}
-          </div>}
-          {code && <div className={styles.qrUtilities}>
-            <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => copy(code)}>{t.copyId}</Button>
-            {(!doorQr || doorQr.status === "ready") && <Button variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
-          </div>}
-      </SectionCard>
-
-      <div className={styles.details}>
-        {hasVisitor && <SectionCard variant="detail" headingId="visitor-info-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink"
-          actions={optional.idVerified && <div className={styles.headerBadges}><span className={[styles.status, styles.success].join(" ")}><IconShieldCheck size={13} />{t.verified}</span></div>}>
-          <dl className={styles.fields}>
-            {name && <Field label={t.fullName}>{name}</Field>}
-            {phone && <Field label={<ResponsiveLabel desktop={t.contact} mobile={t.mobileContact} />}><span className={styles.phoneRow}>
-              <span className={styles.phoneNumber}><IconPhone size={16} aria-hidden="true" /><span className={styles.mono}>{phone}</span></span>
-              <span className={styles.phoneActions}>
-                <Button variant="default" className={styles.phoneCopy} leftSection={<IconCopy size={14} />} aria-label={t.copyPhone} onClick={() => copy(phone)}>{t.copy}</Button>
-                {phoneLink && /\d/.test(phoneLink) && <Button component="a" href={"tel:" + phoneLink} className={styles.phoneCall} leftSection={<IconPhone size={14} />} aria-label={t.call}><span className={styles.desktopOnly}>{t.call}</span></Button>}
-              </span>
-            </span></Field>}
-            {purpose && <Field label={<ResponsiveLabel desktop={t.purpose} mobile={t.mobilePurpose} />}><span className={styles.purpose}>{purpose}</span></Field>}
-            {vehicle && <Field label={<ResponsiveLabel desktop={t.vehicle} mobile={t.mobileVehicle} />}><span className={styles.inlineValue}><IconCar className={styles.vehicleIcon} size={16} aria-hidden="true" /><span className={[styles.mono, styles.vehicleValue].join(" ")}>{vehicle}</span></span></Field>}
-            {optional.guardNotes && <Field className={styles.notes} label={<ResponsiveLabel desktop={t.notes} mobile={t.mobileNotes} />}><span>{optional.guardNotes}</span></Field>}
-          </dl>
-        </SectionCard>}
-
-        {(hasHost || hasDates) && <SectionCard variant="detail" headingId="host-validity-title" title={t.hostValidity} icon={<IconBuilding size={18} />} iconTone="blue">
-          <dl className={styles.fields}>
-            {hostUnit && <Field label={t.hostUnit}>{"Unit " + hostUnit}</Field>}
-            {hostName && <Field className={styles.hostName} label={t.hostName}>{hostName}</Field>}
-            {hasDates && <div className={[styles.dateFields, hasHost ? styles.divided : ""].join(" ")}>
-              {from && <Field label={t.validFrom}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{from}</span></span></Field>}
-              {to && <Field label={t.validTo}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{to}</span></span></Field>}
-            </div>}
-          </dl>
-        </SectionCard>}
-
-        {timeline.length > 0 && <SectionCard variant="detail" headingId="timeline-title" title={<><span className={styles.desktopOnly}>{t.timeline}</span><span className={styles.mobileOnly}>{t.mobileTimeline}</span></>} icon={<IconHistory size={18} />} iconTone="gray"
+      panels={timeline.length ? [{ id: "timeline", label: t.timeline, content: (
+        <SectionCard variant="detail" headingId="timeline-title" title={<><span className={styles.desktopOnly}>{t.timeline}</span><span className={styles.mobileOnly}>{t.mobileTimeline}</span></>} icon={<IconHistory size={18} />} iconTone="gray"
           actions={optional.auditId && <span className={styles.audit}><span className={styles.desktopOnly}>{t.auditId} · </span>{optional.auditId}</span>}>
           <ol className={styles.timeline}>{timeline.map((event, index) => <li key={event.title + event.timestamp + index}>
             <span className={[styles.eventDot, event.kind?.toLowerCase().includes("expired") ? styles.eventError : event.kind?.toLowerCase().includes("check") ? styles.eventSuccess : ""].join(" ")} aria-hidden="true" /><div><strong>{event.title}</strong><span>{formatTimestamp(event.timestamp)}</span>{event.description && <p>{event.description}</p>}</div>
           </li>)}</ol>
-        </SectionCard>}
+        </SectionCard>
+      ) }] : []}>
+      <div className={styles.content}>
+        <SectionCard variant="detail" iconTone="pink" title={t.qr} ariaLabel={t.qr} icon={<IconQrcode size={18} />} actions={type && <span className={styles.typeBadge}>{type}</span>}
+          bodyClassName={styles.qrBody} compactOnMobile>
+            {code && <div className={styles.qrFrame} ref={qrRef}>
+              <VisitorPassQrCode code={code} doorQr={doorQr} size={196} label={t.qr + " " + code} />
+            </div>}
+            {(code || status || hasDates) && <div className={styles.passSummary}>
+              <div>{code && <strong className={styles.mono}>{code}</strong>}{status && <Status status={status} />}</div>
+              {hasDates && <p>{t.validWindow}: {from && to ? from + " " + t.to + " " + to : from ? t.from + " " + from : t.to + " " + to}</p>}
+            </div>}
+            {(optional.remainingUses !== undefined || optional.authorizedZones.length > 0) && <div className={styles.qrExtras}>
+              {optional.remainingUses !== undefined && <div className={styles.usage}><span className={styles.fieldLabel}>{t.remaining}</span><span className={styles.mono}>{optional.remainingUses}{optional.totalUses !== undefined ? " " + t.of + " " + optional.totalUses : ""} {t.entries}</span></div>}
+              {optional.authorizedZones.length > 0 && <div className={styles.zones}><span className={styles.fieldLabel}>{t.zones}</span><div>{optional.authorizedZones.map((zone, index) => <span className={styles.zone} key={zone + index}>{zone}</span>)}</div></div>}
+            </div>}
+            {code && <div className={styles.qrUtilities}>
+              <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => copy(code)}>{t.copyId}</Button>
+              {(!doorQr || doorQr.status === "ready") && <Button variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
+            </div>}
+        </SectionCard>
+
+        <div className={styles.details}>
+          {hasVisitor && <SectionCard variant="detail" headingId="visitor-info-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink"
+            actions={optional.idVerified && <div className={styles.headerBadges}><span className={[styles.status, styles.success].join(" ")}><IconShieldCheck size={13} />{t.verified}</span></div>}>
+            <dl className={styles.fields}>
+              {name && <Field label={t.fullName}>{name}</Field>}
+              {phone && <Field label={<ResponsiveLabel desktop={t.contact} mobile={t.mobileContact} />}><span className={styles.phoneRow}>
+                <span className={styles.phoneNumber}><IconPhone size={16} aria-hidden="true" /><span className={styles.mono}>{phone}</span></span>
+                <span className={styles.phoneActions}>
+                  <Button variant="default" className={styles.phoneCopy} leftSection={<IconCopy size={14} />} aria-label={t.copyPhone} onClick={() => copy(phone)}>{t.copy}</Button>
+                  {phoneLink && /\d/.test(phoneLink) && <Button component="a" href={"tel:" + phoneLink} className={styles.phoneCall} leftSection={<IconPhone size={14} />} aria-label={t.call}><span className={styles.desktopOnly}>{t.call}</span></Button>}
+                </span>
+              </span></Field>}
+              {purpose && <Field label={<ResponsiveLabel desktop={t.purpose} mobile={t.mobilePurpose} />}><span className={styles.purpose}>{purpose}</span></Field>}
+              {vehicle && <Field label={<ResponsiveLabel desktop={t.vehicle} mobile={t.mobileVehicle} />}><span className={styles.inlineValue}><IconCar className={styles.vehicleIcon} size={16} aria-hidden="true" /><span className={[styles.mono, styles.vehicleValue].join(" ")}>{vehicle}</span></span></Field>}
+              {optional.guardNotes && <Field className={styles.notes} label={<ResponsiveLabel desktop={t.notes} mobile={t.mobileNotes} />}><span>{optional.guardNotes}</span></Field>}
+            </dl>
+          </SectionCard>}
+
+          {(hasHost || hasDates) && <SectionCard variant="detail" headingId="host-validity-title" title={t.hostValidity} icon={<IconBuilding size={18} />} iconTone="pink">
+            <dl className={styles.fields}>
+              {hostUnit && <Field label={t.hostUnit}><PropertyLink resource="units" id={item._raw.hostUnitId} label={hostUnit} /></Field>}
+              {hostName && <Field className={styles.hostName} label={t.hostName}><PropertyLink resource="residents/directory" id={item.hostResidentId} label={hostName} /></Field>}
+              {hasDates && <div className={[styles.dateFields, hasHost ? styles.divided : ""].join(" ")}>
+                {from && <Field label={t.validFrom}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{from}</span></span></Field>}
+                {to && <Field label={t.validTo}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{to}</span></span></Field>}
+              </div>}
+            </dl>
+          </SectionCard>}
       </div>
     </div>
-
+    </DetailPanels>
     <div className={styles.mobileActions}>{actionButtons}</div>
     <ReactivatePassModal
       opened={reactivating}

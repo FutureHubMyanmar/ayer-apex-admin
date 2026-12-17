@@ -1,37 +1,15 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { Text, Button, Group, List } from "@mantine/core";
+import { IconCheck, IconCalendar, IconTools, IconListCheck } from "@tabler/icons-react";
+import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
-import { useParams, useRouter } from "next/navigation";
-import {
-  Title,
-  Text,
-  Stack,
-  Paper,
-  Group,
-  Button,
-  Badge,
-  Grid,
-  Divider,
-  ThemeIcon,
-  ActionIcon,
-  Timeline,
-  Box,
-  List
-} from "@mantine/core";
-import {
-  IconArrowLeft,
-  IconCalendarStats,
-  IconTools,
-  IconMapPin,
-  IconCalendar,
-  IconClock,
-  IconCheck,
-  IconAlertCircle,
-  IconUserCog,
-  IconSettings
-} from "@tabler/icons-react";
-import { useTranslation } from "@/hooks/useTranslation";
+import { DetailPanels, HistoryCard } from "@/components/admin-ui/detail-panels";
+import { Fields } from "@/components/property/property-detail";
+import { SectionCard } from "@/components/ui/section-card";
+import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
 import { appDayjs as dayjs, toPickerDate } from "@/lib/date-time";
 import { DatePickButton, useRecordActions } from "@/components/crud/record-actions";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
@@ -47,7 +25,6 @@ const NEXT_DUE: Record<string, [number, "week" | "month" | "year"]> = {
 
 export default function PreventiveDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const { lang } = useTranslation();
   const id = params.id as string;
 
@@ -94,7 +71,7 @@ export default function PreventiveDetailPage() {
   const { update, busy } = useRecordActions("preventive-tasks", id);
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
-  const task: any = { ...found };
+  const task = found;
   const finished = task.status === "Cancelled";
   const completeService = () => {
     const [n, unit] = NEXT_DUE[task.frequency] ?? [1, "month"];
@@ -105,161 +82,51 @@ export default function PreventiveDetailPage() {
     );
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "Scheduled": return "blue";
-      case "Upcoming": return "cyan";
-      case "Overdue": return "red";
-      default: return "gray";
-    }
-  };
+  const history = lang === "mm" ? "ပြုပြင်ထိန်းသိမ်းမှုမှတ်တမ်း" : "Maintenance History";
+  return <VisitorDetailLayout>
+    <DetailPanels title={t.details} subtitle={task.code + " · " + task.equipment}
+      breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
+        { label: "Preventive Schedule", href: "/dashboard/maintenance/preventive" }, { label: task.code ?? id }]}
+      actions={<EditRecordButton resource="preventive-tasks" row={found}>{lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit Schedule"}</EditRecordButton>}
+      cards={[
+        { label: t.status, value: task.status }, { label: t.frequency, value: task.frequency },
+        { label: t.lastService, value: task.lastService }, { label: t.nextDue, value: task.nextDue },
+      ]}
+      panels={[{ id: "history", label: history, content: <HistoryCard title={history} events={task.history} /> }]}>
+      <SectionCard variant="detail" title={t.details} iconTone="pink" icon={<IconTools size={18} />}>
+        <Fields entries={[[t.equipment, task.equipment], [t.location, task.location], [t.assignedTo, task.assignedTechnician], [t.description, task.notes]]} />
+      </SectionCard>
+      <SectionCard variant="detail" title={t.checklist} iconTone="pink" icon={<IconListCheck size={18} />}>
+        {task.checklist.length ? <List spacing="xs" size="sm">
+          {task.checklist.map((entry: string, index: number) => <List.Item key={index}>{entry}</List.Item>)}
+        </List> : "—"}
+      </SectionCard>
+      <SectionCard variant="detail" title={t.actions} iconTone="pink" icon={<IconCalendar size={18} />}>
+        <Group>
+          <Button  color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={finished} loading={busy === "Scheduled"} onClick={completeService}>
+            {t.complete}
+          </Button>
+          <DatePickButton
 
-  return (
-    <Stack gap="xl" p="md">
-      <Group justify="space-between">
-        <Button
-          variant="subtle"
-          color="gray"
-          leftSection={<IconArrowLeft size={16} />}
-          onClick={() => router.push("/dashboard/maintenance/preventive")}
-        >
-          {t.back}
-        </Button>
-      </Group>
-
-      <Grid gutter="xl">
-        <Grid.Col span={{ base: 12, md: 8 }}>
-          <Stack gap="lg">
-            <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Group justify="space-between" mb="xl">
-                <Stack gap={0}>
-                  <Title order={2} c="#b0163f">{t.details}: {task.code}</Title>
-                  <Text size="sm" c="dimmed" mt={4}>{t.nextDue}: {task.nextDue}</Text>
-                </Stack>
-                <Badge size="xl" variant="dot" color={getStatusColor(task.status)}>
-                  {task.status}
-                </Badge>
-              </Group>
-
-              <Grid gutter="lg">
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{t.equipment}</Text>
-                  <Group gap={4}>
-                    <IconSettings size={14} />
-                    <Text fw={700}>{task.equipment}</Text>
-                  </Group>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{t.location}</Text>
-                  <Group gap={4}>
-                    <IconMapPin size={14} />
-                    <Text fw={500}>{task.location}</Text>
-                  </Group>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{t.frequency}</Text>
-                  <Badge color="blue" variant="light">{task.frequency}</Badge>
-                </Grid.Col>
-                <Grid.Col span={6}>
-                  <Text size="sm" fw={600} c="dimmed">{t.lastService}</Text>
-                  <Text fw={500}>{task.lastService}</Text>
-                </Grid.Col>
-              </Grid>
-
-              <Divider my="xl" />
-
-              <Stack gap="md">
-                <Box>
-                  <Text size="sm" fw={600} c="dimmed" mb={8}>{t.description}</Text>
-                  <Text size="sm" style={{ lineHeight: 1.6 }}>{task.description}</Text>
-                </Box>
-
-                <Box>
-                  <Text size="sm" fw={600} c="dimmed" mb={8}>{t.checklist}</Text>
-                  <List
-                    spacing="xs"
-                    size="sm"
-                    center
-                    icon={
-                      <ThemeIcon color="teal" size={20} radius="xl">
-                        <IconCheck size={12} />
-                      </ThemeIcon>
-                    }
-                  >
-                    {task.checklist.map((item: any, index: number) => (
-                      <List.Item key={index}>{item}</List.Item>
-                    ))}
-                  </List>
-                </Box>
-              </Stack>
-            </Paper>
-
-            <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Title order={4} mb="xl">Maintenance History</Title>
-              <Timeline active={2} bulletSize={24} lineWidth={2}>
-                {task.history.map((item: any, index: number) => (
-                  <Timeline.Item
-                    key={index}
-                    bullet={item.status === 'completed' ? <IconCheck size={12} /> : item.status === 'active' ? <IconClock size={12} /> : <IconAlertCircle size={12} />}
-                    title={item.title}
-                  >
-                    <Text size="sm" mt={4}>{item.description}</Text>
-                    <Text size="xs" c="dimmed" mt={4}>{item.date}</Text>
-                  </Timeline.Item>
-                ))}
-              </Timeline>
-            </Paper>
-          </Stack>
-        </Grid.Col>
-
-        <Grid.Col span={{ base: 12, md: 4 }}>
-          <Stack gap="lg">
-            <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Title order={4} mb="xl">{t.assignedTo}</Title>
-              <Group>
-                <ThemeIcon size="lg" radius="xl" color="cyan">
-                  <IconUserCog size={20} />
-                </ThemeIcon>
-                <Box>
-                  <Text fw={700}>{task.assignedTechnician}</Text>
-                  <Text size="sm" c="dimmed">Third-party Service Provider</Text>
-                </Box>
-              </Group>
-              <EditRecordButton resource="preventive-tasks" row={found} variant="light" fullWidth mt="xl" color="cyan">
-                Edit Task / Assignment
-              </EditRecordButton>
-            </Paper>
-
-            <Paper p="xl" radius="md" withBorder shadow="sm">
-              <Title order={4} mb="xl">{t.actions}</Title>
-              <Stack gap="sm">
-                <Button fullWidth color="green" radius="md" leftSection={<IconCheck size={16} />} disabled={finished} loading={busy === "Scheduled"} onClick={completeService}>
-                  {t.complete}
-                </Button>
-                <DatePickButton
-                  fullWidth
-                  color="blue"
-                  variant="light"
-                  radius="md"
-                  leftSection={<IconCalendar size={16} />}
-                  disabled={finished}
-                  loading={busy === "update"}
-                  minDate={toPickerDate(new Date())}
-                  onPick={(date) => {
-                    const selected = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-                    return update({ nextDue: selected }, { success: `Rescheduled to ${selected}` });
-                  }}
-                >
-                  {t.reschedule}
-                </DatePickButton>
-                <Button fullWidth variant="outline" color="red" radius="md" disabled={finished} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Cancel this maintenance schedule?" })}>
-                  {t.cancel}
-                </Button>
-              </Stack>
-            </Paper>
-          </Stack>
-        </Grid.Col>
-      </Grid>
-    </Stack>
-  );
+            color="#b0163f"
+            variant="light"
+            radius="md"
+            leftSection={<IconCalendar size={16} />}
+            disabled={finished}
+            loading={busy === "update"}
+            minDate={toPickerDate(new Date())}
+            onPick={(date) => {
+              const selected = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+              return update({ nextDue: selected }, { success: `Rescheduled to ${selected}` });
+            }}
+          >
+            {t.reschedule}
+          </DatePickButton>
+          <Button  variant="outline" color="red" radius="md" disabled={finished} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Cancel this maintenance schedule?" })}>
+            {t.cancel}
+          </Button>
+        </Group>
+      </SectionCard>
+    </DetailPanels>
+  </VisitorDetailLayout>;
 }

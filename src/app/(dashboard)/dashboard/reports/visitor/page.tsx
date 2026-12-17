@@ -217,7 +217,7 @@ export default function VisitorReportPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href="/dashboard/visitors/history" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon component={Link} aria-label="View report" href={`/dashboard/reports/visitor/${encodeURIComponent(item.id)}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>

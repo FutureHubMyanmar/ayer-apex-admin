@@ -181,7 +181,7 @@ export default function TechnicianAssignmentPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon variant="subtle" color="gray" component={Link} href={`/dashboard/maintenance/technician/${encodeURIComponent(item.id)}`} aria-label={`View ${item.name}` } title="View"><IconEye size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>

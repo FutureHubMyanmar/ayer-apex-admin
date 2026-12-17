@@ -5,7 +5,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
 import { useCrud } from "@/components/crud/use-crud";import { SimpleGrid, Title, Paper, Group, Button, TextInput, Stack, Card, Text, Badge, ThemeIcon, ActionIcon } from "@mantine/core";
-import { IconPlus, IconSearch, IconSpeakerphone, IconCalendar, IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconSearch, IconSpeakerphone, IconCalendar, IconEye, IconEdit, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useState } from "react";
 import { matchesResourceSearch } from "@/components/crud/resource-list-panel";
@@ -96,6 +96,7 @@ export default function AnnouncementsPage() {
                   <Badge variant="light" color={item.priority === "High" ? "red" : item.priority === "Medium" ? "orange" : "blue"}>
                     {t.priorities[item.priority as keyof typeof t.priorities] || item.priority} {t.priorityLabel}
                   </Badge>
+                  <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon>
                   <ActionIcon variant="subtle" color="gray" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
                   <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                 </Group>

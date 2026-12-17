@@ -214,7 +214,7 @@ export default function MaintenanceReportPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href="/dashboard/maintenance" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon component={Link} aria-label="View report" href={`/dashboard/reports/maintenance/${encodeURIComponent(item.id)}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>

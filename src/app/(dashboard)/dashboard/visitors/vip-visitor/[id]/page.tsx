@@ -1,8 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Divider, Group, Image, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from "@mantine/core";
-import { IconArrowLeft, IconPhotoOff } from "@tabler/icons-react";
+import { Button, Group, Image, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
+import { IconArrowLeft, IconPhotoOff, IconUser } from "@tabler/icons-react";
+import { DetailPanels, TaskRecords } from "@/components/admin-ui/detail-panels";
+import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
+import { Fields, PropertyLink } from "@/components/property/property-detail";
+import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 
 export default function VipRequestDetail({ params }: { params: { id: string } }) {
@@ -20,37 +24,21 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
   if (isError || request?._raw.category !== "VIP-Visitor") {
     return <Stack align="flex-start">{back}<Text>VIP request unavailable.</Text></Stack>;
   }
-
-  const details = [
-    ["Date and time", request.requestDateTime],
-    ["Location", request.destination],
-    ["Host", request.host],
-    ["Priority", request.priority],
-    ["Assigned staff", request.assignedStaff],
-    ["Description", request.description],
-  ];
-
-  return (
-    <Stack maw={1040} mx="auto" w="100%" gap="md" style={{ overflowWrap: "anywhere" }}>
-      <Group>{back}</Group>
-      <Paper withBorder radius="md" p={{ base: "md", sm: "xl" }}>
-        <Group justify="space-between" align="center">
-          <Stack gap={4} style={{ minWidth: 0 }}>
-            <Title order={1} size="h2">{request.visitorName || "VIP Visitor"}</Title>
-            <Text size="sm" c="dimmed">Visitor ID · {request.code}</Text>
-          </Stack>
-          <Badge variant="light" color="gray" size="lg" tt="none">{request.status}</Badge>
-        </Group>
-        <Divider my="lg" />
+  return <VisitorDetailLayout>
+    <DetailPanels title="VIP Visitor Details" subtitle={[request.code, request.visitorName].filter(Boolean).join(" · ")}
+      breadcrumbs={[{ label: "Visitors", href: "/dashboard/overview/visitors" },
+        { label: "VIP Visitors", href: "/dashboard/visitors/vip-visitor" }, { label: request.code ?? params.id }]}
+      actions={<Button component={Link} href={`/dashboard/maintenance/${params.id}`}>View Request</Button>}
+      cards={[
+        { label: "Status", value: request.status }, { label: "Priority", value: request.priority },
+        { label: "Registered", value: request.requestDateTime }, { label: "Assigned Tasks", value: request.taskCount },
+      ]}
+      panels={[{ id: "tasks", label: "Assigned Tasks", content: <TaskRecords filters={{ requestId: params.id }} title="Assigned Tasks" /> }]}>
+      <SectionCard variant="detail" title="VIP Visitor Information" iconTone="pink" icon={<IconUser size={18} />}>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
-          <dl style={{ margin: 0, display: "grid", gap: "1rem" }}>
-            {details.map(([label, value]) => (
-              <div key={label}>
-                <Text component="dt" size="sm" c="dimmed">{label}</Text>
-                <Text component="dd" m={0} fw={500}>{value || "—"}</Text>
-              </div>
-            ))}
-          </dl>
+          <Fields entries={[["Visitor", request.visitorName], ["Host", request.host],
+            ["Unit", <PropertyLink key="unit" resource="units" id={request._raw.unitId} label={request.unit} />],
+            ["Location", request.destination], ["Assigned Staff", request.assignedStaff], ["Description", request.description]]} />
           {request.imageFileName ? (
             <figure style={{ margin: 0 }}>
               <Image
@@ -71,7 +59,7 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
             </Group>
           )}
         </SimpleGrid>
-      </Paper>
-    </Stack>
-  );
+      </SectionCard>
+    </DetailPanels>
+  </VisitorDetailLayout>;
 }

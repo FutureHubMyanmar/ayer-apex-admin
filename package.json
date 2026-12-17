@@ -31,6 +31,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed:myanmar": "node --env-file=.env --import tsx prisma/seed-myanmar.ts",
     "db:seed:residence-model": "tsx prisma/seed-residence-model.ts",
     "db:seed:max": "node --env-file=.env scripts/max-local.mjs seed",
     "build:max-3d": "node scripts/build-max-3d.mjs",

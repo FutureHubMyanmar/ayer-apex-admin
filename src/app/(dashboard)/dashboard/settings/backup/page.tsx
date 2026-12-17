@@ -7,12 +7,14 @@ import { ListExportButtons } from "@/components/crud/list-export-buttons";
 import { cancelButtonProps } from "@/components/crud/form-action-props";
 
 import { useState } from "react";
-import { TextInput, Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
-import { IconChevronLeft, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
+import { TextInput, Text, Group, Button, Table, Badge, FileButton, Alert, SimpleGrid } from "@mantine/core";
+import { IconHistory, IconUpload, IconAlertTriangle } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { SettingsDetail } from "@/components/settings/settings-detail";
+import { SectionCard } from "@/components/ui/section-card";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceList } from "@/lib/client/use-resource";
 import { api } from "@/lib/client/api";
@@ -78,23 +80,8 @@ export default function BackupPage() {
   };
 
   return (
-    <Stack gap="xl" p="md">
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button component={Link} href="/dashboard/settings" variant="subtle" leftSection={<IconChevronLeft size={16} />} color="gray">
-          {t.back}
-        </Button>
-      </Group>
-
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-        <Paper p="xl" radius="md" withBorder shadow="sm">
-          <Group mb="md">
-            <ThemeIcon size="lg" variant="light" color="red" radius="md"><IconUpload size={20} /></ThemeIcon>
-            <Text fw={700}>{t.restore}</Text>
-          </Group>
+    <SettingsDetail title={t.title} subtitle={t.subtitle}>
+      <SectionCard title={t.restore} variant="detail" iconTone="pink" icon={<IconUpload size={18} />}>
           <Alert color="red" variant="light" icon={<IconAlertTriangle size={16} />} mb="lg">{t.restoreDesc}</Alert>
           <FileButton onChange={restore} accept="application/json">
             {(props) => (
@@ -103,11 +90,10 @@ export default function BackupPage() {
               </Button>
             )}
           </FileButton>
-        </Paper>
-      </SimpleGrid>
+      </SectionCard>
 
-      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
-        <Group justify="space-between" mb="md"><Text fw={700}>{t.history}</Text>
+      <ExportSelectionProvider><SectionCard title={t.history} variant="detail" iconTone="pink" icon={<IconHistory size={18} />}>
+        <Group justify="space-between" mb="md">
           <TextInput placeholder="Filter backup history" aria-label="Filter backup history" value={query} onChange={e => setQuery(e.currentTarget.value)} />
           <ListExportButtons title={t.history} source={{ rows: history, columns: ["code", "action", "user", "timestamp", "status"] }} /></Group>
         <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md"><ListDateFields range={dateRange} /></SimpleGrid>
@@ -127,7 +113,7 @@ export default function BackupPage() {
             {history.map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={700}>{item.code}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Link href={`/dashboard/resource-form/access-logs/${encodeURIComponent(item.id)}?readonly=1&returnTo=/dashboard/settings/backup`}>{item.code}</Link></Table.Td>
                 <Table.Td>{item.action}</Table.Td>
                 <Table.Td>{item.user}</Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>{item.timestamp}</Table.Td>
@@ -144,7 +130,7 @@ export default function BackupPage() {
           </Table.Tbody>
         </Table>
         </Table.ScrollContainer>
-      </Paper></ExportSelectionProvider>
-    </Stack>
+      </SectionCard></ExportSelectionProvider>
+    </SettingsDetail>
   );
 }

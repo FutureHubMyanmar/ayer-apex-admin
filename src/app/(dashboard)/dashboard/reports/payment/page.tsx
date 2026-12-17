@@ -217,7 +217,7 @@ export default function PaymentReportPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href="/dashboard/billing/payments" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon component={Link} aria-label="View report" href={`/dashboard/reports/payment/${encodeURIComponent(item.id)}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>

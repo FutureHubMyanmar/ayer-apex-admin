@@ -184,6 +184,7 @@ export default function RolesPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
+                    <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
                     <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>

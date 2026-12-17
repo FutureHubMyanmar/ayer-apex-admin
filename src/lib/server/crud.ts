@@ -41,6 +41,8 @@ export function serializeRow(def: ResourceDef, record: Row, ctx: FormatCtx) {
 /** Builds an equality filter from query params, allowing only fields the resource accepts as input. */
 function filterFromParams(def: ResourceDef, params: URLSearchParams) {
   const allowed = new Set([...Object.keys(def.schema.shape), "status", "code"]);
+  // Technician assignments are read-only on requests but filterable in technician details.
+  if (def.model === "maintenanceRequest") allowed.add("technicianId");
   const where: Row = {};
   params.forEach((value, key) => {
     if (allowed.has(key) && value !== "") where[key] = value;

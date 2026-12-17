@@ -9,7 +9,8 @@ import { IconBuilding, IconCalendar, IconCircleCheck, IconCopy, IconHistory, Ico
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { ApprovalStatus } from "@/components/visitor/approval-status";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { DetailPanels } from "@/components/admin-ui/detail-panels";
+import { PropertyLink } from "@/components/property/property-detail";
 import { useTranslation } from "@/hooks/useTranslation";
 import { approvalTimeline, type ApprovalEvent } from "@/lib/admin-ui/approval-detail";
 import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
@@ -128,73 +129,54 @@ export function ApprovalDetail({ id }: { id: string }) {
   const approveButton = status === "Pending" ? <Button className={styles.primaryButton} leftSection={<IconCircleCheck size={18} />}
     loading={update.isPending && !confirmReject} disabled={update.isPending && confirmReject} onClick={() => void decide("Approved")}>{t.approve}</Button> : null;
   const eventTitle: Record<ApprovalEvent["kind"], string> = { created: t.createdEvent, requested: t.requestedEvent };
-  const utilityCount = Number(Boolean(code)) + Number(status === "Pending");
 
   return <div className={`${styles.page} ${approvalStyles.page}`} lang={lang === "mm" ? "my" : "en"} data-has-actions={Boolean(approveButton) || undefined}>
-    <section className={styles.hero} aria-labelledby="approval-detail-title">
-      <VisitorBreadcrumb items={[{ label: t.visitorModule, href: "/dashboard/overview/visitors" }, { label: t.directory, href: listHref }, { label: `${t.request}${code ? " " + code : ""}` }]} />
-      <div className={`${styles.heading} ${approvalStyles.heading}`}>
-        <div className={styles.headingText}>
-          <div className={styles.titleLine}>
-            <h1 id="approval-detail-title"><span className={styles.desktopOnly}>{t.title}</span><span className={styles.mobileOnly}>{t.request}{code ? " " + code : ""}</span></h1>
-            {code && <span className={styles.codeChip}>{code}</span>}
-            {status && <span className={styles.desktopOnly}><ApprovalStatus status={status} lang={lang} detail dot /></span>}
-          </div>
-          {requestedAt && <p className={styles.desktopSubtitle}>{t.requested} {requestedAt}</p>}
-          {(visitor || gate) && <p className={styles.mobileSubtitle}>{[visitor, gate].filter(Boolean).join(" · ")}</p>}
-        </div>
-        {status && <span className={styles.mobileStatus}><ApprovalStatus status={status} lang={lang} detail /></span>}
-        {approveButton && <div className={styles.desktopActions}>{approveButton}</div>}
-      </div>
-      {feedback && <div className={`${styles.feedback} ${feedback.error ? styles.feedbackError : ""}`} role={feedback.error ? "alert" : "status"}>
+    <DetailPanels title={t.title} breadcrumbs={[{ label: t.visitorModule, href: "/dashboard/overview/visitors" }, { label: t.directory, href: listHref }, { label: `${t.request}${code ? " " + code : ""}` }]}
+      subtitle={[code, visitor, gate].filter(Boolean).join(" · ")}
+      actions={approveButton && <div className={styles.desktopActions}>{approveButton}</div>}
+      cards={[
+        { label: lang === "mm" ? "အခြေအနေ" : "Status", value: status ? <ApprovalStatus status={status} lang={lang} detail dot /> : "—" },
+        { label: t.unit, value: <PropertyLink resource="units" id={item._raw.hostUnitId} label={unit} /> },
+        { label: t.gate, value: gate || "—" }, { label: t.requestedAt, value: requestedAt || "—" },
+      ]}
+      notice={feedback && <div className={`${styles.feedback} ${feedback.error ? styles.feedbackError : ""}`} role={feedback.error ? "alert" : "status"}>
         <IconCircleCheck size={18} aria-hidden="true" /><span>{feedback.text}</span>
         <ActionIcon variant="subtle" color="gray" aria-label={t.dismiss} onClick={() => setFeedback(null)}><IconX size={16} /></ActionIcon>
       </div>}
-    </section>
-
-    <div className={styles.content}>
-      <SectionCard title={t.summary} ariaLabel={t.summary} icon={<IconShieldCheck size={18} />}
-        actions={status && <ApprovalStatus status={status} lang={lang} detail />} bodyClassName={sharedStyles.summaryBody} compactOnMobile>
-        <div className={sharedStyles.summaryFrame} aria-hidden="true"><IconShieldCheck size={96} stroke={1.5} /></div>
-        {(code || visitor) && <div className={sharedStyles.summaryText}>{code && <strong>{code}</strong>}{visitor && <p>{visitor}</p>}</div>}
-        {utilityCount > 0 && <div className={`${styles.qrUtilities} ${sharedStyles.utilities}`} data-single={utilityCount === 1 || undefined}>
-          {code && <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => void copy(code)}>{t.copyId}</Button>}
-          {status === "Pending" && <Button variant="default" className={styles.utilityButton} leftSection={<IconX size={16} />}
-            disabled={update.isPending} onClick={() => { setRejectError(""); setConfirmReject(true); }}>{t.reject}</Button>}
-        </div>}
-      </SectionCard>
-
-      <div className={styles.details}>
-        {hasInformation && <SectionCard variant="detail" headingId="approval-information-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink">
-          <dl className={styles.fields}>
-            {visitor && <Field label={t.visitor}>{visitor}</Field>}
-            {gate && <Field label={t.gate}>{gate}</Field>}
-            {purpose && <Field label={t.purpose}><span className={styles.purpose}>{purpose}</span></Field>}
-            {officer && <Field label={t.officer}>{officer}</Field>}
-            {notes && <Field label={t.notes} className={styles.notes}><span>{notes}</span></Field>}
-          </dl>
-        </SectionCard>}
-
-        {(hasHost || requestedAt) && <SectionCard variant="detail" headingId="approval-host-title" title={t.hostDetails} icon={<IconBuilding size={18} />} iconTone="blue">
-          <dl className={styles.fields}>
-            {unit && <Field label={t.unit}>{unitHref ? <Link href={unitHref} className={`${styles.mono} ${sharedStyles.unitLink}`}>{unit}</Link> : unit}</Field>}
-            {hostName && <Field label={t.hostName}>{hostName}</Field>}
-            {requestedAt && <div className={`${styles.dateFields} ${hasHost ? styles.divided : ""}`}>
-              <Field label={t.requestedAt}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{requestedAt}</span></span></Field>
-            </div>}
-          </dl>
-        </SectionCard>}
-
-        {timeline.length > 0 && <SectionCard variant="detail" headingId="approval-timeline-title"
+      panels={timeline.length ? [{ id: "timeline", label: t.timeline, content: (
+        <SectionCard variant="detail" headingId="approval-timeline-title"
           title={<><span className={styles.desktopOnly}>{t.timeline}</span><span className={styles.mobileOnly}>{t.mobileTimeline}</span></>}
           icon={<IconHistory size={18} />} iconTone="gray">
           <ol className={styles.timeline}>{timeline.map((event) => <li key={event.kind}>
             <span className={styles.eventDot} aria-hidden="true" /><div><strong>{eventTitle[event.kind]}</strong><span>{formatTimestamp(event.timestamp)}</span></div>
           </li>)}</ol>
-        </SectionCard>}
-      </div>
-    </div>
+        </SectionCard>
+      ) }] : []}>
+      {(hasInformation || code || status === "Pending") && <SectionCard variant="detail" headingId="approval-information-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink"
+        actions={<>
+            {code && <Button variant="default" size="xs" leftSection={<IconCopy size={16} />} onClick={() => void copy(code)}>{t.copyId}</Button>}
+            {status === "Pending" && <Button variant="light" color="red" size="xs" leftSection={<IconX size={16} />}
+              disabled={update.isPending} onClick={() => { setRejectError(""); setConfirmReject(true); }}>{t.reject}</Button>}
+          </>}>
+        <dl className={styles.fields}>
+          {visitor && <Field label={t.visitor}>{visitor}</Field>}
+          {gate && <Field label={t.gate}>{gate}</Field>}
+          {purpose && <Field label={t.purpose}><span className={styles.purpose}>{purpose}</span></Field>}
+          {officer && <Field label={t.officer}>{officer}</Field>}
+          {notes && <Field label={t.notes} className={styles.notes}><span>{notes}</span></Field>}
+        </dl>
+      </SectionCard>}
 
+      {(hasHost || requestedAt) && <SectionCard variant="detail" headingId="approval-host-title" title={t.hostDetails} icon={<IconBuilding size={18} />} iconTone="pink">
+        <dl className={styles.fields}>
+          {unit && <Field label={t.unit}>{unitHref ? <Link href={unitHref} className={`${styles.mono} ${sharedStyles.unitLink}`}>{unit}</Link> : unit}</Field>}
+          {hostName && <Field label={t.hostName}><PropertyLink resource="residents/directory" id={item.hostResidentId} label={hostName} /></Field>}
+          {requestedAt && <div className={`${styles.dateFields} ${hasHost ? styles.divided : ""}`}>
+            <Field label={t.requestedAt}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{requestedAt}</span></span></Field>
+          </div>}
+        </dl>
+      </SectionCard>}
+    </DetailPanels>
     {approveButton && <div className={`${styles.mobileActions} ${approvalStyles.mobileActions}`}>{approveButton}</div>}
     <AdminModal opened={confirmReject} onClose={() => { if (!update.isPending) setConfirmReject(false); }} title={t.rejectTitle} subtitle={t.rejectSubtitle}
       closeLabel={t.close} closeDisabled={update.isPending} lang={lang === "mm" ? "my" : "en"}>

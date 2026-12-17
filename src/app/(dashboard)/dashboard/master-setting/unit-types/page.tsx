@@ -8,7 +8,7 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge, Pagination, UnstyledButton, Box, SimpleGrid } from "@mantine/core";
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import { IconPlus, IconSearch, IconEye, IconEdit, IconTrash, IconLayoutBoard, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 
@@ -134,6 +134,7 @@ export default function UnitTypesPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={8}>
+          <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" component="a" href={`/dashboard/master-setting/unit-types/${encodeURIComponent(element.id)}`}><IconEye size={16} /></ActionIcon>
           <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>

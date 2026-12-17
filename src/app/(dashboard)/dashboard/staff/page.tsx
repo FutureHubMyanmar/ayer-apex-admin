@@ -124,7 +124,7 @@ export default function StaffPage() {
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">
-          <ActionIcon component={Link} href="/dashboard/user-management/users" variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+          <ActionIcon title="View details" onClick={() => crud.openView(element)} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           <ActionIcon component={Link} href="/dashboard/user-management/roles" variant="subtle" color="blue"><IconShieldLock size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>

@@ -56,6 +56,8 @@ async function maintenance(): Promise<Row[]> {
       code: `MNT-${m.format("YYYYMM")}`,
       title: `Maintenance Summary · ${requests.length} requests, ${orders.length} work orders`,
       period: m.format("MMM YYYY"),
+      requests: requests.length,
+      orders: orders.length,
       cost: money(all.reduce((s, r) => s + num(r.cost), 0), ctx),
       status: all.length === 0 ? "No Activity" : open ? "Pending" : "Completed",
     });
@@ -84,6 +86,7 @@ async function payment(): Promise<Row[]> {
         code: `PAY-${m.format("YYYYMM")}-${title.split(" ")[0].toUpperCase()}`,
         title,
         period: m.format("MMM YYYY"),
+        records: items.length,
         totalAmount: money(sum(items), ctx),
         collected: money(sum(items.filter((i) => i.status === "Paid")), ctx),
         status: closed ? "Closed" : "Ongoing",

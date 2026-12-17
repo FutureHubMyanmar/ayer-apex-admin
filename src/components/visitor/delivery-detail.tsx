@@ -7,7 +7,8 @@ import { notifications } from "@mantine/notifications";
 import { IconBuilding, IconCalendar, IconCircleCheck, IconCopy, IconEdit, IconHistory, IconPhone, IconRefresh, IconTruck, IconX } from "@tabler/icons-react";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { DetailPanels } from "@/components/admin-ui/detail-panels";
+import { PropertyLink } from "@/components/property/property-detail";
 import { useTranslation } from "@/hooks/useTranslation";
 import { deliveryTimeline, type DeliveryEvent } from "@/lib/admin-ui/delivery-detail";
 import { hostUnitDetailHref } from "@/lib/admin-ui/visitor-registration-columns";
@@ -150,76 +151,56 @@ export function DeliveryDetail({ id }: { id: string }) {
   const eventTitle: Record<DeliveryEvent["kind"], string> = { created: t.createdEvent, arrival: t.arrivalEvent, departure: t.departureEvent };
 
   return <div ref={pageRef} className={`${styles.page} ${deliveryStyles.page}`} lang={lang === "mm" ? "my" : "en"}>
-    <section className={styles.hero} aria-labelledby="delivery-detail-title">
-      <VisitorBreadcrumb items={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.directory, href: "/dashboard/visitors/delivery" }, { label: `${t.delivery}${code ? " " + code : ""}` }]} />
-      <div className={`${styles.heading} ${deliveryStyles.heading}`}>
-        <div className={styles.headingText}>
-          <div className={styles.titleLine}>
-            <h1 id="delivery-detail-title"><span className={styles.desktopOnly}>{t.title}</span><span className={styles.mobileOnly}>{t.delivery}{code ? " " + code : ""}</span></h1>
-            {code && <span className={styles.codeChip}>{code}</span>}
-            {status && <span className={styles.desktopOnly}><Status status={status} lang={lang} dot /></span>}
-          </div>
-          {loggedAt && <p className={styles.desktopSubtitle}>{t.logged} {formatTimestamp(loggedAt)}</p>}
-          {(company || itemType) && <p className={styles.mobileSubtitle}>{[company, itemType].filter(Boolean).join(" · ")}</p>}
-        </div>
-        {status && <span className={styles.mobileStatus}><Status status={status} lang={lang} /></span>}
-        <div className={styles.desktopActions}>{actionButtons}</div>
-      </div>
-      {feedback && <div className={`${styles.feedback} ${feedback.error ? styles.feedbackError : ""}`} role={feedback.error ? "alert" : "status"}>
+    <DetailPanels title={t.title} breadcrumbs={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.directory, href: "/dashboard/visitors/delivery" }, { label: `${t.delivery}${code ? " " + code : ""}` }]}
+      subtitle={[code, company, itemType, loggedAt && t.logged + " " + formatTimestamp(loggedAt)].filter(Boolean).join(" · ")}
+      actions={<div className={styles.desktopActions}>{actionButtons}</div>}
+      cards={[
+        { label: lang === "mm" ? "အခြေအနေ" : "Status", value: status ? <Status status={status} lang={lang} dot /> : "—" },
+        { label: t.unit, value: <PropertyLink resource="units" id={item._raw.unitId} label={unit} /> },
+        { label: t.arrival, value: arrival || "—" }, { label: t.departure, value: departure || "—" },
+      ]}
+      notice={feedback && <div className={`${styles.feedback} ${feedback.error ? styles.feedbackError : ""}`} role={feedback.error ? "alert" : "status"}>
         <IconCircleCheck size={18} aria-hidden="true" /><span>{feedback.text}</span>
         <ActionIcon variant="subtle" color="gray" aria-label={t.dismiss} onClick={() => setFeedback(null)}><IconX size={16} /></ActionIcon>
       </div>}
-    </section>
-
-    <div className={styles.content}>
-      <SectionCard title={t.summary} ariaLabel={t.summary} icon={<IconTruck size={18} />}
-        actions={status && <Status status={status} lang={lang} />} bodyClassName={deliveryStyles.summaryBody} compactOnMobile>
-        <div className={deliveryStyles.summaryFrame} aria-hidden="true"><IconTruck size={96} stroke={1.5} /></div>
-        {(code || company) && <div className={deliveryStyles.summaryText}>{code && <strong>{code}</strong>}{company && <p>{company}</p>}</div>}
-        {code && <div className={`${styles.qrUtilities} ${deliveryStyles.utilities}`} data-single>
-          <Button variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={() => void copy(code)}>{t.copyId}</Button>
-        </div>}
-      </SectionCard>
-
-      <div className={styles.details}>
-        {hasInformation && <SectionCard variant="detail" headingId="delivery-information-title" title={t.information} icon={<IconTruck size={18} />} iconTone="pink">
-          <dl className={styles.fields}>
-            {company && <Field label={t.company}>{company}</Field>}
-            {itemType && <Field label={t.item}>{itemType}</Field>}
-            {driver && <Field label={t.driver}>{driver}</Field>}
-            {phone && <Field label={t.phone}><span className={styles.phoneRow}>
-              <span className={styles.phoneNumber}><IconPhone size={16} aria-hidden="true" /><span className={styles.mono}>{phone}</span></span>
-              <span className={styles.phoneActions}>
-                <Button variant="default" className={styles.phoneCopy} leftSection={<IconCopy size={14} />} aria-label={t.copyPhone} onClick={() => void copy(phone)}>{t.copy}</Button>
-                {phoneLink && /\d/.test(phoneLink) && <Button component="a" href={"tel:" + phoneLink} className={styles.phoneCall} leftSection={<IconPhone size={14} />} aria-label={t.call}><span className={styles.desktopOnly}>{t.call}</span></Button>}
-              </span>
-            </span></Field>}
-          </dl>
-        </SectionCard>}
-
-        {hasDestination && <SectionCard variant="detail" headingId="delivery-recipient-title" title={t.recipient} icon={<IconBuilding size={18} />} iconTone="blue">
-          <dl className={styles.fields}>
-            {unit && <Field label={t.unit}>{unitHref ? <Link href={unitHref} className={`${styles.mono} ${deliveryStyles.unitLink}`}>{unit}</Link> : unit}</Field>}
-            {recipient && <Field label={t.recipientName}>{recipient}</Field>}
-            {gate && <Field label={t.gate}>{gate}</Field>}
-            {(arrival || departure) && <div className={`${styles.dateFields} ${unit || recipient || gate ? styles.divided : ""}`}>
-              {arrival && <Field label={t.arrival}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{arrival}</span></span></Field>}
-              {departure && <Field label={t.departure}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{departure}</span></span></Field>}
-            </div>}
-          </dl>
-        </SectionCard>}
-
-        {timeline.length > 0 && <SectionCard variant="detail" headingId="delivery-timeline-title"
+      panels={timeline.length ? [{ id: "timeline", label: t.timeline, content: (
+        <SectionCard variant="detail" headingId="delivery-timeline-title"
           title={<><span className={styles.desktopOnly}>{t.timeline}</span><span className={styles.mobileOnly}>{t.mobileTimeline}</span></>}
           icon={<IconHistory size={18} />} iconTone="gray">
           <ol className={styles.timeline}>{timeline.map((event) => <li key={event.kind}>
             <span className={`${styles.eventDot} ${event.kind === "departure" ? styles.eventSuccess : ""}`} aria-hidden="true" />
             <div><strong>{eventTitle[event.kind]}</strong><span>{formatTimestamp(event.timestamp)}</span></div>
           </li>)}</ol>
-        </SectionCard>}
-      </div>
-    </div>
+        </SectionCard>
+      ) }] : []}>
+      {(hasInformation || code || status === "Pending") && <SectionCard variant="detail" headingId="delivery-information-title" title={t.information} icon={<IconTruck size={18} />} iconTone="pink"
+        actions={code && <Button variant="default" size="xs" leftSection={<IconCopy size={16} />} onClick={() => void copy(code)}>{t.copyId}</Button>}>
+        <dl className={styles.fields}>
+          {company && <Field label={t.company}>{company}</Field>}
+          {itemType && <Field label={t.item}>{itemType}</Field>}
+          {driver && <Field label={t.driver}>{driver}</Field>}
+          {phone && <Field label={t.phone}><span className={styles.phoneRow}>
+            <span className={styles.phoneNumber}><IconPhone size={16} aria-hidden="true" /><span className={styles.mono}>{phone}</span></span>
+            <span className={styles.phoneActions}>
+              <Button variant="default" className={styles.phoneCopy} leftSection={<IconCopy size={14} />} aria-label={t.copyPhone} onClick={() => void copy(phone)}>{t.copy}</Button>
+              {phoneLink && /\d/.test(phoneLink) && <Button component="a" href={"tel:" + phoneLink} className={styles.phoneCall} leftSection={<IconPhone size={14} />} aria-label={t.call}><span className={styles.desktopOnly}>{t.call}</span></Button>}
+            </span>
+          </span></Field>}
+        </dl>
+      </SectionCard>}
 
+      {hasDestination && <SectionCard variant="detail" headingId="delivery-recipient-title" title={t.recipient} icon={<IconBuilding size={18} />} iconTone="pink">
+        <dl className={styles.fields}>
+          {unit && <Field label={t.unit}>{unitHref ? <Link href={unitHref} className={`${styles.mono} ${deliveryStyles.unitLink}`}>{unit}</Link> : unit}</Field>}
+          {recipient && <Field label={t.recipientName}><PropertyLink resource="residents/directory" id={item.recipientResidentId} label={recipient} /></Field>}
+          {gate && <Field label={t.gate}>{gate}</Field>}
+          {(arrival || departure) && <div className={`${styles.dateFields} ${unit || recipient || gate ? styles.divided : ""}`}>
+            {arrival && <Field label={t.arrival}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{arrival}</span></span></Field>}
+            {departure && <Field label={t.departure}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{departure}</span></span></Field>}
+          </div>}
+        </dl>
+      </SectionCard>}
+    </DetailPanels>
     <div className={`${styles.mobileActions} ${deliveryStyles.mobileActions}`}>{actionButtons}</div>
     <AdminModal opened={confirmReturn} onClose={() => { if (!update.isPending) setConfirmReturn(false); }} title={t.confirmTitle} subtitle={t.confirmSubtitle}
       closeLabel={t.close} closeDisabled={update.isPending} lang={lang === "mm" ? "my" : "en"}

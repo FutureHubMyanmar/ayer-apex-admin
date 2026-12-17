@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { Button, Grid, Group, Loader, Center, NumberInput, Paper, Select, Stack, Switch, Text, Textarea, TextInput, Title } from "@mantine/core";
+import { Button, Grid, Group, Loader, Center, NumberInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
 import { useForm, type UseFormReturnType } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
-import { IconChevronLeft, IconDeviceFloppy } from "@tabler/icons-react";
+import { IconDeviceFloppy } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { SettingsDetail } from "@/components/settings/settings-detail";
+import { SectionCard } from "@/components/ui/section-card";
 import { api } from "@/lib/client/api";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -64,20 +65,12 @@ export function SettingsForm({
   });
 
   return (
-    <Stack gap="xl" p="md">
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#b0163f">{title[l]}</Title>
-          <Text c="dimmed" size="sm">{subtitle[l]}</Text>
-        </Stack>
-        <Button component={Link} href="/dashboard/settings" variant="subtle" leftSection={<IconChevronLeft size={16} />} color="gray">
-          {l === "mm" ? "ဆက်တင်များစာမျက်နှာသို့ ပြန်သွားရန်" : "Back to Settings"}
-        </Button>
-      </Group>
-
-      <Paper p={renderFields ? { base: "md", sm: "lg" } : "xl"} radius="md" withBorder shadow="sm">
+    <SettingsDetail title={title[l]} subtitle={subtitle[l]}>
+      <SectionCard title={title[l]} variant="detail" iconTone="pink" icon={<IconDeviceFloppy size={18} />}>
         {query.isLoading ? (
           <Center py="xl"><Loader color="#b0163f" /></Center>
+        ) : query.isError ? (
+          <div role="alert">Could not load settings. <Button onClick={() => void query.refetch()}>Retry</Button></div>
         ) : (
           <form onSubmit={form.onSubmit((v) => save.mutate(v))}>
             {renderFields ? renderFields(form, l) : <Grid>
@@ -104,7 +97,7 @@ export function SettingsForm({
             </Group>
           </form>
         )}
-      </Paper>
-    </Stack>
+      </SectionCard>
+    </SettingsDetail>
   );
 }
