@@ -11,6 +11,17 @@ const { prisma } = load("../src/lib/prisma.ts", __filename);
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--watch") {
+    const sources = configuredSources();
+    if (!sources.length) throw new Error("No VIP image folders configured in .env");
+    await prisma.$connect();
+    const scan = createVisitorScanner(sources);
+    console.log("[VIP] Watching configured image folders every two seconds.");
+    for (;;) {
+      await scan();
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
   const schedule = args[0] === "--schedule";
   if (schedule) args.shift();
   const check = args[0] === "--check";

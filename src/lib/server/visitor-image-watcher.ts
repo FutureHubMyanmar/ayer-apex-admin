@@ -61,6 +61,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
       unavailable.delete(folder);
       for (const entry of entries) {
         const accepted = kind === "legacy" ? visitorImageName
+          : kind === "parking" ? /_1\.(png|jpe?g)$/i
           : kind === "lpr" ? /^[^_]+_.+\.(png|jpe?g)$/i
           : kind === "ztech" ? /^[^_]+_.+\.jpe?g$/i
           : /\.(png|jpe?g)$/i;
@@ -70,8 +71,12 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
-        if (kind === "ztech" && process.env.ZTECH_VIP_SINCE) {
-          const since = Date.parse(process.env.ZTECH_VIP_SINCE);
+        const cutoff = kind === "face-image" ? process.env.VIP_FACE_IMAGE_SINCE
+          : kind === "lpr-image" ? process.env.VIP_LPR_IMAGE_SINCE
+          : kind === "parking" ? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
+          : kind === "ztech" ? process.env.ZTECH_VIP_SINCE : undefined;
+        if (cutoff) {
+          const since = Date.parse(cutoff);
           if (!Number.isFinite(since) || info.mtimeMs < since) continue;
         }
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
