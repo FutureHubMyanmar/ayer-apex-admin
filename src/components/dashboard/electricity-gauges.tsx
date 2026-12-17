@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 import { APP_TIME_ZONE, appDayjs } from "@/lib/date-time";
 import type { ElectricitySummary } from "@/lib/server/electricity-summary";
+import type { meterReading } from "@/lib/electricity-meter";
 import type { UtilityBillScope } from "@/lib/utility-bills";
 import styles from "./electricity-gauges.module.css";
 
@@ -15,6 +16,13 @@ export const electricitySummaryQueryKey = ["electricity-summary"] as const;
 
 const messages = {
   en: {
+    live: "Live",
+    livePower: "Estimated power",
+    liveCost: "Estimated amount",
+    missing: "No active Z1 Pro channels found.",
+    offline: "Waiting for a complete reading from Aqara…",
+    on: "on",
+    kyat: "Kyat",
     title: "Electricity usage and bills",
     power: "Average power for the billing month",
     bill: "Electricity bill total",
@@ -31,6 +39,13 @@ const messages = {
     retry: "Retry",
   },
   mm: {
+    live: "လက်ရှိ",
+    livePower: "ခန့်မှန်းသုံးအား",
+    liveCost: "ခန့်မှန်းကုန်ကျငွေ",
+    missing: "အသုံးပြုနိုင်သော Z1 Pro ခလုတ် မတွေ့ပါ။",
+    offline: "Aqara မှ ခလုတ်အခြေအနေများ စောင့်နေသည်…",
+    on: "ခု ဖွင့်ထားသည်",
+    kyat: "ကျပ်",
     title: "အဆောက်အအုံ လျှပ်စစ်သုံးစွဲမှုနှင့် မီတာခ",
     power: "လစဉ် ပျမ်းမျှ လျှပ်စစ်သုံးအား",
     bill: "မီတာခ စုစုပေါင်း",
@@ -56,7 +71,8 @@ function scaleMaximum(value: number) {
     .find((limit) => Number.isFinite(limit) && limit >= target) ?? value;
 }
 
-function GaugeCard({ label, value, valueLabel, description, locale, icon }: {
+function GaugeCard({ label, value, valueLabel, description, locale, icon, capacity }: {
+  capacity?: number;
   label: string;
   value: number | null;
   valueLabel: string | null;
@@ -64,7 +80,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon }: {
   locale: string;
   icon: ReactNode;
 }) {
-  const maximum = value === null ? undefined : scaleMaximum(value);
+  const maximum = value === null ? undefined : capacity || scaleMaximum(value);
   const angle = value === null || maximum === undefined ? undefined : (value / maximum) * 180 - 90;
   const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
 
@@ -99,27 +115,40 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon }: {
         </div>
         <Stack gap={3} align="center">
           <Text className={`${styles.value} dashboard-chart-value`} aria-hidden={value !== null || undefined}>{valueLabel ?? "—"}</Text>
-          <Text className={styles.description} ta="center" size="xs" c="dimmed">{description}</Text>
+          {description && <Text className={styles.description} ta="center" size="xs" c="dimmed">{description}</Text>}
         </Stack>
       </Stack>
     </Paper>
   );
 }
 
-export function ElectricityGauges({ language, selection, linkToRecords = false }: {
+export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false }: {
+  liveMeter?: boolean;
   language: string;
   selection?: { scope: UtilityBillScope | null; onChange: (scope: UtilityBillScope) => void };
   linkToRecords?: boolean;
 }) {
   const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
+  const [live, setLive] = useState(liveMeter);
   const requestedScope = selection?.scope ?? preferredScope;
   const locale = language === "mm" ? "my" : "en";
   const t = messages[language === "mm" ? "mm" : "en"];
   const query = useQuery({
     queryKey: [...electricitySummaryQueryKey, requestedScope ?? "auto"],
     queryFn: () => api<ElectricitySummary>(requestedScope ? `/api/billing/electricity-summary?scope=${requestedScope}` : "/api/billing/electricity-summary"),
-    enabled: selection?.scope !== null,
+    enabled: !live && selection?.scope !== null,
   });
+  const meter = useQuery({
+    queryKey: [...electricitySummaryQueryKey, "live"],
+    queryFn: () => api<ReturnType<typeof meterReading>>("/api/billing/live-electricity", { signal: AbortSignal.timeout(6000) }),
+    enabled: live,
+    refetchInterval: 1000,
+    retry: false,
+  });
+  const reading = meter.isError ? undefined : meter.data;
+  const status = meter.isPending ? t.loading : meter.isError ? t.error : reading?.total === 0 ? t.missing : t.offline;
+  const current = live ? meter : query;
+  const cost = new Intl.NumberFormat(locale, { maximumFractionDigits: 7 });
   const { power, billing } = query.data ?? {};
   const powerValue = power?.averageKw ?? null;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
@@ -141,15 +170,37 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
               classNames={{ indicator: styles.scopeIndicator, label: styles.scopeLabel }}
               role="radiogroup"
               aria-label={t.scope}
-              value={requestedScope ?? query.data?.scope ?? "all"}
-              onChange={(value) => (selection?.onChange ?? setPreferredScope)(value === "sample" ? "sample" : "all")}
-              data={[{ value: "sample", label: t.sample }, { value: "all", label: t.all }]}
+              value={live ? "live" : requestedScope ?? query.data?.scope ?? "all"}
+              onChange={(value) => {
+                setLive(value === "live");
+                if (value !== "live") (selection?.onChange ?? setPreferredScope)(value === "sample" ? "sample" : "all");
+              }}
+              data={[...(liveMeter ? [{ value: "live", label: t.live }] : []), { value: "sample", label: t.sample }, { value: "all", label: t.all }]}
             />
             {linkToRecords && <Button component={Link} href="/dashboard/billing/utilities" size="xs" variant="light">{t.records}</Button>}
-            {query.isError && <Button size="xs" variant="light" onClick={() => void query.refetch()}>{t.retry}</Button>}
+            {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
           </Group>
         </Group>
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        {live ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          <GaugeCard
+            label={t.livePower}
+            icon={<IconBolt size={17} aria-hidden="true" />}
+            locale={locale}
+            capacity={reading && reading.total * reading.wattsPerSwitch}
+            value={reading?.watts ?? null}
+            valueLabel={reading?.watts == null ? null : `${number.format(reading.watts)} W`}
+            description={reading?.watts == null ? status : `${number.format(reading.active)}/${number.format(reading.total)} ${t.on} · ${number.format(reading.active)} × ${number.format(reading.wattsPerSwitch)} W`}
+          />
+          <GaugeCard
+            label={t.liveCost}
+            icon={<IconReceipt size={17} aria-hidden="true" />}
+            locale={locale}
+            capacity={reading && reading.total * reading.wattsPerSwitch * reading.pricePerWatt}
+            value={reading?.amountKyat ?? null}
+            valueLabel={reading?.amountKyat == null ? null : `${cost.format(reading.amountKyat)} ${t.kyat}`}
+            description={reading?.amountKyat == null ? status : ""}
+          />
+        </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
             label={t.power}
             icon={<IconBolt size={17} aria-hidden="true" />}
@@ -166,7 +217,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
             valueLabel={billing?.formattedAmount ?? null}
             description={billing ? (billing.count ? t.billCount(billing.count, month) : t.noBills(month)) : emptyDescription}
           />
-        </SimpleGrid>
+        </SimpleGrid>}
       </Stack>
     </Paper>
   );

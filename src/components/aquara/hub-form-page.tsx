@@ -3,12 +3,12 @@
 import { useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Group, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Button, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
 import { api } from "@/lib/client/api";
 import type { MatterHubView } from "@/lib/aquara-contracts";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { SectionCard } from "@/components/ui/section-card";
-import styles from "@/components/visitor/visitor-pass-create.module.css";
+import dashboard from "@/components/dashboard/menu-dashboard.module.css";
 
 type SetupData = { hubs: MatterHubView[]; units: { value: string; label: string }[] };
 
@@ -37,10 +37,11 @@ export function HubFormPage({ edit = false }: { edit?: boolean }) {
   const query = useQuery({ queryKey: ["matter", "hubs"], queryFn: () => api<SetupData>("/api/aquara") });
   const hub = query.data?.hubs.find((entry) => entry.id === id);
   const title = edit ? "Edit Hub" : "Add Hub";
-  return <div className={styles.root}><div className={styles.workspace}>
-    <section className={styles.heading}><VisitorBreadcrumb items={[{ label: "Aqara", href: "/dashboard/aquara" }, { label: title }]} /><h1>{title}</h1></section>
+  return <Stack gap="md" className={dashboard.page}>
+    <VisitorBreadcrumb items={[{ label: "Aqara", href: "/dashboard/aquara" }, { label: title }]} />
+    <Title order={1} size="h2">{title}</Title>
     {query.isLoading ? <p role="status">Loading…</p> : query.isError || !query.data || (edit && !hub) ?
       <Alert color="red">Could not load hub information. <Button variant="subtle" onClick={() => void query.refetch()}>Try again</Button></Alert> :
       <SectionCard title="Hub Information"><HubForm hub={hub} units={query.data.units} /></SectionCard>}
-  </div></div>;
+  </Stack>;
 }

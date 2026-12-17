@@ -17,6 +17,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useModalDrag();
   const pathname = usePathname();
   const useApexColors = pathname === "/dashboard" || pathname === "/dashboard/overview/billing"
+    || pathname === "/dashboard/aquara" || pathname.startsWith("/dashboard/aquara/")
     || pathname === "/dashboard/billing" || pathname.startsWith("/dashboard/billing/")
     || pathname === "/dashboard/payments";
   const primaryColor = useThemeStore((state) => state.primaryColor);
