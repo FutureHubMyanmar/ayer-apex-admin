@@ -11,7 +11,6 @@ import { DASHBOARD_NETWORK_HEADER, trustedDashboardAccount } from "@/lib/server/
 export default async function LoginPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const session = await getServerSession(authOptions);
   const savedDemoLogin = allowMaxDemoLogin(headers().get("host"), headers().get("x-forwarded-for"));
-  const autoLogin = savedDemoLogin && searchParams.account !== "1" && searchParams.signedOut !== "1";
   const callback = searchParams.callbackUrl;
   const destination = typeof callback === "string" && callback.startsWith("/dashboard/")
     ? callback : savedDemoLogin ? "/dashboard/overview/property" : "/dashboard";
@@ -47,7 +46,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Record
         <Text ta="center" c="dimmed" size="sm" mb={30}>
           Smart Solution Management Portal
         </Text>
-        <AuthForm passwordSignInHref={passwordSignInHref} defaultEmail={demoEmail} savedDemoLogin={savedDemoLogin} autoLogin={autoLogin} destination={destination} />
+        <AuthForm passwordSignInHref={passwordSignInHref} defaultEmail={demoEmail} savedDemoLogin={savedDemoLogin} destination={destination} />
       </Paper>
     </Box>
   );
