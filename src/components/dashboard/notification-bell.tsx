@@ -9,7 +9,7 @@ import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import type { ResourceRow } from "@/lib/client/use-resource";
 
-const SERVICE_NOTIFICATION_TYPES = [
+const DASHBOARD_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
   "TASK_IN_PROGRESS",
   "REQUEST_COMPLETED_BY_RESIDENT",
@@ -17,6 +17,7 @@ const SERVICE_NOTIFICATION_TYPES = [
   "REQUEST_CANCELLED_BY_RESIDENT",
   "REQUEST_SUBMITTED",
   "BOOKING_REQUESTED",
+  "VISITOR_REQUEST_SUBMITTED",
 ];
 
 /** Things waiting for the office, each linking to the page where it is handled */
@@ -52,17 +53,17 @@ export function NotificationBell() {
     refetchInterval: 5000,
     retry: false,
   });
-  const completions = (completionQuery.data ?? []).filter((item) => SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt);
+  const completions = (completionQuery.data ?? []).filter((item) => DASHBOARD_NOTIFICATION_TYPES.includes(item.type) && !item.readAt);
   const seenCompletions = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!completionQuery.data) return;
     const current = new Set(completionQuery.data.map((item) => item.id));
     if (seenCompletions.current) for (const item of completionQuery.data) {
-      if (SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt && !seenCompletions.current.has(item.id)) {
+      if (DASHBOARD_NOTIFICATION_TYPES.includes(item.type) && !item.readAt && !seenCompletions.current.has(item.id)) {
         const color =
           item.type === "TASK_COMPLETED" || item.type === "REQUEST_COMPLETED_BY_RESIDENT"
             ? "green"
-            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" || item.type === "REQUEST_REWORK_REQUESTED" || item.type === "REQUEST_SUBMITTED" || item.type === "BOOKING_REQUESTED"
+            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" || item.type === "REQUEST_REWORK_REQUESTED" || item.type === "REQUEST_SUBMITTED" || item.type === "BOOKING_REQUESTED" || item.type === "VISITOR_REQUEST_SUBMITTED"
               ? "orange"
               : "blue";
         setAlert({ title: item.title, message: item.message, color });
@@ -116,8 +117,8 @@ export function NotificationBell() {
       </Menu.Target>
       <Menu.Dropdown>
         {completions.length > 0 && <>
-          <Menu.Label>Service task updates</Menu.Label>
-          {completions.map((item) => <Menu.Item key={item.id} component={Link} href={item.type === "BOOKING_REQUESTED" ? "/dashboard/overview/amenities" : item.requestId ? `/dashboard/maintenance/${item.requestId}` : "/dashboard/maintenance"} onClick={() => {
+          <Menu.Label>{completions.some((item) => item.type === "VISITOR_REQUEST_SUBMITTED") ? "Updates" : "Service task updates"}</Menu.Label>
+          {completions.map((item) => <Menu.Item key={item.id} component={Link} href={item.type === "VISITOR_REQUEST_SUBMITTED" ? "/dashboard/visitors/registration" : item.type === "BOOKING_REQUESTED" ? "/dashboard/overview/amenities" : item.requestId ? `/dashboard/maintenance/${item.requestId}` : "/dashboard/maintenance"} onClick={() => {
             void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
           }}><Text size="sm" fw={500}>{item.title}</Text><Text size="xs">{item.message}</Text></Menu.Item>)}
           <Menu.Divider />

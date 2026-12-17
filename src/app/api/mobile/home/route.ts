@@ -15,7 +15,13 @@ export const GET = handle(async (req: Request) => {
   const [announcement, bills, invites, bookings, requests] = await Promise.all([
     prisma.announcement.findFirst({ where: { status: "Active" }, orderBy: [{ date: "desc" }] }),
     unitId ? unitBills(unitId) : null,
-    unitId ? prisma.visitorPass.count({ where: { hostUnitId: unitId, status: "Active", validTo: { gte: today } } }) : 0,
+    unitId ? prisma.visitorPass.count({ where: {
+      hostUnitId: unitId, status: "Active", validTo: { gte: today },
+      OR: [
+        { mobileInviteApproval: null },
+        { mobileInviteApproval: { status: "Approved" } },
+      ],
+    } }) : 0,
     prisma.amenityBooking.count({ where: { residentId: resident.id, startAt: { gte: new Date() }, status: { notIn: ["Cancelled", "Rejected"] } } }),
     unitId ? prisma.maintenanceRequest.count({ where: { unitId, status: { in: ["Pending", "Open", "In Progress", "Rework Requested"] } } }) : 0,
   ]);

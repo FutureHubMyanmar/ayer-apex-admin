@@ -14,8 +14,15 @@ export async function register() {
       ]);
       startTaskPushWorker(prisma);
     }
-    if (process.env.INTEGRATION_HIKCENTRAL_VISITOR_PERSON_ENABLED === "true" ||
-        process.env.INTEGRATION_HIKCENTRAL_VISITOR_ENABLED === "true") {
+    const provisionVisitorQr = process.env.INTEGRATION_HIKCENTRAL_VISITOR_PERSON_ENABLED === "true" ||
+      process.env.INTEGRATION_HIKCENTRAL_VISITOR_ENABLED === "true";
+    const [{ restoreLegacyGuestInvites }, { prisma }] = await Promise.all([
+      import("./lib/server/mobile-invites"), import("./lib/prisma"),
+    ]);
+    await restoreLegacyGuestInvites(prisma, provisionVisitorQr).catch(error => {
+      console.error("[MobileInvites] Could not restore older guest invitations:", error);
+    });
+    if (provisionVisitorQr) {
       const [{ startVisitorDoorWorker }, { prisma }] = await Promise.all([
         import("./lib/server/hikcentral/visitor-door"), import("./lib/prisma"),
       ]);

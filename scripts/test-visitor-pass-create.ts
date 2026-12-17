@@ -122,3 +122,33 @@ test("mobile invites accept timed and date-only ranges and return precise timest
   assert.equal(result.validFromAt, `${today}T09:30:00.000+06:30`);
   assert.equal(result.validToAt, `${today}T11:00:00.000+06:30`);
 });
+
+test("active guest invites expose a ready QR without an admin share", () => {
+  const validFrom = new Date(Date.now() + 60 * 60 * 1000);
+  const pass = {
+    id: "guest", code: "VP-001", visitorName: "Guest", purpose: "Guest", phone: null, vehicleNo: null,
+    validFrom, validTo: new Date(+validFrom + 60 * 60 * 1000), createdAt: new Date(),
+    status: "Active", doorCredential: { status: "Ready" },
+  };
+  const pending = serializePass({
+    ...pass, status: "Pending", mobileInviteApproval: { status: "Pending" },
+  });
+  assert.equal(pending.status, "Pending");
+  assert.equal(pending.code, null);
+  assert.equal(pending.doorQr, undefined);
+
+  const approved = serializePass({
+    ...pass, mobileInviteApproval: { status: "Approved" },
+  });
+  assert.equal(approved.status, "Upcoming");
+  assert.equal(approved.qrShared, true);
+  assert.equal(approved.code, pass.code);
+  assert.deepEqual(approved.doorQr, { status: "ready", path: "/api/mobile/invites/guest/qr" });
+  assert.deepEqual(serializePass(pass).doorQr, approved.doorQr);
+
+  const rejected = serializePass({
+    ...pass, status: "Rejected", mobileInviteApproval: { status: "Rejected" },
+  });
+  assert.equal(rejected.status, "Rejected");
+  assert.equal(rejected.doorQr, undefined);
+});

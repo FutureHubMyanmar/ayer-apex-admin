@@ -69,6 +69,12 @@ export async function guardVisitorDoorChange(tx: Prisma.TransactionClient, id: s
     const value = changes[field];
     return value !== undefined && (value instanceof Date ? +value !== +current[field]! : value !== current[field]);
   };
+  if (changed("status") || changed("hostUnitId")) {
+    const approval = await tx.visitorApproval.findUnique({ where: { mobileInvitePassId: id }, select: { status: true } });
+    if (approval && (changed("hostUnitId") || approval.status !== "Approved" || changes.status === "Active")) {
+      throw new HttpError(409, "Use Visitor Approvals to manage this guest invitation");
+    }
+  }
   const start = changes.validFrom ?? current.validFrom;
   const end = changes.validTo ?? current.validTo;
   const validityChanged = changed("validFrom") || changed("validTo");
@@ -143,6 +149,10 @@ export async function visitorDoorQrResponse(db: PrismaClient, passId: string, ho
       pass: {
         hostUnitId: hostUnitId ?? { not: null }, validTo: { gt: now },
         OR: [{ status: "Active" }, { status: "Checked In", type: "Multiple Entry" }],
+        ...(hostUnitId ? { AND: [{ OR: [
+          { mobileInviteApproval: null },
+          { mobileInviteApproval: { status: "Approved" } },
+        ] }] } : {}),
       },
     },
     select: { id: true, encryptedImage: true, imageContentType: true },

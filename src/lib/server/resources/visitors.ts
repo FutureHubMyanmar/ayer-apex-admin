@@ -88,6 +88,7 @@ export const visitorResources: Record<string, ResourceDef> = {
       hostUnit: { include: { residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1 } } },
       invitedByResident: { select: { name: true } },
       doorCredential: visitorDoorQrSelection,
+      mobileInviteApproval: { select: { id: true } },
     },
     hidden: ["doorCredential"],
     orderBy: { validFrom: "desc" },
@@ -120,7 +121,8 @@ export const visitorResources: Record<string, ResourceDef> = {
       hikPersonManaged: Boolean(r.doorCredential?.personOrgIndexCode),
       doorQr: describeVisitorDoorQr({
         status: r.status, type: r.type, validTo: r.validTo, doorCredential: r.doorCredential,
-      }, `/api/visitor-dashboard/registration/${encodeURIComponent(r.id)}/qr`),
+      }, `/api/visitor-dashboard/registration/${encodeURIComponent(r.id)}/qr`) ??
+        (r.mobileInviteApproval ? { status: "unavailable" } : undefined),
     }),
   },
 
@@ -171,21 +173,64 @@ export const visitorResources: Record<string, ResourceDef> = {
       requestedAt: date.default(() => new Date()),
       status: str.default("Pending"),
     }),
-    include: { hostUnit: { include: { residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1 } } } },
+    include: {
+      hostUnit: { include: { residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1 } } },
+      mobileInvitePass: { select: {
+        validFrom: true, validTo: true,
+        invitedByResident: { select: { id: true, name: true } },
+      } },
+    },
+    hidden: ["mobileInvitePass"],
     orderBy: { requestedAt: "desc" },
     label: (r) => r.code,
+    toData: async (input, tx, existing) => {
+      if (!existing?.mobileInvitePassId) return input;
+
+      // Approval and cancellation both lock the pass before changing the request.
+      const passId = String(existing.mobileInvitePassId);
+      await tx.$queryRaw`SELECT id FROM "VisitorPass" WHERE id = ${passId} FOR UPDATE`;
+      const pass = await tx.visitorPass.findUnique({
+        where: { id: passId },
+        include: { mobileInviteApproval: true },
+      });
+      const approval = pass?.mobileInviteApproval;
+      if (!pass || !approval) throw new HttpError(404, "Guest invitation not found");
+      const now = new Date();
+
+      const { status, ...otherFields } = input;
+      if (Object.keys(otherFields).length || (status !== "Approved" && status !== "Rejected")) {
+        throw new HttpError(409, "Use Approve or Reject to update this guest request");
+      }
+      if (approval.status === status) return {};
+      if (approval.status !== "Pending" || pass.status !== "Pending") {
+        throw new HttpError(409, "Only pending guest invitations can be approved or rejected");
+      }
+      if (status === "Approved" && pass.validTo <= now) throw new HttpError(409, "This guest invitation has expired");
+      const passStatus = status === "Approved" ? "Active" : "Rejected";
+      await tx.visitorPass.update({
+        where: { id: passId },
+        data: { status: passStatus, doorCredential: visitorDoorCreate({ ...pass, status: passStatus }) },
+      });
+      return { status };
+    },
+    afterWrite: async (_tx, record, before) => {
+      if (!record && before?.mobileInvitePassId) throw new HttpError(409, "A guest invitation request cannot be deleted separately");
+    },
     serialize: (r) => ({
       code: r.code,
       visitor: r.visitorName,
       hostUnit: r.hostUnit?.unitNumber ?? "-",
-      hostResidentId: r.hostUnit?.residents?.[0]?.id,
-      hostName: r.hostUnit?.residents?.[0]?.name ?? "-",
+      hostResidentId: r.mobileInvitePass?.invitedByResident?.id ?? r.hostUnit?.residents?.[0]?.id,
+      hostName: r.mobileInvitePass?.invitedByResident?.name ?? r.hostUnit?.residents?.[0]?.name ?? "-",
       gate: r.gate,
       purpose: r.purpose ?? "-",
       notes: r.notes ?? "",
       securityOfficer: r.securityOfficer ?? "-",
       requestedAt: dt(r.requestedAt),
       status: r.status,
+      mobileInvitePassId: r.mobileInvitePassId,
+      mobileVisitFrom: r.mobileInvitePass ? dt(r.mobileInvitePass.validFrom) : undefined,
+      mobileVisitTo: r.mobileInvitePass ? dt(r.mobileInvitePass.validTo) : undefined,
     }),
   },
 };

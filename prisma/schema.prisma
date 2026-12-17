@@ -817,6 +817,7 @@ model VisitorPass {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   doorCredential VisitorDoorCredential?
+  mobileInviteApproval VisitorApproval? @relation("MobileInviteApproval")
 
   @@index([invitedByResidentId])
 }
@@ -883,6 +884,9 @@ model VisitorApproval {
   securityOfficer String?
   requestedAt     DateTime @default(now())
   status          String   @default("Pending")
+  mobileInvitePassId String? @unique
+  mobileInvitePass   VisitorPass? @relation("MobileInviteApproval", fields: [mobileInvitePassId], references: [id], onDelete: Cascade)
+  mobileQrSharedAt   DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

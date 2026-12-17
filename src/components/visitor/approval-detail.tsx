@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionIcon, Button } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconBuilding, IconCalendar, IconCircleCheck, IconCopy, IconHistory, IconShieldCheck, IconUser, IconX } from "@tabler/icons-react";
+import { IconBuilding, IconCalendar, IconCircleCheck, IconCopy, IconHistory, IconUser, IconX } from "@tabler/icons-react";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { ApprovalStatus } from "@/components/visitor/approval-status";
@@ -27,6 +27,7 @@ const labels = {
   en: {
     visitorModule: "Visitor", directory: "Visitor Approvals", request: "Request", title: "Visitor Approval Detail", requested: "Requested",
     approve: "Approve Request", reject: "Reject Request",
+    viewPass: "View Visitor Pass", visitFrom: "Visit Starts", visitTo: "Visit Ends",
     summary: "Approval Summary", copyId: "Copy ID", information: "Request Information", visitor: "Visitor Name", gate: "Entry Gate",
     purpose: "Purpose", officer: "Security Officer", notes: "Notes", hostDetails: "Host & Request Details", unit: "Host Unit", hostName: "Host Name", requestedAt: "Requested At",
     timeline: "Request & Activity Timeline", mobileTimeline: "Activity Timeline", createdEvent: "Request Created", requestedEvent: "Request Time Recorded",
@@ -37,6 +38,7 @@ const labels = {
     rejectMessage: "The visitor will not be allowed through this gate.", cancel: "Cancel", close: "Close modal", dismiss: "Dismiss",
   },
   mm: {
+    viewPass: "ဧည့်သည်ဝင်ခွင့်ကို ကြည့်ရန်", visitFrom: "လာရောက်မည့် အချိန်", visitTo: "ဝင်ခွင့်ကုန်ဆုံးမည့် အချိန်",
     visitorModule: "ဧည့်သည်", directory: "ဧည့်သည်အတည်ပြုချက်များ", request: "တောင်းဆိုချက်", title: "ဧည့်သည်အတည်ပြုချက် အသေးစိတ်", requested: "တောင်းဆိုချိန်",
     approve: "တောင်းဆိုချက် အတည်ပြုရန်", reject: "တောင်းဆိုချက် ပယ်ချရန်",
     summary: "တောင်းဆိုချက်အကျဉ်း", copyId: "ID ကူးရန်", information: "တောင်းဆိုချက် အချက်အလက်", visitor: "ဧည့်သည်အမည်", gate: "ဝင်ပေါက်",
@@ -84,6 +86,10 @@ export function ApprovalDetail({ id }: { id: string }) {
   const code = detailText(item.code);
   const visitor = detailText(item.visitor);
   const status = detailText(item.status);
+  const mobilePassId = detailText(item.mobileInvitePassId);
+  const mobilePassHref = mobilePassId && status === "Approved"
+    ? `/dashboard/visitors/registration/${encodeURIComponent(mobilePassId)}`
+    : undefined;
   const gate = detailText(item.gate);
   const purpose = detailText(item.purpose);
   const officer = detailText(item.securityOfficer);
@@ -167,14 +173,17 @@ export function ApprovalDetail({ id }: { id: string }) {
         </dl>
       </SectionCard>}
 
-      {(hasHost || requestedAt) && <SectionCard variant="detail" headingId="approval-host-title" title={t.hostDetails} icon={<IconBuilding size={18} />} iconTone="pink">
+      {(hasHost || requestedAt || mobilePassId) && <SectionCard variant="detail" headingId="approval-host-title" title={t.hostDetails} icon={<IconBuilding size={18} />} iconTone="pink">
         <dl className={styles.fields}>
           {unit && <Field label={t.unit}>{unitHref ? <Link href={unitHref} className={`${styles.mono} ${sharedStyles.unitLink}`}>{unit}</Link> : unit}</Field>}
           {hostName && <Field label={t.hostName}><PropertyLink resource="residents/directory" id={item.hostResidentId} label={hostName} /></Field>}
           {requestedAt && <div className={`${styles.dateFields} ${hasHost ? styles.divided : ""}`}>
             <Field label={t.requestedAt}><span className={styles.inlineValue}><IconCalendar className={styles.dateIcon} size={16} aria-hidden="true" /><span className={styles.mono}>{requestedAt}</span></span></Field>
           </div>}
+          {item.mobileVisitFrom && <Field label={t.visitFrom}>{item.mobileVisitFrom}</Field>}
+          {item.mobileVisitTo && <Field label={t.visitTo}>{item.mobileVisitTo}</Field>}
         </dl>
+        {mobilePassHref && <Button component={Link} variant="default" size="xs" mt="sm" href={mobilePassHref}>{t.viewPass}</Button>}
       </SectionCard>}
     </DetailPanels>
     {approveButton && <div className={`${styles.mobileActions} ${approvalStyles.mobileActions}`}>{approveButton}</div>}
