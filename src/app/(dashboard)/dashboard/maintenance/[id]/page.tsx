@@ -89,6 +89,8 @@ export default function MaintenanceDetailPage() {
   if (isLoading) return <DetailLoader />;
   if (!found) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Record not found."}</Text>;
   const request = found;
+  const rework = request.status === "Rework Requested";
+  const statusLabel = rework ? "Rework" : request.status === "Completed" ? "Done" : request.status;
   const canCreateTask = canManage && !!request.approvedAt && !["Completed", "Cancelled", "Declined"].includes(request.status);
   const tasks: any[] = request.tasks ?? [];
   const assignedStaff = [...new Map<string, StaffOption>(tasks.flatMap(task =>
@@ -115,11 +117,20 @@ export default function MaintenanceDetailPage() {
         {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders">{t.manageInTasks}</Button>}
       </>}
       cards={[
-        { label: t.status, value: request.status }, { label: t.priority, value: request.priority },
+        { label: t.status, value: statusLabel }, { label: t.priority, value: request.priority },
         { label: t.unit, value: unit }, { label: t.date, value: request.date },
       ]}
       panels={[
-        { id: "tasks", label: t.tasksTitle + " (" + tasks.length + ")", content: <TaskRecords filters={{ requestId: id }} title={t.tasksTitle} /> },
+        { id: "tasks", label: t.tasksTitle + " (" + tasks.length + ")", content: (
+          <TaskRecords filters={{ requestId: id }} title={t.tasksTitle}
+            renderAssignmentAction={canManage && rework ? task => {
+              if (!task.followUpOfId || task.status !== "Pending" || task.assignedTo !== "Unassigned") return null;
+              const query = new URLSearchParams({ task: task.id, mode: "edit", returnTo: `/dashboard/maintenance/${id}` });
+              return <Button size="xs" variant="light" component={Link} href={`/dashboard/maintenance/task-form?${query}`}>
+                {lang === "mm" ? "တာဝန်ပေးရန်" : "Assign rework"}
+              </Button>;
+            } : undefined} />
+        ) },
         { id: "history", label: t.timeline, content: <HistoryCard title={t.timeline} events={request.history} /> },
       ]}>
       <SectionCard variant="detail" title={t.requestId} iconTone="pink" icon={<IconTools size={18} />}>

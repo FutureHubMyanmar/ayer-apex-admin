@@ -15,6 +15,17 @@ export function taskAssignedTo(staffId: string): Prisma.WorkOrderWhereInput {
   return { OR: [{ staffId }, { assignees: { some: { staffId } } }] };
 }
 
+export const completedFollowUpForReview = {
+  where: { status: "Completed", followUpOfId: { not: null } },
+  orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  select: { id: true },
+  take: 1,
+} satisfies Prisma.MaintenanceRequest$workOrdersArgs;
+
+export function reworkReviewNotificationId(taskId: string) {
+  return `rework-review-${taskId}`;
+}
+
 function staffIdsFor(task?: Row | null): string[] {
   const ids = (task?.assignees ?? []).map((assignee: { staffId: string }) => assignee.staffId);
   return [...new Set<string>(task?.staffId ? [task.staffId, ...ids] : ids)];
@@ -37,6 +48,9 @@ export function extractDeclineReason(description?: string | null): string | null
 export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
   const { approve, declineReason, ...data } = input;
   const before = existing ? await lockRequest(tx, existing.id) : null;
+  if (data.status === "Rework Requested" && before?.status !== data.status) {
+    throw new HttpError(400, "Rework must be requested by the resident");
+  }
   if (before?.approvedAt && (data.category !== undefined || data.categories !== undefined)) {
     const categories = data.categories?.length ? data.categories : [data.category ?? before.category];
     if (JSON.stringify(categories) !== JSON.stringify(before.categories)) {
@@ -178,6 +192,10 @@ export async function syncRequestStatus(tx: Tx, requestId: string) {
   const active = tasks.filter(t => t.status !== "Cancelled");
   const allTasksDone = active.length > 0 && active.every(t => t.status === "Completed");
   const requiresResidentApproval = Boolean(request.unitId) && request.category !== "VIP-Visitor";
+  const waitingForReworkAssignment = request.status === "Rework Requested" && active.some(task =>
+    task.followUpOfId && task.status === "Pending" && !task.staffId && !task.technicianId && !task.department,
+  );
+  if (waitingForReworkAssignment) return;
   const status = allTasksDone
     ? (requiresResidentApproval && request.status !== "Completed" ? "Done" : "Completed")
     : active.some(t => t.status === "In Progress" || t.status === "Completed") ? "In Progress" : "Pending";

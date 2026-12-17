@@ -14,7 +14,27 @@ function run(...args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-if (process.argv[2] === "seed") {
+async function ensureMaxDatabase() {
+  const target = new PrismaClient();
+  try {
+    await target.$connect();
+  } catch (error) {
+    if (error.errorCode !== "P1003") throw error;
+    const adminUrl = new URL(url);
+    adminUrl.pathname = "/postgres";
+    const admin = new PrismaClient({ datasourceUrl: adminUrl.href });
+    try {
+      await admin.$executeRaw`CREATE DATABASE "max_residence"`;
+    } finally {
+      await admin.$disconnect();
+    }
+  } finally {
+    await target.$disconnect();
+  }
+}
+
+if (["seed", "seed-related"].includes(process.argv[2])) {
+  if (process.argv[2] === "seed-related") await ensureMaxDatabase();
   run("node_modules/prisma/build/index.js", "migrate", "deploy");
   const db = new PrismaClient();
   const existingUsers = await db.user.count().finally(() => db.$disconnect());
@@ -34,4 +54,5 @@ if (process.argv[2] === "seed") {
     run("node_modules/tsx/dist/cli.mjs", "prisma/seed.ts");
   }
   await import("../prisma/seed-max-residence.mjs");
-} else throw Error("Expected seed");
+  if (process.argv[2] === "seed-related") await import("../prisma/seed-max-related.mjs");
+} else throw Error("Expected seed or seed-related");
