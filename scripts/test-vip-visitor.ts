@@ -67,6 +67,11 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         await writeFile(path, Buffer.from([255, 216, 255, 217]));
         await utimes(path, 1700000000, 1700000000);
         const before = await tx.vipVisitor.count();
+        const cutoff = kind === "face-image" ? "VIP_FACE_IMAGE_SINCE" : "VIP_LPR_IMAGE_SINCE";
+        process.env[cutoff] = "2023-11-14T22:13:21Z";
+        assert.equal((await createVisitorScanner([{ folder, kind }], db)())?.failures, 0);
+        assert.equal(await tx.vipVisitor.count(), before);
+        process.env[cutoff] = "2023-11-14T22:13:20Z";
         for (let i = 0; i < 2; i++) await createVisitorScanner([{ folder, kind }], db)();
         assert.equal(await tx.vipVisitor.count(), before + 1);
         const [link] = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${path.toLowerCase()}`;
@@ -94,12 +99,19 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       const parkingStaff = await tx.staff.findMany({
         where: { status: "Active", staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
       });
-      const file = "7A-1234_CH1_20261215_120000_000.jpg";
-      files.push(file);
-      const path = join(folder, file);
-      await writeFile(path, Buffer.from([255, 216, 255, 217]));
-      await utimes(path, 1700000000, 1700000000);
+      const capture = "7A-1234_20261215_120000_000_bbcfb7c1";
+      const path = join(folder, capture + "_1.jpg");
+      for (const suffix of ["_2.jpg", "_10.jpg", ".jpg", "_1.jpg"]) {
+        const file = capture + suffix;
+        files.push(file);
+        await writeFile(join(folder, file), Buffer.from([255, 216, 255, 217]));
+        await utimes(join(folder, file), 1700000000, 1700000000);
+      }
       const before = await tx.vipVisitor.count();
+      process.env.VIP_LPR_IMAGE_ALLOWED_SINCE = "2023-11-14T22:13:21Z";
+      assert.equal((await createVisitorScanner([{ folder, kind: "parking" }], db)())?.failures, 0);
+      assert.equal(await tx.vipVisitor.count(), before);
+      process.env.VIP_LPR_IMAGE_ALLOWED_SINCE = "2023-11-14T22:13:20Z";
       for (let i = 0; i < 2; i++) {
         assert.equal((await createVisitorScanner([{ folder, kind: "parking" }], db)())?.failures, 0);
       }
