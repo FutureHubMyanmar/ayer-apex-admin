@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionIcon, Menu, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Menu, Tooltip, UnstyledButton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
@@ -161,14 +161,26 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const moduleLinks = modules.filter((item) => item.en !== "Maintenance" || canReadServices(session)).map(({ en, mm, href, icon: Icon }) => (
-    <Link key={href} href={href} className={`${styles.moduleLink} ${href === activeModule ? styles.moduleActive : ""}`}
-      aria-current={href === activeModule ? "page" : undefined} aria-label={lang === "mm" ? mm : en} title={lang === "mm" ? mm : en}
-      onClick={() => setMobileOpen(false)}>
-      <Icon size={20} stroke={1.7} aria-hidden="true" />
-      <span className={styles.moduleLabel}>{lang === "mm" ? mm : en}</span>
-    </Link>
-  ));
+  const visibleModules = modules.filter(item => item.en !== "Maintenance" || canReadServices(session));
+  const settings = { en: "Settings", mm: "ဆက်တင်", href: "/dashboard/overview/settings", icon: IconSettings };
+  function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
+    const label = lang === "mm" ? mm : en;
+    const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
+    const link = (
+      <Link key={href} href={href} className={`${styles.moduleLink} ${active ? styles.moduleActive : ""}`}
+        aria-current={active ? "page" : undefined} aria-label={label} onClick={() => setMobileOpen(false)}>
+        <Icon size={20} stroke={1.7} aria-hidden="true" />
+        <span className={styles.moduleLabel}>{label}</span>
+      </Link>
+    );
+    if (mobile || expanded) return link;
+    return (
+      <Tooltip key={href} label={label} position="right" offset={14} withArrow withinPortal
+        events={{ hover: true, focus: true, touch: false }}>
+        {link}
+      </Tooltip>
+    );
+  }
 
   const navigation = sectionPages.length ? (
     <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage}
@@ -185,18 +197,12 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   return (
     <div className={styles.shell}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
-        <div>
-          <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
-            <span className={styles.brandMark}><Image src="/ayar-apex-emblem.jpg" alt="" width={40} height={27} /></span>
-            <span className={styles.moduleLabel}>Ayer Apex</span>
-          </Link>
-          <nav className={styles.moduleNav} aria-label="Primary modules">{moduleLinks}</nav>
-        </div>
-        <div className={styles.railBottom}>
-          <Link href="/dashboard/overview/settings" className={`${styles.moduleLink} ${moduleKey === "settings" ? styles.moduleActive : ""}`} aria-label="System settings" title="Settings" aria-current={moduleKey === "settings" ? "page" : undefined}>
-            <IconSettings size={20} stroke={1.7} /><span className={styles.moduleLabel}>Settings</span>
-          </Link>
-        </div>
+        <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
+          <span className={styles.brandMark}><Image src="/ayar-apex-emblem.jpg" alt="" width={40} height={27} /></span>
+          <span className={styles.moduleLabel}>Ayer Apex</span>
+        </Link>
+        <nav className={styles.moduleNav} aria-label="Primary modules">{visibleModules.map(item => moduleLink(item))}</nav>
+        <div className={styles.railBottom}>{moduleLink(settings)}</div>
       </aside>
 
       <div className={styles.workspace}>
@@ -235,7 +241,9 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
             </Menu>
           </div>
         </header>
-        {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">{moduleLinks}<Link href="/dashboard/overview/settings" className={styles.moduleLink}><IconSettings size={20} />{lang === "mm" ? "ဆက်တင်" : "Settings"}</Link></nav>}
+        {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">
+          {[...visibleModules, settings].map(item => moduleLink(item, true))}
+        </nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
         <main className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
       </div>

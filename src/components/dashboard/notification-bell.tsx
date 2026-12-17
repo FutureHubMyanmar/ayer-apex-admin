@@ -114,7 +114,16 @@ export function NotificationBell() {
           <IconBell size={20} stroke={1.7} />
         </ActionIcon>
       </Menu.Target>
-      <Menu.Dropdown>
+      <Menu.Dropdown
+        style={{
+          maxHeight: "min(480px, 70dvh)",
+          maxWidth: "calc(100vw - 24px)",
+          overflowY: "auto",
+          overscrollBehaviorY: "contain",
+          overflowWrap: "anywhere",
+          scrollbarWidth: "thin",
+        }}
+      >
         {completions.length > 0 && <>
           <Menu.Label>Service task updates</Menu.Label>
           {completions.map((item) => <Menu.Item key={item.id} component={Link} href={item.type === "BOOKING_REQUESTED" ? "/dashboard/overview/amenities" : item.requestId ? `/dashboard/maintenance/${item.requestId}` : "/dashboard/maintenance"} onClick={() => {
