@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { useState } from "react";
 import Link from "next/link";
@@ -44,7 +46,8 @@ export default function VisitorHistoryPage() {
     previous: "Previous page", next: "Next page", page: "Page",
   };
 
-  const crud = useCrud("visitors");
+  const crud = useCrud("visitors", undefined, false);
+  const metadata = useMenuMetadata("visitors");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const [unit, setUnit] = useState<string | null>(null);
@@ -64,23 +67,17 @@ export default function VisitorHistoryPage() {
     setPage(1);
   };
 
-  const units = Array.from(new Set(crud.rows.map(row => row.hostUnit).filter((v): v is string => typeof v === "string" && !!v)));
+  const units = Array.from(new Set(metadata.rows.map(row => row.hostUnit).filter((v): v is string => typeof v === "string" && !!v)));
   const statuses = [{ value: "Inside", label: t.inside }, { value: "Checked Out", label: t.out }];
   const query = search.toLowerCase().trim();
-  const rows = crud.rows.filter(row =>
-    dateRange.matches(row.date) && (!unit || row.hostUnit === unit) && (!status || row.historyStatus === status)
-    && (!query || [row.visitor, row.code].some(value => String(value ?? "").toLowerCase().includes(query)))
-  );
-  if (sort) {
-    const field = (row: ResourceRow) => sort.key === "entryTime" ? row._raw.checkIn : row[sort.key];
-    const collator = new Intl.Collator(mm ? "my" : "en", { numeric: true, sensitivity: "base" });
-    rows.sort((a, b) => collator.compare(field(a) ?? "", field(b) ?? "") * (sort.direction === "asc" ? 1 : -1));
-  }
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const pageData = useMenuPage("visitors", { page, search: query, sort, lang: mm ? "mm" : "en", start: dateRange.startDate, end: dateRange.endDate,
+    filters: { hostUnit: unit, historyStatus: status } });
+  const rows = pageData.rows;
+  const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const current = Math.min(page, totalPages);
   const offset = (current - 1) * pageSize;
-  const visible = rows.slice(offset, offset + pageSize);
-  const range = `${rows.length ? offset + 1 : 0}–${offset + visible.length}`;
+  const visible = rows;
+  const range = `${pageData.total ? offset + 1 : 0}–${offset + visible.length}`;
 
   const person = (row: ResourceRow) => (
     <div className={styles.person}>
@@ -133,7 +130,7 @@ export default function VisitorHistoryPage() {
           <div className={styles.directoryHeader}>
             <h2>{t.entries}</h2>
             <ListExportButtons title={t.title} source={{
-              rows: rows.map(row => ({ ...row, status: row.historyStatus })),
+              rows: async () => (await pageData.exportRows()).map(row => ({ ...row, status: row.historyStatus })),
               columns: ["code", "visitor", "hostUnit", "purpose", "entryTime", "exitTime", "status"],
             }} />
           </div>
@@ -160,7 +157,7 @@ export default function VisitorHistoryPage() {
           </div>
           <ResponsiveDataTable label={t.title} rows={visible} columns={columns} rowKey={row => row.id}
             sort={sort} onSort={changeSort} serialNumber={{ label: mm ? "စဉ်" : "No." }}
-            message={crud.isLoading ? t.loading : crud.error ? t.failed : !rows.length ? t.empty : undefined}
+            message={(pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.error || metadata.error) ? t.failed : !pageData.total ? t.empty : undefined}
             renderMobileCard={row => (
               <div className={styles.passCard}>
                 <Group justify="space-between" gap="xs">{person(row)}{badge(row)}</Group>
@@ -168,7 +165,7 @@ export default function VisitorHistoryPage() {
                 <Group justify="space-between" gap="xs">{timings(row)}{actions(row)}</Group>
               </div>
             )}
-            footer={<span className={styles.resultCount}>{mm ? `စုစုပေါင်း ${rows.length} မှ ${range}` : `Showing ${range} of ${rows.length} entries`}</span>}
+            footer={<span className={styles.resultCount}>{mm ? `စုစုပေါင်း ${pageData.total} မှ ${range}` : `Showing ${range} of ${pageData.total} entries`}</span>}
             pagination={{ page: current, pageSize, totalPages, onChange: setPage, label: t.entries,
               previousLabel: t.previous, nextLabel: t.next, pageLabel: number => `${t.page} ${number}` }} />
         </section>

@@ -16,7 +16,8 @@ import {
   Stack, Table, Text, TextInput, Title, UnstyledButton,
   ActionIcon, ThemeIcon, Pagination, Box, Center
 } from "@mantine/core";
-import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
+import { useMenuPage, useMenuMetadata } from "@/lib/client/menu-page";
+import { useResourceItem, type ResourceRow } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   IconPlus, IconSearch, IconEye, IconEdit, IconSelector,
@@ -27,8 +28,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   const { canManage } = useServiceAccess();
   const { lang } = useTranslation();
   const mm = lang === "mm";
-  const list = useResourceList("work-orders", requestId ? { requestId } : undefined);
-  const requests = useResourceList("maintenance-requests");
+  const metadata = useMenuMetadata("work-orders");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string | null>(requestId ? null : "Pending");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
     else if (requestId) query.set("request", requestId);
     router.push(`/dashboard/maintenance/task-form?${query}`);
   };
-  const currentRequest = requests.rows.find(r => r.id === requestId);
+  const currentRequest = useResourceItem("maintenance-requests", requestId).data;
 
   const handleSort = (key: string) => {
     let direction: "asc" | "desc" = "asc";
@@ -73,32 +73,14 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   };
 
   const getRequestCode = (row: ResourceRow) => {
-    return row.requestCode || requests.rows.find(req => req.id === row.requestId)?.code || (row.requestId ? String(row.requestId) : "");
+    return row.requestCode || (currentRequest?.id === row.requestId ? currentRequest?.code : undefined) || (row.requestId ? String(row.requestId) : "");
   };
 
-  const filteredRows = list.rows.filter(r => {
-    if (!dateRange.matches(r.createdAt)) return false;
-    const reqCode = getRequestCode(r);
-    return (!status || r.status === status) &&
-      (!categoryFilter || r.category === categoryFilter) &&
-      [r.code, reqCode, r.task, r.category, r.assignedTo, r.location].join(" ").toLowerCase().includes(search.toLowerCase());
-  });
-
-  const sortedRows = [...filteredRows].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    let valA = a[key as keyof typeof a];
-    let valB = b[key as keyof typeof b];
-    if (key === "requestCode") {
-      valA = getRequestCode(a);
-      valB = getRequestCode(b);
-    }
-    if (valA < valB) return direction === "asc" ? -1 : 1;
-    if (valA > valB) return direction === "asc" ? 1 : -1;
-    return 0;
-  });
-
-  const categories = Array.from(new Set(list.rows.map(r => r.category).filter(Boolean)));
+  const list = useMenuPage("work-orders", { page: activePage, search, sort: sortConfig,
+    start: dateRange.startDate, end: dateRange.endDate, requestId, filters: { status, category: categoryFilter } });
+  const sortedRows = list.rows;
+  const categories = Array.from(new Set(metadata.rows.filter(row => !requestId || row.requestId === requestId)
+    .map(row => row.category).filter(Boolean)));
 
   const statusColor = (s: string) =>
     s === "Completed" || s === "Done" ? "green" : s === "In Progress" ? "blue" : s === "Cancelled" ? "gray" : "yellow";
@@ -205,7 +187,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {list.error && <Alert color="red">{list.error.message}</Alert>}
 
       {/* Table Card */}
-      <ResourceListPanel exportSource={{ rows: sortedRows, columns: ["code", "requestId", ["category", "location"], ["assignedTo", "department"], "priority", "status", "createdAt"] }}
+      <ResourceListPanel exportSource={{ rows: list.exportRows, columns: ["code", "requestId", ["category", "location"], ["assignedTo", "department"], "priority", "status", "createdAt"] }}
         title={mm ? "လုပ်ငန်းတာဝန်များ" : "Tasks"} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         {/* Filter Bar */}
         <ListFilterPanel mb="md"
@@ -257,7 +239,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead bg="#b0163f">
                   <Table.Tr>
-                    <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedRows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+                    <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedRows.map(record => String(record.id))} /></Table.Th>
                     <Th sortKey="code">{mm ? "တာဝန်နံပါတ် (Task ID)" : "Task ID"}</Th>
                     <Th sortKey="requestCode">{mm ? "တောင်းဆိုမှုနံပါတ် (Request ID)" : "Request ID"}</Th>
                     <Th sortKey="category">{mm ? "ဝန်ဆောင်မှု / တည်နေရာ" : "Service / Location"}</Th>
@@ -270,7 +252,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                 </Table.Thead>
                 <Table.Tbody>
                   {rows.length > 0
-                    ? rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)
+                    ? rows
                     : (
                       <Table.Tr>
                         <Table.Td colSpan={9}>
@@ -287,9 +269,9 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
 
             <Group justify="space-between" mt="md">
               <Text size="sm" c="dimmed">
-                Showing {filteredRows.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
+                Showing {list.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries
               </Text>
-              <Pagination total={Math.max(1, Math.ceil(filteredRows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+              <Pagination total={Math.max(1, Math.ceil(list.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
             </Group>
           </>
         )}

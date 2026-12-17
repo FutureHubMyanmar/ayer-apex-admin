@@ -6,7 +6,8 @@ import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selec
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -35,29 +36,18 @@ export default function MaintenanceFeesPage() {
 
   const { lang, mounted } = useTranslation();
 
-  const crud = useCrud("maintenance-fees");
-  const mockData = crud.rows;
+  const crud = useCrud("maintenance-fees", undefined, false);
+  const metadata = useMenuMetadata("maintenance-fees");
+  const mockData = metadata.rows;
 
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
   const months = Array.from(new Set(mockData.map(e => e.month)));
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.dueDate)) return false;
-    const matchesUnit = !unitFilter || item.unit === unitFilter;
-    const matchesMonth = !monthFilter || item.month === monthFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesUnit && matchesMonth && matchesStatus && matchesResourceSearch(item, search, ["code","unit","month","status"]);
+  const pageData = useMenuPage("maintenance-fees", {
+    page: activePage, search, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { unit: unitFilter, month: monthFilter, status: statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   const t = {
     en: {
@@ -87,7 +77,7 @@ export default function MaintenanceFeesPage() {
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "unit", "amount", ["month", "dueDate"], "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", "unit", "amount", ["month", "dueDate"], "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -143,7 +133,7 @@ export default function MaintenanceFeesPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -205,7 +195,7 @@ export default function MaintenanceFeesPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {sortedData.map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
@@ -245,9 +235,9 @@ export default function MaintenanceFeesPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
+            Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </ResourceListPanel>

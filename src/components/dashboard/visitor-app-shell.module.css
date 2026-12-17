@@ -5,10 +5,32 @@
 .rail { position: sticky; top: 0; align-self: flex-start; width: 64px; height: 100vh; height: 100dvh; flex: 0 0 64px; padding: 0 12px 16px; background: #fff; border-right: 1px solid #e2e2e2; display: flex; flex-direction: column; overflow: hidden; transition: width 150ms ease-out, flex-basis 150ms ease-out; }
 .brand, .railBottom, .moduleLink { flex-shrink: 0; }
 .railExpanded { width: 224px; flex-basis: 224px; }
-.brand { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 64px; margin: 0 -12px; padding: 0 12px; border-bottom: 1px solid #e2e2e2; color: #b0163f; text-decoration: none; font-family: 'Red Hat Display', sans-serif; font-weight: 600; font-size: 15px; white-space: nowrap; }
-.brandMark { width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
-.brandMark img { width: 100%; height: auto; transform: scale(1.18); }
-.railExpanded .brandMark { width: 44px; height: 44px; }
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 64px;
+  margin: 0 -12px;
+  border-bottom: 1px solid #e2e2e2;
+  color: #b0163f;
+  text-decoration: none;
+  font-family: 'Red Hat Display', sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.railExpanded .brand { justify-content: flex-start; padding-inline: 16px; }
+.brandMark, .mobileBrand {
+  width: 38px;
+  aspect-ratio: 3 / 2;
+  flex: none;
+  background-color: var(--ayer-accent);
+  /* Account for the white space in the original emblem's viewBox. */
+  -webkit-mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
+  mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
+}
+.railExpanded .brandMark { width: 48px; }
 .moduleNav {
   flex: 1;
   min-height: 0;
@@ -112,8 +134,7 @@ button.subnavLink:not(.subnavActive) { background: transparent; }
   .headerLeft { gap: 8px; flex-wrap: nowrap; }
   .headerLeft .railToggle + .context { margin-left: 0; padding-left: 0; border-left: 0; }
   .headerLeft .mobileMenu, .mobileBrand { display: grid; place-items: center; }
-  .mobileBrand { width: 33px; height: 33px; flex-shrink: 0; overflow: hidden; }
-  .mobileBrand img { width: 100%; height: auto; transform: scale(1.18); }
+  .mobileBrand { width: 34px; }
   .contextName { color: #1a1c1c; font: 600 15px 'Red Hat Display', sans-serif; }
   .utilities { gap: 8px; }
   .utilities .account { border: 0; padding: 0; }

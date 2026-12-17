@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -6,7 +8,7 @@ import { useListFilters } from "@/components/crud/use-list-filters";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
 import {  IconKey, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
@@ -49,17 +51,14 @@ export default function RolesPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  const crud = useCrud("roles");
-  const mockData = crud.rows;
+  const crud = useCrud("roles", undefined, false);
+  const metadata = useMenuMetadata("roles");
+  const mockData = metadata.rows;
 
   const filters = useListFilters(mockData, {"name": "Role", "status": "Status"}, () => setPage(1), () => setSearch(""));
-  const sortedData = mockData.filter((row) => filters.matches(row) && matchesResourceSearch(row, search, ["code", "name", "description"])).sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const pageData = useMenuPage("roles", { page: activePage, search, sort: sortConfig,
+    filters: filters.values, start: filters.start, end: filters.end });
+  const sortedData = pageData.rows;
 
   return (
     <Stack gap="xl" p="md">
@@ -87,14 +86,14 @@ export default function RolesPage() {
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["name", "description"], "users", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "description"], "users", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -155,7 +154,7 @@ export default function RolesPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {sortedData.map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
@@ -198,9 +197,9 @@ export default function RolesPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {sortedData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries
+            Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(sortedData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </ResourceListPanel>

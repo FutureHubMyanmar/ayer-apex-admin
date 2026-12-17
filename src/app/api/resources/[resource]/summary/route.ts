@@ -2,12 +2,12 @@ import { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { getResource } from "@/lib/server/crud";
-import { dashboardScope, summarizeRecords, type SummaryDelegate } from "@/lib/server/dashboard-summary";
+import { dashboardScope, summarizeRecords, summaryPeriod, type SummaryDelegate } from "@/lib/server/dashboard-summary";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
-async function summary(resource: string, session: Session, trend: boolean) {
+async function summary(resource: string, session: Session, trend: boolean, period: ReturnType<typeof summaryPeriod>) {
   const def = getResource(resource);
   const where = dashboardScope(def, session);
   // Derive only aggregate-capable fields from the installed model, never from URL input.
@@ -23,6 +23,7 @@ async function summary(resource: string, session: Session, trend: boolean) {
     statusField: fields.has("status") ? "status" : undefined,
     activity: dateField === "timestamp" ? "logged" : "created",
     trend,
+    period,
   });
 }
 
@@ -35,11 +36,12 @@ export const GET = handle(async (req: Request, { params }: { params: { resource:
     throw new HttpError(400, "Invalid dashboard resources");
   }
   const trend = query.get("trend") === "1";
-  if (resources.length === 1) return Response.json(await summary(params.resource, session, trend), { headers });
+  const period = summaryPeriod();
+  if (resources.length === 1) return Response.json(await summary(params.resource, session, trend, period), { headers });
   // A denied card must not suppress the other cards or bypass their access checks.
   const entries = await Promise.all(resources.map(async key => {
     try {
-      return [key, { data: await summary(key, session, trend && key === params.resource) }];
+      return [key, { data: await summary(key, session, trend && key === params.resource, period) }];
     } catch (error) {
       if (error instanceof HttpError) return [key, { status: error.status, error: error.message }];
       console.error("Dashboard summary failed", key, error);

@@ -7,6 +7,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -15,8 +16,9 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
 export default function ExpenseTrackingPage() {
-  const crud = useCrud("expenses");
-  const mockData = crud.rows;
+  const crud = useCrud("expenses", undefined, false);
+  const metadata = useMenuMetadata("expenses");
+  const mockData = metadata.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -56,23 +58,11 @@ export default function ExpenseTrackingPage() {
 
   const categories = Array.from(new Set(mockData.map(e => e.category)));
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.date)) return false;
-    const matchesCategory = !categoryFilter || item.category === categoryFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesStatus && matchesSearch;
+  const pageData = useMenuPage("expenses", {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { category: categoryFilter, status: statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   return (
     <Stack gap="xl" p="md">
@@ -88,7 +78,7 @@ export default function ExpenseTrackingPage() {
         </Button>
       </Group>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["category", "description"], "amount", "date", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["category", "description"], "amount", "date", "status"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -135,7 +125,7 @@ export default function ExpenseTrackingPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -197,7 +187,7 @@ export default function ExpenseTrackingPage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {sortedData.map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
@@ -237,9 +227,9 @@ export default function ExpenseTrackingPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
+            Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </ResourceListPanel>

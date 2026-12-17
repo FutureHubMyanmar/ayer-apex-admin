@@ -4,11 +4,12 @@ import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { usePropertyPage } from "@/lib/client/property-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -53,8 +54,7 @@ const translations = {
 
 export default function BuildingsPage() {
   const [search, setSearch] = useState("");
-  const crud = useCrud("buildings");
-  const elements = crud.rows;
+  const crud = useCrud("buildings", undefined, false);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [buildingNameFilter, setBuildingNameFilter] = useState<string | null>(null);
   const [buildingIdFilter, setBuildingIdFilter] = useState<string | null>(null);
@@ -71,26 +71,11 @@ export default function BuildingsPage() {
     setSortConfig({ key, direction });
   };
 
-  const buildingNames = Array.from(new Set(elements.map(e => e.name)));
-  const buildingIds = Array.from(new Set(elements.map(e => e.id)));
-
-  const filteredData = elements.filter(item => {
-    if (!dateRange.matches(item._raw?.createdAt)) return false;
-    const matchesName = !buildingNameFilter || item.name === buildingNameFilter;
-    const matchesId = !buildingIdFilter || item.id === buildingIdFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesName && matchesId && matchesStatus && matchesResourceSearch(item, search, ["code","name","status"]);
+  const list = usePropertyPage("buildings", activePage, search, sortConfig, dateRange, {
+    name: buildingNameFilter, id: buildingIdFilter, status: statusFilter,
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const buildingNames = list.options.name ?? [];
+  const buildingIds = list.options.id ?? [];
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang as keyof typeof translations] || translations.en;
@@ -121,7 +106,7 @@ export default function BuildingsPage() {
     { key: "actions", label: t.thActions, align: "right", render: (element) => <>
         <Group gap={4} justify="flex-end">
           <ActionIcon component={Link} href={`/dashboard/buildings/${element.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
-          <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(element, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
           <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </> },
@@ -132,13 +117,13 @@ export default function BuildingsPage() {
       {crud.modal}
       <Stack gap={16}>
       <PageHeading title={t.title} subtitle={t.subtitle}
-        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
+        breadcrumb={<VisitorBreadcrumb />}
         action={<Button component={Link} href="/dashboard/buildings/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Active", "Under Maintenance"]} />
+      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Under Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, ["code", "name"], "floors", "units", "status"] }}
+      <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, ["code", "name"], "floors", "units", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -190,11 +175,11 @@ export default function BuildingsPage() {
         </ListFilterPanel>
 
         <ResponsiveDataTable label={t.title}
-          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          rows={list.rows}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
-          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
-          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+          message={list.isLoading ? "Loading records..." : list.error ? "Records could not be loaded." : list.total === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {list.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries</Text>}
         />
       </ResourceListPanel>
     </Stack>

@@ -1,16 +1,18 @@
 import { Prisma } from "@prisma/client";
-import { appDayjs as dayjs, appISOString, formatAppTime } from "@/lib/date-time";
+import { appISOString, formatAppTime } from "@/lib/date-time";
 
 export type FormatCtx = { symbol: string; position: "before" | "after" };
 
 export const num = (v: Prisma.Decimal | number | null | undefined) => (v == null ? 0 : Number(v));
 
+const currencyNumber = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function money(v: Prisma.Decimal | number | null | undefined, ctx: FormatCtx) {
-  const n = num(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n = currencyNumber.format(num(v));
   return ctx.position === "after" ? `${n} ${ctx.symbol}` : `${ctx.symbol}${n}`;
 }
 
-export const d = (v: Date | null | undefined) => (v ? dayjs(v).format("YYYY-MM-DD") : "-");
+export const d = (v: Date | null | undefined) => (v ? formatAppTime(v, "YYYY-MM-DD") : "-");
 export const dt = (v: Date | null | undefined) => (v ? formatAppTime(v, "YYYY-MM-DD hh:mm A") : "-");
 export const tm = (v: Date | null | undefined) => (v ? formatAppTime(v, "hh:mm A") : "-");
 

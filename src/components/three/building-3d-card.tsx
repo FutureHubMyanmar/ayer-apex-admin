@@ -49,15 +49,15 @@ export function Building3DCard() {
   }, [entry?.isIntersecting]);
 
   const site = useQuery({
-    queryKey: ["scene", "all-buildings"],
-    queryFn: () => api<SceneData>("/api/buildings/all/scene"),
+    queryKey: ["scene", "all-buildings", "summary"],
+    queryFn: () => api<SceneData>("/api/buildings/all/scene?view=summary"),
     enabled: visible,
   });
   const buildings = site.data?.buildings ?? [];
   const buildingId = buildings.some((b) => b.id === picked) ? picked : "all";
   const tower = useQuery({
-    queryKey: ["scene", buildingId],
-    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene`),
+    queryKey: ["scene", buildingId, "summary"],
+    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene?view=summary`),
     enabled: visible && buildingId !== "all",
   });
 

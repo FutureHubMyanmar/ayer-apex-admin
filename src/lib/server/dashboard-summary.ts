@@ -16,6 +16,12 @@ export function dashboardScope(def: ResourceDef, session: Session): Where {
   return { AND: [def.where ?? {}, def.whereForSession?.(session) ?? {}] };
 }
 
+// All cards in one response share a single Myanmar month boundary.
+export function summaryPeriod(date = new Date()) {
+  const now = dayjs(date);
+  return { now, start: now.startOf("month") };
+}
+
 export async function summarizeRecords(
   delegate: SummaryDelegate,
   options: {
@@ -25,10 +31,10 @@ export async function summarizeRecords(
     activity?: DashboardSummary["activity"];
     trend: boolean;
     now?: Date;
+    period?: ReturnType<typeof summaryPeriod>;
   },
 ): Promise<DashboardSummary> {
-  const now = dayjs(options.now ?? new Date());
-  const start = now.startOf("month");
+  const { now, start } = options.period ?? summaryPeriod(options.now);
   const inMonth = (from: typeof start): Where => ({
     AND: [options.where, { [options.dateField]: { gte: from.toDate(), lt: from.add(1, "month").toDate() } }],
   });

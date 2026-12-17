@@ -1,6 +1,5 @@
 "use client";
 
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { RecordViewLink } from "@/components/dashboard/record-view-link";
 
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -384,7 +383,6 @@ export default function DashboardPage() {
   return (
     <Stack data-dashboard-overview gap="xl" pt={0} pb="md" px={0}>
       <Stack gap={16}>
-        <VisitorBreadcrumb />
         {visitorCrud.modal}
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Stack gap={4}>
@@ -411,6 +409,8 @@ export default function DashboardPage() {
           </Group>
         </Group>
       </Stack>
+
+      <OverviewCards cards={cards} view={t.occupancy.viewDetail} />
 
       <Paper withBorder radius="md" p="md">
         {dashLoading ? <Skeleton height={48} radius="md" /> : dashError || !dash?.queues || !dash.today ? (
@@ -448,8 +448,6 @@ export default function DashboardPage() {
           </Group>
         )}
       </Paper>
-
-      <OverviewCards cards={cards} view={t.occupancy.viewDetail} />
 
       <ElectricityGauges language={lang} linkToRecords />
 

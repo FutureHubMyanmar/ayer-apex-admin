@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
@@ -19,7 +21,6 @@ import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableCo
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useTranslation } from "@/hooks/useTranslation";
-import { filterApprovals, sortApprovals } from "@/lib/admin-ui/approval-list";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
 import { hostUnitDetailHref } from "@/lib/admin-ui/visitor-registration-columns";
@@ -93,7 +94,7 @@ export function ApprovalList() {
   const focusAfterDelete = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
-  const approvals = useResourceList("visitor-approvals");
+  const metadata = useMenuMetadata("visitor-approvals");
   const { remove } = useResourceMutations("visitor-approvals");
   const summary = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
@@ -125,19 +126,20 @@ export function ApprovalList() {
     if (visibility.ready && sort && visibility.hidden.includes(sort)) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
 
-  const { matches } = dateRange;
-  const filtered = useMemo(() => sortApprovals(filterApprovals(approvals.rows.filter(row => matches(row.requestedAt)), { search, unit, status }), sort, direction), [matches, approvals.rows, search, unit, status, sort, direction]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const pageData = useMenuPage("visitor-approvals", { page, search, start: dateRange.startDate, end: dateRange.endDate,
+    sort: sort ? { key: sort, direction } : null, filters: { unit, status } }, contextReady);
+  const filtered = pageData.rows;
+  const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const currentPage = Math.min(page, totalPages);
   useEffect(() => {
-    if (contextReady && !approvals.isLoading && !approvals.isError && page > totalPages) setPage(totalPages);
-  }, [contextReady, approvals.isLoading, approvals.isError, page, totalPages]);
-  const visible = contextReady && !approvals.isError ? filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize) : [];
-  const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const last = Math.min(currentPage * pageSize, filtered.length);
+    if (contextReady && !(pageData.isLoading || metadata.isLoading) && !(pageData.isError || metadata.isError) && page > totalPages) setPage(totalPages);
+  }, [contextReady, (pageData.isLoading || metadata.isLoading), (pageData.isError || metadata.isError), page, totalPages]);
+  const visible = contextReady && !(pageData.isError || metadata.isError) ? filtered : [];
+  const first = pageData.total ? (currentPage - 1) * pageSize + 1 : 0;
+  const last = Math.min(currentPage * pageSize, pageData.total);
   const hasSelectFilters = dateRange.active || Boolean(unit) || status !== "All";
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
-  const hostOptions = Array.from(new Set(approvals.rows.flatMap((row) => {
+  const hostOptions = Array.from(new Set(metadata.rows.flatMap((row) => {
     const host = detailText(row.hostUnit);
     return host ? [host] : [];
   }))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
@@ -191,7 +193,7 @@ export function ApprovalList() {
     { label: t.approved, count: summary.data ? countStatus("Approved") : undefined, tone: "success" },
     { label: t.rejected, count: summary.data ? countStatus("Rejected") : undefined, tone: "error" },
   ];
-  const message = !contextReady || approvals.isLoading ? t.loading : approvals.isError ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void approvals.refetch()}>{t.retry}</UnstyledButton></> : !filtered.length ? hasFilters ? t.noMatch : t.empty : undefined;
+  const message = !contextReady || (pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.isError || metadata.isError) ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</UnstyledButton></> : !pageData.total ? hasFilters ? t.noMatch : t.empty : undefined;
 
   return <div className={`${styles.page} ${approvalStyles.page}`} lang={lang === "mm" ? "my" : "en"}>
     <section className={styles.hero} aria-labelledby="approval-list-title">
@@ -208,7 +210,7 @@ export function ApprovalList() {
         <h2 id="approval-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.tableCompact}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
-            source={{ rows: filtered, columns: ["code", "visitor", "hostUnit", "gate", "requestedAt", "status"] }} />
+            source={{ rows: pageData.exportRows, columns: ["code", "visitor", "hostUnit", "gate", "requestedAt", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="approval-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
@@ -264,7 +266,7 @@ export function ApprovalList() {
             </div>}
           </div>;
         }}
-        footer={<span className={`${styles.resultCount} ${approvalStyles.resultCount}`}>{!contextReady || approvals.isLoading || approvals.isError ? "—" : t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && approvals.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
+        footer={<span className={`${styles.resultCount} ${approvalStyles.resultCount}`}>{!contextReady || (pageData.isLoading || metadata.isLoading) || (pageData.isError || metadata.isError) ? "—" : t.showing(first, last, pageData.total)}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
     </section></ExportSelectionProvider>
     <ConfirmDeleteModal opened={!!deleteRow} onClose={() => { if (!deleting.current) setDeleteRow(null); }} onConfirm={() => void confirmDelete()}

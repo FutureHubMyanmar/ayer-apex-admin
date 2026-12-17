@@ -4,11 +4,12 @@ import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -39,31 +40,19 @@ export default function MoveInOutPage() {
 
   const { lang, mounted } = useTranslation();
 
-  const crud = useCrud("move-requests");
-  const mockData = crud.rows;
+  const crud = useCrud("move-requests", undefined, false);
+  const metadata = useMenuMetadata("move-requests");
+  const mockData = metadata.rows;
 
   const requestTypes = Array.from(new Set(mockData.map(e => e.type)));
   const residentNames = Array.from(new Set(mockData.map(e => e.residentName)));
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.date)) return false;
-    const matchesType = !requestTypeFilter || item.type === requestTypeFilter;
-    const matchesName = !residentNameFilter || item.residentName === residentNameFilter;
-    const matchesUnit = !unitFilter || item.unit === unitFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    return matchesType && matchesName && matchesUnit && matchesStatus && matchesResourceSearch(item, search, ["code","type","residentName","unit","status","date"]);
+  const pageData = useMenuPage("move-requests", {
+    page: activePage, search, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { type: requestTypeFilter, residentName: residentNameFilter, unit: unitFilter, status: statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   const t = {
     en: {
@@ -121,10 +110,10 @@ export default function MoveInOutPage() {
           Create Move In / Move Out
         </Button>} />
 
-      <ResourceListSummary rows={mockData} loading={crud.isLoading} error={crud.error} statuses={["Pending", "Approved", "Completed"]} />
+      <ResourceListSummary rows={mockData} loading={(metadata.isLoading || pageData.isLoading)} error={(metadata.error || pageData.error)} statuses={["Pending", "Approved", "Completed"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "type", "residentName", "unit", "date", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "type", "residentName", "unit", "date", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -188,11 +177,11 @@ export default function MoveInOutPage() {
         </ListFilterPanel>
 
         <ResponsiveDataTable label={t.title}
-          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          rows={sortedData}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
-          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
-          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+          message={(metadata.isLoading || pageData.isLoading) ? "Loading records..." : (metadata.error || pageData.error) ? "Records could not be loaded." : pageData.total === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(pageData.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {pageData.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries</Text>}
         />
       </ResourceListPanel>
     </Stack>

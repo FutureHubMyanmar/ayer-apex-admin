@@ -6,6 +6,9 @@ import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { dashboardScope, summarizeRecords, type SummaryDelegate } from "../src/lib/server/dashboard-summary";
 import { menuSummary } from "../src/lib/client/menu-summary";
+import { QueryClient } from "@tanstack/react-query";
+import { loadMenuData } from "../src/lib/client/menu-navigation";
+import { menuQueries } from "../src/lib/client/menu-page";
 
 test("overview cards and trend share a request and a denied card fails independently", async t => {
   const calls: string[] = [];
@@ -36,6 +39,47 @@ import { appDayjs } from "../src/lib/date-time";
 
 const session = (role = "Staff", permissions = ["maintenance"]): Session => ({
   user: { id: "dashboard-test-user", role, permissions, active: true }, expires: "2099-01-01",
+});
+
+test("navigation reuses in-flight list reads, for assigned tasks and More without fetching the full request list", async t => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  t.after(() => client.clear());
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    return Response.json([]);
+  });
+  const staff = session();
+  loadMenuData(client, staff, "/dashboard/maintenance/orders");
+  const tasks = menuQueries("work-orders", { page: 1, filters: { status: "Pending" } });
+  await Promise.all([client.fetchQuery(tasks.metadata), client.fetchQuery(tasks.page)]);
+  loadMenuData(client, staff, "/dashboard/maintenance/orders");
+  loadMenuData(client, staff, "/dashboard/billing/entertainment");
+  const bills = menuQueries("entertainment-bills", { page: 1, size: 10, sort: { key: "dueDate", direction: "desc" } });
+  await Promise.all([client.fetchQuery(bills.metadata), client.fetchQuery(bills.page)]);
+  assert.deepEqual(calls, [
+    "/api/menu-list/work-orders?metadata=1", "/api/menu-list/work-orders?page=1&f.status=Pending",
+    "/api/menu-list/entertainment-bills?metadata=1", "/api/menu-list/entertainment-bills?page=1&size=10&sort=dueDate&direction=desc",
+  ]);
+});
+
+test("navigation uses report and visitor endpoints and skips restricted or inactive links", async t => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    return Response.json([]);
+  });
+  loadMenuData(client, null, "/dashboard/documents/list");
+  loadMenuData(client, session(), "/dashboard/maintenance/complaints");
+  loadMenuData(client, session("Staff", []), "/dashboard/visitors/vip-visitor");
+  loadMenuData(client, session(), "/dashboard/reports/occupancy");
+  loadMenuData(client, session(), "/dashboard/visitors/history");
+  loadMenuData(client, session(), "/dashboard/visitors/registration");
+  assert.deepEqual(calls, ["/api/reports/occupancy?page=1",
+    "/api/menu-list/visitors?metadata=1", "/api/menu-list/visitors?page=1",
+    "/api/menu-list/visitor-passes?metadata=1", "/api/menu-list/visitor-passes?page=1", "/api/visitor-dashboard/registration"]);
 });
 
 test("dashboard aggregates retain fixed booking filters and assigned-staff visibility", () => {

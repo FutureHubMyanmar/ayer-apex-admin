@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
@@ -17,7 +19,7 @@ import { DataTableColumnVisibilityControl, ResponsiveDataTable, type DataTableCo
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useTranslation } from "@/hooks/useTranslation";
-import { filterDeliveryLogs, sortDeliveryLogs, type DeliveryLogSort, type DeliveryLogSortKey } from "@/lib/admin-ui/delivery-logs";
+import { type DeliveryLogSort, type DeliveryLogSortKey } from "@/lib/admin-ui/delivery-logs";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
 import { api } from "@/lib/client/api";
@@ -83,7 +85,7 @@ function DeliveryStatus({ status, lang }: { status: string; lang: Language }) {
 export function DeliveryLogs() {
   const { lang } = useTranslation();
   const t = words[lang];
-  const deliveries = useResourceList("deliveries");
+  const metadata = useMenuMetadata("deliveries");
   const { remove } = useResourceMutations("deliveries");
   const summary = useQuery({ queryKey: ["menu-summary", "/api/resources/deliveries/summary"], queryFn: () => api<DashboardSummary>("/api/resources/deliveries/summary"), staleTime: 30_000 });
   const [search, setSearch] = useState("");
@@ -107,13 +109,14 @@ export function DeliveryLogs() {
     if (visibility.ready && sort && visibility.hidden.includes(sortColumns[sort.key])) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
 
-  const { matches } = dateRange;
-  const filtered = useMemo(() => sortDeliveryLogs(filterDeliveryLogs(deliveries.rows.filter(row => matches(row.arrival)), { search, unit, item, status }), sort), [matches, deliveries.rows, search, unit, item, status, sort]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const pageData = useMenuPage("deliveries", { page, search, start: dateRange.startDate, end: dateRange.endDate,
+    sort, filters: { unit, item, status } });
+  const filtered = pageData.rows;
+  const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const last = Math.min(currentPage * pageSize, filtered.length);
+  const visible = filtered;
+  const first = pageData.total ? (currentPage - 1) * pageSize + 1 : 0;
+  const last = Math.min(currentPage * pageSize, pageData.total);
   const hasSelectFilters = dateRange.active || Boolean(unit || item || status);
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
   const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setItem(null); setStatus(null); setPage(1); };
@@ -151,7 +154,7 @@ export function DeliveryLogs() {
   const visibilityLabels = lang === "mm"
     ? { button: "ကော်လံများ", title: "ပြသမည့် ကော်လံများ", showAll: "အားလုံးပြရန်", storageError: "ကော်လံရွေးချယ်မှုကို ဤ browser တွင် မသိမ်းနိုင်ပါ။", minimumOne: "အချက်အလက် ကော်လံ အနည်းဆုံးတစ်ခု ပြထားရပါမည်။" }
     : { button: "Columns", title: "Show columns", showAll: "Show all", storageError: "Column preferences could not be saved in this browser.", minimumOne: "Keep at least one data column visible." };
-  const message = deliveries.isLoading ? t.loading : deliveries.isError ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void deliveries.refetch()}>{t.retry}</UnstyledButton></> : !filtered.length ? hasFilters ? t.noMatch : t.empty : undefined;
+  const message = (pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.isError || metadata.isError) ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</UnstyledButton></> : !pageData.total ? hasFilters ? t.noMatch : t.empty : undefined;
 
   return <div className={styles.page} lang={lang === "mm" ? "my" : "en"}>
     <section className={styles.hero} aria-labelledby="delivery-page-title">
@@ -173,7 +176,7 @@ export function DeliveryLogs() {
         <h2 id="delivery-table-title" title={t.table} aria-label={t.table}>{lang === "mm" ? <><span className={styles.fullTableTitle}>{t.table}</span><span className={styles.compactTableTitle}>{t.compactTable}</span></> : t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
-            source={{ rows: filtered, columns: ["code", ["company", "unit"], "item", "arrival", "status"] }} />
+            source={{ rows: pageData.exportRows, columns: ["code", ["company", "unit"], "item", "arrival", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="delivery-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
@@ -184,11 +187,11 @@ export function DeliveryLogs() {
       {visibility.storageError && <div className={styles.storageMessage} role="status">{visibilityLabels.storageError}</div>}
       <div id="delivery-filters" className={styles.filterPanel} hidden={!filterOpen}>
         <Select label={t.unit} aria-label={t.unit} placeholder={t.allUnits} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
-          value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={options(deliveries.rows, "unit")} searchable clearable />
+          value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={options(metadata.rows, "unit")} searchable clearable />
         <Select label={t.item} aria-label={t.item} placeholder={t.allItems} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
-          value={item} onChange={(next) => { setItem(next); setPage(1); }} data={options(deliveries.rows, "item")} searchable clearable />
+          value={item} onChange={(next) => { setItem(next); setPage(1); }} data={options(metadata.rows, "item")} searchable clearable />
         <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} className={styles.statusSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
-          value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Arrived", "Delivered", "Returned", ...options(deliveries.rows, "status")])).map((entry) => ({ value: entry, label: (t.statuses as Record<string, string>)[entry] ?? entry }))} clearable />
+          value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Arrived", "Delivered", "Returned", ...options(metadata.rows, "status")])).map((entry) => ({ value: entry, label: (t.statuses as Record<string, string>)[entry] ?? entry }))} clearable />
         <ListDateFields range={dateRange} classNames={{ label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder }} />
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
@@ -225,7 +228,7 @@ export function DeliveryLogs() {
             </div>}
           </div>;
         }}
-        footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && deliveries.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
+        footer={<span className={styles.resultCount}>{t.showing(first, last, pageData.total)}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
     </section></ExportSelectionProvider>
 

@@ -6,6 +6,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
@@ -55,29 +56,17 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  const crud = useCrud(resource);
-  const rows = crud.rows;
+  const crud = useCrud(resource, undefined, false);
+  const metadata = useMenuMetadata(resource);
+  const rows = metadata.rows;
 
   const unitNumbers = Array.from(new Set(rows.map(e => e.unit)));
 
-  const filteredData = rows.filter(item => {
-    if (!dateRange.matches(item.date)) return false;
-    const matchesUnit = !unitFilter || item.unit === unitFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      item.room.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.resident.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesUnit && matchesStatus && matchesSearch;
+  const pageData = useMenuPage(resource, {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { unit: unitFilter, status: statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if ((key === "startAt" ? a._raw.startAt : a[key]) < (key === "startAt" ? b._raw.startAt : b[key])) return direction === 'asc' ? -1 : 1;
-    if ((key === "startAt" ? a._raw.startAt : a[key]) > (key === "startAt" ? b._raw.startAt : b[key])) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   return (
     <Stack gap="xl" p="md">
@@ -106,7 +95,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["resident", "unit"], ["datetime", "room"], "guests", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["resident", "unit"], ["datetime", "room"], "guests", "status"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -153,7 +142,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -215,7 +204,7 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
+            {sortedData.map((item) => (
               <Table.Tr key={item.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
@@ -258,9 +247,9 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
+            Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </ResourceListPanel>

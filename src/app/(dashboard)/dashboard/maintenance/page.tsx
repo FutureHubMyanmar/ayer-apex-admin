@@ -7,6 +7,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useServiceAccess } from "@/components/maintenance/service-access";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Badge, Stack, Text, Select, ActionIcon, ThemeIcon, TextInput, Pagination, UnstyledButton, Center, Tabs, Collapse, Box, SimpleGrid } from "@mantine/core";
@@ -92,8 +93,9 @@ const translations = {
 
 export default function MaintenancePage() {
   const { canManage } = useServiceAccess();
-  const crud = useCrud("maintenance-requests");
-  const elements = crud.rows.filter((row) => row._raw?.category !== "VIP-Visitor");
+  const crud = useCrud("maintenance-requests", undefined, false);
+  const metadata = useMenuMetadata("maintenance-requests");
+  const elements = metadata.rows;
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [priorityFilter, setPriorityFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -110,25 +112,11 @@ export default function MaintenancePage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const filteredData = elements.filter(item => {
-    if (!dateRange.matches(item.date)) return false;
-    const matchesTab = activeTab === "All" || item.status === activeTab;
-    const matchesPriority = !priorityFilter || item.priority === priorityFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.unit.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesPriority && matchesStatus && matchesSearch;
+  const pageData = useMenuPage("maintenance-requests", {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { priority: priorityFilter, status: statusFilter }, tab: activeTab === "All" ? null : activeTab,
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   const itemsPerPage = 5;
 
@@ -145,7 +133,7 @@ export default function MaintenancePage() {
   const rows = sortedData.map((element, index) => (
     <Table.Tr key={element.id}>
       <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
-      <Table.Td>{index + 1}</Table.Td>
+      <Table.Td>{(activePage - 1) * itemsPerPage + index + 1}</Table.Td>
       <Table.Td>
         <Group gap="sm">
           <ThemeIcon size="sm" variant="light" color={element.status === "Completed" || element.status === "Done" ? "green" : element.priority === "High" ? "red" : "blue"}>
@@ -202,7 +190,7 @@ export default function MaintenancePage() {
         </Group>
       </Group>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "unit", "category", "assignedStaff", "priority", "status", "requestDateTime"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "unit", "category", "assignedStaff", "priority", "status", "requestDateTime"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -249,7 +237,7 @@ export default function MaintenancePage() {
         <Table verticalSpacing="sm" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white" scope="col">No.</Table.Th>
               <Table.Th c="white">
                 <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
@@ -313,14 +301,14 @@ export default function MaintenancePage() {
               <Table.Th data-actions-column c="white" ta="right">{t.table.actions}</Table.Th>
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
+          <Table.Tbody>{rows}</Table.Tbody>
         </Table>
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
+            Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </ResourceListPanel>

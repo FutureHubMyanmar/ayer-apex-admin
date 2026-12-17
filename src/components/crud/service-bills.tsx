@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
@@ -9,7 +11,7 @@ import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
-import { ResourceListPanel, matchesResourceSearch } from "./resource-list-panel";
+import { ResourceListPanel } from "./resource-list-panel";
 import { useCrud } from "./use-crud";
 import { useListFilters } from "./use-list-filters";
 
@@ -21,24 +23,21 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
   const mm = lang === "mm";
   const title = kind === "internet" ? (mm ? "အင်တာနက်ဘေလ်များ" : "Internet Bills")
     : (mm ? "ဖျော်ဖြေရေးဘေလ်များ" : "Entertainment Bills");
-  const crud = useCrud(kind + "-bills");
+  const crud = useCrud(kind + "-bills", undefined, false);
+  const metadata = useMenuMetadata(kind + "-bills");
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<DataTableSort>({ key: "dueDate", direction: "desc" });
   const fields = { unit: "Unit", resident: "Resident", month: "Billing month" };
-  const filters = useListFilters(crud.rows, fields, () => setPage(1), () => {
+  const filters = useListFilters(metadata.rows, fields, () => setPage(1), () => {
     setSearch("");
     setStatus("All");
   }, row => row.dueDate);
-  const matches = crud.rows.filter(row => filters.matches(row) &&
-    matchesResourceSearch(row, search, ["code", "unit", "resident", "month", "amount", "status"]));
-  const rows = matches.filter(row => status === "All" || row.status === status).sort((a, b) => {
-    const diff = sort.key === "amount" ? Number(a._raw.amount) - Number(b._raw.amount)
-      : String(a[sort.key]).localeCompare(String(b[sort.key]), undefined, { numeric: true });
-    return sort.direction === "asc" ? diff : -diff;
-  });
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const pageData = useMenuPage(kind + "-bills", { page, size: pageSize, search, sort, tab: status === "All" ? null : status,
+    filters: filters.values, start: filters.start, end: filters.end });
+  const rows = pageData.rows;
+  const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const current = Math.min(page, totalPages);
   const start = (current - 1) * pageSize;
   const columns: DataTableColumn<ResourceRow>[] = [
@@ -66,18 +65,18 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
       <Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>
     </Group>
     <ResourceListPanel title={title} search={search} onSearchChange={value => { setSearch(value); setPage(1); }}
-      filtersActive={filters.active} exportSource={{ rows, columns: columns.map(col => col.key === "actions" ? null : col.key) }}
+      filtersActive={filters.active} exportSource={{ rows: pageData.exportRows, columns: columns.map(col => col.key === "actions" ? null : col.key) }}
       filterTabs={{ value: status, onChange: value => { setStatus(value); setPage(1); },
-        items: statuses.map(value => ({ value, label: value, count: value === "All" ? matches.length : matches.filter(row => row.status === value).length })) }}>
+        items: statuses.map(value => ({ value, label: value, count: pageData.data?.counts?.[value] ?? 0 })) }}>
       {filters.panel}
-      <ResponsiveDataTable label={title} columns={columns} rows={rows.slice(start, start + pageSize)} rowKey={row => row.id}
+      <ResponsiveDataTable label={title} columns={columns} rows={rows} rowKey={row => row.id}
         sort={sort} onSort={key => {
           setSort({ key, direction: sort.key === key && sort.direction === "asc" ? "desc" : "asc" });
           setPage(1);
         }}
-        message={crud.error ? <Button variant="light" onClick={() => void crud.refetch()}>Could not load bills. Retry</Button>
-          : crud.isLoading ? "Loading…" : !rows.length ? "No bills found" : null}
-        footer={<Text size="sm" c="dimmed">{rows.length ? start + 1 : 0}–{Math.min(start + pageSize, rows.length)} of {rows.length}</Text>}
+        message={(pageData.error || metadata.error) ? <Button variant="light" onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>Could not load bills. Retry</Button>
+          : (pageData.isLoading || metadata.isLoading) ? "Loading…" : !pageData.total ? "No bills found" : null}
+        footer={<Text size="sm" c="dimmed">{pageData.total ? start + 1 : 0}–{Math.min(start + pageSize, pageData.total)} of {pageData.total}</Text>}
         pagination={{ page: current, totalPages, onChange: setPage, label: title, previousLabel: "Previous", nextLabel: "Next", pageLabel: n => "Page " + n }}
         renderMobileCard={row => <Stack px="sm" pb="sm" gap={6}>{columns.map((col, i) => (
           <Group key={col.key} data-list-column={i + 1} justify="space-between">

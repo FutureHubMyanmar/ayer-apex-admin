@@ -27,7 +27,7 @@ export function assertCan(def: ResourceDef, session: Session, op: "read" | "writ
 }
 
 export async function getFormatCtx(): Promise<FormatCtx> {
-  const setting = await prisma.setting.findUnique({ where: { key: "currency-tax" } });
+  const setting = await prisma.setting.findUnique({ where: { key: "currency-tax" }, select: { value: true } });
   const v = (setting?.value ?? {}) as Record<string, any>;
   return { symbol: v.currencySymbol || "$", position: v.symbolPosition === "after" ? "after" : "before" };
 }
@@ -68,7 +68,7 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
   const filters = filterFromParams(def, params);
   const vipList = def.model === "maintenanceRequest" && filters.category === "VIP-Visitor";
   if (vipList) filters.vipVisitor = { isNot: null };
-  const records = await delegate(prisma, def).findMany({
+  const recordsQuery = delegate(prisma, def).findMany({
     where: { ...filters, ...def.where, ...(session && def.whereForSession?.(session)) },
     include: session && def.includeForSession ? def.includeForSession(session) : def.include,
     orderBy: vipList
@@ -77,9 +77,10 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
   if (params.get("options")) {
+    const records = await recordsQuery;
     return records.map((r: Row) => ({ value: r.id, label: def.label(r) }));
   }
-  const ctx = await getFormatCtx();
+  const [records, ctx] = await Promise.all([recordsQuery, getFormatCtx()]);
   return records.map((r: Row) => serializeRow(def, r, ctx));
 }
 
