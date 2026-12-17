@@ -59,6 +59,7 @@ export const sidebarPaths = [
   "/dashboard/master-setting/staff-type",
   "/dashboard/master-setting/resident-type",
   "/dashboard/master-setting/utility-bills-type",
+  "/dashboard/master-setting/electricity-meter",
   "/dashboard/master-setting/request-type",
   "/dashboard/settings",
   "/dashboard/settings/company-profile",

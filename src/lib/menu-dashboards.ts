@@ -151,6 +151,7 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     ],
   },
   "master-setting": {
+    links: [{ label: ["Electricity meter", "လျှပ်စစ်မီတာ"], href: "/dashboard/master-setting/electricity-meter" }],
     title: ["Master Setting Dashboard", "အခြေခံဆက်တင် ဒက်ရှ်ဘုတ်"],
     description: ["Reference-data coverage across property, staff, billing and services.", "အိမ်ခြံမြေ၊ ဝန်ထမ်း၊ ဘဏ္ဍာရေးနှင့် ဝန်ဆောင်မှု အခြေခံစာရင်းများ။"],
     sources: [

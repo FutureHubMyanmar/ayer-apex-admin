@@ -176,7 +176,7 @@ export default function BillingPage() {
         <Button color="#b0163f" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
       </Group>
 
-      <ElectricityGauges language={lang} linkToRecords />
+      <ElectricityGauges language={lang} linkToRecords liveMeter />
 
       <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", "unit", "type", "amount", "date", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>

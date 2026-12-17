@@ -59,6 +59,7 @@
 }
 
 .needle {
+  transition: transform 350ms ease-out;
   position: absolute;
   z-index: 1;
   bottom: 0;
@@ -68,6 +69,10 @@
   transform-origin: center bottom;
   background: var(--gauge-accent);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .needle { transition: none; }
 }
 
 .pin {

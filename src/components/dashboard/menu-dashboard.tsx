@@ -207,7 +207,7 @@ export function MenuDashboardView({ menu, config, sources }: {
         </Text>}
       </Paper>
 
-      {showElectricity && <ElectricityGauges language={lang} linkToRecords />}
+      {showElectricity && <ElectricityGauges language={lang} linkToRecords liveMeter />}
 
       {!sources.length ? <Alert color="orange">{t.noAccess}</Alert> : <>
         {summaries.some(query => query.isError) && <Alert color="orange" title={t.failed}>

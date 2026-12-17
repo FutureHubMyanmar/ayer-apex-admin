@@ -42,14 +42,16 @@ async function createRuntime() {
   } catch (error) { await node.close(); throw error; }
 }
 
-let runtime: Promise<Awaited<ReturnType<typeof createRuntime>>> | undefined;
+// Next can load the billing and device routes in separate module instances.
+// Both must use the same controller and persistent fabric in this process.
+const controller = globalThis as typeof globalThis & { skyMatterRuntime?: ReturnType<typeof createRuntime> };
 async function getRuntime() {
-  if (!runtime) runtime = createRuntime().catch(error => {
-    runtime = undefined;
+  if (!controller.skyMatterRuntime) controller.skyMatterRuntime = createRuntime().catch(error => {
+    controller.skyMatterRuntime = undefined;
     console.error({ event: "matter_start_failed", error: error instanceof Error ? error.message : "Unknown startup error" });
     throw new HttpError(503, "Matter could not start. Check the persistent storage directory and local IPv6 network.");
   });
-  return runtime;
+  return controller.skyMatterRuntime;
 }
 
 async function commissionedPeer(nodeId: string) {
@@ -93,11 +95,13 @@ async function readStates(current: Awaited<ReturnType<typeof commissionedPeer>>,
 
 type MatterPeer = Awaited<ReturnType<typeof commissionedPeer>>;
 
-async function readDeviceAttributes(current: MatterPeer, clusters: number[], endpointId?: number) {
+async function readDeviceAttributes(current: MatterPeer, clusters: (number | [number, number])[], endpointId?: number) {
   const { sdk, protocol, peer } = current;
   const request = {
-    ...protocol.Read({ attributes: clusters.map(clusterId => ({
-      clusterId: sdk.ClusterId(clusterId), endpointId: endpointId === undefined ? undefined : sdk.EndpointNumber(endpointId),
+    ...protocol.Read({ attributes: clusters.map(path => ({
+      clusterId: sdk.ClusterId(typeof path === "number" ? path : path[0]),
+      ...(typeof path === "number" ? {} : { attributeId: sdk.AttributeId(path[1]) }),
+      endpointId: endpointId === undefined ? undefined : sdk.EndpointNumber(endpointId),
     })) }),
     includeKnownVersions: true, connectionTimeout: sdk.Seconds(8), abort: AbortSignal.timeout(15000),
   };
@@ -113,6 +117,24 @@ async function readDeviceAttributes(current: MatterPeer, clusters: number[], end
     }
   }
   return values;
+}
+
+// Read OnOff and bridged reachability/identity together, without syncing the inventory.
+export async function readSwitchStates(nodeId: string, channels: {
+  endpointId: number; parentEndpointId: number | null; uniqueId: string | null;
+}[]) {
+  // A restored controller may have the fabric but no in-memory peer. The
+  // read still requires an authenticated Matter session with the paired hub.
+  const current = await getRuntime();
+  const peer = await current.node.peers.forAddress(current.fabric.addressOf(current.sdk.NodeId(BigInt(nodeId))));
+  const values = await readDeviceAttributes({ ...current, peer }, [[6, 0], [0x39, 0x11], [0x39, 0x12]]);
+  return channels.map(({ endpointId, parentEndpointId, uniqueId }) => {
+    const info = values.get(endpointId)?.get(0x39);
+    const parent = parentEndpointId === null ? undefined : values.get(parentEndpointId)?.get(0x39);
+    if (info?.get(0x11) === false || parent?.get(0x11) === false || (uniqueId && matterUniqueId(info) !== uniqueId)) return null;
+    const state = values.get(endpointId)?.get(6)?.get(0);
+    return typeof state === "boolean" ? state : null;
+  });
 }
 
 export const matterAdapter: MatterAdapter = {
@@ -221,7 +243,7 @@ export const matterAdapter: MatterAdapter = {
 };
 
 export async function closeMatter() {
-  const current = runtime;
-  runtime = undefined;
+  const current = controller.skyMatterRuntime;
+  controller.skyMatterRuntime = undefined;
   if (current) await (await current).node.close();
 }

@@ -182,6 +182,7 @@ export function DashboardAppShell({
       moveInOut: "Move In / Move Out",
       residentDirectory: "Resident Directory",
       utilityBillsType: "Utility Bills Types",
+      electricityMeter: "Electricity meter",
       requestType: "Request Types",
       billingFinance: "Billing & Finance",
       invoiceGeneration: "Invoice Generation",
@@ -272,6 +273,7 @@ export function DashboardAppShell({
       moveInOut: "အဝင် / အထွက်",
       residentDirectory: "နေထိုင်သူများစာရင်း",
       utilityBillsType: "ယူတီလီတီဘေလ်အမျိုးအစားများ",
+      electricityMeter: "လျှပ်စစ်မီတာ",
       requestType: "တောင်းဆိုမှုအမျိုးအစားများ",
       billingFinance: "ငွေတောင်းခံလွှာနှင့် ဘဏ္ဍာရေး",
       invoiceGeneration: "ငွေတောင်းခံလွှာထုတ်ခြင်း",
@@ -742,6 +744,7 @@ export function DashboardAppShell({
             onChange={setMasterSettingOpened}
           >
             {overviewLink("master-setting")}
+            <NavLink component={Link} href="/dashboard/master-setting/electricity-meter" label={t.electricityMeter} leftSection={<IconSettings size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/electricity-meter")} />
             <NavLink
               component={Link}
               href="/dashboard/master-setting/unit-types"
