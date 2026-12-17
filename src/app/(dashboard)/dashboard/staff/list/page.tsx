@@ -187,7 +187,7 @@ export default function EmployeeDirectoryPage() {
                   <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(employee.id)} /></Table.Td>
                   <Table.Td>{employee.code}</Table.Td>
                   <Table.Td>
-                    <Text component={Link} href={href} fw={600} c="#b0163f" size="sm">{employee.name}</Text>
+                    <Text component={Link} href={href} fw={600} c="#000000" size="sm">{employee.name}</Text>
                     {employee.email !== "-" && <Text c="dimmed" size="xs">{employee.email}</Text>}
                   </Table.Td>
                   <Table.Td><Badge variant="light" color={typeColors[employee.staffType] ?? "blue"}>{employee.staffType === "-" ? t.unassigned : employee.staffType}</Badge></Table.Td>
