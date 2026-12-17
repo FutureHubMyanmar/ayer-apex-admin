@@ -185,7 +185,7 @@ export default function PreventiveMaintenancePage() {
             </Stack>
           </Group>
           <Group gap="xs">
-            <Button component={Link} href="/dashboard/maintenance" variant="default" radius="md" leftSection={<IconChevronLeft size={16} />}>
+            <Button component={Link} href="/dashboard/maintenance" variant="subtle" leftSection={<IconChevronLeft size={16} />} color="gray">
               {t.back}
             </Button>
             <Button color="#b0163f" radius="md" className={styles.primaryAction} leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>

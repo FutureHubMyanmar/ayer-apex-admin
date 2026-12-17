@@ -57,8 +57,10 @@ export default function ToursPage() {
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
       <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
-      <ExportSelectAll ids={rows.map(row => String(row.id))} />
-      <ListExportButtons title={t.title} source={{ rows: rows, columns: ["code", "title", "building", "unit"] }} />
+        <Group align="center" gap="xs" wrap="nowrap">
+          <ExportSelectAll ids={rows.map(row => String(row.id))} />
+          <ListExportButtons title={t.title} source={{ rows, columns: ["code", "title", "building", "unit"] }} />
+        </Group>
         <ListFilterPanel onReset={() => {
         dateRange.reset();
         setQuery("");

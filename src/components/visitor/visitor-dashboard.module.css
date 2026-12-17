@@ -9,8 +9,9 @@
 .sync, .mobileSync, .mono { font: 500 12px/16px 'Reddit Mono', monospace; font-variant-numeric: tabular-nums; }
 .sync, .mobileSync { color: #5d5f5f; white-space: nowrap; }
 .mobileSync { display: none; }
-.headingActions .refresh { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid #e2e2e2; border-radius: 8px; color: #5d5f5f; background: #fff; cursor: pointer; }
-.headingActions .refresh:hover { color: #b0163f; border-color: #b0163f; }
+.headingActions .refresh { min-width: 112px; height: 36px; min-height: 36px; flex-shrink: 0; padding: 8px 14px; border: 1px solid #cdd5df; border-radius: 8px; color: #1a1c1c; background: #fff; font: 600 14px/20px 'Commissioner', sans-serif; white-space: nowrap; }
+.refresh :global(.mantine-Button-section) { margin-inline-end: 8px; }
+.headingActions .refresh:not(:disabled):hover { background: var(--mantine-color-default-hover); }
 .headingActions .headingCreate { height: 36px; min-height: 36px; border: 0; border-radius: 8px; padding: 8px 16px; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; font: 600 14px/20px 'Commissioner', sans-serif; white-space: nowrap; }
 .headingActions .headingCreate:hover { background: linear-gradient(90deg, #ce214b, #b0163f); color: white; opacity: .95; }
 .headingCreate :global(.mantine-Button-section), .createSubmit :global(.mantine-Button-section) { margin-inline-end: 6px; }
@@ -119,6 +120,7 @@
   .live { order: 4; }
   .analytics { order: 5; }
   .headingRow { align-items: flex-start; flex-wrap: wrap; }
+  .headingActions { max-width: 100%; flex-wrap: wrap; }
   .headingRow h1 { font-size: 28px; line-height: 34px; letter-spacing: -.25px; }
   .description, .sync { display: none; }
   .mobileSync { display: block; }

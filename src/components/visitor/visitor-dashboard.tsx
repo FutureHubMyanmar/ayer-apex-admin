@@ -7,7 +7,7 @@ import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selec
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
-import { ActionIcon, Button, Select, TextInput, UnstyledButton } from "@mantine/core";
+import { Button, Select, TextInput, UnstyledButton } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +34,7 @@ type LogRow = { id: string; kind: "visitor" | "delivery"; name: string; descript
 const copy = {
   en: {
     title: "Visitor Operations", description: "Live building presence, gate approvals, active QR passes, and parcel deliveries.",
-    synced: "Synced", refresh: "Refresh telemetry", create: "Create Visitor", visitors: "Visitors", approvals: "Approvals",
+    synced: "Synced", refresh: "Refresh", create: "Create Visitor", visitors: "Visitors", approvals: "Approvals",
     deliveries: "Deliveries", passes: "Active Passes", inside: "in", pending: "pending", arrived: "arrived", active: "active",
     all: "All", checkedIn: "Checked In", checkedOut: "Checked Out", search: "Filter by name or unit...", log: "Live Log",
     person: "Person / Courier", destination: "Destination", passTime: "Pass / Time", status: "Status", action: "Action",
@@ -211,7 +211,8 @@ export function VisitorDashboard() {
             <div><h1 id="visitor-dashboard-title">{t.title}</h1><p className={styles.description}>{t.description}</p><p className={styles.mobileSync}>{syncedAt ? `${t.synced} ${appDayjs(syncedAt).format("HH:mm")} MMT` : " "}</p></div>
             <div className={styles.headingActions}>
               <span className={styles.sync}>{syncedAt ? `${t.synced} ${appDayjs(syncedAt).format("HH:mm")} MMT` : " "}</span>
-              <ActionIcon type="button" variant="default" className={styles.refresh} aria-label={t.refresh} onClick={() => void refresh()} disabled={busy}><IconRefresh size={18} /></ActionIcon>
+              <Button type="button" variant="default" className={styles.refresh} leftSection={<IconRefresh size={16} />}
+                onClick={() => void refresh()} disabled={busy}>{t.refresh}</Button>
               <Button type="button" className={styles.headingCreate} leftSection={<IconUserPlus size={18} />} aria-expanded={creating} onClick={() => setCreating(open => !open)}>{creating ? t.cancel : t.create}</Button>
             </div>
           </div>

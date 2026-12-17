@@ -29,9 +29,11 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
       breadcrumbs={[{ label: "Visitors", href: "/dashboard/overview/visitors" },
         { label: "VIP Visitors", href: "/dashboard/visitors/vip-visitor" }, { label: request.code ?? params.id }]}
       cards={[
-        { label: "Status", value: request.status }, { label: "Priority", value: request.priority },
-        { label: "Registered", value: request.requestDateTime }, { label: "Assigned Tasks", value: request.taskCount },
-      ]}
+        { label: "Status", value: request.status },
+        { label: "Priority", value: request.priority },
+        { label: "Registered", value: request.requestDateTime },
+        { label: "Assigned Tasks", value: request.taskCount },
+      ].map(({ label, value }) => ({ label, value: <Text component="span" size="md">{value}</Text> }))}
       panels={[{ id: "tasks", label: "Assigned Tasks", content: <TaskRecords filters={{ requestId: params.id }} title="Assigned Tasks" /> }]}>
       <SectionCard variant="detail" title="VIP Visitor Information" iconTone="pink" icon={<IconUser size={18} />}>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
