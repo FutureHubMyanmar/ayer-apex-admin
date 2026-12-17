@@ -1,9 +1,11 @@
-.filterPanel.filterPanel { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.filterPanel { --filter-count: 4; }
+@container visitor-directory (min-width: 561px) and (max-width: 935px) {
+  .filterPanel.filterPanel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .heading:lang(my) h1, .heading:lang(my) p { line-height: 1.6; }
 .stat:lang(my) > span { display: block; line-height: 1.65; }
 .stat:lang(my) > div span, .page:lang(my) small, .resultCount:lang(my) { line-height: 1.65; }
 @media (max-width: 767px) {
-  .filterPanel.filterPanel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .heading:lang(my) { flex-direction: column; align-items: flex-start; }
   .heading:lang(my) h1 { font-size: 26px; }
 }

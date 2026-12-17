@@ -187,12 +187,9 @@ export function DeliveryLogs() {
           value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={options(deliveries.rows, "unit")} searchable clearable />
         <Select label={t.item} aria-label={t.item} placeholder={t.allItems} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={item} onChange={(next) => { setItem(next); setPage(1); }} data={options(deliveries.rows, "item")} searchable clearable />
-        <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
+        <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} className={styles.statusSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Arrived", "Delivered", "Returned", ...options(deliveries.rows, "status")])).map((entry) => ({ value: entry, label: (t.statuses as Record<string, string>)[entry] ?? entry }))} clearable />
-        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
-        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          <ListDateFields range={dateRange} />
-        </div>
+        <ListDateFields range={dateRange} classNames={{ label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder }} />
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
             value={sort?.key ?? null} onChange={(key) => { setSort((current) => key ? { key: key as DeliveryLogSortKey, direction: current?.key === key ? current.direction : "asc" } : null); setPage(1); }}
@@ -202,6 +199,7 @@ export function DeliveryLogs() {
             {sort?.direction === "desc" ? <IconSortDescending size={17} /> : <IconSortAscending size={17} />}
           </ActionIcon>
         </div>
+        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
       </div>
       <div id="delivery-search" className={styles.searchPanel} hidden={!searchOpen}>
         <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}

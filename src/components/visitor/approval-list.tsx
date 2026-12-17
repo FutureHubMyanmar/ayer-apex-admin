@@ -223,10 +223,7 @@ export function ApprovalList() {
         <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} value={status === "All" ? null : status}
           onChange={(next) => { setStatus((next as ApprovalStatusFilter) ?? "All"); setPage(1); }} data={APPROVAL_STATUSES.map((entry) => ({ value: entry, label: approvalStatusLabel(entry, lang) }))} clearable
           classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }} />
-        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!hasFilters && !sort}>{t.reset}</Button>
-        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          <ListDateFields range={dateRange} />
-        </div>
+        <ListDateFields range={dateRange} classNames={{ label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder }} />
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect}
             classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }} value={sort}
@@ -238,6 +235,7 @@ export function ApprovalList() {
             {direction === "desc" ? <IconSortDescending size={17} /> : <IconSortAscending size={17} />}
           </ActionIcon>
         </div>
+        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!hasFilters && !sort}>{t.reset}</Button>
       </div>
       <div id="approval-search" className={styles.searchPanel} hidden={!searchOpen}>
         <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
