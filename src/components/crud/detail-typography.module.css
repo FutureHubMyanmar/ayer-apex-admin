@@ -1,4 +1,4 @@
-﻿.detail :global(.mantine-Title-root) {
+.detail :global(.mantine-Title-root) {
   font-size: var(--mantine-font-size-md) !important;
   font-weight: 600 !important;
 }

@@ -34,7 +34,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
+  const dashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const theme = createTheme({
+    ...(dashboard && {
+      fontFamily: "var(--ayer-ui-font)",
+      fontFamilyMonospace: "var(--ayer-code-font)",
+      headings: {
+        fontFamily: "var(--ayer-ui-font)",
+        sizes: { h1: { fontWeight: "600" } },
+      },
+    }),
     primaryColor: useApexColors ? "apex" : mounted ? primaryColor : "blue",
     ...(useApexColors && {
       primaryShade: 6,

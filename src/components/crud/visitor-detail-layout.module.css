@@ -1,9 +1,9 @@
-.detail :global(.mantine-Title-root) { color: #1a1c1c; font-family: 'Red Hat Display', sans-serif; }
+.detail :global(.mantine-Title-root) { color: #1a1c1c; font-family: var(--ayer-ui-font); }
 .detail :global(h3) { color: #1a1c1c !important; }
 .detail :global(h1.mantine-Title-root) { font-size: 36px; line-height: 44px; letter-spacing: -.5px; }
-.detail :global(.mantine-Text-root), .detail :global(.mantine-Button-root) { font-family: 'Commissioner', sans-serif; }
+.detail :global(.mantine-Text-root), .detail :global(.mantine-Button-root) { font-family: var(--ayer-ui-font); }
 .detail :global(.mantine-Button-root) { border-radius: 8px; font-weight: 600; }
-.detail :global(.mantine-Text-root[style*="text-transform: uppercase"]) { color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; }
+.detail :global(.mantine-Text-root[style*="text-transform: uppercase"]) { color: #5d5f5f; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; }
 @media (max-width: 767px) {
   .detail :global(h1.mantine-Title-root) { font-size: 28px; line-height: 34px; }
 }

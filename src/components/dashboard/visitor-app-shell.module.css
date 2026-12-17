@@ -1,6 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&family=Reddit+Mono:wght@400;500&display=swap');
-
-.shell { --dashboard-page-padding: 24px; min-height: 100vh; display: flex; background: #f6f6f6; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
+.shell { --dashboard-page-padding: 24px; min-height: 100vh; display: flex; background: #f6f6f6; color: #1a1c1c; font-family: var(--ayer-ui-font); }
 .shell :is(button, a, input):focus-visible { outline-color: #b0163f; }
 .rail { position: sticky; top: 0; align-self: flex-start; width: 64px; height: 100vh; height: 100dvh; flex: 0 0 64px; padding: 0 12px 16px; background: #fff; border-right: 1px solid #e2e2e2; display: flex; flex-direction: column; overflow: hidden; transition: width 150ms ease-out, flex-basis 150ms ease-out; }
 .brand, .railBottom, .moduleLink { flex-shrink: 0; }
@@ -13,11 +11,10 @@
   height: 64px;
   margin: 0 -12px;
   border-bottom: 1px solid #e2e2e2;
-  color: #b0163f;
+  color: var(--ayer-ink);
   text-decoration: none;
-  font-family: 'Red Hat Display', sans-serif;
-  font-weight: 600;
-  font-size: 15px;
+  font: 700 20px/1.2 'Red Hat Display Variable', sans-serif;
+  letter-spacing: -.025em;
   white-space: nowrap;
 }
 .railExpanded .brand { justify-content: flex-start; padding-inline: 16px; }
@@ -51,7 +48,7 @@
 .moduleLink { height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #5d5f5f; text-decoration: none; text-align: left; cursor: pointer; font: inherit; font-size: 14px; white-space: nowrap; }
 .moduleLink svg { flex-shrink: 0; }
 .moduleLink:hover, .moduleLink:focus-visible { background: #f1f1f1; color: #1a1c1c; }
-.moduleActive, .moduleActive:hover { background: #ffeced; color: #b0163f; font-weight: 600; }
+.moduleActive, .moduleActive:hover { background: #fff1f3; color: var(--ayer-accent); font-weight: 600; }
 .moduleLabel { display: none; }
 .railExpanded .moduleLabel { display: inline; }
 .railBottom { border-top: 1px solid #e2e2e2; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -64,21 +61,21 @@
 .headerLeft .railToggle + .context { margin-left: -16px; padding-left: 12px; border-left: 1px solid #e2e2e2; }
 .headerLeft .railToggle:hover { background: #f1f1f1; color: #1a1c1c; }
 .context { min-width: 0; }
-.contextName { overflow: hidden; text-overflow: ellipsis; color: #b0163f; font-size: 14px; }
+.contextName { overflow: hidden; text-overflow: ellipsis; color: var(--ayer-ink); font-size: 15px; }
 .subnav { display: flex; align-items: center; gap: 4px; background: #f6f6f6; padding: 4px; border: 1px solid #e2e2e2; border-radius: 8px; width: max-content; }
 .subnavLink { padding: 6px 12px; border-radius: 4px; color: #5d5f5f; text-decoration: none; font-size: 12px; line-height: 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .subnavLink:hover { color: #1a1c1c; }
 .subnavActive { background: white; color: #b0163f; font-weight: 600; box-shadow: 0 1px 2px #0000000d; }
 .count { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; display: inline-grid; place-items: center; background: #b0163f; color: white; font-size: 11px; font-weight: 600; }
 .utilities { gap: 12px; flex-shrink: 0; }
-.clock { display: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font: 500 12px/16px 'Reddit Mono', monospace; white-space: nowrap; }
+.clock { display: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font: 500 12px/16px var(--ayer-code-font); white-space: nowrap; }
 .clock svg { color: #5d5f5f; }
 .utilities .language, .headerLeft .mobileMenu { display: inline-grid; place-items: center; border: 1px solid #e2e2e2; background: #f6f6f6; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; color: #1a1c1c; }
 .utilities .language { width: 32px; height: 32px; border-radius: 50%; }
 .bell :global(.mantine-ActionIcon-root) { background: #f6f6f6; border: 1px solid #e2e2e2; border-radius: 50%; color: #1a1c1c; width: 32px; height: 32px; }
 .bell :global(.mantine-ActionIcon-root) svg { width: 18px; height: 18px; }
 .bell :global(.mantine-Indicator-indicator) { background: #b0163f; }
-.utilities .account { display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; border: 0; border-left: 1px solid #e2e2e2; background: none; color: #1a1c1c; font: 600 14px 'Commissioner', sans-serif; cursor: pointer; }
+.utilities .account { display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; border: 0; border-left: 1px solid #e2e2e2; background: none; color: #1a1c1c; font: 600 14px var(--ayer-ui-font); cursor: pointer; }
 .avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffeced; color: #b0163f; font-size: 11px; font-weight: 600; }
 .overviewMain, .pageMain { flex: 1; min-width: 0; padding: var(--dashboard-page-padding); }
 /* Only reset page-level Mantine spacing props. Cards and nested stacks keep their padding. */
@@ -87,9 +84,9 @@
   padding-top: 0 !important;
 }
 .residentMain {
-  --mantine-font-family: 'Commissioner', 'Myanmar Text', sans-serif;
-  --mantine-font-family-headings: 'Red Hat Display', 'Myanmar Text', sans-serif;
-  --mantine-font-family-monospace: 'Reddit Mono', monospace;
+  --mantine-font-family: var(--ayer-ui-font);
+  --mantine-font-family-headings: var(--ayer-ui-font);
+  --mantine-font-family-monospace: var(--ayer-code-font);
   font-family: var(--mantine-font-family);
 }
 .residentMain :global(button), .residentMain :global(input), .residentMain :global(select), .residentMain :global(textarea) { font-family: var(--mantine-font-family); }
@@ -99,15 +96,16 @@
   font-weight: 500 !important;
   font-variant-numeric: tabular-nums;
 }
-.pageMain :global(h1.mantine-Title-root) { color: #1a1c1c; font-family: 'Red Hat Display', sans-serif; font-size: 36px; line-height: 1.25; font-weight: 700; letter-spacing: -.025em; }
+.pageMain:lang(my) :global(h1.mantine-Title-root) { line-height: 1.65; letter-spacing: normal; }
+.pageMain :global(h1.mantine-Title-root) { color: var(--ayer-ink); font-family: var(--ayer-ui-font); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.025em; }
 .pageMain :global(.mantine-Paper-root) { border-color: #e2e2e2; border-radius: 12px; }
 .pageMain :global(.mantine-Table-thead) { background: #f6f6f6 !important; }
-.pageMain :global(.mantine-Table-th) { color: #5d5f5f !important; border-color: #e2e2e2; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; }
+.pageMain :global(.mantine-Table-th) { color: #5d5f5f !important; border-color: #e2e2e2; font-size: 12px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; }
 .pageMain :global(.mantine-Table-td) { border-color: #e2e2e2; }
 .pageMain :global(.mantine-Table-tbody tr:hover) { background: #f6f6f6b3; }
-.pageMain :global(.mantine-InputWrapper-label) { margin-bottom: 6px; color: #1a1c1c; font-family: 'Commissioner', sans-serif; font-size: 14px; font-weight: 600; line-height: 20px; }
+.pageMain :global(.mantine-InputWrapper-label) { margin-bottom: 6px; color: #1a1c1c; font-family: var(--ayer-ui-font); font-size: 14px; font-weight: 500; line-height: 20px; }
 .pageMain :global(.mantine-InputWrapper-required) { color: #b0163f; }
-.pageMain :global(.mantine-Input-input) { min-height: 38px; border: 1px solid #e2e2e2; border-radius: 8px; background-color: #f6f6f6; color: #1a1c1c; font-family: 'Commissioner', sans-serif; font-size: 14px; }
+.pageMain :global(.mantine-Input-input) { min-height: 38px; border: 1px solid #e2e2e2; border-radius: 8px; background-color: #f6f6f6; color: #1a1c1c; font-family: var(--ayer-ui-font); font-size: 14px; }
 .pageMain :global(.mantine-Input-input::placeholder) { color: #5d5f5f; opacity: 1; }
 .pageMain :global(.mantine-Input-input:focus:not([data-error])),
 .pageMain :global(.mantine-Input-input[data-expanded]:not([data-error])) { border-color: #b0163f; outline: 2px solid rgb(176 22 63 / 20%); outline-offset: 0; }
@@ -115,8 +113,8 @@
 .pageMain :global(.mantine-Input-input:disabled) { opacity: .65; }
 .pageMain :global(.mantine-InputWrapper-description) { color: #5d5f5f; font-size: 12px; line-height: 16px; }
 .pageMain :global(.mantine-InputWrapper-error) { color: #ba1a1a; font-size: 12px; line-height: 16px; }
-.pageMain :global(.mantine-Button-root) { --button-radius: 8px; font-family: 'Commissioner', sans-serif; font-weight: 600; }
-.pageMain :global(.mantine-Button-root[data-variant='filled']:not([data-color])) { --button-bg: #b0163f; --button-hover: #941236; }
+.pageMain :global(.mantine-Button-root) { --button-radius: 8px; font-family: var(--ayer-ui-font); font-weight: 600; }
+.pageMain :global(.mantine-Button-root[data-variant='filled']:not([data-color])) { --button-bg: var(--ayer-accent); --button-hover: #941236; }
 .pageMain :global(.mantine-Pagination-control[data-active]) { background: #b0163f; border-color: #b0163f; color: white; }
 .desktopSubnav { flex: 1 0 104px; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
 .navContainer { position: relative; overflow: clip; }
@@ -135,7 +133,7 @@ button.subnavLink:not(.subnavActive) { background: transparent; }
   .headerLeft .railToggle + .context { margin-left: 0; padding-left: 0; border-left: 0; }
   .headerLeft .mobileMenu, .mobileBrand { display: grid; place-items: center; }
   .mobileBrand { width: 34px; }
-  .contextName { color: #1a1c1c; font: 600 15px 'Red Hat Display', sans-serif; }
+  .contextName { color: #1a1c1c; font: 600 15px var(--ayer-ui-font); }
   .utilities { gap: 8px; }
   .utilities .account { border: 0; padding: 0; }
   .mobileDrawer { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: white; border-bottom: 1px solid #e2e2e2; }
@@ -147,5 +145,5 @@ button.subnavLink:not(.subnavActive) { background: transparent; }
   .mobileSubnav .subnavActive { background: #b0163f; color: white; box-shadow: none; }
   .shell { --dashboard-page-padding: 16px; }
   .pageMain :global(h1.mantine-Title-root) { font-size: 28px; }
-  .pageMain :global(.mantine-InputWrapper-label) { font-size: 12px; line-height: 18px; }
+  .pageMain :global(.mantine-InputWrapper-label) { font-size: 14px; line-height: 20px; }
 }

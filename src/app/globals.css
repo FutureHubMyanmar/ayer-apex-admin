@@ -1,4 +1,7 @@
 :root {
+  --ayer-ui-font: 'Inter Variable', 'Noto Sans Myanmar Variable', 'Myanmar Text', sans-serif;
+  --ayer-code-font: 'Reddit Mono Variable', 'Noto Sans Myanmar Variable', monospace;
+  --ayer-ink: #1d2939;
   --ayer-accent: #b0163f;
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
@@ -66,7 +69,7 @@ body {
 
 .mantine-AppShell-main thead > tr > th,
 .mantine-AppShell-main thead > tr > th :is(.mantine-Text-root, .mantine-UnstyledButton-root) {
-  font-size: var(--mantine-font-size-sm) !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
 }
 
@@ -264,21 +267,30 @@ body:has([data-dashboard-overview], [data-dashboard-loading]) {
 .dashboard-filter-panel :is(label, .mantine-InputWrapper-label),
 .dashboard-filter-panel :is(label, .mantine-InputWrapper-label) > .mantine-Text-root {
   /* Override the per-field Mantine size and weight props used by filter labels. */
-  font-size: var(--mantine-font-size-sm) !important;
+  font-size: 14px !important;
   font-weight: 500 !important;
 }
 
 h3,
 .dashboard-heading {
   color: #1a1c1c !important;
-  font-family: 'Red Hat Display', sans-serif;
-  font-weight: 700;
+  font-family: var(--ayer-ui-font);
   letter-spacing: -.5px;
 }
 
+h3 {
+  font-weight: 700;
+}
+
+/* Keep page titles consistent across Mantine and native dashboard headings. */
+[data-dashboard-main] h1 {
+  font-weight: 600 !important;
+}
+
 .dashboard-heading:not(h1) {
-  font-size: 1.25rem;
-  line-height: 1.3;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
 }
 
 .dashboard-chart-value.mantine-Text-root {
@@ -298,7 +310,7 @@ h3,
 .mantine-AppShell-main .visitor-list-filter :is(label, .mantine-InputWrapper-label),
 .mantine-AppShell-main .visitor-list-filter .mantine-InputWrapper-label > .mantine-Text-root {
   color: #5d5f5f;
-  font: 600 11px/16px 'Commissioner', sans-serif !important;
+  font: 500 14px/20px var(--ayer-ui-font) !important;
   letter-spacing: .4px;
   text-transform: uppercase;
 }
@@ -306,7 +318,7 @@ h3,
   min-height: 34px;
   background: #f6f6f6 !important;
   border-color: #e2e2e2 !important;
-  font: 400 12px/16px 'Commissioner', sans-serif;
+  font: 400 12px/16px var(--ayer-ui-font);
 }
 .mantine-AppShell-main .dashboard-filter-reset-button:not(:disabled) {
   background: #b0163f !important;
@@ -323,7 +335,7 @@ h3,
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) thead th {
   background: #f6f6f6 !important;
   color: #5d5f5f !important;
-  font: 600 11px/16px 'Commissioner', sans-serif !important;
+  font: 600 12px/16px var(--ayer-ui-font) !important;
   letter-spacing: .4px;
   text-transform: uppercase;
 }
@@ -346,7 +358,7 @@ h3,
 }
 .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Title-root {
   color: #1a1c1c !important;
-  font: 700 36px/44px 'Red Hat Display', sans-serif;
+  font: 600 28px/36px var(--ayer-ui-font);
   letter-spacing: -.5px;
 }
 .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Button-root:has(.tabler-icon-plus, .tabler-icon-user-plus) {
@@ -357,7 +369,7 @@ h3,
   border-radius: 8px;
   background: linear-gradient(90deg, #ce214b, #b0163f);
   color: #fff;
-  font: 600 14px/20px 'Commissioner', sans-serif;
+  font: 600 14px/20px var(--ayer-ui-font);
 }
 @media (max-width: 767px) {
   .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) {
@@ -365,6 +377,23 @@ h3,
   }
   .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Title-root {
     font-size: 28px;
-    line-height: 34px;
+    line-height: 36px;
   }
+}
+
+/* Dashboard forms can render inside a portal outside the main element. */
+:is([data-dashboard-main], body:has([data-dashboard-main]) :is(.mantine-Modal-content, .mantine-Drawer-content)) :is(
+  .mantine-InputWrapper-label, .mantine-Checkbox-label, .mantine-Radio-label,
+  .mantine-Switch-label, label[for], dt
+),
+:is([data-dashboard-main], body:has([data-dashboard-main]) :is(.mantine-Modal-content, .mantine-Drawer-content)) .mantine-InputWrapper-label > .mantine-Text-root {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 20px;
+}
+
+[data-dashboard-main] .mantine-Table-thead .mantine-Table-th,
+[data-dashboard-main] .mantine-Table-thead .mantine-Table-th :is(.mantine-Text-root, .mantine-UnstyledButton-root) {
+  font-size: 12px !important;
+  font-weight: 600 !important;
 }

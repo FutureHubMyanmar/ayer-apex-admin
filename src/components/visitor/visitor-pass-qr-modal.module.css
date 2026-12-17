@@ -1,8 +1,8 @@
 .context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 24px; border-bottom: 1px solid #e2e2e2; background: #f6f6f6; }
 .identity { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.code { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: white; font: 500 12px/16px 'Reddit Mono', monospace; overflow-wrap: anywhere; }
-.name { font: 600 15px/22px 'Commissioner', sans-serif; overflow-wrap: anywhere; }
-.status { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 2px 10px; border-radius: 999px; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.code { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: white; font: 500 12px/16px var(--ayer-code-font); overflow-wrap: anywhere; }
+.name { font: 600 15px/22px var(--ayer-ui-font); overflow-wrap: anywhere; }
+.status { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 2px 10px; border-radius: 999px; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }
 .statusDot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: currentColor; }
 .success { background: #bbffe4; color: #002117; }
 .success .statusDot { background: #0a6b53; }
@@ -16,15 +16,15 @@
 .qrFrame svg { display: block; width: 176px; height: 176px; }
 .metadata { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 14px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; }
 .metadata > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.metadata dt { color: #5d5f5f; font: 600 11px/16px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
-.metadata dd { margin: 0; color: #1a1c1c; font: 500 14px/20px 'Commissioner', sans-serif; overflow-wrap: anywhere; }
-.metadata dd.mono { font: 500 12px/16px 'Reddit Mono', monospace; font-variant-numeric: tabular-nums; }
+.metadata dt { color: #5d5f5f; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }
+.metadata dd { margin: 0; color: #1a1c1c; font: 500 14px/20px var(--ayer-ui-font); overflow-wrap: anywhere; }
+.metadata dd.mono { font: 500 12px/16px var(--ayer-code-font); font-variant-numeric: tabular-nums; }
 .notice { width: 100%; display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid rgb(42 88 133 / 20%); border-radius: 8px; background: rgb(232 241 250 / 60%); color: #102a43; }
 .notice > svg { flex-shrink: 0; margin-top: 2px; }
-.notice p { margin: 0; font: 400 12px/16px 'Commissioner', sans-serif; }
+.notice p { margin: 0; font: 400 12px/16px var(--ayer-ui-font); }
 .footer.footer { justify-content: space-between; flex-wrap: wrap; }
 .utilities { display: flex; align-items: center; gap: 8px; }
-.footer .utilityButton, .footer .reactivateButton { height: 36px; min-height: 36px; padding: 8px 12px; border-radius: 8px; font: 600 14px/20px 'Commissioner', sans-serif; letter-spacing: .1px; }
+.footer .utilityButton, .footer .reactivateButton { height: 36px; min-height: 36px; padding: 8px 12px; border-radius: 8px; font: 600 14px/20px var(--ayer-ui-font); letter-spacing: .1px; }
 .footer .utilityButton { border: 1px solid #e2e2e2; background: white; color: #1a1c1c; }
 .footer .utilityButton:hover { background: #f1f1f1; color: #1a1c1c; }
 .footer .reactivateButton, .footer .reactivateButton:hover { padding-inline: 16px; border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; }

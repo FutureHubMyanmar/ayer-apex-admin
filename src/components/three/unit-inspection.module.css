@@ -13,7 +13,7 @@
 
 .frame :global(.scene-floor-label) {
   color: #b0163f !important;
-  font-family: 'Commissioner', sans-serif;
+  font-family: var(--ayer-ui-font);
 }
 
 .frame :global(.scene-floor-line) {

@@ -221,7 +221,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   ) : null;
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
           <span className={styles.brandMark} aria-hidden="true" />
@@ -272,7 +272,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
         <BreadcrumbContext.Provider value={breadcrumb}>
-        <main className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
+        <main data-dashboard-main="" className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
         </BreadcrumbContext.Provider>
       </div>
     </div>

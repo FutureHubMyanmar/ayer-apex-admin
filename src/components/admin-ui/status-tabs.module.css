@@ -24,7 +24,7 @@
   border: 0;
   background: transparent;
   color: #1a1c1c;
-  font: 400 14px/20px 'Commissioner', sans-serif;
+  font: 400 14px/20px var(--ayer-ui-font);
   white-space: nowrap;
   cursor: pointer;
 }

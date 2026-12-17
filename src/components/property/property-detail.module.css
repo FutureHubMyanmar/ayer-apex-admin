@@ -1,11 +1,11 @@
-.page { display: flex; flex-direction: column; gap: 16px; color: #1a1c1c; font: 400 14px/20px 'Commissioner', sans-serif; }
+.page { display: flex; flex-direction: column; gap: 16px; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
 .building { display: inline-flex; align-items: center; gap: 4px; color: #b0163f; font-weight: 600; }
 .headerActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .tabList { flex-wrap: nowrap; overflow-x: auto; border: 1px solid #e2e2e2; border-radius: 10px; background: white; }
-.tab { white-space: nowrap; color: #5d5f5f; font: 600 13px/20px 'Commissioner', sans-serif; }
+.tab { white-space: nowrap; color: #5d5f5f; font: 600 13px/20px var(--ayer-ui-font); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .statBody { display: flex; flex-direction: column; gap: 4px; }
-.statValue { overflow-wrap: anywhere; font: 700 22px/28px 'Red Hat Display', sans-serif; }
+.statValue { overflow-wrap: anywhere; font: 700 22px/28px var(--ayer-ui-font); }
 .statNote { color: #5d5f5f; font-size: 12px; }
 .rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .room { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; padding: 15px; border: 1px solid #e2e2e2; border-radius: 10px; color: #1a1c1c; text-decoration: none; transition: border-color .15s, background .15s; }

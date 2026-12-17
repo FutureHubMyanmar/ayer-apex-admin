@@ -15,10 +15,10 @@
 }
 
 .stat:last-child { border-right: 0; }
-.label { color: #5d5f5f; font: 600 13px/18px 'Commissioner', sans-serif; letter-spacing: .4px; text-transform: uppercase; }
+.label { color: #5d5f5f; font: 500 13px/18px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }
 .valueRow { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 4px; }
-.value { color: #1a1c1c; font: 700 24px/32px 'Red Hat Display', sans-serif; letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
-.badge { padding: 2px 8px; border-radius: 999px; background: #e8f1fa; color: #102a43; font: 600 11px/16px 'Commissioner', sans-serif; white-space: nowrap; }
+.value { color: #1a1c1c; font: 700 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
+.badge { padding: 2px 8px; border-radius: 999px; background: #e8f1fa; color: #102a43; font: 600 11px/16px var(--ayer-ui-font); white-space: nowrap; }
 .totalBadge { background: #f1f1f1; color: #1a1c1c; }
 
 @media (max-width: 600px) {

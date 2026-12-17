@@ -1,16 +1,16 @@
-.page { width: 100%; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
+.page { width: 100%; color: #1a1c1c; font-family: var(--ayer-ui-font); }
 .page :is(button, a, input, textarea):focus-visible { outline-color: #b0163f; }
-.page :global(.mantine-Input-input) { border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
+.page :global(.mantine-Input-input) { border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font-family: var(--ayer-ui-font); }
 .page :global(.mantine-Input-input:focus) { border-color: #b0163f; }
-.page :global(.mantine-InputWrapper-label) { color: #5d5f5f; font: 600 12px/18px 'Commissioner', sans-serif; }
-.page :global(.mantine-Switch-label), .page :global(.mantine-SegmentedControl-label) { font-family: 'Commissioner', sans-serif; }
-.page :global(.mantine-Button-root) { font-family: 'Commissioner', sans-serif; }
+.page :global(.mantine-InputWrapper-label) { color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font); }
+.page :global(.mantine-Switch-label), .page :global(.mantine-SegmentedControl-label) { font-family: var(--ayer-ui-font); }
+.page :global(.mantine-Button-root) { font-family: var(--ayer-ui-font); }
 .page :global(.mantine-SegmentedControl-indicator) { background: #b0163f; }
 .page :global(.mantine-SegmentedControl-label[data-active]) { color: #fff; }
 .toolbar { align-items: flex-end; }
 .toolbar :global(.mantine-Button-root[data-variant="light"]) { background: #ffeced; color: #b0163f; }
 .toolbar :global(.mantine-Button-root[data-variant="light"]:hover) { background: #ffdce2; }
-.editorPreview :global(.scene-floor-label) { color: #b0163f !important; font-family: 'Commissioner', sans-serif; }
+.editorPreview :global(.scene-floor-label) { color: #b0163f !important; font-family: var(--ayer-ui-font); }
 .editorPreview :global(.scene-floor-line) { border-top-color: rgb(176 22 63 / 55%) !important; }
 .colorLink { color: #b0163f; }
 .colorLink:hover { color: #921235; }
