@@ -5,7 +5,7 @@ import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { d, dt } from "@/lib/server/format";
 import { handle } from "@/lib/server/session";
-import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
+import { completedFollowUpForReview, reworkReviewNotificationId, serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import { nextCode } from "@/lib/server/codes";
@@ -140,7 +140,9 @@ export const PATCH = handle(async (req: Request) => {
     if (input.resolutionNote) {
       await tx.workOrder.update({
         where: { id: input.id },
-        data: { complaintReason: input.resolutionNote },
+        data: { complaintReason: task.followUpOfId && task.complaintReason
+          ? `${task.complaintReason}\nResolution: ${input.resolutionNote}`
+          : input.resolutionNote },
       });
     }
     if (previous && previous.status !== task.status && ["In Progress", "Completed"].includes(task.status) && task.requestId) {
@@ -180,6 +182,7 @@ export const PATCH = handle(async (req: Request) => {
     const reqRecord = await prisma.maintenanceRequest.findUnique({
       where: { id: updated.requestId },
       include: {
+        workOrders: completedFollowUpForReview,
         unit: {
           include: {
             residents: { where: { status: "Active" }, select: { id: true } },
@@ -194,13 +197,14 @@ export const PATCH = handle(async (req: Request) => {
       : "";
     const isCompleted = updated.status === "Completed";
     const pushStatus = isCompleted && reqRecord?.status === "Done" ? "Done" : updated.status;
+    const reviewTask = pushStatus === "Done" ? reqRecord?.workOrders[0] : undefined;
     const pushTitle = pushStatus === "Done"
-      ? (unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work")
+      ? (reviewTask ? "Please check the rework" : unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work")
       : isCompleted
         ? "Service Request Completed"
         : (unitLabel ? `Work has started in ${unitLabel}` : `Request Update (${updated.status})`);
     const pushBody = pushStatus === "Done"
-      ? "The technician has marked your request as Done. Please check the work and select Complete in Sky Haven if you're satisfied."
+      ? `Please review the work for ${reqRecord?.code ?? updated.code}. Select Complete if you're satisfied, or Request Rework if something still needs attention.`
       : isCompleted
         ? `${updated.code}: ${updated.task} has been completed.`
         : `The technician has started work on your ${reqRecord?.category ? `${reqRecord.category.toLowerCase()} request` : "service request"}. We'll let you know when it's ready for review.`;
@@ -221,6 +225,7 @@ export const PATCH = handle(async (req: Request) => {
           requestId: updated.requestId,
           workOrderId: updated.id,
           status: pushStatus,
+          ...(reviewTask && { notificationId: reworkReviewNotificationId(reviewTask.id) }),
         },
       }).catch((err) => console.error("[PushNotification] Resident push failed:", err));
     }

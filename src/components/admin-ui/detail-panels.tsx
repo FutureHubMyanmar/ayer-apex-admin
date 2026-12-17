@@ -47,14 +47,21 @@ export function ResidentCard({ row, title }: { row: ResourceRow; title: string }
   </SectionCard>;
 }
 
-export function TaskRecords({ filters, title }: { filters: Record<string, string>; title: string }) {
+export function TaskRecords({ filters, title, renderAssignmentAction }: {
+  filters: Record<string, string>;
+  title: string;
+  renderAssignmentAction?: (task: ResourceRow) => ReactNode;
+}) {
   const { lang } = useTranslation();
   const mm = lang === "mm";
   return <RelatedRecords resource="work-orders" filters={filters} title={title} icon={<IconTools size={18} />}
     columns={[
       ["code", mm ? "လုပ်ငန်းအမှတ်" : "Task ID", row => <PropertyLink resource="maintenance/orders" id={row.id} label={row.code} />],
       ["category", mm ? "အမျိုးအစား" : "Category"], ["task", mm ? "လုပ်ငန်း" : "Task"],
-      ["assignedTo", mm ? "တာဝန်ခံ" : "Assigned To"], ["priority", mm ? "ဦးစားပေး" : "Priority"],
+      ["assignedTo", mm ? "တာဝန်ခံ" : "Assigned To", renderAssignmentAction
+        ? row => renderAssignmentAction(row) ?? row.assignedTo
+        : undefined],
+      ["priority", mm ? "ဦးစားပေး" : "Priority"],
       ["status", mm ? "အခြေအနေ" : "Status"],
     ]} />;
 }

@@ -10,12 +10,16 @@ import { rolePermissions } from "@/lib/service-permissions";
 
 export const dynamic = "force-dynamic";
 
-const completeBody = z.object({
+const reviewBody = z.union([z.object({
+  action: z.literal("request_rework"),
+  taskId: z.string().trim().min(1),
+  reason: z.string().trim().min(3, "Describe what needs to be redone").max(1000),
+}), z.object({
   action: z.enum(["complete"]).optional(),
   status: z.enum(["Completed"]).optional(),
 }).refine((data) => data.action === "complete" || data.status === "Completed", {
   message: "Unsupported request action",
-});
+})]);
 
 function formatUnitLabel(unitNumber?: string | null) {
   const raw = unitNumber?.trim();
@@ -23,11 +27,12 @@ function formatUnitLabel(unitNumber?: string | null) {
   return /^(unit|room)\b/i.test(raw) ? raw : `Unit #${raw}`;
 }
 
-/** Resident confirms a Done service request and closes it as Completed. */
+/** Resident reviews work on a Done service request. */
 export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
   const resident = await requireResident(req);
   const unitId = requireUnit(resident);
-  completeBody.parse(await req.json());
+  const review = reviewBody.parse(await req.json());
+  const rework = review.action === "request_rework";
 
   const { updated, unitLabel } = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "MaintenanceRequest" WHERE "id" = ${params.id} FOR UPDATE`;
@@ -40,15 +45,35 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
       throw new HttpError(400, "This service request is already closed");
     }
     if (existing.status !== "Done") {
-      throw new HttpError(400, "Only a request marked as Done by the technician can be completed");
+      throw new HttpError(400, rework
+        ? "Only a request marked as Done by the technician can be sent for rework"
+        : "Only a request marked as Done by the technician can be completed");
+    }
+
+    const label = formatUnitLabel(existing.unit?.unitNumber);
+    if (rework) {
+      if (!existing.approvedAt) throw new HttpError(400, "This request has not been approved");
+      const task = await tx.workOrder.findFirst({
+        where: {
+          id: review.taskId,
+          requestId: existing.id,
+          status: "Completed",
+          followUps: { none: { status: { not: "Cancelled" } } },
+        },
+      });
+      if (!task) throw new HttpError(400, "Select a completed task from this request");
+      await tx.workOrder.create({ data: {
+        code: await nextCode(tx, "WO"), requestId: existing.id, followUpOfId: task.id,
+        category: task.category, priority: task.priority, location: task.location,
+        task: `Rework for ${task.code}: ${review.reason}`, complaintReason: review.reason, status: "Pending",
+      } });
     }
 
     const saved = await tx.maintenanceRequest.update({
       where: { id: existing.id },
-      data: { status: "Completed" },
+      data: { status: rework ? "Rework Requested" : "Completed" },
     });
 
-    const label = formatUnitLabel(existing.unit?.unitNumber);
     const users = await tx.user.findMany({
       where: {
         status: "Active",
@@ -63,15 +88,21 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
           code: await nextCode(tx, "NOT"),
           userId: user.id,
           requestId: saved.id,
-          type: "REQUEST_COMPLETED_BY_RESIDENT",
-          title: `Service request ${saved.code} closed`,
-          message: `The resident${label ? ` of ${label}` : ""} approved the work and closed service request ${saved.code}.`,
+          type: rework ? "REQUEST_REWORK_REQUESTED" : "REQUEST_COMPLETED_BY_RESIDENT",
+          title: rework ? `Rework requested for ${saved.code}` : `Service request ${saved.code} closed`,
+          message: rework
+            ? `The resident${label ? ` of ${label}` : ""} requested rework: ${review.reason}`
+            : `The resident${label ? ` of ${label}` : ""} approved the work and closed service request ${saved.code}.`,
         },
       });
     }
 
     return { updated: saved, unitLabel: label };
   });
+
+  if (rework) {
+    return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status });
+  }
 
   const residents = await prisma.resident.findMany({
     where: { unitId, status: "Active" },

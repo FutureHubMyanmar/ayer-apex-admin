@@ -4,7 +4,7 @@ import { getFormatCtx } from "@/lib/server/crud";
 import { d, money as fmtMoney } from "@/lib/server/format";
 import type { MobileResident } from "@/lib/server/mobile-auth";
 import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
-import { extractDeclineReason } from "@/lib/server/service-workflow";
+import { completedFollowUpForReview, extractDeclineReason, reworkReviewNotificationId } from "@/lib/server/service-workflow";
 
 export type MobileNotification = {
   id: string;
@@ -45,7 +45,7 @@ export async function notificationsFor(r: MobileResident) {
               { status: { in: ["Cancelled", "Declined"] } },
             ],
           },
-          include: { unit: { select: { unitNumber: true } } },
+          include: { unit: { select: { unitNumber: true } }, workOrders: completedFollowUpForReview },
           orderBy: { updatedAt: "desc" },
           take: 30,
         })
@@ -132,12 +132,24 @@ export async function notificationsFor(r: MobileResident) {
       const unitLabel = rawUnit
         ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
         : "";
-      if (m.status === "Done") {
+      if (m.status === "Pending") {
+        const category = m.category.trim().toLowerCase();
+        const requestLabel = category ? `${category} request` : "service request";
         return {
-          id: `req-${m.id}-Done`,
+          id: `req-${m.id}-Approved`,
           type: "request" as const,
-          title: unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work",
-          message: "The technician has marked your request as Done. Please check the work and select Complete in Sky Haven if you're satisfied.",
+          title: "Service request approved",
+          message: `Management has approved your ${requestLabel}${unitLabel ? ` for ${unitLabel}` : ""}. We'll let you know when work begins.`,
+          date: appISOString(m.approvedAt ?? m.updatedAt),
+        };
+      }
+      if (m.status === "Done") {
+        const followUp = m.workOrders[0];
+        return {
+          id: followUp ? reworkReviewNotificationId(followUp.id) : `req-${m.id}-Done`,
+          type: "request" as const,
+          title: followUp ? "Please check the rework" : unitLabel ? `Please check the work in ${unitLabel}` : "Please check the work",
+          message: `Please review the work for ${m.code}. Select Complete if you're satisfied, or Request Rework if something still needs attention.`,
           date: appISOString(m.updatedAt),
         };
       }
@@ -173,7 +185,7 @@ export async function notificationsFor(r: MobileResident) {
       return {
         id: `req-${m.id}-${m.status}`,
         type: "request" as const,
-        title: `${m.category} request ${m.status === "In Progress" ? "in progress" : "approved"}`,
+        title: `${m.category} request in progress`,
         message: `Request ${m.code} is now ${m.status}.`,
         date: appISOString(m.updatedAt),
       };

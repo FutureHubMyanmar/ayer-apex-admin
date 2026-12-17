@@ -13,6 +13,7 @@ const SERVICE_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
   "TASK_IN_PROGRESS",
   "REQUEST_COMPLETED_BY_RESIDENT",
+  "REQUEST_REWORK_REQUESTED",
   "REQUEST_CANCELLED_BY_RESIDENT",
   "REQUEST_SUBMITTED",
   "BOOKING_REQUESTED",
@@ -61,7 +62,7 @@ export function NotificationBell() {
         const color =
           item.type === "TASK_COMPLETED" || item.type === "REQUEST_COMPLETED_BY_RESIDENT"
             ? "green"
-            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" || item.type === "REQUEST_SUBMITTED" || item.type === "BOOKING_REQUESTED"
+            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" || item.type === "REQUEST_REWORK_REQUESTED" || item.type === "REQUEST_SUBMITTED" || item.type === "BOOKING_REQUESTED"
               ? "orange"
               : "blue";
         setAlert({ title: item.title, message: item.message, color });
