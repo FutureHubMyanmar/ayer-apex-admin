@@ -1,4 +1,4 @@
-.page { width: 100%; min-width: 0; max-width: 1440px; margin-inline: auto; }
+.page { width: 100%; min-width: 0; }
 .tableScroll { overflow-x: auto; }
 .directoryTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }
 .directoryTable th { padding: 10px 16px; border-block: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }

@@ -1,4 +1,4 @@
-.page { max-width: 1440px; width: 100%; margin: 0 auto; padding: 24px; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
+.page { width: 100%; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
 .page :is(button, a, input, textarea):focus-visible { outline-color: #b0163f; }
 .page :global(.mantine-Input-input) { border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font-family: 'Commissioner', sans-serif; }
 .page :global(.mantine-Input-input:focus) { border-color: #b0163f; }
@@ -21,7 +21,6 @@
 .viewer { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; }
 .imageButton { display: block; width: 100%; height: 170px; border: 0; cursor: pointer; background-color: #212529; background-size: cover; background-position: center; position: relative; }
 @media (max-width: 767px) {
-  .page { padding: 16px; }
   .summaryGrid > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summaryGrid > div > div { border-right: 1px solid #e2e2e2; border-top: 0; }
   .summaryGrid > div > div:nth-child(3n) { border-right: 1px solid #e2e2e2; }

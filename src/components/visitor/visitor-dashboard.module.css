@@ -1,4 +1,4 @@
-.content { max-width: 1440px; width: 100%; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; color: #1a1c1c; }
+.content { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; color: #1a1c1c; }
 .primary { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .hero { display: flex; flex-direction: column; gap: 16px; }
 .headingRow, .headingActions, .statValue, .sectionHeading, .analyticsHeader, .statusHeading, .approvalDetails, .createHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -110,7 +110,7 @@
   .formError { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
-  .content { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+  .content { display: flex; flex-direction: column; gap: 16px; }
   .primary { display: contents; }
   .hero, .createCard, .approval, .live, .analytics, .errorBanner { width: 100%; }
   .errorBanner { order: 0; }

@@ -81,7 +81,7 @@ function ApartmentModels() {
   });
 
   return (
-    <Stack gap="lg" p="md" maw={1200} mx="auto">
+    <Stack gap="lg">
       <VisitorBreadcrumb title={t.title} />
       <Group justify="space-between" align="flex-end">
         <Stack gap={4}>

@@ -1,4 +1,4 @@
-.page { max-width: 1440px; width: 100%; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; color: #1a1c1c; }
+.page { width: 100%; display: flex; flex-direction: column; gap: 24px; color: #1a1c1c; }
 .page :is(button, a, input):focus-visible { outline-color: #b0163f; }
 .hero { display: flex; flex-direction: column; gap: 16px; }
 .heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
@@ -97,7 +97,7 @@
   .filterPanel { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-  .page { padding: 16px; gap: 16px; }
+  .page { gap: 16px; }
   .hero { gap: 12px; }
   .heading { align-items: flex-start; gap: 8px; }
   .heading h1 { font-size: 28px; line-height: 34px; letter-spacing: -.25px; }

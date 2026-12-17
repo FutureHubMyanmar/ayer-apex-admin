@@ -97,7 +97,7 @@ export default function InvoiceGenerationPage() {
   const total = mockData.length;
 
   return (
-    <Stack gap={24} maw={1440} w="100%" mx="auto">
+    <Stack gap={24}>
       {crud.modal}
       <Stack gap={16}>
         <PageHeading

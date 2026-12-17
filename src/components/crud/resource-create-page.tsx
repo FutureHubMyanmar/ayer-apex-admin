@@ -20,7 +20,7 @@ export function ResourceCreatePage({ resource, section, listHref, title }: { res
       <ResourceFormModal mode="page" resource={resource} opened onClose={() => router.push(listHref)} />
     </div>
   </div>;
-  return <Stack gap="lg" maw={1440} mx="auto">
+  return <Stack gap="lg">
     <VisitorBreadcrumb items={[{ label: section, href: listHref }, { label: lang === "mm" ? "အသစ်ထည့်ရန်" : "Create" }]} />
     <div><Title order={1}>{title}</Title><Text c="dimmed" size="sm">{lang === "mm" ? "အချက်အလက်များကို ဖြည့်သွင်းပြီး သိမ်းဆည်းပါ။" : "Enter the information below and save your changes."}</Text></div>
     <ResourceFormModal mode="page" resource={resource} opened onClose={() => router.push(listHref)} />

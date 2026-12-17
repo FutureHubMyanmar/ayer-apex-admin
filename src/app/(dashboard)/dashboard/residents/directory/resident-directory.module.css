@@ -1,4 +1,4 @@
-.page { max-width: 1440px; width: 100%; margin: 0 auto; color: #1a1c1c; }
+.page { width: 100%; color: #1a1c1c; }
 .heading h1 { margin: 0; font: 700 36px/44px 'Red Hat Display', sans-serif; letter-spacing: -.5px; }
 .heading p { color: #5d5f5f; }
 .create:global(.mantine-Button-root) { border: 0; border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
