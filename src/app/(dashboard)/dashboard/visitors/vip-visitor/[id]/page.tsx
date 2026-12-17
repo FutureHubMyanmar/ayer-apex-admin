@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Group, Image, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Group, Image, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconArrowLeft, IconPhotoOff, IconUser } from "@tabler/icons-react";
 import { DetailPanels, TaskRecords } from "@/components/admin-ui/detail-panels";
 import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
@@ -28,7 +28,6 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
     <DetailPanels title="VIP Visitor Details" subtitle={[request.code, request.visitorName].filter(Boolean).join(" · ")}
       breadcrumbs={[{ label: "Visitors", href: "/dashboard/overview/visitors" },
         { label: "VIP Visitors", href: "/dashboard/visitors/vip-visitor" }, { label: request.code ?? params.id }]}
-      actions={<Button component={Link} href={`/dashboard/maintenance/${params.id}`}>View Request</Button>}
       cards={[
         { label: "Status", value: request.status }, { label: "Priority", value: request.priority },
         { label: "Registered", value: request.requestDateTime }, { label: "Assigned Tasks", value: request.taskCount },

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
@@ -83,11 +84,10 @@ const words = {
 
 const value = (item: unknown) => item == null || item === "" ? "—" : String(item);
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-const statusClass = (status: string) => status === "Active" ? styles.success : status === "Expired" ? styles.error : status === "Revoked" ? styles.neutral : styles.warning;
 
 function PassStatus({ status, lang }: { status: string; lang: Language }) {
   const labels: Record<string, string> = words[lang].statusLabels;
-  return <span className={`${styles.statusBadge} ${statusClass(status)}`}>{labels[status] ?? status}</span>;
+  return <ListStatusBadge status={status}>{labels[status] ?? status}</ListStatusBadge>;
 }
 
 function PassActions({ row, lang, onQr, onDelete }: {
@@ -270,10 +270,7 @@ export function VisitorRegistration() {
           value={type} onChange={(next) => { setType(next); setPage(1); }} data={Array.from(new Set(["Single Entry", "Multiple Entry", ...options("type")]))} clearable />
         <Select label={t.status} aria-label={t.status} placeholder={t.allStatuses} className={styles.statusSelect} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={status} onChange={(next) => { setStatus(next); setPage(1); }} data={Array.from(new Set(["Active", "Expired", "Revoked", ...options("status")])).map((item) => ({ value: item, label: (t.statusLabels as Record<string, string>)[item] ?? item }))} clearable />
-        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
-        <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          <ListDateFields range={dateRange} />
-        </div>
+        <ListDateFields range={dateRange} classNames={{ label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder }} />
         <div className={styles.mobileSort} lang={lang === "mm" ? "my" : "en"}>
           <Select label={t.sortBy} aria-label={t.sortBy} placeholder={t.sortBy} className={styles.mobileSortSelect}
             classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
@@ -288,6 +285,7 @@ export function VisitorRegistration() {
             {sort?.direction === "desc" ? <IconSortDescending size={17} /> : <IconSortAscending size={17} />}
           </ActionIcon>
         </div>
+        <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
       </div>
       <div id="visitor-registration-search" className={styles.searchPanel} hidden={!searchOpen}>
         <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -277,9 +278,7 @@ export default function PaymentRecordsPage() {
                   </Stack>
                 </Table.Td>
                 <Table.Td>
-                  <Badge variant="light" color={item.status === 'Completed' ? 'green' : item.status === 'Pending' ? 'orange' : 'red'} fw={700}>
-                    {item.status === 'Completed' ? t.status.Completed : item.status}
-                  </Badge>
+                  <ListStatusBadge status={item.status}>{item.status === 'Completed' ? t.status.Completed : item.status}</ListStatusBadge>
                 </Table.Td>
                 <Table.Td>
                   <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere', maxWidth: 220 }}>{item.reference}</Text>

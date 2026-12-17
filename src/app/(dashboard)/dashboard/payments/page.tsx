@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
@@ -8,7 +9,7 @@ import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/reso
 import { useCrud } from "@/components/crud/use-crud";
 import Link from "next/link";
 import { useState } from "react";
-import {   Title, Paper, Table, Group, Button, TextInput, Badge, Stack, ActionIcon, Text, ThemeIcon , Pagination , UnstyledButton, Center } from "@mantine/core";
+import {   Title, Paper, Table, Group, Button, TextInput, Stack, ActionIcon, Text, ThemeIcon , Pagination , UnstyledButton, Center } from "@mantine/core";
 import {  IconPlus, IconSearch, IconEye, IconReceipt, IconCreditCard, IconBuildingBank, IconCash , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -129,9 +130,7 @@ export default function PaymentsPage() {
         <Text size="sm" c="dimmed">{element.date}</Text>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={element.status === "Completed" ? "green" : "yellow"}>
-          {t.statuses[element.status as keyof typeof t.statuses] || element.status}
-        </Badge>
+        <ListStatusBadge status={element.status}>{t.statuses[element.status as keyof typeof t.statuses] || element.status}</ListStatusBadge>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">

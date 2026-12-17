@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -99,7 +100,7 @@ export default function EvChargingBillsPage() {
         <Table.Th data-actions-column c="white" fz="sm" ta="right">Actions</Table.Th>
       </Table.Tr></Table.Thead><Table.Tbody>
         {rows.map((row) => <Table.Tr key={row.id}>
-          <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td>{row.amount.toLocaleString()} MMK</Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}/edit`} variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
+          <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td><Stack gap={4} align="flex-start"><span>{row.amount.toLocaleString()} MMK</span><ListStatusBadge status={row.status} /></Stack></Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}/edit`} variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
         {rows.length === 0 && <Table.Tr><Table.Td colSpan={columns.length + 2}><Text ta="center" c="dimmed" py="xl">{isLoading ? "Loading records..." : isError ? "Could not load EV charging records." : "No records found."}</Text></Table.Td></Table.Tr>}
       </Table.Tbody></Table></Table.ScrollContainer>
       <Group justify="space-between" mt="md"><Text size="sm" c="dimmed">{isLoading ? "Loading records..." : isError ? "Unable to load records." : `Showing ${rows.length ? (page - 1) * (data?.pageSize ?? 25) + 1 : 0} to ${(page - 1) * (data?.pageSize ?? 25) + rows.length} of ${data?.total ?? 0} records`}</Text>{data && data.total > data.pageSize && <Pagination total={Math.ceil(data.total / data.pageSize)} value={page} onChange={setPage} color="#b0163f" />}</Group>

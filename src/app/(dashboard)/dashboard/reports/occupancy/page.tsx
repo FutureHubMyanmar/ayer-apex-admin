@@ -1,9 +1,10 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ReportTableToolbar } from "../report-table-toolbar";
 import { useReportSelection } from "../use-report-selection";
 import { useState } from "react";
-import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Badge, Pagination, UnstyledButton, Center, Checkbox } from "@mantine/core";
+import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Pagination, UnstyledButton, Center, Checkbox } from "@mantine/core";
 import { IconHome, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useQuery } from "@tanstack/react-query";
@@ -207,16 +208,7 @@ export default function OccupancyReportPage() {
                   <Text size="sm" fw={500} c="dark">{item.rate}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Badge 
-                    variant="light" 
-                    color={
-                      item.status === 'High' ? 'green' : 
-                      item.status === 'Normal' ? 'blue' : 'orange'
-                    } 
-                    fw={700}
-                  >
-                    {item.status}
-                  </Badge>
+                  <ListStatusBadge status={item.status} />
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">

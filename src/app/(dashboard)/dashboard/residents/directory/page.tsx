@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
@@ -145,9 +146,7 @@ export default function ResidentDirectoryPage() {
                 </> },
     { key: "moveInDate", label: t.columns.moveInDate, sortKey: "moveInDate", render: (item) => <><Text data-visitor-mono size="sm">{item.moveInDate}</Text></> },
     { key: "status", label: t.columns.status, sortKey: "status", render: (item) => <>
-                  <Badge color={item.status === 'Active' ? 'green' : 'gray'} variant="light">
-                    {item.status}
-                  </Badge>
+                  <ListStatusBadge status={item.status} />
                 </> },
     { key: "actions", label: t.columns.actions, align: "right", render: (item) => <>
                   <Group gap={8}>

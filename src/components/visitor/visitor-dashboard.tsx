@@ -1,5 +1,8 @@
 "use client";
 
+import { ListStatusBadge, statusTone } from "@/components/admin-ui/list-status-badge";
+import { RecordViewLink } from "@/components/dashboard/record-view-link";
+
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useListFilters } from "@/components/crud/use-list-filters";
@@ -67,7 +70,6 @@ const copy = {
   },
 };
 
-const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const statusCount = (summary: DashboardSummary | undefined, status: string) => summary?.statuses.find((item) => item.name === status)?.value ?? 0;
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
@@ -76,16 +78,15 @@ function logTime(value: unknown) {
   return `${appDayjs(String(value)).format("HH:mm")} MMT`;
 }
 
-function LogAction({ row, checkoutLabel, viewLabel, busy, onCheckout }: {
-  row: LogRow; checkoutLabel: string; viewLabel: string; busy: boolean; onCheckout: (row: LogRow) => void;
+function LogAction({ row, checkoutLabel, busy, onCheckout }: {
+  row: LogRow; checkoutLabel: string; busy: boolean; onCheckout: (row: LogRow) => void;
 }) {
   if (row.kind === "visitor" && row.status === "Checked In") {
     return <Button type="button" variant="default" className={styles.outlineButton} disabled={busy}
       aria-label={`${checkoutLabel}: ${row.name}`} onClick={() => onCheckout(row)}>{checkoutLabel}</Button>;
   }
   const href = row.kind === "delivery" ? `/dashboard/visitors/delivery/${row.id}` : `/dashboard/visitors/history/${row.id}`;
-  return <Button component={Link} href={href} variant="default" className={styles.outlineButton}
-    aria-label={`${viewLabel}: ${row.name}`}>{viewLabel}</Button>;
+  return <RecordViewLink href={href} record={row.name} />;
 }
 
 export function VisitorDashboard() {
@@ -240,7 +241,7 @@ export function VisitorDashboard() {
           </section>
         )}
         <section className={`${styles.card} ${styles.approval}`} aria-labelledby="needs-approval-title">
-          <div className={styles.sectionHeading}><h2 id="needs-approval-title">{t.needsApproval}</h2><span className={`${styles.badge} ${styles.warning}`}>{approvalSummary ? `${pending} ${t.pending}` : "—"}</span></div>
+          <div className={styles.sectionHeading}><h2 id="needs-approval-title">{t.needsApproval}</h2><ListStatusBadge status="Pending">{approvalSummary ? `${pending} ${t.pending}` : "—"}</ListStatusBadge></div>
           {pendingApprovals.isLoading ? <p className={styles.muted}>{t.loading}</p> : pendingApprovals.isError ? <p className={styles.muted}>{t.pendingError}</p> : spotlight ? <div className={styles.approvalItem}>
             <div className={styles.approvalDetails}><div><Link href={`/dashboard/visitors/approval/${spotlight.id}`} className={styles.approvalName}>{spotlight.visitor}</Link><p>{[spotlight.purpose !== "-" ? spotlight.purpose : null, spotlight.hostUnit].filter(Boolean).join(" · ")}</p></div><span className={styles.mono}>{logTime(spotlight._raw.requestedAt)}</span></div>
             <div className={styles.approvalActions}>
@@ -264,7 +265,7 @@ export function VisitorDashboard() {
             }}>
             {logFilters.panel}
         <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th data-export-select>{selectPage}</th><th>{t.person}</th><th>{t.destination}</th><th>{t.passTime}</th><th>{t.status}</th><th data-actions-column>{t.action}</th></tr></thead><tbody>
-            {visibleRows.map((row) => <tr key={logId(row)}><td data-export-select><ExportSelectRow id={logId(row)} label={row.name} /></td><td><div className={styles.person}><span className={`${styles.personAvatar} ${row.kind === "delivery" ? styles.deliveryAvatar : ""}`}>{row.kind === "delivery" ? <IconTruck size={16} /> : initials(row.name)}</span><div><strong>{row.name}</strong><small>{row.description}</small></div></div></td><td>{row.unit}</td><td><span className={styles.mono}>{row.code}</span><small className={styles.mono}>{row.time}</small></td><td><span className={`${styles.badge} ${row.status === "Checked In" ? styles.success : row.status === "Arrived" ? styles.info : styles.neutral}`}>{row.status}</span></td><td><div className={styles.rowActions}><LogAction row={row} checkoutLabel={t.checkout} viewLabel={t.view} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} /></div></td></tr>)}
+            {visibleRows.map((row) => <tr key={logId(row)}><td data-export-select><ExportSelectRow id={logId(row)} label={row.name} /></td><td><div className={styles.person}><span className={`${styles.personAvatar} ${row.kind === "delivery" ? styles.deliveryAvatar : ""}`}>{row.kind === "delivery" ? <IconTruck size={16} /> : initials(row.name)}</span><div><strong>{row.name}</strong><small>{row.description}</small></div></div></td><td>{row.unit}</td><td><span className={styles.mono}>{row.code}</span><small className={styles.mono}>{row.time}</small></td><td><ListStatusBadge status={row.status} /></td><td><div className={styles.rowActions}><LogAction row={row} checkoutLabel={t.checkout} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} /></div></td></tr>)}
           </tbody></table></div>
             <div className={styles.mobileRows}>{selectPage}{visibleRows.map(row => (
               <div className={styles.mobileRow} key={row.kind + "-" + row.id}>
@@ -273,9 +274,9 @@ export function VisitorDashboard() {
                   <strong data-list-column="1">{row.name}</strong>
                   <span data-list-column="2">{row.unit}</span>
                   <span data-list-column="3">{row.code} · {row.time}</span>
-                  <span data-list-column="4">{row.status}</span>
+                  <span data-list-column="4"><ListStatusBadge status={row.status} /></span>
                 </div>
-                <LogAction row={row} checkoutLabel={t.checkout} viewLabel={t.view} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} />
+                <LogAction row={row} checkoutLabel={t.checkout} busy={visitorMutation.update.isPending} onCheckout={(item) => void checkout(item)} />
               </div>
             ))}</div>
           {(visitors.isLoading || deliveries.isLoading) ? <p className={styles.logMessage}>{t.loading}</p> : (visitors.isError || deliveries.isError) && !rows.length ? <p className={styles.logMessage}>{t.liveUnavailable}</p> : !filteredRows.length ? <p className={styles.logMessage}>{t.empty}</p> : null}
@@ -294,7 +295,7 @@ export function VisitorDashboard() {
             <div className={styles.chart} role="img" aria-label={trend.data?.trend.map((item) => `${item.month}: ${item.value}`).join(", ") || t.chartUnavailable}>
               {trend.data ? <><div className={styles.chartAxis}><span>{maxTrend}</span><span>{Math.ceil(maxTrend / 2)}</span><span>0</span></div><div className={styles.bars}>{trend.data.trend.map((item) => <div className={styles.barColumn} key={item.month}><div className={styles.bar} style={{ height: `${Math.max(item.value ? 4 : 1, item.value / maxTrend * 100)}%`, background: item.value ? "#b0163f" : "#f1f1f1" }} title={`${item.month}: ${item.value}`} /><span>{appDayjs(`${item.month}-01`).format("MMM")}</span></div>)}</div></> : <p>{trend.isLoading ? t.loading : t.chartUnavailable}</p>}
             </div>
-            <div className={styles.statusBox}><div className={styles.statusHeading}><span className={styles.desktopStatusTitle}>{t.distribution}</span><h2 className={styles.mobileStatusTitle}>{lang === "mm" ? "အခြေအနေအလိုက်" : "Status Breakdown"}</h2><span className={styles.mono}>{focusSummary ? `${statusTotal} ${t.total}` : "—"}</span></div><div className={styles.statusBar}>{focusSummary?.statuses.map((item, index) => <span key={item.name} style={{ width: `${statusTotal ? item.value / statusTotal * 100 : 0}%`, background: colors[index % colors.length] }} title={`${item.name}: ${item.value}`} />)}</div><div className={styles.legend}>{focusSummary?.statuses.length ? focusSummary.statuses.map((item, index) => <span key={item.name}><i style={{ background: colors[index % colors.length] }} />{lang === "mm" && item.name === "Checked In" ? t.checkedIn : lang === "mm" && item.name === "Checked Out" ? t.checkedOut : item.name} ({item.value})</span>) : <span>{focusSummary ? t.noStatus : t.statusUnavailable}</span>}</div></div>
+            <div className={styles.statusBox}><div className={styles.statusHeading}><span className={styles.desktopStatusTitle}>{t.distribution}</span><h2 className={styles.mobileStatusTitle}>{lang === "mm" ? "အခြေအနေအလိုက်" : "Status Breakdown"}</h2><span className={styles.mono}>{focusSummary ? `${statusTotal} ${t.total}` : "—"}</span></div><div className={styles.statusBar}>{focusSummary?.statuses.map(item => <span key={item.name} className={statusTone(item.name)} style={{ width: `${statusTotal ? item.value / statusTotal * 100 : 0}%` }} title={`${item.name}: ${item.value}`} />)}</div><div className={styles.legend}>{focusSummary?.statuses.length ? focusSummary.statuses.map(item => <span key={item.name}><i className={statusTone(item.name)} />{lang === "mm" && item.name === "Checked In" ? t.checkedIn : lang === "mm" && item.name === "Checked Out" ? t.checkedOut : item.name} ({item.value})</span>) : <span>{focusSummary ? t.noStatus : t.statusUnavailable}</span>}</div></div>
           </div>
         </section>
       </div>

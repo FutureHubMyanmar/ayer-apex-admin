@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
@@ -16,7 +17,7 @@ import { appDayjs as dayjs } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
 import Link from "next/link";
 import { useState } from "react";
-import {   Title, Paper, Table, Group, Button, Badge, Stack, Text, ActionIcon, ThemeIcon, TextInput , Pagination , UnstyledButton, Center } from "@mantine/core";
+import {   Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput , Pagination , UnstyledButton, Center } from "@mantine/core";
 import {  IconFileInvoice, IconSearch, IconEye , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -152,9 +153,7 @@ export default function BillingPage() {
         <Text size="sm">{element.date}</Text>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={element.status === "Paid" ? "green" : element.status === "Pending" ? "yellow" : "red"}>
-          {t.status[element.status as keyof typeof t.status] || element.status}
-        </Badge>
+        <ListStatusBadge status={element.status}>{t.status[element.status as keyof typeof t.status] || element.status}</ListStatusBadge>
       </Table.Td>
       <Table.Td>
         <Group gap={4} justify="flex-end">

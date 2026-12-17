@@ -1,8 +1,9 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { useState } from "react";
 import Link from "next/link";
-import { ActionIcon, Badge, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Text, Title } from "@mantine/core";
 import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -13,7 +14,6 @@ import { useListFilters } from "./use-list-filters";
 
 const pageSize = 10;
 const statuses = ["All", "Unpaid", "Overdue", "Paid", "Cancelled"];
-const colors: Record<string, string> = { Paid: "green", Overdue: "red", Unpaid: "orange" };
 
 export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
   const { lang } = useTranslation();
@@ -48,7 +48,7 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
     { key: "amount", label: "Amount", sortKey: "amount", render: row => row.amount },
     { key: "dueDate", label: "Due date", sortKey: "dueDate", render: row => row.dueDate },
     { key: "status", label: "Status", sortKey: "status", render: row =>
-      <Badge variant="light" color={colors[row.status] ?? "gray"}>{row.status}</Badge> },
+      <ListStatusBadge status={row.status} /> },
     { key: "actions", label: "Actions", align: "right", render: row => (
       <Group gap={4} wrap="nowrap" justify="flex-end">
         <ActionIcon component={Link} href={`/dashboard/billing/${kind}/${row.id}`} aria-label={`View ${row.code}`} variant="subtle"><IconEye size={16} /></ActionIcon>

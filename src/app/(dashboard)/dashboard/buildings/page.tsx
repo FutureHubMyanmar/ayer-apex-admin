@@ -1,5 +1,6 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
@@ -10,7 +11,7 @@ import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import {   Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
+import {   Title, Paper, Table, Group, Button, TextInput, Stack, Text, ThemeIcon, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconPlus, IconEye, IconEdit, IconTrash, IconBuilding , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import Link from "next/link";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -115,13 +116,7 @@ export default function BuildingsPage() {
         <Text size="sm" fw={500}>{element.units}</Text>
       </> },
     { key: "status", label: t.thStatus, sortKey: "status", render: (element) => <>
-        <Badge 
-          variant="dot" 
-          color={element.status === "Active" ? "green" : "orange"}
-          fw={700}
-        >
-          {t.status[element.status as keyof typeof t.status] || element.status}
-        </Badge>
+        <ListStatusBadge status={element.status}>{t.status[element.status as keyof typeof t.status] || element.status}</ListStatusBadge>
       </> },
     { key: "actions", label: t.thActions, align: "right", render: (element) => <>
         <Group gap={4} justify="flex-end">

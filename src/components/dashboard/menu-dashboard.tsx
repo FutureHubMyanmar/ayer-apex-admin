@@ -1,5 +1,8 @@
 "use client";
 
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
+import { RecordViewLink } from "@/components/dashboard/record-view-link";
+
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
@@ -167,8 +170,14 @@ export function MenuDashboardView({ menu, config, sources }: {
     { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
     { key: "building", label: lang === "mm" ? "အဆောက်အအုံ" : "Building", sortKey: "building", render: row => row.building || "—" },
     { key: "type", label: lang === "mm" ? "အမျိုးအစား" : "Type", sortKey: menu === "property" ? "type" : "residentType", render: row => menu === "property" ? row.type : row.residentType },
-    { key: "status", label: lang === "mm" ? "အခြေအနေ" : "Status", sortKey: "status", render: row => <span className={classes.status}>{row.status || "—"}</span> },
-    { key: "actions", label: lang === "mm" ? "လုပ်ဆောင်ချက်" : "Action", align: "right", render: row => <Button component={Link} href={`${directoryHref}/${encodeURIComponent(row.id)}`} variant="default" size="compact-xs">{lang === "mm" ? "ကြည့်ရန်" : "View"}</Button> },
+    { key: "status", label: lang === "mm" ? "အခြေအနေ" : "Status", sortKey: "status", render: row => <ListStatusBadge status={row.status} /> },
+    {
+      key: "actions", label: mm ? "လုပ်ဆောင်ချက်" : "Action", align: "right",
+      render: row => (
+        <RecordViewLink href={`${directoryHref}/${encodeURIComponent(row.id)}`}
+          record={String((isUnit ? row.unitNumber : row.name) || row.code || row.id)} />
+      ),
+    },
   ];
 
   return (

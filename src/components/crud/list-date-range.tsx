@@ -29,12 +29,16 @@ export function useListDateRange(setPage?: (page: number) => void) {
   };
 }
 
-export function ListDateFields({ range }: { range: ReturnType<typeof useListDateRange> }) {
+export function ListDateFields({ range, classNames }: {
+  range: ReturnType<typeof useListDateRange>;
+  classNames?: { label: string; input: string; placeholder?: string };
+}) {
   const { lang } = useTranslation();
   const props = {
     valueFormat: "YYYY-MM-DD", placeholder: "YYYY-MM-DD", radius: "md", clearable: true,
     leftSection: <IconCalendar size={16} aria-hidden="true" />,
-    styles: { label: { fontSize: "var(--mantine-font-size-xs)", fontWeight: 700, marginBottom: 5 } },
+    classNames,
+    styles: classNames ? undefined : { label: { fontSize: "var(--mantine-font-size-xs)", fontWeight: 700, marginBottom: 5 } },
   };
   return <>
     <DatePickerInput {...props} label={lang === "mm" ? "စတင်ရက်" : "Start Date"}
