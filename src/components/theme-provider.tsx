@@ -15,7 +15,10 @@ const colorSchemeManager = localStorageColorSchemeManager({ key: COLOR_SCHEME_ST
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useModalDrag();
-  const dashboard = usePathname() === "/dashboard";
+  const pathname = usePathname();
+  const useApexColors = pathname === "/dashboard" || pathname === "/dashboard/overview/billing"
+    || pathname === "/dashboard/billing" || pathname.startsWith("/dashboard/billing/")
+    || pathname === "/dashboard/payments";
   const primaryColor = useThemeStore((state) => state.primaryColor);
   const [mounted, setMounted] = useState(false);
   const [queryClient] = useState(
@@ -31,8 +34,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const theme = createTheme({
-    primaryColor: dashboard ? "apex" : mounted ? primaryColor : "blue",
-    ...(dashboard && {
+    primaryColor: useApexColors ? "apex" : mounted ? primaryColor : "blue",
+    ...(useApexColors && {
       primaryShade: 6,
       colors: {
         apex: ["#fff1f4", "#ffdee6", "#fbb5c7", "#f387a4", "#e75a80", "#cd305b", "#b0163f", "#941236", "#780e2c", "#5f0a21"],

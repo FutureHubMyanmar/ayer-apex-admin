@@ -206,7 +206,7 @@ export function VisitorDashboard() {
       {hasError && <div className={styles.errorBanner} role="alert">{t.failed} <UnstyledButton type="button" onClick={() => void refresh()}>{t.retry}</UnstyledButton></div>}
       <div className={styles.primary}>
         <section className={styles.hero} aria-labelledby="visitor-dashboard-title">
-          <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor" }, { label: lang === "mm" ? "အကျဉ်းချုပ်" : "Overview" }]} />
+          <VisitorBreadcrumb />
           <div className={styles.headingRow}>
             <div><h1 id="visitor-dashboard-title">{t.title}</h1><p className={styles.description}>{t.description}</p><p className={styles.mobileSync}>{syncedAt ? `${t.synced} ${appDayjs(syncedAt).format("HH:mm")} MMT` : " "}</p></div>
             <div className={styles.headingActions}>

@@ -1,11 +1,21 @@
 .panel {
-  background: light-dark(#f6f9fc, #1b2530);
-  border-color: light-dark(#dae6f0, #354759);
+  --gauge-accent: light-dark(var(--ayer-accent), #fbb5c7);
+  --gauge-border: light-dark(#eee0e3, #50343c);
+  background: light-dark(#fffafb, #261f21);
+  border-color: var(--gauge-border);
 }
 
 .card {
   min-width: 0;
-  border-color: light-dark(#dae6f0, #354759);
+  border-color: var(--gauge-border);
+}
+
+.panel .icon, .panel .scopeIndicator {
+  background: light-dark(#fff0f3, #422630);
+}
+
+.panel .icon, .panel .scopeLabel[data-active] {
+  color: var(--gauge-accent);
 }
 
 .cardHeading {
@@ -56,7 +66,7 @@
   width: 0.55rem;
   height: 84%;
   transform-origin: center bottom;
-  background: light-dark(#153850, #c4e3f8);
+  background: var(--gauge-accent);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
@@ -68,7 +78,7 @@
   width: 0.85rem;
   height: 0.85rem;
   transform: translate(-50%, 50%);
-  border: 3px solid light-dark(#153850, #c4e3f8);
+  border: 3px solid var(--gauge-accent);
   border-radius: 50%;
   background: var(--mantine-color-body);
 }

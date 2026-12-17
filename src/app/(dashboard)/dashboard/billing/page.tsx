@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { useListFilters } from "@/components/crud/use-list-filters";
@@ -138,7 +139,7 @@ export default function BillingPage() {
       <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(element.id)} /></Table.Td>
       <Table.Td>
         <Group gap="sm">
-          <ThemeIcon size="sm" variant="light" color="blue">
+          <ThemeIcon size="sm" variant="light">
             <IconFileInvoice size={16} />
           </ThemeIcon>
           <Text size="sm" fw={500}>{element.code}</Text>
@@ -165,6 +166,7 @@ export default function BillingPage() {
 
   return (
     <Stack gap="xl">
+      <VisitorBreadcrumb title={t.title} />
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>

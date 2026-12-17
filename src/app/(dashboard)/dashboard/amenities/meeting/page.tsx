@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -80,6 +81,7 @@ export default function MeetingRoomPage() {
 
   return (
     <Stack gap="xl" p="md">
+      <VisitorBreadcrumb />
       {crud.modal}
       <BookingFromLink resource="meeting-bookings" />
       <Group justify="space-between">

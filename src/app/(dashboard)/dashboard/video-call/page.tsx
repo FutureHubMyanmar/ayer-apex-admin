@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useEffect, useRef, useState } from "react";
 import { Title, Paper, Stack, Text, Button, Center, Group, Box, ActionIcon, SimpleGrid, Tooltip, Alert } from "@mantine/core";
 import { IconVideo, IconPhone, IconMicrophone, IconMicrophoneOff, IconVideoOff, IconPhoneOff, IconInfoCircle } from "@tabler/icons-react";
@@ -57,6 +58,7 @@ export default function VideoCallPage() {
 
   return (
     <Stack gap="xl">
+      <VisitorBreadcrumb title="Video Communication" />
       <Stack gap={0}>
         <Title order={2} c="#b0163f">Video Communication</Title>
         <Text c="dimmed" size="sm">Connect with residents or staff via secure video and audio calls.</Text>

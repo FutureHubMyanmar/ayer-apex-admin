@@ -56,14 +56,13 @@ function scaleMaximum(value: number) {
     .find((limit) => Number.isFinite(limit) && limit >= target) ?? value;
 }
 
-function GaugeCard({ label, value, valueLabel, description, locale, icon, color }: {
+function GaugeCard({ label, value, valueLabel, description, locale, icon }: {
   label: string;
   value: number | null;
   valueLabel: string | null;
   description: string;
   locale: string;
   icon: ReactNode;
-  color: string;
 }) {
   const maximum = value === null ? undefined : scaleMaximum(value);
   const angle = value === null || maximum === undefined ? undefined : (value / maximum) * 180 - 90;
@@ -73,7 +72,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, color 
     <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.card}>
       <Stack gap="sm" align="center">
         <Group gap={8} wrap="nowrap" className={styles.cardHeading}>
-          <ThemeIcon color={color} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>
+          <ThemeIcon className={styles.icon} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>
           <Text fw={700} size="sm">{label}</Text>
         </Group>
         <div className={styles.instrument}>
@@ -139,6 +138,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
           <Group gap="xs">
             <SegmentedControl
               size="xs"
+              classNames={{ indicator: styles.scopeIndicator, label: styles.scopeLabel }}
               role="radiogroup"
               aria-label={t.scope}
               value={requestedScope ?? query.data?.scope ?? "all"}
@@ -153,7 +153,6 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
           <GaugeCard
             label={t.power}
             icon={<IconBolt size={17} aria-hidden="true" />}
-            color="teal"
             locale={locale}
             value={powerValue}
             valueLabel={powerValue === null ? null : `${number.format(powerValue)} kW`}
@@ -162,7 +161,6 @@ export function ElectricityGauges({ language, selection, linkToRecords = false }
           <GaugeCard
             label={t.bill}
             icon={<IconReceipt size={17} aria-hidden="true" />}
-            color="blue"
             locale={locale}
             value={billing?.amount ?? null}
             valueLabel={billing?.formattedAmount ?? null}

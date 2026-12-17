@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { RecordViewLink } from "@/components/dashboard/record-view-link";
 
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -382,6 +383,7 @@ export default function DashboardPage() {
 
   return (
     <Stack data-dashboard-overview gap="xl" p="md">
+      <VisitorBreadcrumb />
       {visitorCrud.modal}
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
         <Stack gap={4}>

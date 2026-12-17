@@ -55,7 +55,7 @@ export default function AnnouncementsPage() {
   return (
     <Stack gap="xl" className={visitorStyles.page}>
       {crud.modal}
-      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: t.title }]} />}
+      <PageHeading breadcrumb={<VisitorBreadcrumb />}
         title={t.title} subtitle={t.subtitle}
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
 

@@ -1,264 +1,178 @@
 "use client";
 
-import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
-import { ExportSelectAll, ExportSelectRow, ExportSelectionProvider } from "@/components/crud/export-selection";
-import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
-
-import { ListExportButtons } from "@/components/crud/list-export-buttons";
-
-import { ListFilterPanel } from "@/components/crud/list-filter-panel";
-import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Collapse, Box, SimpleGrid, Select } from "@mantine/core";
-import {  IconDoorEnter, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
-import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
+import { ActionIcon, Button, Group, Select, Stack, TextInput } from "@mantine/core";
+import { IconChevronLeft, IconDoorEnter, IconEye, IconRefresh, IconSearch, IconSortAscending, IconSortDescending, IconTrash } from "@tabler/icons-react";
+import { useTranslation } from "@/hooks/useTranslation";
+import type { ResourceRow } from "@/lib/client/use-resource";
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
+import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
+import { ExportSelectionProvider } from "@/components/crud/export-selection";
+import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { ListExportButtons } from "@/components/crud/list-export-buttons";
+import { useCrud } from "@/components/crud/use-crud";
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import styles from "@/components/visitor/visitor-registration.module.css";
+
+const pageSize = 5;
+const selectStyles = { label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option };
+const dateStyles = { label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder };
 
 export default function VisitorHistoryPage() {
-  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
-  const [unitFilter, setUnitFilter] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
+  const { lang } = useTranslation();
+  const mm = lang === "mm";
+  const t = mm ? {
+    title: "ဧည့်သည်မှတ်တမ်း", subtitle: "ဧည့်သည်များ၏ အဝင်အထွက် မှတ်တမ်းများကို ကြည့်ရှုပါ။",
+    back: "ဧည့်သည်စာရင်းသို့", entries: "အဝင်အထွက်စာရင်း",
+    search: "မှတ်တမ်းရှာရန်", placeholder: "ကုဒ် သို့မဟုတ် ဧည့်သည်အမည်", unit: "အိမ်ရှင်အခန်း",
+    allUnits: "အခန်းအားလုံး", status: "အခြေအနေ", allStatuses: "အားလုံး", reset: "ပြန်ရှင်းရန်",
+    id: "မှတ်တမ်းကုဒ်", person: "ဧည့်သည်နှင့် အိမ်ရှင်", host: "အိမ်ရှင်", purpose: "ရည်ရွယ်ချက်",
+    timings: "အဝင်အထွက်အချိန်", entry: "ဝင်ချိန်", exit: "ထွက်ချိန်", actions: "လုပ်ဆောင်ချက်",
+    inside: "အတွင်းရှိ", out: "ပြန်ထွက်ပြီး", view: "ကြည့်ရန်", remove: "ဖျက်ရန်",
+    loading: "ရယူနေသည်…", failed: "မှတ်တမ်းများ ရယူ၍မရပါ။", empty: "မှတ်တမ်းမတွေ့ပါ။",
+    previous: "ရှေ့စာမျက်နှာ", next: "နောက်စာမျက်နှာ", page: "စာမျက်နှာ",
+  } : {
+    title: "Visitor History", subtitle: "Track visitor arrivals and departures over time.",
+    back: "Back to Visitors", entries: "Visitor Logs",
+    search: "Search History", placeholder: "Search by ID or visitor", unit: "Host Unit",
+    allUnits: "All Units", status: "Status", allStatuses: "All Statuses", reset: "Reset",
+    id: "Entry ID", person: "Visitor & Host", host: "Host", purpose: "Purpose", timings: "Timings",
+    entry: "In", exit: "Out", actions: "Actions", inside: "Inside", out: "Checked Out",
+    view: "View", remove: "Delete", loading: "Loading visitor history…",
+    failed: "Could not load visitor history.", empty: "No matching visits.",
+    previous: "Previous page", next: "Next page", page: "Page",
   };
 
-  
-
-  const [activePage, setPage] = useState(1);
-  const dateRange = useListDateRange(setPage);
-  const itemsPerPage = 5;
-
-  const { lang, mounted } = useTranslation();
-
-  
-
-  const t = {
-    en: {
-      title: "Visitor History",
-      subtitle: "Track visitor arrivals and departures over time.",
-      back: "Back to Visitors",
-      comingSoon: "Visitor history tracking is coming soon.",
-    },
-    mm: {
-      title: "ဧည့်သည်မှတ်တမ်း",
-      subtitle: "ဧည့်သည်များ အဝင်အထွက်ကို မှတ်တမ်းထားရှိခြင်းနှင့် ခြေရာခံခြင်း။",
-      back: "ဧည့်သည်စီမံခန့်ခွဲမှုသို့ ပြန်သွားရန်",
-      comingSoon: "ဧည့်သည်မှတ်တမ်းစနစ်အား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
-    },
-  }[lang === "mm" ? "mm" : "en"];
-
   const crud = useCrud("visitors");
-  const mockData: any[] = crud.rows.map((r) => ({ ...r, status: r.historyStatus }));
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<DataTableSort | null>(null);
+  const [unit, setUnit] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const dateRange = useListDateRange(setPage);
+  const reset = () => {
+    dateRange.reset();
+    setUnit(null);
+    setStatus(null);
+    setSearch("");
+    setSort(null);
+    setPage(1);
+  };
+  const changeSort = (key: string) => {
+    setSort({ key, direction: sort?.key === key && sort.direction === "asc" ? "desc" : "asc" });
+    setPage(1);
+  };
 
-  const hostUnits = Array.from(new Set(mockData.map(e => e.hostUnit)));
+  const units = Array.from(new Set(crud.rows.map(row => row.hostUnit).filter((v): v is string => typeof v === "string" && !!v)));
+  const statuses = [{ value: "Inside", label: t.inside }, { value: "Checked Out", label: t.out }];
+  const query = search.toLowerCase().trim();
+  const rows = crud.rows.filter(row =>
+    dateRange.matches(row.date) && (!unit || row.hostUnit === unit) && (!status || row.historyStatus === status)
+    && (!query || [row.visitor, row.code].some(value => String(value ?? "").toLowerCase().includes(query)))
+  );
+  if (sort) {
+    const field = (row: ResourceRow) => sort.key === "entryTime" ? row._raw.checkIn : row[sort.key];
+    const collator = new Intl.Collator(mm ? "my" : "en", { numeric: true, sensitivity: "base" });
+    rows.sort((a, b) => collator.compare(field(a) ?? "", field(b) ?? "") * (sort.direction === "asc" ? 1 : -1));
+  }
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const current = Math.min(page, totalPages);
+  const offset = (current - 1) * pageSize;
+  const visible = rows.slice(offset, offset + pageSize);
+  const range = `${rows.length ? offset + 1 : 0}–${offset + visible.length}`;
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.date)) return false;
-    const matchesUnit = !unitFilter || item.hostUnit === unitFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      item.visitor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesUnit && matchesStatus && matchesSearch;
-  });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const person = (row: ResourceRow) => (
+    <div className={styles.person}>
+      <span className={styles.avatar}><IconDoorEnter size={18} aria-hidden="true" /></span>
+      <div className={styles.personDetails}>
+        <strong title={row.visitor}>{row.visitor}</strong>
+        <small>{t.host}: <span className={styles.hostValue}>{row.hostUnit}</span></small>
+      </div>
+    </div>
+  );
+  const timings = (row: ResourceRow) => (
+    <Stack gap={3} className={styles.mono}>
+      <span className={styles.nowrap}>{t.entry}: {row.entryTime}</span>
+      <span className={`${styles.nowrap} ${styles.muted}`}>{t.exit}: {row.exitTime}</span>
+    </Stack>
+  );
+  const badge = (row: ResourceRow) => (
+    <ListStatusBadge status={row.historyStatus}>{statuses.find(s => s.value === row.historyStatus)?.label}</ListStatusBadge>
+  );
+  const actions = (row: ResourceRow) => (
+    <div className={styles.actions}>
+      <ActionIcon component={Link} href={`/dashboard/visitors/history/${encodeURIComponent(row.id)}`}
+        className={`${styles.action} ${styles.viewAction}`} title={t.view} aria-label={`${t.view} ${row.code}`}><IconEye size={16} /></ActionIcon>
+      <ActionIcon className={`${styles.action} ${styles.deleteAction}`} title={t.remove} aria-label={`${t.remove} ${row.code}`}
+        onClick={() => crud.confirmDelete(row)}><IconTrash size={16} /></ActionIcon>
+    </div>
+  );
+  const columns: DataTableColumn<ResourceRow>[] = [
+    { key: "code", label: t.id, sortKey: "code", render: row => <span className={styles.mono}>{row.code}</span> },
+    { key: "visitor", label: t.person, sortKey: "visitor", render: person },
+    { key: "purpose", label: t.purpose, sortKey: "purpose", render: row => row.purpose },
+    { key: "timings", label: t.timings, sortKey: "entryTime", render: timings },
+    { key: "status", label: t.status, sortKey: "historyStatus", render: badge },
+    { key: "actions", label: t.actions, align: "right", render: actions },
+  ];
 
   return (
-    <Stack gap="xl" p="md">
+    <div className={styles.page} lang={mm ? "my" : "en"}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#014F86">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Group gap="sm">
-          <Button 
-            component={Link} 
-            href="/dashboard/visitors" 
-            variant="subtle" 
-            leftSection={<IconChevronLeft size={16} />}
-            color="gray"
-          >
-            {t.back}
-          </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#014F86" radius="md">
-            Add New
-          </Button>
+      <header className={styles.hero}>
+        <VisitorBreadcrumb title={t.title} />
+        <Group justify="space-between" className={styles.heading}>
+          <div><h1>{t.title}</h1><p>{t.subtitle}</p></div>
+          <Button component={Link} href="/dashboard/visitors" color="#b0163f" variant="subtle" radius="md"
+            leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>
         </Group>
-      </Group>
-
-      
-      <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
-        <ListExportButtons title={t.title} source={{ rows: sortedData, columns: ["code", "visitor", "hostUnit", "purpose", "entryTime", "exitTime", "status"] }} />
-        <ListFilterPanel mb="xl"
-          onReset={() => {
-            dateRange.reset();
-            setSearchQuery("");
-            setUnitFilter(null);
-            setStatusFilter(null);
-            setPage(1);
-          }}
-        >
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-            <TextInput
-              label={<Text fw={700} size="xs" mb={5}>Search History</Text>}
-              placeholder="Search by ID or Visitor"
-              leftSection={<IconSearch size={16} />}
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.currentTarget.value); setPage(1); }}
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label={<Text fw={700} size="xs" mb={5}>Host Unit</Text>}
-              placeholder="Select Unit"
-              data={hostUnits}
-              value={unitFilter}
-              onChange={(value) => { setUnitFilter(value); setPage(1); }}
-              clearable
-              searchable
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <Select
-              label={<Text fw={700} size="xs" mb={5}>Status</Text>}
-              placeholder="Select Status"
-              data={["Checked Out", "Inside"]}
-              value={statusFilter}
-              onChange={(value) => { setStatusFilter(value); setPage(1); }}
-              clearable
-              styles={{ input: { backgroundColor: 'white' } }}
-            />
-            <ListDateFields range={dateRange} />
-          </SimpleGrid>
-        </ListFilterPanel>
-
-        <Table.ScrollContainer minWidth={760} mt="sm">
-        <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#014F86">
-            <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('code')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Entry ID</span>
-                    <Center>
-                      {sortConfig?.key === 'code' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('visitor')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Visitor & Host</span>
-                    <Center>
-                      {sortConfig?.key === 'visitor' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('hostUnit')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Purpose</span>
-                    <Center>
-                      {sortConfig?.key === 'hostUnit' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">
-                <UnstyledButton onClick={() => handleSort('purpose')} style={{ width: '100%', color: 'inherit' }}>
-                  <Group justify="space-between" wrap="nowrap">
-                    <span>Timings</span>
-                    <Center>
-                      {sortConfig?.key === 'purpose' ? (
-                        sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
-                      ) : (
-                        <IconSelector size={14} color="gray" />
-                      )}
-                    </Center>
-                  </Group>
-                </UnstyledButton>
-              </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">Status</Table.Th>
-              <Table.Th data-actions-column fw={700} fz="sm" c="white" ta="right">Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map((item) => (
-              <Table.Tr key={item.id}>
-                <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>
-                  <Text size="sm" fw={700}>{item.code}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Group gap="sm">
-                    <ThemeIcon size="md" variant="light" color="blue" radius="md">
-                      <IconDoorEnter size={18} />
-                    </ThemeIcon>
-                    <Stack gap={0}>
-                      <Text size="sm" fw={500}>{item.visitor}</Text>
-                      <Text size="xs" c="dimmed">Host: {item.hostUnit}</Text>
-                    </Stack>
-                  </Group>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{item.purpose}</Text>
-                </Table.Td>
-                <Table.Td>
-                  <Stack gap={0}>
-                    <Text size="sm" c="green.7">In: {item.entryTime}</Text>
-                    <Text size="sm" c={item.exitTime === '-' ? 'dimmed' : 'red.7'}>Out: {item.exitTime}</Text>
-                  </Stack>
-                </Table.Td>
-                <Table.Td>
-                  <ListStatusBadge status={item.status} />
-                </Table.Td>
-                <Table.Td>
-                  <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href={`/dashboard/visitors/history/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-        </Table.ScrollContainer>
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">
-            Showing {sortedData.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries
-          </Text>
-          <Pagination total={Math.ceil(sortedData.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
-        </Group>
-      
-      </Paper></ExportSelectionProvider>
-    </Stack>
+      </header>
+      <ExportSelectionProvider>
+        <section className={styles.directory} aria-label={t.entries}>
+          <div className={styles.directoryHeader}>
+            <h2>{t.entries}</h2>
+            <ListExportButtons title={t.title} source={{
+              rows: rows.map(row => ({ ...row, status: row.historyStatus })),
+              columns: ["code", "visitor", "hostUnit", "purpose", "entryTime", "exitTime", "status"],
+            }} />
+          </div>
+          <div className={styles.filterPanel}>
+            <TextInput label={t.search} placeholder={t.placeholder} leftSection={<IconSearch size={16} />}
+              classNames={{ label: styles.inputLabel, input: styles.filterInput }} value={search}
+              onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
+            <Select label={t.unit} placeholder={t.allUnits} data={units} value={unit} classNames={selectStyles}
+              onChange={value => { setUnit(value); setPage(1); }} searchable clearable />
+            <Select label={t.status} placeholder={t.allStatuses} data={statuses} value={status} classNames={selectStyles}
+              className={styles.statusSelect} onChange={value => { setStatus(value); setPage(1); }} clearable />
+            <ListDateFields range={dateRange} classNames={dateStyles} />
+            <div className={styles.mobileSort}>
+              <Select label={mm ? "စီရန်" : "Sort by"} className={styles.mobileSortSelect} classNames={selectStyles}
+                data={columns.flatMap(column => column.sortKey ? [{ value: column.sortKey, label: String(column.label) }] : [])}
+                value={sort?.key ?? null} onChange={key => key ? changeSort(key) : setSort(null)} clearable />
+              <ActionIcon className={styles.mobileSortDirection} variant="default" disabled={!sort}
+                aria-label={mm ? "အစီအစဉ်ပြောင်းရန်" : "Reverse sort order"} onClick={() => sort && changeSort(sort.key)}>
+                {sort?.direction === "desc" ? <IconSortDescending size={17} /> : <IconSortAscending size={17} />}
+              </ActionIcon>
+            </div>
+            <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />}
+              disabled={!dateRange.active && !search && !unit && !status && !sort} onClick={reset}>{t.reset}</Button>
+          </div>
+          <ResponsiveDataTable label={t.title} rows={visible} columns={columns} rowKey={row => row.id}
+            sort={sort} onSort={changeSort} serialNumber={{ label: mm ? "စဉ်" : "No." }}
+            message={crud.isLoading ? t.loading : crud.error ? t.failed : !rows.length ? t.empty : undefined}
+            renderMobileCard={row => (
+              <div className={styles.passCard}>
+                <Group justify="space-between" gap="xs">{person(row)}{badge(row)}</Group>
+                <span className={styles.muted}>{row.code} · {row.purpose}</span>
+                <Group justify="space-between" gap="xs">{timings(row)}{actions(row)}</Group>
+              </div>
+            )}
+            footer={<span className={styles.resultCount}>{mm ? `စုစုပေါင်း ${rows.length} မှ ${range}` : `Showing ${range} of ${rows.length} entries`}</span>}
+            pagination={{ page: current, pageSize, totalPages, onChange: setPage, label: t.entries,
+              previousLabel: t.previous, nextLabel: t.next, pageLabel: number => `${t.page} ${number}` }} />
+        </section>
+      </ExportSelectionProvider>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -135,6 +136,7 @@ export default function StaffPage() {
 
   return (
     <Stack gap="xl">
+      <VisitorBreadcrumb title={t.title} />
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>

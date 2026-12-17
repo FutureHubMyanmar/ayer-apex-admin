@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useVisibleTabs } from "@/hooks/use-visible-tabs";
 import { useTranslation } from "@/hooks/useTranslation";
+import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { api } from "@/lib/client/api";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs } from "@/lib/date-time";
@@ -110,15 +111,16 @@ function SectionNavigation({ items, active, title, more }: {
 export function VisitorAppShell({ children, session, showIntegrations }: { showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
-  const [contextPath, setContextPath] = useState(pathname);
+  const [formContext, setFormContext] = useState<{ path: string; returnTo: string }>();
+  const contextPath = formContext?.path === pathname ? formContext.returnTo : pathname;
   useEffect(() => {
     if (pathname.startsWith("/dashboard/resource-form/") || pathname === "/dashboard/maintenance/task-form") {
       let returnTo = new URLSearchParams(window.location.search).get("returnTo");
       if (returnTo?.startsWith("/dashboard/resource-form/")) {
         returnTo = new URL(returnTo, window.location.origin).searchParams.get("returnTo");
       }
-      setContextPath(returnTo?.startsWith("/dashboard/") ? returnTo.split("?")[0] : pathname);
-    } else setContextPath(pathname);
+      setFormContext({ path: pathname, returnTo: returnTo?.startsWith("/dashboard/") ? returnTo.split("?")[0] : pathname });
+    } else setFormContext(undefined);
   }, [pathname]);
   const segments = contextPath.split("/").filter(Boolean);
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
@@ -163,6 +165,21 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
 
   const visibleModules = modules.filter(item => item.en !== "Maintenance" || canReadServices(session));
   const settings = { en: "Settings", mm: "ဆက်တင်", href: "/dashboard/overview/settings", icon: IconSettings };
+  const modulePage = moduleKey === "settings" ? settings : contextPath.startsWith("/dashboard/parking")
+    ? { en: "Parking", mm: "ယာဉ်ရပ်နားမှု", href: "/dashboard/parking" } : selectedModule;
+  const localized = (item: { en: string; mm: string }) => lang === "mm" ? item.mm : item.en;
+  // Use the complete navigation, including tabs collapsed into More.
+  const page = contextPath === vipVisitor.href ? vipVisitor : sectionPages.find(item => item.href === contextPath);
+  const section = sectionPages.find(item => item.href === activePage && item.href !== contextPath);
+  const breadcrumb = {
+    parent: modulePage && {
+      en: modulePage.en,
+      label: localized(modulePage),
+      href: modulePage.href === contextPath ? undefined : modulePage.href,
+    },
+    section: section && { label: localized(section), href: section.href },
+    current: page ? localized(page) : config?.sources.find(item => item.href === contextPath)?.label[locale],
+  };
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
@@ -245,7 +262,9 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
           {[...visibleModules, settings].map(item => moduleLink(item, true))}
         </nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
+        <BreadcrumbContext.Provider value={breadcrumb}>
         <main className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
+        </BreadcrumbContext.Provider>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -94,6 +95,7 @@ export default function EmployeeDirectoryPage() {
 
   return (
     <Stack gap="lg" p="md">
+      <VisitorBreadcrumb />
       {canManage && crud.modal}
       <Button component={Link} href="/dashboard/overview/staff" variant="subtle" size="compact-sm"
         w="fit-content" leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>

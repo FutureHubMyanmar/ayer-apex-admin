@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
@@ -81,6 +82,7 @@ function ApartmentModels() {
 
   return (
     <Stack gap="lg" p="md" maw={1200} mx="auto">
+      <VisitorBreadcrumb title={t.title} />
       <Group justify="space-between" align="flex-end">
         <Stack gap={4}>
           <Anchor component={Link} href={buildingId ? `/dashboard/3d-view/editor?${new URLSearchParams({ building: buildingId })}` : "/dashboard/3d-view/editor"}

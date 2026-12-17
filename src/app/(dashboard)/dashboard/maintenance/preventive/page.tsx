@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -173,6 +174,7 @@ export default function PreventiveMaintenancePage() {
 
   return (
     <Stack gap="lg" p={{ base: "sm", sm: "md" }} className={styles.schedulePage}>
+      <VisitorBreadcrumb />
       {crud.modal}
       <Paper component="header" withBorder radius="lg" className={styles.pageHeader}>
         <Group justify="space-between" gap="lg">
