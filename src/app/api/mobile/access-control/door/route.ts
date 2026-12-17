@@ -46,7 +46,11 @@ export const POST = handle(async (req: Request) => {
     }
     await audit("Success");
     return Response.json({ action, accepted: true }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    // Keep credentials, request bodies and resident data out of server logs.
+    const reason = error instanceof Error && /^(The HikCentral HTTPS certificate|HikCentral (rejected|returned)|Could not reach HikCentral|Unconfirmed door command)/.test(error.message)
+      ? error.message : "Unexpected door control failure";
+    console.warn("[access-control]", reason);
     await audit("Failed");
     throw new HttpError(502, "Door command unconfirmed. Check the door before retrying.");
   } finally {

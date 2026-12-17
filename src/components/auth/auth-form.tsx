@@ -77,6 +77,7 @@ export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.co
                 type="email"
                 name="email"
                 defaultValue={defaultEmail}
+                value="admin@ayerapex.com"
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -88,6 +89,7 @@ export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.co
                 label="Password"
                 name="password"
                 autoComplete="current-password"
+                value="14e4df66071e16cfbc6768ca3d886edab5f4"
                 placeholder="Your password"
                 required
               />
