@@ -337,10 +337,7 @@ h3,
 
 /* Match the visitor list workspace and heading on shared resource lists. */
 .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) {
-  max-width: 1440px;
   width: 100%;
-  margin-inline: auto;
-  padding: 24px;
   gap: 24px;
 }
 .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type {
@@ -364,7 +361,6 @@ h3,
 }
 @media (max-width: 767px) {
   .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) {
-    padding: 16px;
     gap: 16px;
   }
   .mantine-AppShell-main .mantine-Stack-root:has(> .dashboard-resource-list) > .mantine-Group-root:first-of-type .mantine-Title-root {

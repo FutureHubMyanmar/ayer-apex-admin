@@ -1,6 +1,6 @@
-.root { min-height: calc(100vh - 64px); display: flex; flex-direction: column; color: #1a1c1c; font: 400 14px/20px 'Commissioner', sans-serif; }
+.root { min-height: calc(100vh - 64px - 2 * var(--dashboard-page-padding)); display: flex; flex-direction: column; color: #1a1c1c; font: 400 14px/20px 'Commissioner', sans-serif; }
 .root :is(h1, h2, p) { margin: 0; }
-.workspace { flex: 1; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.workspace { flex: 1; width: 100%; padding-bottom: var(--dashboard-page-padding); display: flex; flex-direction: column; gap: 24px; }
 .heading nav { margin-bottom: 12px; }
 .heading h1 { font: 700 36px/44px 'Red Hat Display', sans-serif; letter-spacing: -.5px; }
 .titleLine { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -47,6 +47,7 @@
 .validityGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .validityGrid :global(.mantine-DateTimePicker-input) { font: 500 12px/16px 'Reddit Mono', monospace; font-variant-numeric: tabular-nums; }
 .storageError { padding: 12px 16px; border: 1px solid #e2bb9a; border-radius: 8px; background: #fff3d6; color: #3d2200; font-size: 13px; }
+.root > .actionBar { margin-inline: calc(-1 * var(--dashboard-page-padding)); }
 .actionBar { position: sticky; z-index: 20; bottom: 0; padding: 12px 24px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e2e2; background: #fff; }
 .actionBar > div { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .actionBar .cancelButton, .actionBar .createButton { height: 36px; min-height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px 'Commissioner', sans-serif; letter-spacing: .1px; }
@@ -62,8 +63,8 @@
 .root:lang(my) .pendingHelp { line-height: 1.65; }
 .root:lang(my) .actionBar :global(.mantine-Button-root) { height: auto; min-height: 40px; line-height: 22px; }
 @media (max-width: 767px) {
-  .root { min-height: calc(100vh - 105px); }
-  .workspace { gap: 16px; padding: 16px; }
+  .root { min-height: calc(100vh - 105px - 2 * var(--dashboard-page-padding)); }
+  .workspace { gap: 16px; }
   .heading h1 { font-size: 28px; line-height: 34px; letter-spacing: -.25px; }
   .heading p { font-size: 12px; line-height: 16px; }
   .desktopOnly { display: none; }

@@ -383,32 +383,34 @@ export default function DashboardPage() {
 
   return (
     <Stack data-dashboard-overview gap="xl" pt={0} pb="md" px={0}>
-      <VisitorBreadcrumb />
-      {visitorCrud.modal}
-      <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-        <Stack gap={4}>
-          <Title order={1} className="dashboard-heading" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
-          <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
-        </Stack>
-        <Group gap="xs" wrap="wrap">
-          <Paper withBorder px="md" py="xs" radius="md">
-            <Group gap="xs">
-              <IconClock size={16} aria-hidden="true" />
-              <Text size="xs" fw={500}>
-                {t.lastUpdate}:{" "}
-                {dash?.generatedAt
-                  ? dayjs(dash.generatedAt).format("MMMM D, YYYY · hh:mm A")
-                  : dashError
-                    ? "—"
-                    : dayjs().format("MMMM D, YYYY")}
-              </Text>
-            </Group>
-          </Paper>
-          <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#b0163f" radius="md">
-            {t.registerVisitor}
-          </Button>
+      <Stack gap={16}>
+        <VisitorBreadcrumb />
+        {visitorCrud.modal}
+        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+          <Stack gap={4}>
+            <Title order={1} className="dashboard-heading" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
+            <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
+          </Stack>
+          <Group gap="xs" wrap="wrap">
+            <Paper withBorder px="md" py="xs" radius="md">
+              <Group gap="xs">
+                <IconClock size={16} aria-hidden="true" />
+                <Text size="xs" fw={500}>
+                  {t.lastUpdate}:{" "}
+                  {dash?.generatedAt
+                    ? dayjs(dash.generatedAt).format("MMMM D, YYYY · hh:mm A")
+                    : dashError
+                      ? "—"
+                      : dayjs().format("MMMM D, YYYY")}
+                </Text>
+              </Group>
+            </Paper>
+            <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#b0163f" radius="md">
+              {t.registerVisitor}
+            </Button>
+          </Group>
         </Group>
-      </Group>
+      </Stack>
 
       <Paper withBorder radius="md" p="md">
         {dashLoading ? <Skeleton height={48} radius="md" /> : dashError || !dash?.queues || !dash.today ? (
