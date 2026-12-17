@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { DASHBOARD_NETWORK_HEADER, trustedDashboardAccount } from "@/lib/server/trusted-dashboard-network";
 import { rolePermissions } from "@/lib/service-permissions";
+import { allowMaxDemoLogin, MAX_DEMO_ADMIN, maxDemoAdminOnly, readMaxDemoLogin } from "@/lib/server/max-demo-login";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -14,13 +15,22 @@ export const authOptions: AuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
         trustedNetwork: { label: "Trusted network", type: "hidden" },
+        maxDemo: { label: "Local demo", type: "hidden" },
       },
       async authorize(credentials, req) {
         const trustedNetwork = credentials?.trustedNetwork === "true";
+        const submittedEmail = credentials?.email?.trim().toLowerCase();
+        if (maxDemoAdminOnly() && (trustedNetwork || (submittedEmail && submittedEmail !== MAX_DEMO_ADMIN))) return null;
+        let demo = null;
+        if (credentials?.maxDemo === "true") {
+          if (trustedNetwork || !allowMaxDemoLogin(req.headers?.host, req.headers?.["x-forwarded-for"])) return null;
+          demo = await readMaxDemoLogin();
+          if (!demo) return null;
+        }
         const email = trustedNetwork
           ? trustedDashboardAccount(req.headers?.[DASHBOARD_NETWORK_HEADER])
-          : credentials?.email?.trim().toLowerCase();
-        const password = credentials?.password;
+          : demo?.email ?? submittedEmail;
+        const password = demo?.password ?? credentials?.password;
         if (!email || (!trustedNetwork && !password)) return null;
 
         const ip = (req?.headers?.["x-forwarded-for"] as string | undefined)?.split(",")[0] ?? null;
@@ -60,7 +70,8 @@ export const authOptions: AuthOptions = {
         // changing a role takes effect without waiting for its JWT to expire.
         const current = await prisma.user.findUnique({ where: { id: token.id as string }, include: { role: true } });
         session.user.id = token.id as string;
-        session.user.active = current?.status === "Active" && current.role?.status === "Active";
+        session.user.active = current?.status === "Active" && current.role?.status === "Active"
+          && (!maxDemoAdminOnly() || current.email === MAX_DEMO_ADMIN);
         session.user.role = session.user.active ? current?.role?.name : undefined;
         session.user.permissions = session.user.active ? rolePermissions(current?.role?.permissions) : [];
       }

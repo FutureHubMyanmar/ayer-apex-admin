@@ -30,15 +30,8 @@
     "test:service-api": "tsx scripts/test-service-api.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed",
-    "db:seed:myanmar": "node --env-file=.env --import tsx prisma/seed-myanmar.ts",
-    "db:seed:residence-model": "tsx prisma/seed-residence-model.ts",
-    "db:seed:max": "node --env-file=.env scripts/max-local.mjs seed",
-    "db:seed:max:related": "node --env-file=.env scripts/max-local.mjs seed-related",
+    "db:seed": "node --env-file=.env prisma/seed-max-all.mjs",
     "build:max-3d": "node scripts/build-max-3d.mjs",
-    "db:seed:ev-demo": "tsx -r dotenv/config scripts/seed-ev-charging.ts",
-    "db:seed:preventive-demo": "node -r dotenv/config scripts/seed-preventive-demo.cjs",
-    "db:seed:amenity-bookings": "node -r dotenv/config scripts/seed-amenity-bookings.cjs",
     "db:setup": "prisma migrate deploy && prisma db seed",
     "electron:build": "next build && node scripts/copy-standalone.js && node scripts/copy-desktop-database.js",
     "electron:start": "electron .",
@@ -105,7 +98,7 @@
     }
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "node prisma/seed-max-all.mjs --reference-only"
   },
   "dependencies": {
     "@mantine/core": "^7.15.0",

@@ -230,7 +230,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               <Menu.Dropdown>
                 <Menu.Label>{name}</Menu.Label>
                 <Menu.Item component={Link} href="/dashboard/user-management/users" leftSection={<IconUser size={16} />}>{lang === "mm" ? "ပရိုဖိုင်" : "Profile"}</Menu.Item>
-                <Menu.Item leftSection={<IconLogout size={16} />} onClick={() => signOut({ callbackUrl: "/login" })}>{lang === "mm" ? "ထွက်ရန်" : "Sign out"}</Menu.Item>
+                <Menu.Item leftSection={<IconLogout size={16} />} onClick={() => signOut({ callbackUrl: "/login?signedOut=1" })}>{lang === "mm" ? "ထွက်ရန်" : "Sign out"}</Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </div>

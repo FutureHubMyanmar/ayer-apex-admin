@@ -483,7 +483,7 @@ export function DashboardAppShell({
                 <Menu.Item leftSection={<IconUser size={16} />} component={Link} href="/dashboard/user-management/users">{t.profile}</Menu.Item>
                 <Menu.Item
                   leftSection={<IconLogout size={16} />}
-                  onClick={() => signOut({ callbackUrl: "/login" })}
+                  onClick={() => signOut({ callbackUrl: "/login?signedOut=1" })}
                 >
                   {t.signOut}
                 </Menu.Item>

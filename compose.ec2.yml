@@ -17,7 +17,7 @@ services:
 
   seed:
     <<: *tools
-    command: [node, node_modules/tsx/dist/cli.mjs, prisma/seed.ts]
+    command: [node, prisma/seed-max-all.mjs, --reference-only]
     environment:
       <<: *database-env
       SEED_REFERENCE_ONLY: "1"

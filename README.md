@@ -26,15 +26,17 @@ On Windows PowerShell, use `Copy-Item .env.example .env`. The example assumes
 PostgreSQL is reachable at `localhost:5432`.
 
 Open http://localhost:3000 and sign in with the email and password configured
-by `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. If those variables
-are unset, the seed defaults are `admin@skyhaven.com` / `password123`.
+by `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. Set both before setup.
 **Change the password after the first login** in User Management.
 
-To also load a small demo building (6 units, 3 residents, invoices):
+### MAX Residence demo
 
-```bash
-SEED_DEMO=1 npm run db:seed          # PowerShell: $env:SEED_DEMO=1; npm run db:seed
-```
+Run `npm run db:seed` for 20 rows per application table in `max_residence_demo20`.
+Run `npm run db:seed -- --full-plan` for 434 homes in `max_residence_demo_full`.
+Both modes use `prisma/seed-max-all.mjs`, require local PostgreSQL, and use the
+project's migrations and model assets. Login details are saved in
+`.local/<database>-login.txt`. The app's database connection stays unchanged.
+The app setup command and Prisma's default seed use reference-only mode.
 
 If the database is empty and no admin was seeded, the first account created at
 `/register` becomes Super Admin. Later registrations are created as **Pending**,
@@ -105,9 +107,8 @@ the route checks and successful checkout confirmations over HTTP.
 | `npm run dev`        | Development server                                  |
 | `npm run build`      | Production build                                    |
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`)          |
-| `npm run db:seed`    | Seed reference data (safe to run repeatedly)        |
-| `npm run db:seed:preventive-demo` | Add nine sample Preventive Schedule tasks using the current Myanmar week and the next. Existing sample tasks are kept. |
-| `npm run db:setup`   | Both of the above                                   |
+| `npm run db:seed`    | Create or verify the separate local MAX demo database |
+| `npm run db:setup`   | Migrate the configured database and seed reference data and admin |
 | `npm run dist`       | Build the Windows desktop installer (Electron)      |
 
 After changing `prisma/schema.prisma`, create a migration with

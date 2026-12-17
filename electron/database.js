@@ -142,7 +142,7 @@ async function createDatabase(standalone, url) {
 }
 
 async function runDesktopSeed(standalone, env, log) {
-  const seed = await run(process.execPath, [path.join(standalone, "desktop-seed.cjs")], {
+  const seed = await run(process.execPath, [path.join(standalone, "seed-max-all.mjs"), "--desktop"], {
     cwd: standalone, windowsHide: true, timeout: 120000, env,
   });
   const output = seed.stdout.trim();

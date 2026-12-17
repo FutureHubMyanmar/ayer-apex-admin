@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const ts = require("typescript");
 
 const root = path.join(__dirname, "..");
 const modules = path.join(root, "node_modules");
@@ -52,12 +51,7 @@ copy(path.join(modules, "@prisma", "engines", "schema-engine-windows.exe"), path
 
 // The seed runs alongside the standalone server so both use the same generated client.
 const standalone = path.join(root, ".next", "standalone");
-const desktopSeed = 'process.env.SEED_DESKTOP_TOWERS = "1";\n' +
-  fs.readFileSync(path.join(root, "prisma", "seed.ts"), "utf8");
-const seed = ts.transpileModule(desktopSeed, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-});
-fs.writeFileSync(path.join(standalone, "desktop-seed.cjs"), seed.outputText);
+copy(path.join(root, "prisma", "seed-max-all.mjs"), path.join(standalone, "seed-max-all.mjs"));
 for (const name of ["bcryptjs", "dayjs"]) {
   copy(path.join(modules, name), path.join(standalone, "node_modules", name));
 }
