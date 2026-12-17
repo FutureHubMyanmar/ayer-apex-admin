@@ -1,7 +1,7 @@
 /**
  * MAX Residence - English fixtures for local PostgreSQL.
  * From the project root: node --env-file=.env prisma/seed-max-all.mjs
- * Optional --full-plan keeps all 434 homes in a separate demo database.
+ * Optional --full-plan uses all 434 homes in the configured database.
  * Requires the project's installed packages, migrations and GLB. No other seeders.
  * Do not use the demo accounts or simulated device identifiers in production.
  */
@@ -9,7 +9,6 @@ import assert from "node:assert/strict";
 import { randomUUID, randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
 import { Prisma, PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import dayjs from "dayjs";
@@ -388,13 +387,12 @@ async function seedMaxResidence() {
   const full = process.argv.includes("--full-plan");
   const adminEmail = full ? "admin@ayerapex.com" : "admin@max.example";
   assert(process.argv.slice(2).every(a => a === "--full-plan"), "Only --full-plan is supported");
-  const dbName = full ? "max_residence_demo_full" : "max_residence_demo20";
   const url = new URL(process.env.DATABASE_URL);
   assert(["postgres:", "postgresql:"].includes(url.protocol) && ["localhost", "127.0.0.1"].includes(url.hostname),
     "Local PostgreSQL required");
-  url.search = "";
-  url.pathname = "/" + dbName;
-  process.env.DATABASE_URL = url.href;
+  const dbName = decodeURIComponent(url.pathname.slice(1));
+  assert(/^[a-zA-Z0-9_-]+$/.test(dbName) && !/^(postgres|template[01])$/i.test(dbName),
+    "Set DATABASE_URL to an existing local application database");
   const marker = "max-all-seed-v1";
   const credentials = ".local/" + dbName + "-login.txt";
   const count = 20;
@@ -789,34 +787,16 @@ async function seedMaxResidence() {
     return verify(tx);
   }
 
-  // Use dedicated databases so the running Sky Haven application and its data stay untouched.
-  const adminUrl = new URL(url);
-  adminUrl.pathname = "/postgres";
-  const admin = new PrismaClient({ datasourceUrl: adminUrl.href });
-  try {
-    const existing = await admin.$queryRaw`SELECT datname FROM pg_database WHERE datname = ${dbName}`;
-    if (!existing.length) {
-      if (full) await admin.$executeRaw`CREATE DATABASE "max_residence_demo_full"`;
-      else await admin.$executeRaw`CREATE DATABASE "max_residence_demo20"`;
-    }
-  } finally {
-    await admin.$disconnect();
-  }
-
+  // Never provision databases or apply migrations during demo seeding.
   const db = new PrismaClient({ datasourceUrl: url.href });
   try {
-    const tables = await db.$queryRaw`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`;
-    if (tables.some(t => t.tablename !== "_prisma_migrations")) {
-      const owned = tables.some(t => t.tablename === "Setting") && await db.setting.findUnique({ where: { key: marker } });
-      if (!owned) {
-        for (const key of allModels) assert.equal(await db[key].count(), 0, "Existing non-demo data in " + key);
-      }
-    }
-    execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { stdio: "inherit" });
-    await mkdir(".local", { recursive: true });
     const email = adminEmail;
     const seeded = await db.setting.findUnique({ where: { key: marker } });
-    if (!seeded) {
+    if (seeded) {
+      assert.equal(seeded.value?.full, full, "Existing seed uses a different floor plan. Use the original seed mode.");
+    } else {
+      for (const key of allModels) assert.equal(await db[key].count(), 0, "Existing non-demo data in " + key);
+      await mkdir(".local", { recursive: true });
       try {
         await writeFile(credentials, email + "\n" + randomBytes(18).toString("hex") + "\n", { flag: "wx", mode: 0o600 });
       } catch (error) {
