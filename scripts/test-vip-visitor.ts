@@ -99,7 +99,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       const parkingStaff = await tx.staff.findMany({
         where: { status: "Active", staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
       });
-      const capture = "7A-1234_20261215_120000_000_bbcfb7c1";
+      const capture = "3I3295_20261217_171033_485_04d52a50";
       const path = join(folder, capture + "_FULL.jpg");
       for (const suffix of ["_PLATE.jpg", "_1.jpg", "_2.jpg", "_10.jpg", ".jpg", "_FULL_PLATE.jpg", "_FULL.jpg"]) {
         const file = capture + suffix;
@@ -126,7 +126,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       assert.deepEqual(notices.map(n => n.staffId).sort(), ids);
       const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
       assert.deepEqual(jobs.map(j => j.staffId).sort(), ids);
-      assert.match(jobs[0].body, /7A-1234 .*2026-12-15 12:00:00 MMT/);
+      assert.match(jobs[0].body, /3I3295 .*2026-12-17 17:10:33 MMT/);
       assert.equal((await updateStaffTask(tx, person.id, task.id, "Completed")).status, "Completed");
       throw rollback;
     }, { timeout: 20000 }), error => error === rollback);
