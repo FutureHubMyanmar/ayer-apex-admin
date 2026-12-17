@@ -49,7 +49,7 @@ export default function EmployeeProfilePage() {
   const employee = profile.data;
   const back = (
     <Button component={Link} href="/dashboard/staff/list" variant="subtle" color="gray" w="fit-content" leftSection={<IconArrowLeft size={16} />}>
-      {mm ? "ဝန်ထမ်းစာရင်းသို့" : "Employee directory"}
+      {mm ? "ဝန်ထမ်းစာရင်းသို့" : "Employee List"}
     </Button>
   );
 
@@ -81,7 +81,7 @@ export default function EmployeeProfilePage() {
 
   return <VisitorDetailLayout>
     <DetailPanels key={id} title={employee.name} subtitle={employee.code}
-      breadcrumbs={[{ label: mm ? "ဝန်ထမ်းစာရင်း" : "Employee directory", href: "/dashboard/staff/list" }, { label: employee.code || employee.name }]}
+      breadcrumbs={[{ label: mm ? "ဝန်ထမ်းစာရင်း" : "Employee List", href: "/dashboard/staff/list" }, { label: employee.code || employee.name }]}
       actions={canManage && <Button component={Link} href={`/dashboard/resource-form/staff/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(`/dashboard/staff/list/${id}`)}`} variant="light" leftSection={<IconEdit size={16} />}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
       cards={[
         { label: details[1][0], value: employee.dept }, { label: details[2][0], value: employee.role },

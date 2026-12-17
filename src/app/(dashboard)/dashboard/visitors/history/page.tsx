@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ActionIcon, Button, Group, Select, Stack, TextInput } from "@mantine/core";
-import { IconChevronLeft, IconDoorEnter, IconEye, IconRefresh, IconSearch, IconSortAscending, IconSortDescending, IconTrash } from "@tabler/icons-react";
+import { IconArrowLeft, IconDoorEnter, IconEye, IconRefresh, IconSearch, IconSortAscending, IconSortDescending, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
@@ -124,8 +124,8 @@ export default function VisitorHistoryPage() {
         <VisitorBreadcrumb title={t.title} />
         <Group justify="space-between" className={styles.heading}>
           <div><h1>{t.title}</h1><p>{t.subtitle}</p></div>
-          <Button component={Link} href="/dashboard/visitors" color="#b0163f" variant="subtle" radius="md"
-            leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>
+          <Button component={Link} href="/dashboard/visitors" variant="subtle" color="gray" w="fit-content"
+            leftSection={<IconArrowLeft size={16} aria-hidden />}>{t.back}</Button>
         </Group>
       </header>
       <ExportSelectionProvider>

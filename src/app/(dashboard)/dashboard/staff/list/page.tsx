@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -10,27 +11,27 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ActionIcon, Alert, Badge, Box, Button, Group, Loader, Pagination, Paper, Select, SimpleGrid,
-  Stack, Table, Text, TextInput, Title, UnstyledButton,
+  Stack, Table, Text, TextInput, UnstyledButton,
 } from "@mantine/core";
-import { IconChevronDown, IconChevronLeft, IconChevronUp, IconEdit, IconEye, IconFilter, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconEdit, IconEye, IconFilter, IconPlus, IconSearch, IconSelector, IconTrash } from "@tabler/icons-react";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEmployeeAccess } from "@/components/staff/employee-access";
 import { useTranslation } from "@/hooks/useTranslation";
 
 const labels = {
   en: {
-    back: "Employee dashboard", title: "Employee directory", add: "Add employee",
+    title: "Employee List", subtitle: "View employee profiles, departments and employment status.", add: "Add Employee",
     search: "Search employees", searchHint: "Name, employee ID, contact or position",
     all: "All", unassigned: "Unassigned", department: "Department", status: "Status",
     code: "Employee ID", name: "Name", staffType: "Employee type", role: "Position", joinDate: "Join date",
     actions: "Actions", view: "View profile", edit: "Edit employee", remove: "Delete employee",
-    loading: "Loading employees…", error: "Could not load the employee directory.", retry: "Try again",
+    loading: "Loading employees…", error: "Could not load the employee list.", retry: "Try again",
     empty: "No employees have been added.", noMatches: "No employees match these filters.", clear: "Clear filters",
     active: "Active", leave: "On leave", inactive: "Inactive", resigned: "Resigned",
     range: (start: number, end: number, total: number) => `Showing ${start}–${end} of ${total} employees`,
   },
   mm: {
-    back: "ဝန်ထမ်း ဒက်ရှ်ဘုတ်", title: "ဝန်ထမ်းစာရင်း", add: "ဝန်ထမ်းထည့်ရန်",
+    title: "ဝန်ထမ်းစာရင်း", subtitle: "ဝန်ထမ်းအချက်အလက်၊ ဌာနနှင့် အလုပ်အခြေအနေကို ကြည့်ရှုပါ။", add: "ဝန်ထမ်းထည့်ရန်",
     search: "ဝန်ထမ်း ရှာရန်", searchHint: "အမည်၊ ဝန်ထမ်းအမှတ်၊ ဆက်သွယ်ရန် သို့မဟုတ် ရာထူး",
     all: "အားလုံး", unassigned: "မသတ်မှတ်ရသေး", department: "ဌာန", status: "အခြေအနေ",
     code: "ဝန်ထမ်းအမှတ်", name: "အမည်", staffType: "ဝန်ထမ်းအမျိုးအစား", role: "ရာထူး", joinDate: "အလုပ်ဝင်ရက်",
@@ -95,14 +96,10 @@ export default function EmployeeDirectoryPage() {
 
   return (
     <Stack gap="lg" p="md">
-      <VisitorBreadcrumb />
       {canManage && crud.modal}
-      <Button component={Link} href="/dashboard/overview/staff" variant="subtle" size="compact-sm"
-        w="fit-content" leftSection={<IconChevronLeft size={16} />}>{t.back}</Button>
-      <Group justify="space-between">
-        <Title order={2} c="#b0163f">{t.title}</Title>
-        {canManage && <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
-      </Group>
+      <PageHeading breadcrumb={<VisitorBreadcrumb title={t.title} />} title={t.title} subtitle={t.subtitle}
+        action={canManage && <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
+      />
       {crud.error && <Alert color="red" title={t.error}>
         <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
       </Alert>}

@@ -225,7 +225,7 @@ export function DashboardAppShell({
       broadcast: "SMS / Email Broadcast",
       feedback: "Complaint Feedback",
       staffManagement: "Employee Management",
-      staffList: "Employee Directory",
+      staffList: "Employees",
       securityGuards: "Security Guards",
       cleaningStaff: "Cleaning Staff",
       attendance: "Attendance",
