@@ -5,6 +5,7 @@ import { request as upstream } from "node:http";
 import type { Duplex } from "node:stream";
 import { createHash } from "node:crypto";
 import { pilotNetworks } from "./intercom-networks";
+import { loadIntercomCA } from "./intercom-ca";
 
 const host = process.env.INTERCOM_LAN_IP ?? "192.168.16.137";
 if (!pilotNetworks()(host)) throw Error("Expected a building LAN address");
@@ -30,6 +31,7 @@ function allowed(ip: string, limit: number, kind: string) {
 }
 
 async function main() {
+  loadIntercomCA();
   const { prisma } = await import("../src/lib/prisma");
   const { normalizePhone, requireResident } = await import("../src/lib/server/mobile-auth");
   const { mobileIntercomEnabled, validIntercomTicket } = await import("../src/lib/server/mobile-intercom");
