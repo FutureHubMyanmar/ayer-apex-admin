@@ -63,14 +63,19 @@ async function main() {
     minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,
   }, async (req, res) => {
     const ip = req.socket.remoteAddress ?? "";
+    const path = req.url?.split("?")[0];
     const send = (status: number, body: unknown) => {
+      if (path === "/api/mobile/intercom" || status === 403) {
+        const reason = status === 403 ? (permitted(ip) ? "account" : "network") : "";
+        console.info(new Date().toISOString(), "Pilot HTTP", req.method,
+          path === "/api/mobile/intercom" ? "intercom" : "other", status, reason, ip);
+      }
       res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify(body));
     };
     try {
       if (!permitted(ip)) return send(403, { error: "Network outside pilot", clientIp: ip });
       if (!allowed(ip, 90, "http")) return send(429, { error: "Try later" });
-      const path = req.url?.split("?")[0];
       if (req.method === "GET" && (path === "/" || path === "/health")) {
         return send(200, { status: "ok" });
       }
