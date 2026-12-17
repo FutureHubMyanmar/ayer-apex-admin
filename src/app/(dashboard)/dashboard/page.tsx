@@ -382,7 +382,7 @@ export default function DashboardPage() {
   });
 
   return (
-    <Stack data-dashboard-overview gap="xl" p="md">
+    <Stack data-dashboard-overview gap="xl" pt={0} pb="md" px={0}>
       <VisitorBreadcrumb />
       {visitorCrud.modal}
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">

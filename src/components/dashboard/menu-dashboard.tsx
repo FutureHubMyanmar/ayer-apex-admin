@@ -150,6 +150,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   const [directoryTab, setDirectoryTab] = useState("");
   const records = directory?.rows ?? [];
   const isUnit = menu === "property";
+  const overviewPadding = isUnit || menu === "residents" ? 0 : undefined;
   const mm = lang === "mm";
   const category = isUnit ? "status" : "residentType";
   const tabs = ["", ...new Set(records.map(row => String(row[category] ?? "")).filter(Boolean))];
@@ -181,7 +182,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   ];
 
   return (
-    <Stack gap="md" className={classes.page}>
+    <Stack gap="md" className={classes.page} pt={overviewPadding} px={overviewPadding}>
       <VisitorBreadcrumb />
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
         <Group justify="space-between" align="flex-start" gap="lg">
