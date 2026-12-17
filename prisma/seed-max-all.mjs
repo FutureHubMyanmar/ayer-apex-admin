@@ -507,15 +507,25 @@ async function seedMaxResidence() {
   const sample = ["A", "B"].flatMap(tower => [4,6,8,10,12,14,16,18,20,24].map((level, i) =>
     homes.filter(h => h.tower === tower && h.level === level)[[0,1,2,3,4,5,6,9,10,0][i]]));
   assert.equal(new Set(sample.map(h => h.architectLayout)).size, count);
-  const models = Prisma.dmmf.datamodel.models.map(m => m.name[0].toLowerCase() + m.name.slice(1));
+  const counterKeys = list("REQ|WO|NOT|RES|STAFF|FAM|DOC|USR|APT|INV|MOV|VEH|VIS|EXP|CMP|DEL|BKG|PASS|SLOT|TECH");
+  // Door provisioning is a live integration queue. Never enqueue demo credentials.
+  const allModels = Prisma.dmmf.datamodel.models.map(m => m.name[0].toLowerCase() + m.name.slice(1));
+  const models = allModels.filter(key => key !== "residentDoorCredential");
   const expected = Object.fromEntries(models.map(key => [key, count]));
   if (full) Object.assign(expected, { building: 2, floor: 44, unit: 434, unitType: 32 });
 
-  async function verify(tx) {
+  async function verify(tx, existing = false) {
     const counts = {};
     for (const key of models) {
       counts[key] = await tx[key].count();
-      assert.equal(counts[key], expected[key], "Unexpected count in " + key);
+      // Sign-ins add logs and a counter. Verify the original unique keys on reruns.
+      let seededCount = counts[key];
+      if (existing && key === "counter") seededCount = await tx.counter.count({ where: { key: { in: counterKeys } } });
+      if (existing && key === "accessLog") {
+        const codes = Array.from({ length: count }, (_, i) => "MAX-LOG-" + number(i));
+        seededCount = await tx.accessLog.count({ where: { code: { in: codes } } });
+      }
+      assert.equal(seededCount, expected[key], "Unexpected count in " + key);
     }
     const invoices = await tx.invoice.findMany({ include: { resident: true, payments: true, items: true } });
     const fees = new Map((await tx.maintenanceFee.findMany()).map(f => ["maintenanceFee:" + f.id, f]));
@@ -537,9 +547,9 @@ async function seedMaxResidence() {
   async function seed(tx, passwordHash) {
     if (await tx.setting.findUnique({ where: { key: marker } })) {
       console.log("Already seeded. Checking counts and relationships without writing.");
-      return verify(tx);
+      return verify(tx, true);
     }
-    for (const key of models) assert.equal(await tx[key].count(), 0, "Refusing to mix with existing rows in " + key);
+    for (const key of allModels) assert.equal(await tx[key].count(), 0, "Refusing to mix with existing rows in " + key);
     const batches = new Map();
     function push(table, row) {
       if (!batches.has(table)) batches.set(table, []);
@@ -550,7 +560,7 @@ async function seedMaxResidence() {
       return push(table, { id: randomUUID(), code: "MAX-" + prefix + "-" + number(i), ...data });
     }
     for (const [key, value] of Object.entries(settings)) push("setting", { key, value });
-    for (const key of list("REQ|WO|NOT|RES|STAFF|FAM|DOC|USR|APT|INV|MOV|VEH|VIS|EXP|CMP|DEL|BKG|PASS|SLOT|TECH")) {
+    for (const key of counterKeys) {
       push("counter", { key, value: count });
     }
     const refs = {};
@@ -799,7 +809,7 @@ async function seedMaxResidence() {
     if (tables.some(t => t.tablename !== "_prisma_migrations")) {
       const owned = tables.some(t => t.tablename === "Setting") && await db.setting.findUnique({ where: { key: marker } });
       if (!owned) {
-        for (const key of models) assert.equal(await db[key].count(), 0, "Existing non-demo data in " + key);
+        for (const key of allModels) assert.equal(await db[key].count(), 0, "Existing non-demo data in " + key);
       }
     }
     execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { stdio: "inherit" });
