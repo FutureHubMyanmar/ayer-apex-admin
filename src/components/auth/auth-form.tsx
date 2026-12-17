@@ -1,35 +1,21 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { TextInput, PasswordInput, Button, Stack, Text, Anchor, Alert } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import Link from "next/link";
 
-export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.com", savedDemoLogin, autoLogin, destination = "/dashboard" }: {
+export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.com", savedDemoLogin, destination = "/dashboard" }: {
   passwordSignInHref?: string;
   defaultEmail?: string;
-  autoLogin?: boolean;
   savedDemoLogin?: boolean;
   destination?: string;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const started = useRef(false);
-  useEffect(() => {
-    if (!autoLogin || started.current) return;
-    started.current = true;
-    const fallback = () => setError("Automatic sign-in failed. Select Sign in to retry.");
-    signIn("credentials", { maxDemo: "true", redirect: false }).then(result => {
-      if (result?.ok && !result.error) window.location.replace(destination);
-      else fallback();
-    }).catch(fallback);
-  }, [autoLogin, destination]);
-  if (autoLogin && !error && !loading) {
-    return <Text ta="center" role="status">Signing in to the local demo…</Text>;
-  }
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const credentials = new FormData(event.currentTarget);
@@ -57,7 +43,7 @@ export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.co
         router.refresh();
       } else {
         setError(savedDemoLogin
-          ? "Could not sign in with the saved demo account. Check the local login file."
+          ? "Demo sign-in failed. Check the local MAX admin account and password."
           : passwordSignInHref
           ? "Could not sign in on this network. Try signing in with your email and password."
           : "Invalid email or password, or the account is not active yet.");
@@ -79,10 +65,10 @@ export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.co
             </Alert>
           )}
           {savedDemoLogin ? (
-            <Stack gap={4} align="center">
-              <Text fw={600}>{defaultEmail}</Text>
-              <Text size="sm" c="dimmed">Using the password saved on this computer</Text>
-            </Stack>
+            <>
+              <TextInput id="login-email" label="Email" type="email" value={defaultEmail} readOnly autoComplete="off" />
+              <TextInput id="login-password" label="Password" type="password" placeholder={"\u2022".repeat(8)} readOnly autoComplete="off" />
+            </>
           ) : !passwordSignInHref && (
             <>
               <TextInput
