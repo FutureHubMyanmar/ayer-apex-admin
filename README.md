@@ -31,11 +31,15 @@ by `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. Set both before setup
 
 ### MAX Residence demo
 
-Run `npm run db:seed` for 20 rows per application table in `max_residence_demo20`.
-Run `npm run db:seed -- --full-plan` for 434 homes in `max_residence_demo_full`.
-Both modes use `prisma/seed-max-all.mjs`, require local PostgreSQL, and use the
-project's migrations and model assets. Login details are saved in
-`.local/<database>-login.txt`. The app's database connection stays unchanged.
+Both seed modes use the existing migrated local database in DATABASE_URL.
+Use `npm run db:seed` for the small dataset or `npm run db:seed -- --full-plan` for 434 homes.
+For local one-click admin sign-in, use the full plan in `max_residence_demo_full`.
+Set `MAX_DEMO_AUTO_LOGIN=1` and `NEXTAUTH_URL=http://127.0.0.1:3000` in .env.local.
+Run `npm run dev -- -H 127.0.0.1 -p 3000` and select **Sign in** on /login.
+Sign-in uses the existing admin password from MAX_DEMO_ADMIN_PASSWORD or the local
+login file at .local/max_residence_demo_full-login.txt. No reseeding is required.
+Keep this demo on loopback. Anyone using this local page can sign in as admin.
+Other demo databases use .local/<database>-login.txt.
 The app setup command and Prisma's default seed use reference-only mode.
 
 If the database is empty and no admin was seeded, the first account created at
