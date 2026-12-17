@@ -27,12 +27,21 @@ const reportDates = (start: Dayjs, end = start) => ({
 const monthDates = (month: Dayjs) => reportDates(month, month.endOf("month"));
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "0%");
 
-async function occupancy(): Promise<Row[]> {
+async function occupancy(page?: number): Promise<Row[]> {
   const dates = reportDates(dayjs());
-  const buildings = await prisma.building.findMany({ select: { id: true, code: true, name: true, units: { select: { status: true } } }, orderBy: { name: "asc" } });
+  const buildings = await prisma.building.findMany({
+    select: { id: true, code: true, name: true, _count: { select: { units: true } } },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    ...(page ? { skip: (page - 1) * 5, take: 5 } : {}),
+  });
+  const counts = await prisma.unit.groupBy({
+    by: ["buildingId"], where: { status: "Occupied", buildingId: { in: buildings.map(b => b.id) } },
+    _count: { _all: true },
+  });
+  const occupiedByBuilding = new Map(counts.map(item => [item.buildingId, item._count._all]));
   return buildings.map((b) => {
-    const total = b.units.length;
-    const occupied = b.units.filter((u) => u.status === "Occupied").length;
+    const total = b._count.units;
+    const occupied = occupiedByBuilding.get(b.id) ?? 0;
     const rate = total ? occupied / total : 0;
     return {
       id: b.id,
@@ -170,8 +179,14 @@ export const GET = handle(async (_req: Request, { params }: { params: { type: st
   if (params.type === "maintenance" && (!canManageServices(session) || !session.user.permissions?.includes("reports"))) throw new HttpError(403, "Maintenance reporting permission required");
   const report = REPORTS[params.type];
   if (!report) throw new HttpError(404, `Unknown report "${params.type}"`);
-  const rows = await report();
   const paramsList = new URL(_req.url).searchParams;
+  const page = Math.max(1, parseInt(paramsList.get("page") ?? "", 10) || 1);
+  if (params.type === "occupancy" && paramsList.has("page") && page <= 10000000 &&
+      !["from", "to", "q", "sort"].some(key => paramsList.get(key))) {
+    const [rows, total] = await Promise.all([occupancy(page), prisma.building.count()]);
+    return NextResponse.json({ rows, total });
+  }
+  const rows = await report();
   if (!paramsList.has("page")) return NextResponse.json(rows);
   const from = paramsList.get("from"), to = paramsList.get("to");
   const query = paramsList.get("q")?.trim().toLowerCase();
@@ -183,6 +198,5 @@ export const GET = handle(async (_req: Request, { params }: { params: { type: st
     const sign = paramsList.get("direction") === "desc" ? -1 : 1;
     matched.sort((a, b) => a[key] < b[key] ? -sign : a[key] > b[key] ? sign : 0);
   }
-  const page = Math.max(1, parseInt(paramsList.get("page") ?? "", 10) || 1);
   return NextResponse.json({ rows: matched.slice((page - 1) * 5, page * 5), total: matched.length });
 });

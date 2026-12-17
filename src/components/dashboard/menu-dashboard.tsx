@@ -172,7 +172,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   const directoryTitle = menu === "property" ? (lang === "mm" ? "ယူနစ်စာရင်း" : "Unit Directory") : (lang === "mm" ? "နေထိုင်သူစာရင်း" : "Resident Directory");
   const directoryHref = menu === "property" ? "/dashboard/units" : "/dashboard/residents/directory";
   const directoryColumns: DataTableColumn<ResourceRow>[] = [
-    { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
+    { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}>{!isUnit && <span className={classes.avatar} aria-hidden="true">{String(row.name ?? "R").slice(0, 2).toUpperCase()}</span>}<div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
     { key: "building", label: lang === "mm" ? "အဆောက်အအုံ" : "Building", sortKey: "building", render: row => row.building || "—" },
     { key: "type", label: lang === "mm" ? "အမျိုးအစား" : "Type", sortKey: menu === "property" ? "type" : "residentType", render: row => menu === "property" ? row.type : row.residentType },
     { key: "status", label: lang === "mm" ? "အခြေအနေ" : "Status", sortKey: "status", render: row => <ListStatusBadge status={row.status} /> },
@@ -233,7 +233,7 @@ export function MenuDashboardView({ menu, config, sources }: {
           }}
         >
           {filters.panel}
-          <ResponsiveDataTable label={directoryTitle} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
+          <ResponsiveDataTable label={directoryTitle} loading={directory.isLoading} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
             serialNumber={{ label: "No." }} sort={directorySort} onSort={key => setDirectorySort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }))}
             message={directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : directoryRows.length === 0 ? (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.") : undefined} />
           <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေပြီး ၆ ခုအထိ ပြထားသည်" : "Showing up to 6 matches from the first 100 records"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>

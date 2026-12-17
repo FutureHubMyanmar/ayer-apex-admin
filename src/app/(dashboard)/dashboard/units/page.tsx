@@ -93,14 +93,15 @@ export default function UnitsPage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const list = usePropertyPage("units", activePage, search, sortConfig, dateRange, {
     status: activeTab === "All" ? null : activeTab, id: unitNumberFilter, type: typeFilter, floor: floorFilter,
-  });
+  }, itemsPerPage);
   const unitNumbers = list.options.id ?? [];
   const unitTypes = list.options.type ?? [];
   const floors = list.options.floor ?? [];
 
-  const itemsPerPage = 5;
+
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang];
@@ -113,7 +114,7 @@ export default function UnitsPage() {
   
 
   const columns: DataTableColumn<ResourceRow>[] = [
-    { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text size="sm" fw={500}>{item.code}</Text></Group> },
+    { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text data-record-code size="sm" fw={600}>{item.code}</Text></Group> },
     { key: "floor", label: t.thFloor, sortKey: "floor", render: (item) => item.floor },
     { key: "type", label: t.thType, sortKey: "type", render: (item) => t.types[item.type as keyof typeof t.types] || item.type },
     { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <ListStatusBadge status={item.status}>{t.status[item.status as keyof typeof t.status] || item.status}</ListStatusBadge> },
@@ -205,7 +206,8 @@ export default function UnitsPage() {
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort}
           serialNumber={{ label: "No." }}
           message={list.isLoading ? "Loading records..." : list.error ? "Records could not be loaded." : list.total === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage,
+          loading={list.isLoading}
+          pagination={{ onPageSizeChange: size => { setItemsPerPage(size); setPage(1); }, page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage,
             label: "Units pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
           footer={<Text size="sm" c="dimmed">Showing {list.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries</Text>}
         />

@@ -14,7 +14,7 @@
 .stat:last-child { border-right: 0; }
 .statLabel { color: #5d5f5f; font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: .4px; text-transform: uppercase; }
 .statValue { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 4px; }
-.statValue strong { font: 700 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
+.statValue strong { font: 600 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
 .statBadge, .statusBadge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .4px; white-space: nowrap; }
 .statusBadge { padding-inline: 10px; text-transform: uppercase; }
 .neutral { background: #f1f1f1; color: #1a1c1c; }
@@ -73,7 +73,8 @@
 .actions .action { width: 32px; height: 32px; min-width: 32px; border: 0; border-radius: 8px; }
 .actions .action:hover { opacity: .85; }
 .actions .qrAction { background: #bbffe4; color: #002117; }
-.actions .viewAction { background: #e8f1fa; color: #102a43; }
+.actions .viewAction { background: transparent; color: #667085; }
+.actions .viewAction:is(:hover, :focus-visible) { background: #f2f4f7; color: #1d2939; }
 .actions .editAction { background: #fff3d6; color: #3d2200; }
 .actions .deleteAction { background: #ffdad6; color: #410002; }
 .resultCount { color: #5d5f5f; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
@@ -136,3 +137,5 @@
   .fullTableTitle { display: none; }
   .compactTableTitle { display: inline; }
 }
+
+.statusBadge { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: normal; }

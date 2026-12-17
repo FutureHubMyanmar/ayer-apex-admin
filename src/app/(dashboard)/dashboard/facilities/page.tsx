@@ -78,13 +78,14 @@ export default function FacilitiesPage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const list = usePropertyPage("facilities", activePage, search, sortConfig, dateRange, {
     name: facilityNameFilter, location: locationFilter, status: statusFilter,
-  });
+  }, itemsPerPage);
   const facilityNames = list.options.name ?? [];
   const locations = list.options.location ?? [];
 
-  const itemsPerPage = 5;
+
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang as keyof typeof translations] || translations.en;
@@ -196,7 +197,8 @@ export default function FacilitiesPage() {
           rows={list.rows}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
           message={list.isLoading ? "Loading records..." : list.error ? "Records could not be loaded." : list.total === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          loading={list.isLoading}
+          pagination={{ onPageSizeChange: size => { setItemsPerPage(size); setPage(1); }, page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
           footer={<Text size="sm" c="dimmed">Showing {list.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries</Text>}
         />
       </ResourceListPanel>

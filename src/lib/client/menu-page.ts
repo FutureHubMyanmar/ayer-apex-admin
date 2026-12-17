@@ -63,7 +63,7 @@ export function useMenuMetadata(resource: string, enabled = true) {
 }
 
 export function useMenuPage(resource: string, input: ListInput, enabled = true) {
-  const [search] = useDebouncedValue(input.search, 180);
+  const [search] = useDebouncedValue(input.search, 300);
   const query = useQuery({
     ...request(resource, { ...input, search }), enabled, refetchInterval: resourceInterval(resource),
   });

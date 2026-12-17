@@ -1,3 +1,5 @@
+import { appDayjs } from "@/lib/date-time";
+import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
 import { metadataProjection } from "@/lib/server/menu-metadata";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -68,6 +70,56 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
       if (spec.tab === "status" && query.get("tab") === status) query.delete("tab");
     }
   }
+  const today = appDayjs().startOf("day").toDate();
+  if (!metadata) pushMenuFilters(resource, query, where, today);
+  // A descending calendar day has the same stable order as the original
+  // dueDate DESC, id ASC query. Count tabs before applying the selected tab.
+  const defaultBillSort = !query.has("sort") ||
+    (query.get("sort") === "dueDate" && query.get("direction") === "desc");
+  if (serviceBill && !metadata && defaultBillSort &&
+      ![...query.keys()].some(k => k.startsWith("f.") || ["q", "start", "end", "phone"].includes(k))) {
+    const tab = query.get("tab");
+    const pageWhere = tab ? { AND: [where, billingStatusWhere(tab, today)] } : where;
+    const [records, groups, overdue, ctx] = await Promise.all([
+      delegate.findMany({ ...args, where: pageWhere, skip, take }) as Promise<Row[]>,
+      prisma.utilityBill.groupBy({ by: ["status"], where, _count: { _all: true } }),
+      prisma.utilityBill.count({ where: { AND: [where, { status: "Unpaid", dueDate: { lt: today } }] } }),
+      format(),
+    ]);
+    const counts: Record<string, number> = Object.create(null);
+    let total = 0;
+    for (const group of groups) {
+      counts[group.status] = group._count._all;
+      total += group._count._all;
+    }
+    if (overdue) {
+      counts.Unpaid -= overdue;
+      if (!counts.Unpaid) delete counts.Unpaid;
+      counts.Overdue = (counts.Overdue ?? 0) + overdue;
+    }
+    counts.All = total;
+    return NextResponse.json({ total: tab ? counts[tab] ?? 0 : total, counts,
+      rows: records.map(record => serializeRow(def, record, ctx)) });
+  }
+
+  // PostgreSQL's default collation differs from the English/Myanmar numeric
+  // collators. Sort only IDs and names, then read relations for one page.
+  if (resource === "staff" && !metadata && query.get("sort") === "name" &&
+      ![...query.keys()].some(k => k.startsWith("f.") || ["q", "start", "end", "phone", "tab"].includes(k))) {
+    const names = await prisma.staff.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }],
+      select: { id: true, name: true } });
+    const sorted = filterMenuRows(names.map(row => ({ ...row, _raw: {} })), resource, query);
+    const ids = sorted.slice(skip, skip + take).map(row => row.id);
+    const records: Row[] = ids.length ? await delegate.findMany({ ...args,
+      where: { AND: [where, { id: { in: ids } }] }, take }) : [];
+    const byId = new Map(records.map(record => [record.id, record]));
+    const ctx = await format();
+    return NextResponse.json({ total: names.length, rows: ids.flatMap(id => {
+      const record = byId.get(id);
+      return record ? [serializeRow(def, record, ctx)] : [];
+    }) });
+  }
+
   const filtering = [...query.keys()].some(k => k.startsWith("f.") || ["q", "start", "end", "sort", "phone", "tab"].includes(k));
 
   // Ordinary navigation needs only one database page. Derived labels, calculated

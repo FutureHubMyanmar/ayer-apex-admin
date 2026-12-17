@@ -36,7 +36,7 @@
   border-radius: 9px;
 }
 .metrics { flex-wrap: wrap; margin: 6px 0 1px; }
-.metrics strong { font: 700 25px/30px var(--ayer-ui-font); font-variant-numeric: tabular-nums; }
+.metrics strong { font: 600 25px/30px var(--ayer-ui-font); font-variant-numeric: tabular-nums; }
 .note, .active, .warning, .info, .rose { border-radius: 20px; padding: 2px 9px; font-size: 12px; line-height: 1.6; font-weight: 600; }
 .warning { background: #fff3d6; color: #704609; }
 .info { background: #e8f1fa; color: #24527a; }

@@ -13,7 +13,7 @@ export const unitDirectoryQuery = {
   queryFn: () => api<ResourceRow[]>("/api/property-list/units?directory=1"),
 };
 
-export function propertyQueries(resource: string, params = "page=1") {
+export function propertyQueries(resource: string, params = "page=1&size=10") {
   const url = "/api/property-list/" + resource;
   return {
     metadata: { queryKey: [resource, "list", "metadata"], queryFn: () => api<Metadata>(url + "?metadata=1") },
@@ -23,7 +23,7 @@ export function propertyQueries(resource: string, params = "page=1") {
 
 export function usePropertyPage(resource: string, page: number, search: string,
   sort: { key: string; direction: string } | null, dates: { startDate: string; endDate: string },
-  filters: Record<string, string | null>) {
+  filters: Record<string, string | null>, pageSize: number) {
   // Edit modals require the complete original record, including model and form fields.
   const pendingEdit = useRef(0);
   async function edit(row: ResourceRow, open: (record: ResourceRow) => void) {
@@ -37,7 +37,7 @@ export function usePropertyPage(resource: string, page: number, search: string,
       });
     }
   }
-  const [debounced] = useDebouncedValue(search, 200);
+  const [debounced] = useDebouncedValue(search, 300);
   function params(n: number, term: string, size?: number) {
     const query = new URLSearchParams({ page: String(n) });
     if (size) query.set("size", String(size));
@@ -45,7 +45,7 @@ export function usePropertyPage(resource: string, page: number, search: string,
     for (const [key, value] of Object.entries(values)) if (value) query.set(key, value);
     return query.toString();
   }
-  const queries = propertyQueries(resource, params(page, debounced));
+  const queries = propertyQueries(resource, params(page, debounced, pageSize));
   const meta = useQuery(queries.metadata);
   const list = useQuery(queries.page);
   async function exportRows() {

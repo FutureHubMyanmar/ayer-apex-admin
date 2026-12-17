@@ -184,7 +184,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const client = useQueryClient();
   function onNavigate(event: React.MouseEvent, href: string) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || href === pathname) return;
-    loadMenuData(client, session, href);
+    loadMenuData(client, session, href, lang);
   }
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;

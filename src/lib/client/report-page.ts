@@ -11,7 +11,7 @@ export function reportQuery(type: string, params = "page=1") {
 
 export function useReportPage(type: string, page: number, search: string, dates: { from: string; to: string },
   sort: { key: string; direction: string } | null) {
-  const [term] = useDebouncedValue(search, 180);
+  const [term] = useDebouncedValue(search, 300);
   const params = new URLSearchParams({ page: String(page) });
   if (term) params.set("q", term);
   if (dates.from) params.set("from", dates.from);

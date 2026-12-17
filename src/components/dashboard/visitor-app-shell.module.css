@@ -99,10 +99,10 @@
 .pageMain:lang(my) :global(h1.mantine-Title-root) { line-height: 1.65; letter-spacing: normal; }
 .pageMain :global(h1.mantine-Title-root) { color: var(--ayer-ink); font-family: var(--ayer-ui-font); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.025em; }
 .pageMain :global(.mantine-Paper-root) { border-color: #e2e2e2; border-radius: 12px; }
-.pageMain :global(.mantine-Table-thead) { background: #f6f6f6 !important; }
-.pageMain :global(.mantine-Table-th) { color: #5d5f5f !important; border-color: #e2e2e2; font-size: 12px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; }
+.pageMain :global(.mantine-Table-thead) { background: #f9fafb !important; }
+.pageMain :global(.mantine-Table-th) { color: #475467 !important; border-color: #e2e2e2; font-size: 12px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; }
 .pageMain :global(.mantine-Table-td) { border-color: #e2e2e2; }
-.pageMain :global(.mantine-Table-tbody tr:hover) { background: #f6f6f6b3; }
+.pageMain :global(.mantine-Table-tbody tr:hover) { background: #f9fafb; }
 .pageMain :global(.mantine-InputWrapper-label) { margin-bottom: 6px; color: #1a1c1c; font-family: var(--ayer-ui-font); font-size: 14px; font-weight: 500; line-height: 20px; }
 .pageMain :global(.mantine-InputWrapper-required) { color: #b0163f; }
 .pageMain :global(.mantine-Input-input) { min-height: 38px; border: 1px solid #e2e2e2; border-radius: 8px; background-color: #f6f6f6; color: #1a1c1c; font-family: var(--ayer-ui-font); font-size: 14px; }

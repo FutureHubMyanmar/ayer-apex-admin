@@ -1,6 +1,7 @@
 "use client";
 
-import { ActionIcon, Button, Checkbox, Pagination, Popover, UnstyledButton } from "@mantine/core";
+import { useTranslation } from "@/hooks/useTranslation";
+import { Skeleton, ActionIcon, Button, Checkbox, Pagination, Popover, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconColumns3, IconSelector } from "@tabler/icons-react";
 import type { Key, ReactNode } from "react";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
@@ -28,6 +29,7 @@ export type DataTablePagination = {
   pageLabel: (page: number) => string;
   /** Used to continue serial numbers across pages when numbering is enabled. */
   pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
 };
 
 export type DataTableSerialNumber = {
@@ -84,6 +86,7 @@ export type ResponsiveDataTableProps<Row> = {
   renderMobileCard?: (row: Row, index: number, isColumnVisible: (key: string) => boolean) => ReactNode;
   sort?: DataTableSort | null;
   onSort?: (key: string) => void;
+  loading?: boolean;
   message?: ReactNode;
   footer?: ReactNode;
   pagination?: DataTablePagination;
@@ -98,8 +101,9 @@ export type ResponsiveDataTableProps<Row> = {
 
 /** Shared desktop table with an optional card layout for narrow screens. */
 export function ResponsiveDataTable<Row>({
-  label, rows, columns, rowKey, renderMobileCard, sort, onSort, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
+  label, rows, columns, rowKey, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
+  const { lang } = useTranslation();
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
   const selection = useExportSelection();
   const selectAll = selection && <ExportSelectAll ids={rows.map(row => String(rowKey(row)))} />;
@@ -143,10 +147,19 @@ export function ResponsiveDataTable<Row>({
           {renderMobileCard(row, index, isVisible)}
         </div>)}
       </div>}
+      {loading && !rows.length && <div className={styles.skeleton} aria-hidden="true">
+        {[90, 75, 85].map(width => <Skeleton key={width} height={16} width={width + "%"} />)}
+      </div>}
       {message && <div className={styles.message} role="status">{message}</div>}
       </div>
       {(footer || pagination) && <div className={`${styles.footer} ${footerClassName ?? ""}`}>
         {footer}
+        {pagination?.onPageSizeChange && <label className={styles.pageSize}>
+          {lang === "mm" ? "တစ်မျက်နှာလျှင်" : "Rows per page"}
+          <select value={pagination.pageSize} onChange={event => pagination.onPageSizeChange?.(Number(event.target.value))}>
+            {[10, 25, 50, 100].map(size => <option key={size}>{size}</option>)}
+          </select>
+        </label>}
         {pagination && <Pagination role="navigation" aria-label={pagination.label} total={Math.max(1, pagination.totalPages)} value={pagination.page} onChange={pagination.onChange}
           size="sm" gap={4} color="#b0163f" radius="sm" classNames={{ control: styles.pageControl }}
           getControlProps={(control) => control === "previous" ? { "aria-label": pagination.previousLabel } : control === "next" ? { "aria-label": pagination.nextLabel } : {}}

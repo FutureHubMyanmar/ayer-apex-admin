@@ -9,6 +9,35 @@ import { menuSummary } from "../src/lib/client/menu-summary";
 import { QueryClient } from "@tanstack/react-query";
 import { loadMenuData } from "../src/lib/client/menu-navigation";
 import { menuQueries } from "../src/lib/client/menu-page";
+import { menuDashboards, vipVisitor, visibleDashboardNavigation, visibleDashboardSources } from "../src/lib/menu-dashboards";
+
+test("dashboard navigation reuses cached reads across all listed modules", async t => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  t.after(() => client.clear());
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    return Response.json({ rows: [], total: 0 });
+  });
+  const modules = ["residents", "billing", "maintenance", "visitors", "amenities", "staff",
+    "communication", "documents", "reports", "master-setting", "user-management"];
+  const sources = modules.flatMap(key => menuDashboards[key].sources);
+  const admin = session("Admin", ["maintenance", "reports", ...sources.flatMap(s => s.permission ? [s.permission] : [])]);
+  const links = new Set([...modules.map(key => "/dashboard/overview/" + key), ...sources.map(s => s.href),
+    ...modules.flatMap(key => menuDashboards[key].links?.map(link => link.href) ?? []), vipVisitor.href]);
+  for (const href of links) {
+    loadMenuData(client, admin, href, "mm");
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  const count = calls.length;
+  for (const href of links) loadMenuData(client, admin, href, "mm");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, count);
+  assert.ok(calls.includes("/api/menu-list/staff?page=1&sort=name&direction=asc&lang=my"));
+  assert.ok(calls.includes("/api/menu-list/visitors?page=1&lang=my"));
+  assert.ok(calls.includes("/api/menu-list/visitor-approvals?page=1&f.status=All"));
+  assert.ok(calls.includes("/api/reports/occupancy?page=1"));
+});
 
 test("overview cards and trend share a request and a denied card fails independently", async t => {
   const calls: string[] = [];
@@ -34,7 +63,6 @@ test("overview cards and trend share a request and a denied card fails independe
   assert.equal(trend.trend[0].value, 4);
 });
 import { resources } from "../src/lib/server/resources";
-import { menuDashboards, visibleDashboardNavigation, visibleDashboardSources } from "../src/lib/menu-dashboards";
 import { appDayjs } from "../src/lib/date-time";
 
 const session = (role = "Staff", permissions = ["maintenance"]): Session => ({

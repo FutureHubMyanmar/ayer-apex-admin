@@ -13,7 +13,7 @@ import { resourceListQuery } from "./use-resource";
 
 // Run only on a normal navigation click. The destination uses the same query
 // keys, so it can join an in-flight read or use an already fresh result.
-export function loadMenuData(client: QueryClient, session: Session | null, href: string) {
+export function loadMenuData(client: QueryClient, session: Session | null, href: string, lang = "en") {
   if (!session?.user.active) return;
   const read = (queryKey: unknown[], url: string) =>
     void client.prefetchQuery({ queryKey, queryFn: () => api(url), retry: false });
@@ -21,13 +21,17 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
     void client.prefetchQuery({ ...resourceListQuery(resource, params), retry: false });
 
   function prefetchPage(resource: string) {
-    const queries = menuQueries(resource, resource === "work-orders"
+    const queries = menuQueries(resource, resource === "staff"
+      ? { page: 1, lang, sort: { key: "name", direction: "asc" } }
+      : resource === "visitors" ? { page: 1, lang }
+      : resource === "visitor-approvals" ? { page: 1, filters: { status: "All" } }
+      : resource === "work-orders"
       ? { page: 1, filters: { status: "Pending" } }
       : resource === "internet-bills" || resource === "entertainment-bills"
         ? { page: 1, size: 10, sort: { key: "dueDate", direction: "desc" } }
         : { page: 1 });
     if (menuSpecs[resource].meta.length) void client.prefetchQuery({ ...queries.metadata, retry: false });
-    if (!["utility-bills", "staff", "visitor-approvals", "preventive-tasks"].includes(resource)) {
+    if (!["utility-bills", "preventive-tasks"].includes(resource)) {
       void client.prefetchQuery({ ...queries.page, retry: false });
     }
   }

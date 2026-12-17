@@ -20,7 +20,7 @@
 .stat:last-child { border-right: 0; }
 .statLabel { color: #5d5f5f; font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: .4px; text-transform: uppercase; }
 .statValue { align-items: baseline; gap: 4px; margin-top: 4px; }
-.statValue strong { font: 700 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
+.statValue strong { font: 600 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
 .statusBar span, .legend i { background: var(--status-dot); }
 .card { background: white; border: 1px solid #e2e2e2; border-radius: 12px; box-shadow: 0 1px 2px #0000000d; }
 .card h2, .createCard h2 { font: 600 18px/24px var(--ayer-ui-font); }
@@ -30,11 +30,12 @@
 .metricSelect .metricInput:focus { outline: 1px solid #b0163f; border-color: #b0163f; }
 .tableScroll { overflow-x: auto; }
 .table { width: 100%; min-width: 660px; border-collapse: collapse; text-align: left; font-size: 14px; line-height: 20px; }
-.table th { background: #f6f6f6; border-bottom: 1px solid #e2e2e2; padding: 10px 16px; color: #5d5f5f; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
+.table th { height: 40px; background: #f9fafb; border-bottom: 1px solid #eaecf0; padding: 10px 16px; color: #475467; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
 .table th:last-child, .table td:last-child { text-align: right; }
-.table td { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
+.table td { height: 48px; padding: 10px 16px; border-bottom: 1px solid #eaecf0; color: #344054; }
 .table tr:last-child td { border-bottom: 0; }
-.table tbody tr:hover { background: #f6f6f6b3; }
+.table tbody tr:hover { background: #f9fafb; }
+.table tbody tr:has(> [data-export-select] input:checked) { background: #fff1f3; }
 .table small { display: block; color: #5d5f5f; }
 .person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .person > div { min-width: 0; }

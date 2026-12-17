@@ -45,7 +45,7 @@
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stat { min-width: 0; display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
 .statIcon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: 10px; background: #ffeced; color: #b0163f; }
-.stat span:not(.statIcon), .stat small { display: block; color: #5d5f5f; }.stat strong { display: block; font: 700 24px/30px var(--ayer-ui-font); }.stat small { font-size: 12px; }
+.stat span:not(.statIcon), .stat small { display: block; color: #5d5f5f; }.stat strong { display: block; font: 600 24px/30px var(--ayer-ui-font); }.stat small { font-size: 12px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }.side { display: grid; gap: 16px; }
 .billing button { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; padding: 12px 0; border: 0; border-bottom: 1px solid #e2e2e2; background: transparent; color: #1a1c1c; text-align: left; cursor: pointer; font: inherit; }.billing button:last-child { border: 0; }.billing button span:last-child, .household button { color: #b0163f; }.billing strong { font-size: 12px; }
 .household p { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }.household button { padding: 0; border: 0; background: none; font: 600 13px/20px var(--ayer-ui-font); cursor: pointer; }

@@ -15,7 +15,7 @@
 .card:last-child { border-right: 0; }
 .label { color: #5d5f5f; font: 500 13px/18px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }
 .valueRow { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-top: 4px; }
-.valueRow strong { min-width: 0; overflow-wrap: anywhere; color: #1a1c1c; font: 700 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
+.valueRow strong { min-width: 0; overflow-wrap: anywhere; color: #1a1c1c; font: 600 24px/32px var(--ayer-ui-font); letter-spacing: -.25px; font-variant-numeric: tabular-nums; }
 .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; overflow-wrap: anywhere; }
 .description { margin-top: 2px; color: #5d5f5f; font: 400 13px/18px var(--ayer-ui-font); }
 .footer { grid-column: 2; padding-left: 4px; }

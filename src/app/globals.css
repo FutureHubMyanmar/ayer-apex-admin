@@ -107,8 +107,8 @@ body {
 /* Apply the same typography to plain cells and Mantine-rendered values. */
 .mantine-AppShell-main tbody > tr > td,
 .mantine-AppShell-main tbody > tr > td :is(.mantine-Text-root, .mantine-Anchor-root, .mantine-Badge-root) {
-  font-size: var(--mantine-font-size-sm) !important;
-  font-weight: 500 !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
 }
 
 .mantine-AppShell-main tbody > tr > td .mantine-Badge-root {
@@ -282,8 +282,8 @@ h3 {
   font-weight: 700;
 }
 
-/* Keep page titles consistent across Mantine and native dashboard headings. */
-[data-dashboard-main] h1 {
+/* Include dashboard portals while preserving each label's size and semantics. */
+body:has([data-dashboard-main]) :is(h1, strong) {
   font-weight: 600 !important;
 }
 
@@ -340,8 +340,8 @@ h3 {
   text-transform: uppercase;
 }
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) tbody td {
-  padding: 14px 16px;
-  border-color: #e2e2e2;
+  padding: 10px 16px;
+  border-color: #eaecf0;
 }
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) .mantine-Pagination-control[data-active] {
   background: #b0163f;
@@ -397,3 +397,17 @@ h3 {
   font-size: 12px !important;
   font-weight: 600 !important;
 }
+
+/* Keep the focus target visible without filling every View button. */
+[data-dashboard-main] tbody td .mantine-ActionIcon-root:has(.tabler-icon-eye):not(:disabled, [data-disabled]) {
+  --ai-size: 32px !important;
+  color: #667085;
+  background: transparent;
+}
+[data-dashboard-main] tbody td .mantine-ActionIcon-root:has(.tabler-icon-eye):is(:hover, :focus-visible):not(:disabled, [data-disabled]) {
+  background: #f2f4f7;
+  color: #1d2939;
+}
+[data-dashboard-main] [data-export-select] .mantine-Checkbox-root { --checkbox-size: 16px; }
+[data-dashboard-main] tbody td .mantine-Text-root[data-record-code] { font-weight: 600 !important; color: #1d2939; }
+[data-dashboard-main] tbody td .mantine-Text-root[data-size="xs"] { font-size: 12px !important; }

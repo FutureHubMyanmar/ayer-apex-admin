@@ -61,7 +61,7 @@ export default function BuildingsPage() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const itemsPerPage = 5;
+
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -71,9 +71,10 @@ export default function BuildingsPage() {
     setSortConfig({ key, direction });
   };
 
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const list = usePropertyPage("buildings", activePage, search, sortConfig, dateRange, {
     name: buildingNameFilter, id: buildingIdFilter, status: statusFilter,
-  });
+  }, itemsPerPage);
   const buildingNames = list.options.name ?? [];
   const buildingIds = list.options.id ?? [];
 
@@ -178,7 +179,8 @@ export default function BuildingsPage() {
           rows={list.rows}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
           message={list.isLoading ? "Loading records..." : list.error ? "Records could not be loaded." : list.total === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          loading={list.isLoading}
+          pagination={{ onPageSizeChange: size => { setItemsPerPage(size); setPage(1); }, page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
           footer={<Text size="sm" c="dimmed">Showing {list.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries</Text>}
         />
       </ResourceListPanel>
