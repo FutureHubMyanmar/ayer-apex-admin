@@ -14,7 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Alert, Badge, Button, Group, Loader, Paper, Select, SimpleGrid,
   Stack, Table, Text, TextInput, Title, UnstyledButton,
-  ActionIcon, ThemeIcon, Pagination, Box, Center
+  ActionIcon, ThemeIcon, Pagination, Box, Center, Image
 } from "@mantine/core";
 import { useMenuPage, useMenuMetadata } from "@/lib/client/menu-page";
 import { useResourceItem, type ResourceRow } from "@/lib/client/use-resource";
@@ -88,6 +88,11 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
   const priorityColor = (p: string) =>
     p === "High" ? "red" : p === "Medium" ? "orange" : "blue";
 
+  const photoColumns = [
+    { key: "startPhoto", label: mm ? "စတင်ချိန်ပုံ" : "Start Photo" },
+    { key: "completionPhoto", label: mm ? "ပြီးဆုံးချိန်ပုံ" : "Completion Photo" },
+  ] as const;
+
   const rows = sortedRows.map((row) => (
     <Table.Tr key={row.id}>
       <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td>
@@ -138,6 +143,15 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           </Badge>
         )}
       </Table.Td>
+      {photoColumns.map(({ key, label }) => (
+        <Table.Td key={key}>
+          {row[key] ? (
+            <a href={row[key]} target="_blank" rel="noopener noreferrer" title={label}>
+              <Image src={row[key]} alt={label + " - " + row.code} loading="lazy" w={72} h={48} radius="sm" fit="cover" />
+            </a>
+          ) : <Text c="dimmed" size="sm">&mdash;</Text>}
+        </Table.Td>
+      ))}
       <Table.Td style={{ whiteSpace: "nowrap" }}>
         <Text size="sm">{row.createdAt}</Text>
       </Table.Td>
@@ -235,7 +249,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           <Group justify="center" py="xl"><Loader size="sm" /></Group>
         ) : (
           <>
-            <Table.ScrollContainer minWidth={1000} mt="sm">
+            <Table.ScrollContainer minWidth={1220} mt="sm">
               <Table verticalSpacing="sm" highlightOnHover>
                 <Table.Thead bg="#b0163f">
                   <Table.Tr>
@@ -246,6 +260,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                     <Th sortKey="assignedTo">{mm ? "တာဝန်ပေးထားသောဝန်ထမ်း" : "Assigned Staff"}</Th>
                     <Th sortKey="priority">{mm ? "ဦးစားပေး" : "Priority"}</Th>
                     <Th sortKey="status">{mm ? "အခြေအနေ" : "Status"}</Th>
+                    {photoColumns.map(({ key, label }) => <Th key={key} nonsortable>{label}</Th>)}
                     <Th sortKey="createdAt">{mm ? "ရက်စွဲ" : "Date"}</Th>
                     <Table.Th data-actions-column c="white">{mm ? "လုပ်ဆောင်ချက်" : "Actions"}</Table.Th>
                   </Table.Tr>
@@ -255,7 +270,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
                     ? rows
                     : (
                       <Table.Tr>
-                        <Table.Td colSpan={9}>
+                        <Table.Td colSpan={9 + photoColumns.length}>
                           <Text ta="center" c="dimmed" py="xl">
                             {mm ? "ဤအခြေအနေတွင် လုပ်ငန်းမရှိပါ။" : "No tasks found. Try clearing the filters."}
                           </Text>

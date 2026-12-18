@@ -1,3 +1,4 @@
+import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { NextResponse } from "next/server";
 import { clientIp, handle, requireSession } from "@/lib/server/session";
 import { deleteRecord, getFormatCtx, getRecord, getResource, updateRecord } from "@/lib/server/crud";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
   const session = await requireSession();
   const row = await getRecord(getResource(params.resource), params.id, session);
+  if (params.resource === "work-orders") await addTaskPhotoLinks(prisma, [row]);
   const model = getResource(params.resource).model;
   if (model === "maintenanceFee" || model === "utilityBill" || model === "lateFee") {
     // The invoice line stores the source model and ID, even for internet and entertainment.

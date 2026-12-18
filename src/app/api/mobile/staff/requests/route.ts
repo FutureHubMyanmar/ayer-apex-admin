@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
+import { taskPhotoLinks, taskPhotoFlags } from "@/lib/server/task-photo-links";
+import { readTaskUpdate } from "@/lib/server/task-photos";
 import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -68,6 +70,7 @@ export const GET = handle(async (req: Request) => {
     take: 100,
   });
 
+  const flags = await taskPhotoFlags(prisma, rows.map(row => row.id));
   const formatted = rows.map((r) => {
     const assignment = serializeTask(r);
     const buildingName = r.request?.unit?.building?.name;
@@ -79,6 +82,7 @@ export const GET = handle(async (req: Request) => {
 
     return {
       id: r.id,
+      ...taskPhotoLinks(r.id, flags.get(r.id)),
       code: r.code,
       title: displayTitle,
       unit: displayTitle,
@@ -133,10 +137,19 @@ const statusBody = z.object({
 
 export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireServiceStaff(req);
-  const input = statusBody.parse(await req.json());
-  const { task: updated, previousStatus } = await prisma.$transaction(async (tx) => {
+  const { body, photos } = await readTaskUpdate(req);
+  const input = statusBody.parse(body);
+  const { task: updated, previousStatus, links } = await prisma.$transaction(async (tx) => {
     const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
     const task = await updateStaffTask(tx, staff.id, input.id, input.status);
+    for (const { stage, data } of photos) {
+      if (stage === "before_image") {
+        await tx.$executeRaw`UPDATE "WorkOrder" SET "startPhoto" = ${data} WHERE id = ${task.id}`;
+      } else {
+        await tx.$executeRaw`UPDATE "WorkOrder" SET "completionPhoto" = ${data} WHERE id = ${task.id}`;
+      }
+    }
+    const saved = (await taskPhotoFlags(tx, [task.id])).get(task.id);
     if (input.resolutionNote) {
       await tx.workOrder.update({
         where: { id: input.id },
@@ -191,7 +204,7 @@ export const PATCH = handle(async (req: Request) => {
         } });
       }
     }
-    return { task, previousStatus: previous?.status ?? null };
+    return { task, links: taskPhotoLinks(task.id, saved), previousStatus: previous?.status ?? null };
   });
 
   if (updated.requestId && previousStatus !== updated.status && ["In Progress", "Completed"].includes(updated.status)) {
@@ -247,7 +260,7 @@ export const PATCH = handle(async (req: Request) => {
     }
   }
 
-  return NextResponse.json({ id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
+  return NextResponse.json({ ...links, id: updated.id, code: updated.code, status: updated.status, updatedAt: dt(updated.updatedAt) });
 });
 
 // Mobile clients may use POST for status actions. Keep PATCH supported for compatibility.

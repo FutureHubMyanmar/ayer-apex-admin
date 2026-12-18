@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { Text, Button, Select } from "@mantine/core";
+import { Text, Button, Select, Image, SimpleGrid } from "@mantine/core";
 import { IconPlus, IconTools, IconClipboardList } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
@@ -149,6 +149,21 @@ export default function TaskDetailPage() {
           [t.complaintReason, task.complaintReason],
         ]} />
       </SectionCard>
+      {(task.before_image || task.after_image) && (
+        <SectionCard variant="detail" iconTone="pink" title={lang === "mm" ? "လုပ်ငန်းဓာတ်ပုံများ" : "Task photos"} icon={<IconTools size={18} />}>
+          <SimpleGrid cols={{ base: 1, sm: 2 }}>
+            {[
+              [task.before_image, lang === "mm" ? "မပြုပြင်မီ" : "Before"],
+              [task.after_image, lang === "mm" ? "ပြုပြင်ပြီး" : "After"],
+            ].map(([src, label]) => src && (
+              <a key={label} href={src} target="_blank" rel="noopener noreferrer">
+                <Text fw={600} mb="xs">{label}</Text>
+                <Image src={src} alt={label} fit="contain" h={220} radius="md" />
+              </a>
+            ))}
+          </SimpleGrid>
+        </SectionCard>
+      )}
       {task.requestId && <SectionCard variant="detail" iconTone="pink" title={t.relatedRequest} icon={<IconClipboardList size={18} />}
         actions={<Button component={Link} href={`/dashboard/maintenance/${task.requestId}`} size="xs" variant="light" color="#b0163f">{t.viewRequest}</Button>}>
         {loadingRequest ? <DetailLoader /> : request ? <Fields entries={[

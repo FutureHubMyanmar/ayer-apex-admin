@@ -1,13 +1,10 @@
 .panel {
   --gauge-accent: light-dark(var(--ayer-accent), #fbb5c7);
-  --gauge-border: light-dark(#eee0e3, #50343c);
   background: light-dark(#fffafb, #261f21);
-  border-color: var(--gauge-border);
 }
 
 .card {
   min-width: 0;
-  border-color: var(--gauge-border);
 }
 
 .panel .icon, .panel .scopeIndicator {
