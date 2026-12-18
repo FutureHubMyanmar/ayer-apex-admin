@@ -1,5 +1,6 @@
 "use client";
 
+import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
 import Link from "next/link";
 
 import { Paper, Title, Text, Box, Group, Grid, useMantineTheme, Stack, Progress, Button } from '@mantine/core';
@@ -96,7 +97,7 @@ export function DashboardCharts({
     <Grid gutter="xl">
       {/* Finance Overview */}
       <Grid.Col span={{ base: 12, lg: 8 }}>
-        <Paper radius="md" style={{ border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', height: '470px' }}>
+        <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", height: '470px' }}>
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
@@ -114,7 +115,7 @@ export function DashboardCharts({
                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
                 <Tooltip 
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                  cursor={{ fill: '#f8f9fa' }}
+                  cursor={false}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 <Bar dataKey="income" name={t.labels.income} fill="#b0163f" radius={[4, 4, 0, 0]} maxBarSize={40} />
@@ -201,7 +202,7 @@ export function DashboardCharts({
 
       {/* Billing Trends (Bar Chart) - moved to bottom */}
       <Grid.Col span={{ base: 12 }}>
-        <Paper radius="md" style={{ border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', height: '470px' }}>
+        <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", height: '470px' }}>
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
@@ -220,7 +221,7 @@ export function DashboardCharts({
                 <Tooltip 
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                   itemStyle={{ fontWeight: 600 }}
-                  cursor={{ fill: 'transparent' }}
+                  cursor={false}
                 />
                 <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 {BILLING_KEYS.map((key, index) => (

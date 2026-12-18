@@ -1,5 +1,6 @@
 "use client";
 
+import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
 import { useEffect, useMemo, useState } from "react";
 import { BuildingPreview } from "./building-preview";
 import Link from "next/link";
@@ -78,7 +79,7 @@ export function Building3DCard() {
   const href = buildingQuery ? `${viewPath}?${buildingQuery}` : viewPath;
 
   return (
-    <Paper ref={ref} radius="md" style={{ border: "2px solid #dee2e6", overflow: "hidden", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)" }}>
+    <Paper ref={ref} radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden" }}>
       <Group justify="space-between" p="lg" pb="sm" gap="sm">
         <Stack gap={0} style={{ minWidth: 0 }}>
           <Title order={3} className="dashboard-heading">{t.title}</Title>

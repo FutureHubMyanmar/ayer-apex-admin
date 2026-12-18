@@ -1,5 +1,6 @@
 "use client";
 
+import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
 import { RecordViewLink } from "@/components/dashboard/record-view-link";
 
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -459,7 +460,7 @@ export default function DashboardPage() {
         <Grid.Col span={{ base: 12, lg: 8 }}>
           <Stack gap="md">
             {/* Expense Overview */}
-            <Paper radius="md" style={{           border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', height: '470px' }}>
+            <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", height: '470px' }}>
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>
@@ -477,7 +478,7 @@ export default function DashboardPage() {
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
                     <Tooltip 
                       contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                      cursor={{ fill: 'transparent' }}
+                      cursor={false}
                       formatter={(value: any, name: any) => [`$${value}`, t.expenses.categories[name as keyof typeof t.expenses.categories] || name]}
                     />
                     <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
@@ -496,7 +497,7 @@ export default function DashboardPage() {
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack gap="md">
             {/* Occupancy Rate */}
-            <Paper radius="md" style={{           border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', minHeight: '470px' }}>
+            <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", minHeight: '470px' }}>
                <Box p="lg">
                 <Group justify="space-between">
                   <Stack gap={0}>

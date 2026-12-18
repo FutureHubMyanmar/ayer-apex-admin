@@ -1,5 +1,6 @@
 "use client";
 
+import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
 import { useMemo } from "react";
 
 import { useState, type ReactNode } from "react";
@@ -88,7 +89,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   const compact = useMemo(() => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }), [locale]);
 
   return (
-    <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.card}>
+    <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.card}`}>
       <Stack gap="sm" align="center">
         <Group gap={8} wrap="nowrap" className={styles.cardHeading}>
           <ThemeIcon className={styles.icon} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>
@@ -163,7 +164,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
     : billing ? t.noReadings(month) : emptyDescription;
 
   return (
-    <Paper component="section" p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.panel}>
+    <Paper component="section" p={{ base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
       <Stack gap="md">
         <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>
