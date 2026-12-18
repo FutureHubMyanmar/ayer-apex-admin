@@ -1,3 +1,4 @@
+import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { appDayjs } from "@/lib/date-time";
 import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
 import { metadataProjection } from "@/lib/server/menu-metadata";
@@ -128,7 +129,9 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
     const [records, total, ctx] = await Promise.all([
       delegate.findMany({ ...args, skip, take }), delegate.count({ where }), format(),
     ]);
-    return NextResponse.json({ total, rows: records.map((row: Row) => serializeRow(def, row, ctx)) });
+    const pageRows = records.map((row: Row) => serializeRow(def, row, ctx));
+    if (resource === "work-orders") await addTaskPhotoLinks(prisma, pageRows);
+    return NextResponse.json({ total, rows: pageRows });
   }
   const [records, ctx] = await Promise.all([delegate.findMany(args) as Promise<Row[]>, format()]);
   const rows = records.map(row => serializeRow(def, row, ctx));
@@ -147,5 +150,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
     return NextResponse.json({ total: selected.length, rows: selected.slice(skip, skip + take), counts });
   }
   const filtered = filterMenuRows(rows, resource, query);
-  return NextResponse.json({ total: filtered.length, rows: filtered.slice(skip, skip + take) });
+  const pageRows = filtered.slice(skip, skip + take);
+  if (resource === "work-orders") await addTaskPhotoLinks(prisma, pageRows);
+  return NextResponse.json({ total: filtered.length, rows: pageRows });
 });

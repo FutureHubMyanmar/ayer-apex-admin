@@ -657,6 +657,9 @@ model MaintenanceRequest {
 }
 
 model WorkOrder {
+  // Read the image bytes only from the authorized photo endpoint.
+  startPhoto Bytes? @ignore
+  completionPhoto Bytes? @ignore
   id           String      @id @default(cuid())
   code         String      @unique
   task         String
