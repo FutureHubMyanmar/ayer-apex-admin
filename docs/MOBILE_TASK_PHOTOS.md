@@ -47,6 +47,6 @@ Apply migration `20261218110000_work_order_photo_columns` with Prisma migrate de
 
 ## Assigned task table
 
-Start Photo and Completion Photo open the full images. The API accepts and returns the legacy before_image and after_image keys as aliases. When both are supplied, non-empty camelCase fields take precedence.
+Task Details shows Start Image and Completion Image. JSON and multipart uploads accept starImage, startImage, startPhoto or before_image for the first image and completionImage, completionPhoto or after_image for the last image. The first non-empty field in each list wins. Responses expose the same authenticated image URL under every alias for that stage.
 
 No seeding is needed. WorkOrder.startPhoto and WorkOrder.completionPhoto are nullable JPEG byte columns. Existing tasks stay unchanged until a photo is uploaded.

@@ -40,7 +40,7 @@ export const GET = handle(async () => {
     openMaintenance, urgentMaintenance,
     invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
-    pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday,
+    pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday, totalVisits, visitorsOnSite,
   ] = await Promise.all([
     prisma.resident.count({ where: { status: "Active" } }),
     prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }),
@@ -62,7 +62,9 @@ export const GET = handle(async () => {
     // (any active session may read it; no permission/write-role restriction).
     prisma.visitorApproval.count({ where: { status: "Pending" } }),
     prisma.visitorApproval.count({ where: { requestedAt: { gte: todayStart, lt: tomorrowStart } } }),
-    prisma.visitor.count({ where: { checkIn: { gte: todayStart, lt: tomorrowStart } } }),
+    prisma.visitor.count({ where: { checkIn: { gte: todayStart, lte: now.toDate() } } }),
+    prisma.visitor.count(),
+    prisma.visitor.count({ where: { checkIn: { lte: now.toDate() }, checkOut: null, status: { not: "Checked Out" } } }),
   ]);
 
   const totalUnits = unitStatuses.reduce((sum, group) => sum + group._count._all, 0);
@@ -116,6 +118,7 @@ export const GET = handle(async () => {
 
   return NextResponse.json({
     generatedAt: now.toISOString(),
+    visitorActivity: { totalVisits, visitorsOnSite },
     queues: {
       visitorApprovalsPending: pendingVisitorApprovals,
     },

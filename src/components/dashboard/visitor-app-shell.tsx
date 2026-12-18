@@ -12,8 +12,7 @@ import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useVisibleTabs } from "@/hooks/use-visible-tabs";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { menuSummary } from "@/lib/client/menu-summary";
@@ -23,6 +22,7 @@ import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation 
 import { canReadServices } from "@/lib/service-permissions";
 import { canManageAquara } from "@/lib/aquara-permissions";
 import { NotificationBell } from "./notification-bell";
+import { SubmenuIcon } from "./submenu-icon";
 import { LanguageFlag } from "./language-flag";
 import styles from "./visitor-app-shell.module.css";
 
@@ -63,51 +63,6 @@ const visitorPages = (session: Session | null) => [
   { en: "History", mm: "မှတ်တမ်း", href: "/dashboard/visitors/history" },
 ];
 
-type SectionTab = { href: string; label: React.ReactNode };
-
-function SectionNavigation({ items, active, title, more, onNavigate }: {
-  onNavigate: (event: React.MouseEvent, href: string) => void;
-  items: SectionTab[];
-  active?: string;
-  title: string;
-  more: string;
-}) {
-  const { container, measure, visible } = useVisibleTabs<HTMLElement>(items.length);
-  const hidden = items.slice(visible);
-  const linkClass = (selected: boolean) => `${styles.subnavLink} ${selected ? styles.subnavActive : ""}`;
-  const trigger = <>{more}<IconChevronDown size={14} aria-hidden /></>;
-  return (
-    <nav ref={container} className={styles.navContainer} aria-label={title}>
-      <div ref={measure} className={`${styles.subnav} ${styles.measure}`} aria-hidden="true">
-        {items.map(item => <span key={item.href} className={linkClass(item.href === active)}>{item.label}</span>)}
-        <span className={linkClass(true)}>{trigger}</span>
-      </div>
-      <div className={styles.subnav}>
-        {items.slice(0, visible).map(({ href, label }) => (
-          <Link key={href} href={href} onClick={event => onNavigate(event, href)} aria-current={href === active ? "page" : undefined} className={linkClass(href === active)}>
-            {label}
-          </Link>
-        ))}
-        {hidden.length > 0 && (
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <button type="button" className={linkClass(hidden.some(item => item.href === active))}>{trigger}</button>
-            </Menu.Target>
-            <Menu.Dropdown mah="70dvh" style={{ overflowY: "auto" }}>
-              {hidden.map(({ href, label }) => (
-                <Menu.Item component={Link} key={href} href={href} onClick={event => onNavigate(event, href)} aria-current={href === active ? "page" : undefined}
-                  color={href === active ? "#b0163f" : undefined} fw={href === active ? 600 : 400}>
-                  {label}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
-        )}
-      </div>
-    </nav>
-  );
-}
-
 export function VisitorAppShell({ children, session, showIntegrations }: { showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
@@ -124,27 +79,39 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   }, [pathname]);
   const segments = contextPath.split("/").filter(Boolean);
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
-  const isVisitor = moduleKey === "visitors";
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
   const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
-  const extraPages = moduleKey ? additionalPages[moduleKey] ?? [] : [];
-  const sectionPages = isVisitor ? visitorPages(session) : config ? [
-    { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
-    ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
-    ...dashboardLinks(config, showIntegrations).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
-    ...extraPages,
-  ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
+  function pagesFor(moduleKey: string) {
+    const config = menuDashboards[moduleKey];
+    const extraPages = additionalPages[moduleKey] ?? [];
+    return moduleKey === "visitors" ? visitorPages(session) : config ? [
+      { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
+      ...visibleDashboardNavigation(config, session).filter((item) => item.href !== "/dashboard/aquara" || canManageAquara(session?.user)).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+      ...dashboardLinks(config, showIntegrations).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
+      ...extraPages,
+    ].filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
+  }
+  const sectionPages = moduleKey ? pagesFor(moduleKey) : [];
+  const [openModule, setOpenModule] = useState(moduleKey);
+  useEffect(() => { setOpenModule(moduleKey); }, [moduleKey, contextPath]);
   const activePage = sectionPages.filter((item) => contextPath === item.href || contextPath.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const openGroup = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const group = openGroup.current;
+    if (!group) return;
+    const current = group.querySelector('[aria-current="page"]');
+    (current ?? group).scrollIntoView({ block: current ? "nearest" : "start" });
+  }, [openModule, mobileOpen, expanded, activePage]);
   const [now, setNow] = useState<Date | null>(null);
   const approvals = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
     queryFn: () => menuSummary("/api/resources/visitor-approvals/summary"),
     staleTime: 60_000,
-    enabled: isVisitor,
+    enabled: openModule === "visitors",
   });
   const pending = approvals.data?.statuses.find((status) => status.name === "Pending")?.value ?? 0;
   const name = session?.user?.name || "Admin";
@@ -168,7 +135,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const modulePage = moduleKey === "settings" ? settings : contextPath.startsWith("/dashboard/parking")
     ? { en: "Parking", mm: "ယာဉ်ရပ်နားမှု", href: "/dashboard/parking" } : selectedModule;
   const localized = (item: { en: string; mm: string }) => lang === "mm" ? item.mm : item.en;
-  // Use the complete navigation, including tabs collapsed into More.
   const page = contextPath === vipVisitor.href ? vipVisitor : sectionPages.find(item => item.href === contextPath);
   const section = sectionPages.find(item => item.href === activePage && item.href !== contextPath);
   const breadcrumb = {
@@ -189,14 +155,46 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
-    const link = (
-      <Link key={href} href={href} className={`${styles.moduleLink} ${active ? styles.moduleActive : ""}`}
+    const key = href === "/dashboard" ? undefined : href.slice("/dashboard/overview/".length);
+    const pages = key ? pagesFor(key) : [];
+    const open = (mobile || expanded) && openModule === key;
+    const content = <>
+      <Icon size={20} stroke={1.7} aria-hidden="true" />
+      <span className={styles.moduleLabel}>{label}</span>
+    </>;
+    const link = pages.length ? (
+      <div key={href} ref={open && mobile === mobileOpen ? openGroup : undefined}>
+        <button type="button" aria-label={label} aria-expanded={open} className={styles.moduleLink}
+          onClick={() => {
+            if (!mobile) setExpanded(true);
+            setOpenModule(open ? undefined : key);
+          }}>
+          {content}
+          {(expanded || mobile) && <IconChevronDown size={15} className={styles.chevron} aria-hidden />}
+        </button>
+        {open && <div className={styles.children}>
+          {pages.map(item => (
+            <Link key={item.href} href={item.href} className={styles.childLink}
+              aria-current={active && activePage === item.href ? "page" : undefined}
+              onClick={event => {
+                setMobileOpen(false);
+                onNavigate(event, item.href);
+              }}>
+              <SubmenuIcon href={item.href} />
+              <span>{localized(item)}</span>
+              {item.href === "/dashboard/visitors/approval" && pending > 0 &&
+                <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
+            </Link>
+          ))}
+        </div>}
+      </div>
+    ) : (
+      <Link key={href} href={href} className={styles.moduleLink}
         aria-current={active ? "page" : undefined} aria-label={label} onClick={event => {
           setMobileOpen(false);
           onNavigate(event, href);
         }}>
-        <Icon size={20} stroke={1.7} aria-hidden="true" />
-        <span className={styles.moduleLabel}>{label}</span>
+        {content}
       </Link>
     );
     if (mobile || expanded) return link;
@@ -208,27 +206,17 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     );
   }
 
-  const navigation = sectionPages.length ? (
-    <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage} onNavigate={onNavigate}
-      more={lang === "mm" ? "နောက်ထပ်" : "More"}
-      items={sectionPages.map(({ en, mm, href }) => ({
-        href,
-        label: <>{lang === "mm" ? mm : en}
-          {isVisitor && en === "Approvals" && pending > 0 && <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
-        </>,
-      }))}
-    />
-  ) : null;
-
   return (
     <div className={styles.shell} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
           <span className={styles.brandMark} aria-hidden="true" />
-          <span className={styles.moduleLabel}>Ayer Apex</span>
+          {expanded && <span className={styles.brandWordmark}>Ayer Apex</span>}
         </Link>
-        <nav className={styles.moduleNav} aria-label="Primary modules">{visibleModules.map(item => moduleLink(item))}</nav>
-        <div className={styles.railBottom}>{moduleLink(settings)}</div>
+        <nav className={styles.moduleNav} aria-label="Primary modules">
+          {visibleModules.map(item => moduleLink(item))}
+          <div className={styles.railBottom}>{moduleLink(settings)}</div>
+        </nav>
       </aside>
 
       <div className={styles.workspace}>
@@ -244,8 +232,9 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>
               {expanded ? <IconLayoutSidebarLeftCollapse size={20} stroke={1.7} /> : <IconLayoutSidebarLeftExpand size={20} stroke={1.7} />}
             </UnstyledButton>
-            <div className={styles.context}><span className={styles.contextName}>{selectedModule ? (lang === "mm" ? selectedModule.mm : selectedModule.en) : moduleKey === "settings" ? (lang === "mm" ? "ဆက်တင်" : "Settings") : "Dashboard"}</span></div>
-            <div className={styles.desktopSubnav}>{navigation}</div>
+            <div className={styles.context}>
+              <span className={styles.contextName}>Integrated Smart Property Management</span>
+            </div>
           </div>
           <div className={styles.utilities}>
             {now && <span className={styles.clock}><IconClock size={16} />{appDayjs(now).format("DD MMM · HH:mm")} MMT</span>}
@@ -270,7 +259,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">
           {[...visibleModules, settings].map(item => moduleLink(item, true))}
         </nav>}
-        <div className={styles.mobileSubnav}>{navigation}</div>
         <BreadcrumbContext.Provider value={breadcrumb}>
         <main data-dashboard-main="" className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
         </BreadcrumbContext.Provider>

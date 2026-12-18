@@ -7,10 +7,11 @@
 }
 .metrics {
   container-type: inline-size;
-  flex: 1 1 455px;
+  flex: 1 1 580px;
+  row-gap: 16px;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .metric {
   display: grid;
@@ -35,9 +36,9 @@
   height: 30px;
   border-radius: 9px;
 }
-@container (max-width: 465px) {
-  .metric { padding-inline: 6px; gap: 5px; align-content: start; }
-  .metric:first-child { border: 0; padding-left: 0; }
+@container (max-width: 583px) {
+  .metric { grid-column: span 2; padding-inline: 6px; gap: 5px; align-content: start; }
+  .metric:nth-child(odd) { border: 0; padding-left: 0; }
   .metric .icon { grid-row: auto; width: 26px; height: 26px; }
   .label { grid-column: 1 / -1; overflow-wrap: anywhere; }
 }

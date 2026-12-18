@@ -32,7 +32,6 @@ import {
   Pagination,
   UnstyledButton,
   Center,
-  Skeleton,
   Alert,
 } from "@mantine/core";
 import {
@@ -71,6 +70,7 @@ import { useCrud } from "@/components/crud/use-crud";
 
 type DashboardData = {
   generatedAt?: string;
+  visitorActivity: { totalVisits: number; visitorsOnSite: number };
   queues?: { visitorApprovalsPending: number };
   today?: { visitorApprovalsRequested: number; visitorsCheckedIn: number };
   stats: Record<string, { value: string; diff: number; description: string }>;
@@ -293,7 +293,7 @@ export default function DashboardPage() {
     setSortConfig({ key, direction });
   };
 
-  const { data: dash, isLoading: dashLoading, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard") });
+  const { data: dash, isLoading: dashLoading, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard"), refetchInterval: 60000 });
   const visitorCrud = useCrud("visitors");
   const recentVisitors = visitorCrud.rows.map((v) => ({
     row: v,
@@ -413,42 +413,45 @@ export default function DashboardPage() {
 
       <OverviewCards cards={cards} view={t.occupancy.viewDetail} />
 
-      <Paper withBorder radius="md" p="md">
-        {dashLoading ? <Skeleton height={48} radius="md" /> : dashError || !dash?.queues || !dash.today ? (
-          <Alert color="red" title={t.queueUnavailable}>
-            <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>{t.retry}</Button>
-          </Alert>
-        ) : (
-          <Group gap="md" justify="space-between">
-            <Group gap="sm" wrap="nowrap">
-              <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
-              <Stack gap={2}>
-                <h3 className={activity.title}>{t.visitorActivity}</h3>
-                <Text size="xs" c="dimmed">{t.todayHint}</Text>
-              </Stack>
+      {!dashLoading && (
+        <Paper withBorder radius="md" p="md">
+          {dashError || !dash?.queues || !dash.today || !dash.visitorActivity ? (
+            <Alert color="red" title={t.queueUnavailable}>
+              <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>{t.retry}</Button>
+            </Alert>
+          ) : (
+            <Group gap="md" justify="space-between">
+              <Group gap="sm" wrap="nowrap">
+                <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
+                <Stack gap={2}>
+                  <h3 className={activity.title}>{t.visitorActivity}</h3>
+                  <Text size="xs" c="dimmed">{t.todayHint}</Text>
+                </Stack>
+              </Group>
+              <div className={activity.metrics}>
+                {[
+                  { label: lang === "mm" ? "ဝင်ရောက်မှုစုစုပေါင်း" : "Total visits", value: dash.visitorActivity.totalVisits, icon: IconUsers },
+                  { label: t.onSite, value: dash.visitorActivity.visitorsOnSite, icon: IconMapPin },
+                  { label: t.visitorsCheckedInToday, value: dash.today.visitorsCheckedIn, icon: IconLogin },
+                  { label: t.pendingRequestedToday, value: dash.today.visitorApprovalsRequested, icon: IconClipboardList },
+                ].map(({ label, value, icon: Icon }) => (
+                  <div key={label} className={activity.metric}>
+                    <span className={activity.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
+                    <Text className="dashboard-chart-value">{value}</Text>
+                    <Text size="xs" c="dimmed" className={activity.label}>{label}</Text>
+                  </div>
+                ))}
+              </div>
+              {dash.queues.visitorApprovalsPending > 0 && (
+                <Button component={Link} href="/dashboard/visitors/approval?status=Pending" variant="light" color="orange" radius="md"
+                  leftSection={<IconShieldCheck size={18} />} rightSection={<Badge color="orange">{dash.queues.visitorApprovalsPending}</Badge>}>
+                  {t.reviewPending}
+                </Button>
+              )}
             </Group>
-            <div className={activity.metrics}>
-              {[
-                { label: t.onSite, value: visitorCrud.isLoading || visitorCrud.error ? "—" : activeVisitors.length, icon: IconMapPin },
-                { label: t.visitorsCheckedInToday, value: dash.today.visitorsCheckedIn, icon: IconLogin },
-                { label: t.pendingRequestedToday, value: dash.today.visitorApprovalsRequested, icon: IconClipboardList },
-              ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className={activity.metric}>
-                  <span className={activity.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
-                  <Text className="dashboard-chart-value">{value}</Text>
-                  <Text size="xs" c="dimmed" className={activity.label}>{label}</Text>
-                </div>
-              ))}
-            </div>
-            {dash.queues.visitorApprovalsPending > 0 && (
-              <Button component={Link} href="/dashboard/visitors/approval?status=Pending" variant="light" color="orange" radius="md"
-                leftSection={<IconShieldCheck size={18} />} rightSection={<Badge color="orange">{dash.queues.visitorApprovalsPending}</Badge>}>
-                {t.reviewPending}
-              </Button>
-            )}
-          </Group>
-        )}
-      </Paper>
+          )}
+        </Paper>
+      )}
 
       <ElectricityGauges language={lang} linkToRecords />
 
