@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import { setupUrl } from "./setup-url";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Alert, Badge, Button, Group, Modal, NumberInput, Paper, PasswordInput, Select,
+  Alert, Badge, Button, Group, NumberInput, Paper, PasswordInput, Select,
   Stack, Switch, Table, Text, TextInput, Title,
 } from "@mantine/core";
-import { IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
+import styles from "./hub-panels.module.css";
 import { notifications } from "@mantine/notifications";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,8 +80,6 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
   const client = useQueryClient();
   const params = useSearchParams();
   const selectedId = devicePage?.hubId ?? params.get("hub");
-  const [pairOpen, setPairOpen] = useState(false);
-  const [setupCode, setSetupCode] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
   const [removalTarget, setRemovalTarget] = useState<MatterHubView | null>(null);
@@ -125,13 +124,15 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
   const openHubForm = (current?: MatterHubView) => {
     router.push(current ? `/dashboard/aquara/${encodeURIComponent(current.id)}/edit` : hub ? `/dashboard/aquara/create?hub=${encodeURIComponent(hub.id)}` : "/dashboard/aquara/create");
   };
-  const pairHub = (event: React.FormEvent) => {
+  const pairHub = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!hub) return;
+    if (!hub || busy || hub.busy || pairing) return;
+    const form = event.currentTarget;
+    const setupCode = new FormData(form).get("setupCode");
     void run("pair", async () => {
       const job = await api<MatterPairJobView>(`/api/aquara/${hub.id}/pair`, { method: "POST", json: { setupCode } });
       setPairJobId(job.id);
-      setSetupCode("");
+      form.reset();
     });
   };
   const openDevice = (device: AquaraDeviceView) => {
@@ -182,7 +183,6 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
     if (!pairJobId || job?.id !== pairJobId || job.state === "running") return;
     setPairJobId(null);
     if (job.state === "done") {
-      setPairOpen(false);
       notifications.show({ color: job.warning ? "yellow" : "green", title: "Hub paired", message: job.warning ?? "Matter devices have been imported." });
     } else {
       notifications.show({ color: "red", title: "Pairing did not complete", message: job.error ?? "Open a new Matter pairing window and try again." });
@@ -253,13 +253,15 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         <Group justify="space-between" mb="md">
           <Text size="xs" className={dashboard.heroDescription}>Last hub response {hub.lastSeenAt ? formatAppTime(new Date(hub.lastSeenAt), "YYYY-MM-DD hh:mm A") : "—"}</Text>
           <Group gap="xs">
-            {!hub.commissionedAt && <Button loading={hub.busy} disabled={!!busy || hub.busy} leftSection={<IconLink size={16} />} onClick={() => { setSetupCode(""); setPairOpen(true); }}>Pair Hub</Button>}
             {hub.commissionedAt && <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
               const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
               notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
             })}>Refresh Devices</Button>}
             <Button variant="subtle" disabled={!!busy || hub.busy} onClick={() => openHubForm(hub)}>Edit Hub</Button>
-            <Button variant="subtle" onClick={() => setActivityOpen(true)}>Activity</Button>
+            <Button variant={activityOpen ? "light" : "subtle"} leftSection={<IconHistory size={16} />}
+              aria-expanded={activityOpen} aria-controls="hub-activity" onClick={() => setActivityOpen(open => !open)}>
+              {activityOpen ? "Hide Activity" : "Activity"}
+            </Button>
             <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove" && !forget} disabled={!!busy || hub.busy}
               onClick={() => openRemoval(hub)}>
               {hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}
@@ -268,14 +270,49 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
               loading={busy === "remove" && forget} onClick={() => openRemoval(hub, true)}>Forget Hub</Button>}
           </Group>
         </Group>
-        {hub.commissionedAt && <Alert color="gray.8" mb="md" title="Paired hub">Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Alert>}
+        {!hub.commissionedAt && <form className={styles.pair} onSubmit={pairHub}>
+          <div>
+            <Title order={3} size="h4">Pair Aqara Hub M3</Title>
+            <Text size="sm" mt={6} c="dimmed">In Aqara Home, open your Hub M3 and select <strong>Third-Party Matter Ecosystems</strong>. Keep the hub and server on the same local network.</Text>
+          </div>
+          <div className={styles.entry}>
+            <PasswordInput name="setupCode" label="Matter Setup Code" placeholder="11 or 21 digits, or MT: QR payload"
+              radius="md" required autoComplete="off" disabled={!!busy || hub.busy || pairing} />
+            <Button type="submit" radius="md" leftSection={<IconLink size={16} />} loading={busy === "pair" || pairing}
+              disabled={!!busy || hub.busy}>Pair Hub</Button>
+          </div>
+        </form>}
         {pairing && hub.pairingJob && <Alert color="gray.8" mb="md">{pairingStatus[hub.pairingJob.phase]}</Alert>}
         {hub.pairingJob?.state === "failed" && <Alert color="red" mb="md">{hub.pairingJob.error}</Alert>}
+        {activityOpen && <section id="hub-activity" className={styles.activity} aria-label="Device Activity">
+          <Group justify="space-between" px="md" py="xs">
+            <Title order={3} size="h4">Device Activity</Title>
+            <Button variant="subtle" size="xs" loading={activity.isFetching} onClick={() => void activity.refetch()}>Refresh</Button>
+          </Group>
+          {activity.isLoading && <Text role="status" p="md" size="sm">Loading activity…</Text>}
+          {activity.error && <Alert color="red">{activity.error.message}</Alert>}
+          {activity.data?.logs.length === 0 && <Text p="md" size="sm" c="dimmed">No device commands yet.</Text>}
+          {!!activity.data?.logs.length && <ul className={styles.logs} tabIndex={0} aria-label="Command history">
+            {activity.data.logs.map(log => <li key={log.id}>
+              <div className={styles.command}>
+                <strong>{log.deviceName ?? log.device?.name ?? "Device"}</strong>
+                <span>{activityCommand(log)}</span>
+              </div>
+              <time dateTime={log.executedAt}>{formatAppTime(new Date(log.executedAt), "YYYY-MM-DD hh:mm A")}</time>
+              <Badge variant="light" color={log.result === "succeeded" ? "teal" : log.result === "failed" ? "red" : log.result === "acknowledged" ? "blue" : "orange"}>
+                {log.result === "succeeded" ? "Hub reported setting" : log.result === "acknowledged" ? "Hub accepted" : log.result}
+              </Badge>
+              {log.errorMessage && <p>{log.errorMessage}</p>}
+            </li>)}
+          </ul>}
+        </section>}
+        {hub.commissionedAt && <>
         <Group gap="xs" mb="sm">
           <Title order={3} size="h4">Devices &amp; scenes</Title>
           <Badge variant="light" color="gray.8">{hub.devices.length}</Badge>
         </Group>
-        {!hub.commissionedAt ? <Text c="dimmed" size="sm">Pair the hub to discover its Matter devices.</Text> : !hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
+        <Text size="sm" c="dimmed" mb="md">Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Text>
+        {!hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
           <Table.ScrollContainer minWidth={930}>
             <Table verticalSpacing="sm">
               <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Rename (Mobile)</Table.Th><Table.Th>Endpoint</Table.Th><Table.Th>Assigned Room</Table.Th><Table.Th>Hub Reported State</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead>
@@ -304,6 +341,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             </Table>
           </Table.ScrollContainer>
         )}
+        </>}
       </Paper>}
 
       </>}
@@ -411,21 +449,6 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
           autoComplete="off" spellCheck={false} disabled={busy === "remove"}
           onChange={event => setForgetCode(event.currentTarget.value)} />}
       </ConfirmDeleteModal>
-      <Modal opened={pairOpen} onClose={() => { if (!busy && !pairing) { setPairOpen(false); setSetupCode(""); } }} title="Pair Aqara Hub M3" centered closeOnClickOutside={!busy && !pairing} withCloseButton={!busy && !pairing} closeOnEscape={!busy && !pairing}>
-        <form onSubmit={pairHub}><Stack>
-          <Text size="sm">On the Hub M3 page in Aqara Home, open Third-Party Matter Ecosystems and enter the current setup code. Keep the hub and server on the same local network.</Text>
-          <PasswordInput label="Matter Setup Code" description="11/21-digit Matter code or MT: QR payload." placeholder="Manual code or MT: QR payload" required autoComplete="off" value={setupCode} onChange={event => setSetupCode(event.currentTarget.value)} disabled={!!busy || pairing} />
-          {(pairing || busy === "pair") && <Alert role="status">{pairingStatus[hub?.pairingJob?.phase ?? "discovering"]}</Alert>}
-          {!pairing && hub?.pairingJob?.state === "failed" && <Alert color="red">{hub.pairingJob.error}</Alert>}
-          <Group justify="flex-end"><Button variant="default" disabled={!!busy || pairing} onClick={() => { setPairOpen(false); setSetupCode(""); }}>Cancel</Button><Button type="submit" loading={busy === "pair" || pairing}>Pair Hub</Button></Group>
-        </Stack></form>
-      </Modal>
-      <Modal opened={activityOpen} onClose={() => setActivityOpen(false)} title="Device Activity" size="lg" centered>
-        <Stack>{activity.error && <Alert color="red">{activity.error.message}</Alert>}{activity.data?.logs.length === 0 && <Text c="dimmed">No device commands yet.</Text>}{activity.data?.logs.map(log => <Paper key={log.id} withBorder p="sm" radius="md">
-          <Group justify="space-between"><Text fw={600} size="sm">{log.deviceName ?? log.device?.name ?? "Device"} · {activityCommand(log)}</Text><Badge color={log.result === "succeeded" ? "green" : "orange"}>{log.result === "succeeded" ? "Hub reported setting" : log.result === "acknowledged" ? "Hub accepted" : log.result}</Badge></Group>
-          <Text size="xs" c="dimmed">{formatAppTime(new Date(log.executedAt), "YYYY-MM-DD hh:mm A")}</Text>{log.errorMessage && <Text size="xs" c="red">{log.errorMessage}</Text>}
-        </Paper>)}</Stack>
-      </Modal>
     </Stack>
   );
 }
