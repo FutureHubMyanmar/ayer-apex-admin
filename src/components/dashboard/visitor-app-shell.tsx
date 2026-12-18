@@ -165,6 +165,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     const link = pages.length ? (
       <div key={href} ref={open && mobile === mobileOpen ? openGroup : undefined}>
         <button type="button" aria-label={label} aria-expanded={open} className={styles.moduleLink}
+          data-active={active ? (open && activePage ? "parent" : "current") : undefined}
           onClick={() => {
             if (!mobile) setExpanded(true);
             setOpenModule(open ? undefined : key);
