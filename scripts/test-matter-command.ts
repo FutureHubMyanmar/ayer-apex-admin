@@ -1,8 +1,89 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { PrismaClient } from "@prisma/client";
+import type { MatterAdapter } from "../src/lib/server/aquara/matter-adapter";
+import { forgetHubSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
+import { mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+
+function resetHubFixture() {
+  const hub = { id: "hub", code: "HUB-01", status: "Active", nodeId: "123", commissionedAt: new Date(), condoUnitId: "unit" };
+  const confirmation = { confirmationCode: hub.code, commissionedAt: hub.commissionedAt.toISOString() };
+  const calls: string[] = [];
+  const db = {
+    $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(db),
+    $queryRaw: async () => [],
+    $executeRaw: async () => calls.push("history"),
+    aquaraHub: {
+      findUnique: async () => ({ ...hub }), findUniqueOrThrow: async () => ({ ...hub }),
+      count: async () => 1,
+      update: async ({ data }: { data: object }) => Object.assign(hub, data),
+    },
+    aquaraCommandLog: { updateMany: async () => ({}), count: async () => 0 },
+    aquaraDevice: { deleteMany: async () => calls.push("devices"), updateMany: async () => ({}) },
+  };
+  const adapter: MatterAdapter = {
+    forget: async id => { calls.push("forget:" + id); },
+    unpair: async id => { calls.push("unpair:" + id); },
+    pair: async id => { calls.push("pair:" + id); },
+    endpoints: async () => [],
+    paired: async () => { throw new Error("Unexpected probe"); },
+    setOnOff: async () => { throw new Error("Unexpected command"); },
+  };
+  return { db: db as unknown as PrismaClient, hub, confirmation, adapter, calls };
+}
+
+test("Forget Hub clears only local pairing and permits pairing the same hub again", async () => {
+  const { db, hub, confirmation, adapter, calls } = resetHubFixture();
+  await unpairHub(db, hub.id, adapter, confirmation);
+  assert.deepEqual(calls, ["forget:123", "history", "devices"]);
+  assert.equal(hub.status, "Unpaired");
+  assert.equal(hub.nodeId, null);
+  assert.equal(hub.commissionedAt, null);
+  assert.equal(hub.condoUnitId, null);
+  const paired = await pairHub(db, hub.id, "test", adapter);
+  assert.equal(paired.id, "hub");
+  assert.equal(paired.status, "Active");
+  assert.notEqual(paired.nodeId, "123");
+  assert.equal(calls[3], "pair:" + paired.nodeId);
+});
+
+test("Forget Hub rejects missing, incorrect or stale confirmation and pending commands", async () => {
+  const { db, hub, confirmation, adapter, calls } = resetHubFixture();
+  assert.equal(forgetHubSchema.safeParse({}).success, false);
+  await assert.rejects(unpairHub(db, hub.id, adapter, { ...confirmation, confirmationCode: "other" }), { status: 409 });
+  await assert.rejects(unpairHub(db, hub.id, adapter, { ...confirmation, commissionedAt: null }), { status: 409 });
+  Object.assign(db.aquaraCommandLog, { count: async () => 1 });
+  await assert.rejects(unpairHub(db, hub.id, adapter, confirmation), { status: 409 });
+  assert.deepEqual(calls, []);
+  assert.equal(hub.status, "Active");
+});
+
+test("Normal Unpair still decommissions the remote hub", async () => {
+  const { db, hub, adapter, calls } = resetHubFixture();
+  await unpairHub(db, hub.id, adapter);
+  assert.deepEqual(calls, ["unpair:123", "history", "devices"]);
+});
+
+test("Mobile uses the rename until it is cleared", () => {
+  assert.equal(mobileDeviceName(" Bedroom ", "Channel 2"), "Bedroom");
+  assert.equal(mobileDeviceName("  ", "Channel 2"), "Channel 2");
+  assert.equal(mobileDeviceName("Channel 2", "Channel 2"), "Channel 2");
+});
+
+test("Mobile excludes offline and read-only endpoints while keeping actionable controls", () => {
+  const device = { icon: "lightbulb", available: true, supportsOnOff: false, cooling: null };
+  assert.equal(mobileControlType(device), null);
+  assert.equal(mobileControlType({ ...device, supportsOnOff: true, available: false }), null);
+  assert.equal(mobileControlType({ ...device, supportsOnOff: true }), "on-off");
+  assert.equal(mobileControlType({ ...device, icon: "scene" }), null);
+  assert.equal(mobileControlType({ ...device, icon: "scene", supportsOnOff: true }), "scene");
+  assert.equal(mobileControlType({ ...device, cooling: { canSetMode: false, setpoint: null } }), null);
+  assert.equal(mobileControlType({ ...device, cooling: { canSetMode: true } }), "cooling");
+  assert.equal(mobileControlType({ ...device, cooling: { setpoint: { celsius: 20 } } }), "cooling");
+});
 
 test("On/Off commands serialize with the real SDK without a void-payload validation error", async () => {
   for (const on of [true, false]) {

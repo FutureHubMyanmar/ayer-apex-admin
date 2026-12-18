@@ -121,7 +121,7 @@ export const panoramaResources: Record<string, ResourceDef> = {
     model: "panorama",
     prefix: "PANO",
     schema: z.object({ title: str, description: optStr, fileId: str, unitId: ref, buildingId: ref }),
-    include: { unit: true, building: true, file: { select: { id: true, name: true, size: true } } },
+    include: { unit: { select: { unitNumber: true } }, building: { select: { name: true } }, file: { select: { id: true, name: true, size: true } } },
     orderBy: { createdAt: "desc" },
     label: (r) => r.title,
     toData: async (input, tx) => {

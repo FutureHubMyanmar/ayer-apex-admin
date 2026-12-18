@@ -24,14 +24,14 @@
 
 .pageTitle {
   color: #1a1c1c;
-  font: 700 36px/44px 'Red Hat Display', sans-serif;
+  font: 600 28px/36px var(--ayer-ui-font);
   letter-spacing: -.5px;
 }
 
 @media (max-width: 767px) {
   .pageTitle {
     font-size: 28px;
-    line-height: 34px;
+    line-height: 36px;
   }
 }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
@@ -80,9 +82,10 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   locale: string;
   icon: ReactNode;
 }) {
-  const maximum = value === null ? undefined : capacity || scaleMaximum(value);
-  const angle = value === null || maximum === undefined ? undefined : (value / maximum) * 180 - 90;
-  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const maximum = capacity ?? (value === null ? undefined : scaleMaximum(value));
+  const dialValue = value === null || maximum === undefined ? undefined : Math.min(maximum, Math.max(0, value));
+  const angle = dialValue === undefined || maximum === undefined ? undefined : (dialValue / maximum) * 180 - 90;
+  const compact = useMemo(() => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }), [locale]);
 
   return (
     <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.card}>
@@ -97,8 +100,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
             role={value === null ? undefined : "meter"}
             aria-label={value === null ? undefined : label}
             aria-valuemin={value === null ? undefined : 0}
-            aria-valuemax={maximum}
-            aria-valuenow={value ?? undefined}
+            aria-valuemax={value === null ? undefined : maximum}
+            aria-valuenow={dialValue}
             aria-valuetext={valueLabel ?? undefined}
             aria-hidden={value === null || undefined}
           >
@@ -148,11 +151,11 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
   const reading = meter.isError ? undefined : meter.data;
   const status = meter.isPending ? t.loading : meter.isError ? t.error : reading?.total === 0 ? t.missing : t.offline;
   const current = live ? meter : query;
-  const cost = new Intl.NumberFormat(locale, { maximumFractionDigits: 7 });
+  const cost = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 7 }), [locale]);
   const { power, billing } = query.data ?? {};
   const powerValue = power?.averageKw ?? null;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: APP_TIME_ZONE });
+  const number = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }), [locale]);
+  const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: APP_TIME_ZONE }), [locale]);
   const month = billing ? monthFormat.format(appDayjs(`${billing.month}-01`).toDate()) : "";
   const emptyDescription = query.isPending ? t.loading : t.error;
   const powerDescription = power?.energyKwh != null
@@ -186,7 +189,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
             label={t.livePower}
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
-            capacity={reading && reading.total * reading.wattsPerSwitch}
+            capacity={100}
             value={reading?.watts ?? null}
             valueLabel={reading?.watts == null ? null : `${number.format(reading.watts)} W`}
             description={reading?.watts == null ? status : `${number.format(reading.active)}/${number.format(reading.total)} ${t.on} · ${number.format(reading.active)} × ${number.format(reading.wattsPerSwitch)} W`}
@@ -195,7 +198,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
             label={t.liveCost}
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
-            capacity={reading && reading.total * reading.wattsPerSwitch * reading.pricePerWatt}
+            capacity={50_000}
             value={reading?.amountKyat ?? null}
             valueLabel={reading?.amountKyat == null ? null : `${cost.format(reading.amountKyat)} ${t.kyat}`}
             description={reading?.amountKyat == null ? status : ""}

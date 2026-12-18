@@ -6,6 +6,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Paper, Table, Group, Button, Stack, Text, ActionIcon, ThemeIcon, TextInput, Avatar, Pagination, Box, SimpleGrid, UnstyledButton, Badge } from "@mantine/core";
@@ -57,8 +58,7 @@ const translations = {
 };
 
 export default function PaymentMethodPage() {
-  const crud = useCrud("payment-methods");
-  const paymentMethods = crud.rows;
+  const crud = useCrud("payment-methods", undefined, false);
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [searchQuery, setSearchQuery] = useState("");
@@ -88,19 +88,10 @@ export default function PaymentMethodPage() {
     setSortConfig({ key, direction });
   };
 
-  const filteredData = paymentMethods.filter(item => dateRange.matches(item._raw?.createdAt) &&
-    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.account.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.type.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
+  const pageData = useMenuPage("payment-methods", {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
   });
+  const sortedData = pageData.rows;
 
   const rows = sortedData.map((method) => (
     <Table.Tr key={method.id}>
@@ -145,7 +136,7 @@ export default function PaymentMethodPage() {
         <Button onClick={() => crud.openCreate()} color="#b0163f" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
       </Group>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "name", "type", "account", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "name", "type", "account", "status"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
@@ -171,7 +162,7 @@ export default function PaymentMethodPage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thLogo}</Text></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.thName}</Th>
               <Th sorted={sortConfig?.key === 'type'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('type')}>{t.thType}</Th>
@@ -180,14 +171,14 @@ export default function PaymentMethodPage() {
               <Table.Th data-actions-column c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thActions}</Text></Table.Th>
             </Table.Tr>
           </Table.Thead>
-          <Table.Tbody>{rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}</Table.Tbody>
+          <Table.Tbody>{rows}</Table.Tbody>
         </Table>
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredData.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
+            Showing {pageData.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       </ResourceListPanel>
     </Stack>

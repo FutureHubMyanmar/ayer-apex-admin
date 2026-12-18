@@ -1,10 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Red+Hat+Display:wght@500;600;700&display=swap');
-
 .header {
   background: #fff;
   border-bottom: 1px solid #e2e2e2;
   box-shadow: none;
-  font-family: 'Commissioner', sans-serif;
+  font-family: var(--ayer-ui-font);
 }
 
 .navbar {
@@ -13,7 +11,7 @@
   display: flex;
   flex-direction: column;
   box-shadow: none;
-  font-family: 'Commissioner', sans-serif;
+  font-family: var(--ayer-ui-font);
 }
 
 .navbarHeader {
@@ -87,15 +85,16 @@
   background-color: #f6f6f6;
   min-height: 100vh;
   color: #1a1c1c;
-  font-family: 'Commissioner', sans-serif;
+  font-family: var(--ayer-ui-font);
 }
 
 /* Shared visual language for the legacy dashboard pages. Their actions and
    page-specific layouts remain intact while they use the visitor palette. */
 .main :global(h1.mantine-Title-root) {
   color: #1a1c1c;
-  font-family: 'Red Hat Display', sans-serif;
+  font-family: var(--ayer-ui-font);
   letter-spacing: -.025em;
+  font: 600 28px/36px var(--ayer-ui-font);
 }
 
 .main :global(.mantine-Paper-root) {

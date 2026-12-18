@@ -7,17 +7,18 @@ import styles from "./visitor-breadcrumb.module.css";
 
 type BreadcrumbItem = { label: string; href?: string };
 
-type BreadcrumbRoute = { parent?: BreadcrumbItem & { en: string }; section?: BreadcrumbItem; current?: string };
+type BreadcrumbRoute = { home?: BreadcrumbItem; parent?: BreadcrumbItem & { en: string }; section?: BreadcrumbItem; current?: string };
 export const BreadcrumbContext = createContext<BreadcrumbRoute>({});
 
 export function VisitorBreadcrumb({ items: custom, title }: { items?: BreadcrumbItem[]; title?: string }) {
-  const { parent, section, current } = useContext(BreadcrumbContext);
+  const { home, parent, section, current } = useContext(BreadcrumbContext);
   const label = title ?? current;
   const items: BreadcrumbItem[] = custom ? [...custom] : [
     ...(section ? [section] : []),
     ...(label ? [{ label }] : []),
   ];
   // Keep record names, IDs and return links supplied by detail and form pages.
+  if (home && items[0]?.href === home.href) items.shift();
   const first = items[0];
   if (parent && custom && first && (first.label === parent.en || (first.href && first.href === parent.href))) {
     items[0] = { ...first, label: parent.label };
@@ -25,6 +26,7 @@ export function VisitorBreadcrumb({ items: custom, title }: { items?: Breadcrumb
     items.unshift(parent);
   }
   if (!items.length) return null;
+  if (home && items[0].href !== home.href) items.unshift(home);
   return <nav className={styles.breadcrumb} aria-label="Breadcrumb">
     {items.map((item, index) => <Fragment key={index}>
       {index > 0 && <IconChevronRight size={16} aria-hidden="true" />}

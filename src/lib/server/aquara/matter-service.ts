@@ -152,14 +152,26 @@ export async function pairHub(db: PrismaClient, id: string, setupCode: string, a
   } finally { activeHubActions.delete(id); }
 }
 
-export async function unpairHub(db: PrismaClient, id: string, adapter: MatterAdapter = matterAdapter) {
+export const forgetHubSchema = z.object({
+  confirmationCode: z.string().trim().min(1),
+  commissionedAt: z.string().datetime().nullable(),
+}).strict();
+
+export async function unpairHub(db: PrismaClient, id: string, adapter: MatterAdapter = matterAdapter, forget?: z.infer<typeof forgetHubSchema>) {
   if (activeHubActions.has(id)) throw new HttpError(409, "A hub operation is already running.");
   activeHubActions.add(id);
   try {
     const hub = await findHub(db, id);
-    if (!hub.nodeId) throw new HttpError(409, "Hub is not paired.");
+    const { nodeId } = hub;
+    if (!nodeId) throw new HttpError(409, "Hub is not paired.");
+    if (forget && (forget.confirmationCode !== hub.code || forget.commissionedAt !== (hub.commissionedAt?.toISOString() ?? null))) {
+      throw new HttpError(409, "Hub code or pairing changed. Refresh and confirm the hub again.");
+    }
     await db.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "AquaraHub" WHERE id = ${id} FOR UPDATE`;
+      if (!await tx.aquaraHub.count({ where: { id, nodeId, status: hub.status, commissionedAt: hub.commissionedAt } })) {
+        throw new HttpError(409, "Hub pairing changed. Refresh and try again.");
+      }
       await tx.aquaraCommandLog.updateMany({
         where: { hubId: id, result: "pending", executedAt: { lt: new Date(Date.now() - pendingGraceMs) } },
         data: { result: "unknown", completedAt: new Date(), errorMessage: "The previous operation ended without a confirmed result." },
@@ -168,12 +180,16 @@ export async function unpairHub(db: PrismaClient, id: string, adapter: MatterAda
       await tx.aquaraHub.update({ where: { id }, data: { status: "Unpairing" } });
     });
     try {
-      // If a prior request stopped after the Matter unpair, finish the local cleanup.
-      if ((hub.commissionedAt && hub.status !== "Unpairing") || await adapter.paired(hub.nodeId)) await adapter.unpair(hub.nodeId);
+      if (forget) {
+        await adapter.forget(nodeId);
+      } else if ((hub.commissionedAt && hub.status !== "Unpairing") || await adapter.paired(nodeId)) {
+        await adapter.unpair(nodeId);
+      }
     }
     catch (error) {
       await db.aquaraHub.update({ where: { id }, data: { status: hub.status } });
-      console.error({ event: "matter_unpair_failed", hubId: id, error: error instanceof Error ? error.message : "Unknown Matter error" });
+      console.error({ event: forget ? "matter_forget_failed" : "matter_unpair_failed", hubId: id, error: error instanceof Error ? error.message : "Unknown Matter error" });
+      if (forget) throw error instanceof HttpError ? error : new HttpError(502, "Could not clear local Matter storage. Check the server and retry Forget Hub.");
       throw error instanceof HttpError ? error : new HttpError(502, "The hub did not confirm unpairing. Its pairing and device assignments have been preserved. Check the local network and try again.");
     }
     await db.$transaction(async tx => {
@@ -183,7 +199,7 @@ export async function unpairHub(db: PrismaClient, id: string, adapter: MatterAda
         WHERE log."hubId" = ${id} AND log."deviceId" = device.id AND log."deviceName" IS NULL
       `;
       await tx.aquaraDevice.deleteMany({ where: { hubId: id } });
-      await tx.aquaraHub.update({ where: { id }, data: { status: "Unpaired", nodeId: null, condoUnitId: null, commissionedAt: null, lastSeenAt: null } });
+      await tx.aquaraHub.update({ where: { id, nodeId, status: "Unpairing" }, data: { status: "Unpaired", nodeId: null, condoUnitId: null, commissionedAt: null, lastSeenAt: null } });
     });
   } finally { activeHubActions.delete(id); }
 }

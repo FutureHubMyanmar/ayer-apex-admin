@@ -24,6 +24,20 @@ function noticeMatches(audience: string, r: MobileResident) {
 }
 
 /**
+ * Announcements/Notices entered via a date-only picker are stored at midnight (00:00:00).
+ * When posted on the same calendar day as createdAt, use createdAt so newly posted items
+ * sort at the very top instead of behind earlier items from the same day.
+ */
+function effectivePublishedDate(date: Date, createdAt: Date): Date {
+  const dVal = dayjs(date);
+  const cVal = dayjs(createdAt);
+  if (dVal.isSame(cVal, "day") && dVal.format("HH:mm:ss") === "00:00:00") {
+    return createdAt;
+  }
+  return date;
+}
+
+/**
  * The resident's notification feed: active announcements and notices, plus updates on
  * their own payments, bookings and service requests from the last 30 days.
  */
@@ -31,8 +45,8 @@ export async function notificationsFor(r: MobileResident) {
   const since = dayjs().subtract(30, "day").toDate();
   const now = new Date();
   const [announcements, notices, payments, bookings, requests, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
-    prisma.announcement.findMany({ where: { status: "Active" }, orderBy: { date: "desc" }, take: 30 }),
-    prisma.notice.findMany({ where: { status: "Active", OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }, orderBy: { date: "desc" }, take: 30 }),
+    prisma.announcement.findMany({ where: { status: "Active" }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
+    prisma.notice.findMany({ where: { status: "Active", OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
     prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, orderBy: { updatedAt: "desc" }, take: 20 }),
     prisma.amenityBooking.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { notIn: ["Pending"] } }, orderBy: { updatedAt: "desc" }, take: 20 }),
     r.unitId
@@ -83,9 +97,15 @@ export async function notificationsFor(r: MobileResident) {
       type: (a.priority === "High" ? "emergency" : "announcement") as MobileNotification["type"],
       title: a.title,
       message: a.content,
-      date: appISOString(a.date),
+      date: appISOString(effectivePublishedDate(a.date, a.createdAt)),
     })),
-    ...notices.filter((n) => noticeMatches(n.audience, r)).map((n) => ({ id: `ntc-${n.id}`, type: "notice" as const, title: n.title, message: n.content ?? "", date: appISOString(n.date) })),
+    ...notices.filter((n) => noticeMatches(n.audience, r)).map((n) => ({
+      id: `ntc-${n.id}`,
+      type: "notice" as const,
+      title: n.title,
+      message: n.content ?? "",
+      date: appISOString(effectivePublishedDate(n.date, n.createdAt)),
+    })),
     ...payments.map((p) => ({
       id: `pay-${p.id}-${p.status}`,
       type: "payment" as const,
@@ -191,5 +211,7 @@ export async function notificationsFor(r: MobileResident) {
       };
     }),
   ];
-  return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
+  return items
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 60);
 }

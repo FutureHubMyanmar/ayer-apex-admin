@@ -13,6 +13,8 @@ export type ConfirmDeleteModalProps = {
   subtitle?: string;
   message: string;
   warning: string;
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
   recordCode?: string;
   recordName?: string;
   confirmLabel: string;
@@ -26,7 +28,7 @@ export type ConfirmDeleteModalProps = {
 /** Reusable confirmation; the caller owns deletion and handles any errors. */
 export function ConfirmDeleteModal({
   opened, onClose, onConfirm, title, subtitle, message, warning, recordCode, recordName,
-  confirmLabel, cancelLabel, closeLabel, lang = "en", loading = false, onExitTransitionEnd,
+  confirmLabel, cancelLabel, closeLabel, lang = "en", loading = false, onExitTransitionEnd, children, confirmDisabled,
 }: ConfirmDeleteModalProps) {
   return <AdminModal opened={opened} onClose={onClose} title={title} subtitle={subtitle} closeLabel={closeLabel}
     closeDisabled={loading} lang={lang} onExitTransitionEnd={onExitTransitionEnd}>
@@ -37,10 +39,11 @@ export function ConfirmDeleteModal({
     <div className={styles.body}>
       <p className={styles.prompt}>{message}</p>
       <div className={styles.warning}><IconAlertTriangle size={16} aria-hidden="true" /><p>{warning}</p></div>
+      {children}
     </div>
     <AdminModalFooter className={styles.footer}>
       <Button type="button" variant="default" className={styles.cancel} onClick={onClose} disabled={loading}>{cancelLabel}</Button>
-      <Button type="button" className={styles.confirm} leftSection={<IconTrash size={18} />} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
+      <Button type="button" className={styles.confirm} leftSection={<IconTrash size={18} />} disabled={confirmDisabled} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
     </AdminModalFooter>
   </AdminModal>;
 }

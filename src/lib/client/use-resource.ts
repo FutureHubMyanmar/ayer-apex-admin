@@ -16,18 +16,32 @@ const LIVE_RESOURCES = new Set([
   "utility-bills", "internet-bills", "entertainment-bills",
   "maintenance-requests",
   "work-orders",
+  "amenities",
+  "gym-bookings",
+  "pool-bookings",
+  "meeting-bookings",
+  "bbq-bookings",
+  "event-bookings",
+  "deliveries",
 ]);
+export const resourceInterval = (resource: string) => LIVE_RESOURCES.has(resource) ? 5000 : false;
 const qs = (params?: Record<string, string | undefined>) => {
   const entries = Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "") as [string, string][];
   return entries.length ? `?${new URLSearchParams(entries)}` : "";
 };
 
-export function useResourceList(resource: string, params?: Record<string, string | undefined>, enabled = true) {
-  const query = useQuery({
+export function resourceListQuery(resource: string, params?: Record<string, string | undefined>) {
+  return {
     queryKey: [resource, "list", params ?? {}],
     queryFn: () => api<ResourceRow[]>(`${base(resource)}${qs(params)}`),
+  };
+}
+
+export function useResourceList(resource: string, params?: Record<string, string | undefined>, enabled = true) {
+  const query = useQuery({
+    ...resourceListQuery(resource, params),
     enabled,
-    refetchInterval: LIVE_RESOURCES.has(resource) ? 5000 : false,
+    refetchInterval: resourceInterval(resource),
   });
   return { ...query, rows: query.data ?? [] };
 }

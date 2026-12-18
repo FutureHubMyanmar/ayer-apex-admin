@@ -1,9 +1,12 @@
 "use client";
+import { useMenuPage } from "@/lib/client/menu-page";
+
 
 import { ExportSelectionProvider, ExportSelectRow, ExportSelectAll } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
 
+import { Pagination } from "@mantine/core";
 import { useCrud } from "@/components/crud/use-crud";
 import { SimpleGrid, Divider, Paper, Group, Button, TextInput, Stack, Card, Text, Badge, ThemeIcon, ActionIcon } from "@mantine/core";
 import { IconPlus, IconSearch, IconSpeakerphone, IconCalendar, IconEye, IconEdit, IconTrash } from "@tabler/icons-react";
@@ -47,11 +50,12 @@ const translations = {
 };
 
 export default function AnnouncementsPage() {
-  const crud = useCrud("announcements");
-  const announcements = crud.rows;
+  const crud = useCrud("announcements", undefined, false);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const dateRange = useListDateRange();
-  const filtered = announcements.filter((item) => dateRange.matches(item.date) && matchesResourceSearch(item, search, ["code", "title", "content", "priority", "date"]));
+  const dateRange = useListDateRange(setPage);
+  const pageData = useMenuPage("announcements", { page, search, start: dateRange.startDate, end: dateRange.endDate });
+  const filtered = pageData.rows;
   const { lang } = useTranslation();
   const t = translations[lang];
 
@@ -68,7 +72,7 @@ export default function AnnouncementsPage() {
         <Group justify="space-between" gap="xs">
           <ExportSelectAll label={t.selectAll} ids={filtered.map(row => String(row.id))} />
           <Group ml="auto">
-            <ListExportButtons title={t.title} source={{ rows: filtered, columns: ["code", "title", "content", "priority", "date"] }} />
+            <ListExportButtons title={t.title} source={{ rows: pageData.exportRows, columns: ["code", "title", "content", "priority", "date"] }} />
           </Group>
         </Group>
         <Divider mt="sm" />
@@ -81,7 +85,7 @@ export default function AnnouncementsPage() {
             radius="md"
             classNames={{ label: visitorStyles.inputLabel, input: visitorStyles.filterInput }}
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={(event) => { setPage(1); setSearch(event.currentTarget.value); }}
           />
           <ListDateFields range={dateRange} classNames={{ label: visitorStyles.inputLabel, input: visitorStyles.filterInput, placeholder: visitorStyles.datePlaceholder }} />
         </SimpleGrid>
@@ -120,6 +124,7 @@ export default function AnnouncementsPage() {
           ))}
         </Stack>
       </Paper></ExportSelectionProvider>
+      {pageData.total > 5 && <Pagination value={page} onChange={setPage} total={Math.ceil(pageData.total / 5)} />}
     </Stack>
   );
 }

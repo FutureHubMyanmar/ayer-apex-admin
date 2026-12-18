@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ActionIcon, Button, Group, Stack, Table, Text, ThemeIcon, UnstyledButton } from "@mantine/core";
@@ -38,9 +40,9 @@ export function ScheduleTimeline({ tasks, today, selectedDay, onSelectDay, local
   const weekEnd = weekStart.add(6, "day");
   const startKey = dateKey(weekStart);
   const endKey = dateKey(weekEnd);
-  const weekdays = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: APP_TIME_ZONE });
-  const dayLabels = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: APP_TIME_ZONE });
-  const dates = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: APP_TIME_ZONE });
+  const weekdays = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: APP_TIME_ZONE }), [locale]);
+  const dayLabels = useMemo(() => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: APP_TIME_ZONE }), [locale]);
+  const dates = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: APP_TIME_ZONE }), [locale]);
   const weekLabel = dates.formatRange(weekStart.toDate(), weekEnd.toDate());
   const columns = Array.from({ length: 7 }, (_, index) => {
     const date = weekStart.add(index, "day");

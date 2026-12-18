@@ -5,13 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
-import { serviceRequestScope, canManageServices } from "@/lib/service-permissions";
+import { sceneUnits } from "@/lib/server/scene-units";
 
 export const dynamic = "force-dynamic";
 
-const OPEN_WORK = ["Open", "Pending", "In Progress"];
-const OPEN_COMPLAINT = ["Pending", "In Progress"];
-const UNPAID = ["Unpaid", "Overdue"];
 
 /**
  * Everything the 3D view needs in one request: the building's 3D settings,
@@ -20,6 +17,9 @@ const UNPAID = ["Unpaid", "Overdue"];
  */
 export const GET = handle(async (_req: Request, { params }: { params: { id: string } }) => {
   const session = await requireSession();
+  const query = new URL(_req.url).searchParams;
+  const summary = query.get("view") === "summary";
+  const unitId = query.get("unit");
   const ctx = await getFormatCtx();
   const today = dayjs().startOf("day");
 
@@ -27,21 +27,9 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
     where: { id: params.id },
     include: {
       modelFile: { select: { id: true, name: true } },
-      panoramas: { where: { unitId: null }, include: { file: { select: { id: true } } } },
-      floors: { orderBy: { level: "asc" } },
-      units: {
-        orderBy: { unitNumber: "asc" },
-        include: {
-          unitType: true,
-          residents: { where: { status: "Active" }, include: { residentType: true } },
-          invoices: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
-          maintenanceFees: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
-          utilityBills: { where: { status: { in: UNPAID } }, include: { type: true }, orderBy: { dueDate: "asc" } },
-          maintenance: { where: { ...serviceRequestScope(session), status: { in: OPEN_WORK } }, include: { technician: true }, orderBy: { date: "desc" } },
-          complaints: { where: { ...(canManageServices(session) ? {} : { id: { in: [] as string[] } }), status: { in: OPEN_COMPLAINT } }, orderBy: { date: "desc" } },
-          panoramas: { include: { file: { select: { id: true } } } },
-        },
-      },
+      panoramas: { where: { unitId: null }, select: { id: true, title: true, fileId: true } },
+      floors: { select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
+      units: sceneUnits(session, summary, unitId),
     },
   });
   if (!building) throw new HttpError(404, "Building not found");
@@ -66,7 +54,7 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
   };
 
   const units = building.units.map((u) => {
-    const bills = [
+    const bills = summary ? [] : [
       ...u.invoices.map((i) => bill("invoice", i, "Invoice")),
       ...u.maintenanceFees.map((m) => bill("maintenance-fee", m, `Maintenance fee ${m.month}`)),
       ...u.utilityBills.map((b) => bill("utility-bill", b, `${b.type?.name ?? "Utility"} ${b.month}`)),
@@ -88,10 +76,10 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
       isServiceApartment: u.unitType?.isServiceApartment ?? false,
       isOffice: u.unitType?.isOffice ?? false,
       layout: u.layoutX != null && u.layoutY != null ? { x: u.layoutX, y: u.layoutY, w: u.layoutW, d: u.layoutD } : null,
-      residents: u.residents.map((r) => ({ id: r.id, name: r.name, phone: r.phone ?? "-", type: r.residentType?.name ?? "-" })),
+      residents: summary ? u.residents.map(({ name }) => ({ name })) : u.residents.map((r) => ({ id: r.id, name: r.name, phone: r.phone ?? "-", type: r.residentType?.name ?? "-" })),
       bills,
-      totalDue: money(totalDue, ctx),
-      maintenance: u.maintenance.map((m) => ({
+      totalDue: summary ? undefined : money(totalDue, ctx),
+      maintenance: summary ? [] : u.maintenance.map((m) => ({
         id: m.id,
         code: m.code,
         category: m.category,
@@ -100,11 +88,11 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
         date: d(m.date),
         technician: m.technician?.name ?? "Unassigned",
       })),
-      complaints: u.complaints.map((c) => ({ id: c.id, code: c.code, subject: c.subject, status: c.status, date: d(c.date) })),
-      panoramas: u.panoramas.map((p) => ({ id: p.id, title: p.title, imageUrl: `/api/files/${p.file.id}` })),
+      complaints: summary ? [] : u.complaints.map((c) => ({ id: c.id, code: c.code, subject: c.subject, status: c.status, date: d(c.date) })),
+      panoramas: summary ? [] : u.panoramas.map((p) => ({ id: p.id, title: p.title, imageUrl: `/api/files/${p.fileId}` })),
       flags: {
-        unpaid: bills.length,
-        overdue: bills.some((b) => b.overdue),
+        unpaid: u.invoices.length + u.maintenanceFees.length + u.utilityBills.length,
+        overdue: [...u.invoices, ...u.maintenanceFees, ...u.utilityBills].some((b) => b.dueDate < today.toDate()),
         maintenance: u.maintenance.length,
         urgent: u.maintenance.some((m) => m.priority === "High" || m.priority === "Urgent"),
         complaints: u.complaints.length,
@@ -128,7 +116,7 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
       modelOverlay: building.modelOverlay,
       modelUrl: building.modelFile ? `/api/files/${building.modelFile.id}` : null,
       modelFileName: building.modelFile?.name ?? null,
-      panoramas: building.panoramas.map((p) => ({ id: p.id, title: p.title, imageUrl: `/api/files/${p.file.id}` })),
+      panoramas: building.panoramas.map((p) => ({ id: p.id, title: p.title, imageUrl: `/api/files/${p.fileId}` })),
     },
     floors: building.floors.map((f) => ({ id: f.id, name: f.name, level: f.level, type: f.type })),
     units,

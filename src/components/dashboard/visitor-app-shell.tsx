@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionIcon, Menu, Tooltip, UnstyledButton } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
@@ -10,15 +10,14 @@ import {
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useVisibleTabs } from "@/hooks/use-visible-tabs";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
-import { api } from "@/lib/client/api";
-import type { DashboardSummary } from "@/lib/dashboard-summary";
+import { menuSummary } from "@/lib/client/menu-summary";
+import { loadMenuData } from "@/lib/client/menu-navigation";
 import { appDayjs } from "@/lib/date-time";
 import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
 import { canReadServices } from "@/lib/service-permissions";
@@ -66,7 +65,8 @@ const visitorPages = (session: Session | null) => [
 
 type SectionTab = { href: string; label: React.ReactNode };
 
-function SectionNavigation({ items, active, title, more }: {
+function SectionNavigation({ items, active, title, more, onNavigate }: {
+  onNavigate: (event: React.MouseEvent, href: string) => void;
   items: SectionTab[];
   active?: string;
   title: string;
@@ -84,7 +84,7 @@ function SectionNavigation({ items, active, title, more }: {
       </div>
       <div className={styles.subnav}>
         {items.slice(0, visible).map(({ href, label }) => (
-          <Link key={href} href={href} aria-current={href === active ? "page" : undefined} className={linkClass(href === active)}>
+          <Link key={href} href={href} onClick={event => onNavigate(event, href)} aria-current={href === active ? "page" : undefined} className={linkClass(href === active)}>
             {label}
           </Link>
         ))}
@@ -95,7 +95,7 @@ function SectionNavigation({ items, active, title, more }: {
             </Menu.Target>
             <Menu.Dropdown mah="70dvh" style={{ overflowY: "auto" }}>
               {hidden.map(({ href, label }) => (
-                <Menu.Item component={Link} key={href} href={href} aria-current={href === active ? "page" : undefined}
+                <Menu.Item component={Link} key={href} href={href} onClick={event => onNavigate(event, href)} aria-current={href === active ? "page" : undefined}
                   color={href === active ? "#b0163f" : undefined} fw={href === active ? 600 : 400}>
                   {label}
                 </Menu.Item>
@@ -142,7 +142,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const [now, setNow] = useState<Date | null>(null);
   const approvals = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
-    queryFn: () => api<DashboardSummary>("/api/resources/visitor-approvals/summary"),
+    queryFn: () => menuSummary("/api/resources/visitor-approvals/summary"),
     staleTime: 60_000,
     enabled: isVisitor,
   });
@@ -172,6 +172,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const page = contextPath === vipVisitor.href ? vipVisitor : sectionPages.find(item => item.href === contextPath);
   const section = sectionPages.find(item => item.href === activePage && item.href !== contextPath);
   const breadcrumb = {
+    home: { label: lang === "mm" ? "ဒက်ရှ်ဘုတ်" : "Dashboard", href: "/dashboard" },
     parent: modulePage && {
       en: modulePage.en,
       label: localized(modulePage),
@@ -180,12 +181,20 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     section: section && { label: localized(section), href: section.href },
     current: page ? localized(page) : config?.sources.find(item => item.href === contextPath)?.label[locale],
   };
+  const client = useQueryClient();
+  function onNavigate(event: React.MouseEvent, href: string) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || href === pathname) return;
+    loadMenuData(client, session, href, lang);
+  }
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
     const link = (
       <Link key={href} href={href} className={`${styles.moduleLink} ${active ? styles.moduleActive : ""}`}
-        aria-current={active ? "page" : undefined} aria-label={label} onClick={() => setMobileOpen(false)}>
+        aria-current={active ? "page" : undefined} aria-label={label} onClick={event => {
+          setMobileOpen(false);
+          onNavigate(event, href);
+        }}>
         <Icon size={20} stroke={1.7} aria-hidden="true" />
         <span className={styles.moduleLabel}>{label}</span>
       </Link>
@@ -200,7 +209,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   }
 
   const navigation = sectionPages.length ? (
-    <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage}
+    <SectionNavigation title={config?.title[locale] ?? "Dashboard pages"} active={activePage} onNavigate={onNavigate}
       more={lang === "mm" ? "နောက်ထပ်" : "More"}
       items={sectionPages.map(({ en, mm, href }) => ({
         href,
@@ -212,10 +221,10 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   ) : null;
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
-          <span className={styles.brandMark}><Image src="/ayar-apex-emblem.jpg" alt="" width={40} height={27} /></span>
+          <span className={styles.brandMark} aria-hidden="true" />
           <span className={styles.moduleLabel}>Ayer Apex</span>
         </Link>
         <nav className={styles.moduleNav} aria-label="Primary modules">{visibleModules.map(item => moduleLink(item))}</nav>
@@ -229,7 +238,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               aria-expanded={mobileOpen} aria-controls="visitor-mobile-navigation" onClick={() => setMobileOpen(!mobileOpen)}>
               {mobileOpen ? <IconX size={20} /> : <IconMenu2 size={20} />}
             </ActionIcon>
-            <span className={styles.mobileBrand}><Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex" width={32} height={22} /></span>
+            <span className={styles.mobileBrand} role="img" aria-label="Ayer Apex" />
             <UnstyledButton type="button" className={styles.railToggle} onClick={() => setExpanded(!expanded)}
               aria-expanded={expanded} aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>
@@ -263,7 +272,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </nav>}
         <div className={styles.mobileSubnav}>{navigation}</div>
         <BreadcrumbContext.Provider value={breadcrumb}>
-        <main className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
+        <main data-dashboard-main="" className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
         </BreadcrumbContext.Provider>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Collapse, Box, SimpleGrid, Select, Center } from "@mantine/core";
@@ -67,27 +68,13 @@ export default function StaffTypePage() {
     }
   }[lang === "mm" ? "mm" : "en"];
 
-  const crud = useCrud("staff-types");
-  const mockData = crud.rows;
+  const crud = useCrud("staff-types", undefined, false);
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item._raw?.createdAt)) return false;
-    const matchesSearch = 
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "All" || item.status === statusFilter;
-
-    return matchesSearch && matchesStatus;
+  const pageData = useMenuPage("staff-types", {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { status: statusFilter === "All" ? null : statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -158,7 +145,7 @@ export default function StaffTypePage() {
         </Button>
       </Group>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [["name", "code"], "description", "status", "count"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [["name", "code"], "description", "status", "count"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="md"
           onReset={() => {
@@ -194,7 +181,7 @@ export default function StaffTypePage() {
         <Table verticalSpacing="md" highlightOnHover>
           <Table.Thead bg="#b0163f">
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Th sorted={sortConfig?.key === 'name'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('name')}>{t.columns.name}</Th>
               <Th sorted={sortConfig?.key === 'description'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('description')}>{t.columns.description}</Th>
               <Th sorted={sortConfig?.key === 'status'} reversed={sortConfig?.direction === 'desc'} onSort={() => handleSort('status')}>{t.columns.status}</Th>
@@ -203,16 +190,16 @@ export default function StaffTypePage() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {rows.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+            {rows}
           </Table.Tbody>
         </Table>
         </Table.ScrollContainer>
 
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredData.length > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredData.length)} of {filteredData.length} entries
+            Showing {pageData.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(filteredData.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       </ResourceListPanel>
     </Stack>

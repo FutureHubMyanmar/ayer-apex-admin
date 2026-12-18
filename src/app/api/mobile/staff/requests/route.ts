@@ -154,24 +154,40 @@ export const PATCH = handle(async (req: Request) => {
       const unitLabel = rawUnit
         ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
         : "";
-      const users = await tx.user.findMany({ where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } }, include: { role: true } });
+      const completed = task.status === "Completed";
+      const awaitingResident = completed && request?.status === "Done";
+      const title = awaitingResident
+        ? (unitLabel ? `Resident approval pending for ${unitLabel}` : "Resident approval pending")
+        : completed
+          ? "Service task completed"
+          : (unitLabel ? `Work started in ${unitLabel}` : "Service task in progress");
+      const message = awaitingResident
+        ? `The technician marked ${request?.code ?? task.code} as Done. The request remains open until the resident approves the work.`
+        : completed
+          ? `${task.code} for ${request?.code ?? "request"} was completed by ${staff.name}.${request?.status === "Completed" ? " Request completed." : " Other tasks may still be open."}`
+          : `The technician has started work on service request ${request?.code ?? task.code}${unitLabel ? ` for ${unitLabel}` : ""}.`;
+      const notifType = completed ? "TASK_COMPLETED" : "TASK_IN_PROGRESS";
+      const now = new Date();
+      const [users, managerStaff] = await Promise.all([
+        tx.user.findMany({ where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } }, include: { role: true } }),
+        tx.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } }, select: { id: true } }),
+      ]);
       for (const user of users) {
         if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
-        const completed = task.status === "Completed";
-        const awaitingResident = completed && request?.status === "Done";
-        const title = awaitingResident
-          ? (unitLabel ? `Resident approval pending for ${unitLabel}` : "Resident approval pending")
-          : completed
-            ? "Service task completed"
-            : (unitLabel ? `Work started in ${unitLabel}` : "Service task in progress");
-        const message = awaitingResident
-          ? `The technician marked ${request?.code ?? task.code} as Done. The request remains open until the resident approves the work.`
-          : completed
-            ? `${task.code} for ${request?.code ?? "request"} was completed by ${staff.name}.${request?.status === "Completed" ? " Request completed." : " Other tasks may still be open."}`
-            : `The technician has started work on service request ${request?.code ?? task.code}${unitLabel ? ` for ${unitLabel}` : ""}.`;
         await tx.notification.create({ data: {
           code: await nextCode(tx, "NOT"), userId: user.id, requestId: task.requestId,
-          type: completed ? "TASK_COMPLETED" : "TASK_IN_PROGRESS", title, message,
+          type: notifType, title, message, createdAt: now,
+        } });
+      }
+      for (const person of managerStaff) {
+        if (person.id === staff.id) continue;
+        await tx.notification.create({ data: {
+          code: await nextCode(tx, "NOT"), staffId: person.id, requestId: task.requestId,
+          type: notifType, title, message, createdAt: now,
+        } });
+        await tx.pushDelivery.create({ data: {
+          staffId: person.id, title, body: message,
+          data: { type: notifType, taskId: task.id, taskCode: task.code, requestId: task.requestId, status: task.status },
         } });
       }
     }

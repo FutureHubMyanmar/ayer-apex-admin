@@ -8,6 +8,9 @@ import { canManageServices, serviceRequestScope, taskAssignedToUser } from "@/li
 import { HttpError } from "./session";
 import { visitorNameFromImage } from "./vip-recognition";
 
+// Temporarily hide parking tasks in the web VIP list only.
+const hideParking = true;
+
 const orderBy: Prisma.MaintenanceRequestOrderByWithRelationInput[] = [
   { vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" },
 ];
@@ -58,6 +61,9 @@ async function searchPage(session: Session, q: string, start: string | null, end
       LEFT JOIN "VisitorImageImport" i ON i."requestId" = r.id
       LEFT JOIN "VipIdentity" identity ON identity.id = r."vipIdentityId"
       WHERE r.category = 'VIP-Visitor'
+        ${hideParking ? Prisma.sql`AND NOT EXISTS (
+          SELECT 1 FROM "WorkOrder" p WHERE p."requestId" = r.id AND p.location = 'Parking'
+        )` : Prisma.empty}
         ${start ? Prisma.sql`AND v.registered_at >= ${appDayjs(start).toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
         ${end ? Prisma.sql`AND v.registered_at < ${appDayjs(end).add(1,"day").toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
     ), tasks AS (
@@ -98,6 +104,7 @@ export async function vipPage(session: Session, params: URLSearchParams) {
   }
   const where: Prisma.MaintenanceRequestWhereInput = {
     ...serviceRequestScope(session), category: "VIP-Visitor",
+    NOT: hideParking ? { workOrders: { some: { location: "Parking" } } } : undefined,
     vipVisitor: { is: { registeredAt: {
       gte: start ? appDayjs(start).toDate() : undefined,
       lt: end ? appDayjs(end).add(1, "day").toDate() : undefined,

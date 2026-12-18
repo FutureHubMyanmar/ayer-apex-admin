@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Table, Text, UnstyledButton } from "@mantine/core";
@@ -38,8 +40,8 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
   const leadingDays = (month.day() + 6) % 7;
   const firstWeekday = month.subtract(leadingDays, "day");
   const weekCount = Math.ceil((leadingDays + month.daysInMonth()) / 7);
-  const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: APP_TIME_ZONE });
-  const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: APP_TIME_ZONE });
+  const weekdayFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: APP_TIME_ZONE }), [locale]);
+  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: APP_TIME_ZONE }), [locale]);
 
   const byDay = new Map<string, T[]>();
   for (const event of events) {

@@ -94,13 +94,16 @@ export default function ToursPage() {
                   onClick={() => setViewing(r)}
                   style={{
                     cursor: "pointer",
-                    backgroundImage: r.imageUrl ? `url(${r.imageUrl})` : undefined,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
                     backgroundColor: "#212529",
                     position: "relative",
                   }}
                 >
+                  {r.imageUrl && <img key={r.imageUrl} alt="" loading="lazy" decoding="async"
+                    src={r.imageUrl + "/thumbnail"}
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
+                    onError={({ currentTarget }) => {
+                      if (currentTarget.getAttribute("src") !== r.imageUrl) currentTarget.src = r.imageUrl;
+                    }} />}
                   <Badge pos="absolute" top={10} left={10} color="teal" leftSection={<IconView360 size={12} />}>360°</Badge>
                 </Box>
               <Text size="xs" c="dimmed" mt="sm">{[r.building, r.unit].filter((x) => x && x !== "-").join(" · ") || r.code}</Text>

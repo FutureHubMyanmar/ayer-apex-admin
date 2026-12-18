@@ -1,13 +1,13 @@
-.page { display: flex; flex-direction: column; gap: 16px; color: #1a1c1c; font: 400 14px/20px 'Commissioner', sans-serif; }
-.pageTitle { margin: 0; font: 700 21px/26px 'Red Hat Display', sans-serif; }
+.page { display: flex; flex-direction: column; gap: 16px; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
+.pageTitle { margin: 0; font: 700 21px/26px var(--ayer-ui-font); }
 .profile { padding: 20px 18px 25px; border: 1px solid #dedfe2; border-top: 3px solid #ae1927; border-radius: 8px; background: #fff; }
 .profileTop, .identity, .nameLine, .actions { display: flex; align-items: center; gap: 12px; }
 .profileTop { justify-content: space-between; flex-wrap: wrap; }
 .identity { min-width: 0; gap: 16px; }
 .identity > div { min-width: 0; display: grid; align-content: center; min-height: 60px; border-left: 1px solid #dedfe2; padding-left: 16px; }
-.avatar { display: grid; place-items: center; flex: 0 0 60px; height: 60px; border-radius: 50%; background: #f9e9e9; color: #ae1927; font: 700 22px/28px 'Red Hat Display', sans-serif; }
+.avatar { display: grid; place-items: center; flex: 0 0 60px; height: 60px; border-radius: 50%; background: #f9e9e9; color: #ae1927; font: 700 22px/28px var(--ayer-ui-font); }
 .nameLine { flex-wrap: wrap; gap: 8px 12px; }
-.nameLine h2 { margin: 0 4px 0 0; overflow-wrap: anywhere; font: 700 19px/24px 'Red Hat Display', sans-serif; }
+.nameLine h2 { margin: 0 4px 0 0; overflow-wrap: anywhere; font: 700 19px/24px var(--ayer-ui-font); }
 .identity p { margin: 5px 0 0; font-size: 13px; font-weight: 500; }
 .actions { flex-wrap: wrap; gap: 8px; }
 .actions .primary, .actions .secondary {
@@ -16,7 +16,7 @@
   min-width: max-content;
   padding: 0 11px;
   border-radius: 6px;
-  font: 600 13px/18px 'Commissioner', sans-serif;
+  font: 600 13px/18px var(--ayer-ui-font);
 }
 .actions :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .actions .primary { background: var(--ayer-accent); border: 0; color: white; }
@@ -37,7 +37,7 @@
 }
 .metadata svg, .household svg { width: 18px; height: 18px; flex: none; color: #b0163f; }
 .tabList { display: flex; border: 1px solid #e2e2e2; border-radius: 10px; background: #fff; overflow: hidden; }
-.tab { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 11px 6px; border: 0; background: transparent; cursor: pointer; white-space: nowrap; color: #5d5f5f; font: 600 13px/20px 'Commissioner', sans-serif; }
+.tab { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 11px 6px; border: 0; background: transparent; cursor: pointer; white-space: nowrap; color: #5d5f5f; font: 600 13px/20px var(--ayer-ui-font); }
 .tab:last-child { flex-grow: 0; padding-inline: 14px; }
 .tab:hover { background: #f8f8f8; }
 .tab:focus-visible { outline: 2px solid #b0163f; outline-offset: -3px; }
@@ -45,10 +45,10 @@
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stat { min-width: 0; display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
 .statIcon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: 10px; background: #ffeced; color: #b0163f; }
-.stat span:not(.statIcon), .stat small { display: block; color: #5d5f5f; }.stat strong { display: block; font: 700 24px/30px 'Red Hat Display', sans-serif; }.stat small { font-size: 12px; }
+.stat span:not(.statIcon), .stat small { display: block; color: #5d5f5f; }.stat strong { display: block; font: 600 24px/30px var(--ayer-ui-font); }.stat small { font-size: 12px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }.side { display: grid; gap: 16px; }
 .billing button { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; padding: 12px 0; border: 0; border-bottom: 1px solid #e2e2e2; background: transparent; color: #1a1c1c; text-align: left; cursor: pointer; font: inherit; }.billing button:last-child { border: 0; }.billing button span:last-child, .household button { color: #b0163f; }.billing strong { font-size: 12px; }
-.household p { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }.household button { padding: 0; border: 0; background: none; font: 600 13px/20px 'Commissioner', sans-serif; cursor: pointer; }
+.household p { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }.household button { padding: 0; border: 0; background: none; font: 600 13px/20px var(--ayer-ui-font); cursor: pointer; }
 .note { margin: 12px 0 0; color: #5d5f5f; font-size: 12px; line-height: 18px; }.remove { display: flex; justify-content: flex-end; }
 .tableBody { padding: 0 !important; }
 .tableNote { margin: 0; padding: 12px 16px; }

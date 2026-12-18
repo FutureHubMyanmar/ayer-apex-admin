@@ -6,9 +6,10 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import type { ResourceRow } from "@/lib/client/use-resource";
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { usePropertyPage } from "@/lib/client/property-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useEffect, useState } from "react";
 import { Title, Paper, Table, Group, Button, TextInput, Stack, ActionIcon, Text, ThemeIcon, Pagination, UnstyledButton, Center, Select, Collapse, Box, SimpleGrid } from "@mantine/core";
@@ -70,8 +71,7 @@ const translations = {
 
 export default function UnitsPage() {
   const [search, setSearch] = useState("");
-  const crud = useCrud("units");
-  const elements = crud.rows;
+  const crud = useCrud("units", undefined, false);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activeTab, setActiveTab] = useState<string | null>("All");
   const [unitNumberFilter, setUnitNumberFilter] = useState<string | null>(null);
@@ -91,52 +91,37 @@ export default function UnitsPage() {
     setSortConfig({ key, direction });
   };
 
-  const unitNumbers = Array.from(new Set(elements.map(e => e.id)));
-  const unitTypes = Array.from(new Set(elements.map(e => e.type)));
-  const floors = Array.from(new Set(elements.map(e => e.floor.toString())));
-
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const filteredData = elements.filter(item => {
-    if (!dateRange.matches(item._raw?.createdAt)) return false;
-    const matchesTab = activeTab === "All" || item.status === activeTab;
-    const matchesUnitNumber = !unitNumberFilter || item.id === unitNumberFilter;
-    const matchesType = !typeFilter || item.type === typeFilter;
-    const matchesFloor = !floorFilter || item.floor.toString() === floorFilter;
-    return matchesTab && matchesUnitNumber && matchesType && matchesFloor && matchesResourceSearch(item, search, ["code","unitNumber","floor","building","type","resident","status"]);
-  });
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const list = usePropertyPage("units", activePage, search, sortConfig, dateRange, {
+    status: activeTab === "All" ? null : activeTab, id: unitNumberFilter, type: typeFilter, floor: floorFilter,
+  }, itemsPerPage);
+  const unitNumbers = list.options.id ?? [];
+  const unitTypes = list.options.type ?? [];
+  const floors = list.options.floor ?? [];
 
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
 
-  const itemsPerPage = 5;
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang];
 
   const getCount = (status: string) => {
-    if (status === "All") return elements.length;
-    return elements.filter(item => item.status === status).length;
+    if (status === "All") return list.stats?.total ?? 0;
+    return list.stats?.counts[status] ?? 0;
   };
 
   
 
   const columns: DataTableColumn<ResourceRow>[] = [
-    { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text size="sm" fw={500}>{item.code}</Text></Group> },
+    { key: "code", label: t.thUnitNumber, sortKey: "code", render: (item) => <Group gap="sm" wrap="nowrap"><ThemeIcon size="sm" variant="light" color={item.color}><IconBuildingCommunity size={16} /></ThemeIcon><Text data-record-code size="sm" fw={600}>{item.code}</Text></Group> },
     { key: "floor", label: t.thFloor, sortKey: "floor", render: (item) => item.floor },
     { key: "type", label: t.thType, sortKey: "type", render: (item) => t.types[item.type as keyof typeof t.types] || item.type },
     { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <ListStatusBadge status={item.status}>{t.status[item.status as keyof typeof t.status] || item.status}</ListStatusBadge> },
     { key: "resident", label: t.thResident, render: (item) => <Text size="sm" c={item.resident === "-" ? "dimmed" : "inherit"}>{item.resident}</Text> },
     { key: "actions", label: t.thActions, align: "right", render: (item) => <Group gap={4} justify="flex-end" wrap="nowrap">
       <ActionIcon component={Link} href={`/dashboard/units/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
-      <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+      <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(item, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
       <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
     </Group> },
   ];
@@ -149,10 +134,10 @@ export default function UnitsPage() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
         action={<Button component={Link} href="/dashboard/units/create" leftSection={<IconPlus size={16} />} className={styles.createButton}>{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={elements} loading={crud.isLoading} error={crud.error} statuses={["Occupied", "Available", "Maintenance"]} />
+      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>
 
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "floor", "type", "status", "resident"] }}
+      <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, "code", "floor", "type", "status", "resident"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
@@ -217,13 +202,14 @@ export default function UnitsPage() {
         </ListFilterPanel>
 
         <ResponsiveDataTable label={t.title}
-          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          rows={list.rows}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort}
           serialNumber={{ label: "No." }}
-          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage,
+          message={list.isLoading ? "Loading records..." : list.error ? "Records could not be loaded." : list.total === 0 ? "No records found." : undefined}
+          loading={list.isLoading}
+          pagination={{ onPageSizeChange: size => { setItemsPerPage(size); setPage(1); }, page: activePage, totalPages: Math.ceil(list.total / itemsPerPage), onChange: setPage,
             label: "Units pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
-          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+          footer={<Text size="sm" c="dimmed">Showing {list.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries</Text>}
         />
       </ResourceListPanel>
     </Stack>

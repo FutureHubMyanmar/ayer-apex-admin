@@ -4,6 +4,8 @@ import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import { d, dt } from "./format";
 import { getResidentFcmToken, sendPushToResident, sendPushToStaff } from "./push-notification";
+import { notifyVipStatus } from "./vip-notifications";
+import { visitorNameFromImage } from "./vip-recognition";
 
 export const taskStaffFields = { id: true, name: true, department: true, position: true } as const;
 export const taskStaffInclude = {
@@ -110,6 +112,34 @@ export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row
     })();
   }
   if (!record?.approvedAt || before?.approvedAt) return;
+  // Notify the resident on mobile when Admin Web approves their service request.
+  if (record.unitId && record.category !== "VIP-Visitor") {
+    const residents = await tx.resident.findMany({
+      where: { unitId: record.unitId, status: "Active" },
+      select: { id: true },
+    });
+    const title = `Service request ${record.code} approved`;
+    const body = `Management has approved your ${record.category.toLowerCase()} request. We'll notify you when a technician starts work.`;
+    void (async () => {
+      const seenTokens = new Set<string>();
+      for (const r of residents) {
+        const token = await getResidentFcmToken(r.id);
+        if (!token || seenTokens.has(token)) continue;
+        seenTokens.add(token);
+        sendPushToResident({
+          residentId: r.id,
+          title,
+          body,
+          data: {
+            type: "REQUEST_STATUS_UPDATED",
+            recipientRole: "resident",
+            requestId: record.id,
+            status: "Approved",
+          },
+        }).catch((err) => console.error("[PushNotification] Resident approve push failed:", err));
+      }
+    })();
+  }
   // The CRUD pre-read may predate another approval waiting on the same lock.
   if (await tx.workOrder.count({ where: { requestId: record.id } })) return;
   const categories: string[] = record.categories.length ? record.categories : [record.category];
@@ -200,6 +230,9 @@ export async function syncRequestStatus(tx: Tx, requestId: string) {
     ? (requiresResidentApproval && request.status !== "Completed" ? "Done" : "Completed")
     : active.some(t => t.status === "In Progress" || t.status === "Completed") ? "In Progress" : "Pending";
   await tx.maintenanceRequest.update({ where: { id: requestId }, data: { status } });
+  if (request.category === "VIP-Visitor") {
+    await tx.vipVisitor.updateMany({ where: { requestId }, data: { status } });
+  }
 }
 
 export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null, push = sendPushToStaff, actorStaffId?: string) {
@@ -213,6 +246,32 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
     }
   }
   if (record.requestId) await syncRequestStatus(tx, record.requestId);
+  if (
+    record.requestId &&
+    record.category === "VIP-Visitor" &&
+    before &&
+    record.status !== before.status &&
+    ["In Progress", "Completed", "Cancelled"].includes(record.status)
+  ) {
+    const vipReq = await tx.maintenanceRequest.findUnique({
+      where: { id: record.requestId },
+      include: {
+        vipVisitor: { select: { code: true, host: true } },
+        vipIdentity: { select: { displayName: true } },
+        visitorImage: { select: { fileName: true } },
+      },
+    });
+    if (vipReq) {
+      await notifyVipStatus(tx, {
+        requestId: vipReq.id,
+        code: vipReq.vipVisitor?.code ?? vipReq.code,
+        visitorName: visitorNameFromImage(vipReq.visitorImage?.fileName, vipReq.vipIdentity?.displayName),
+        host: vipReq.vipVisitor?.host ?? null,
+        location: record.location,
+        status: record.status,
+      });
+    }
+  }
   const prior = new Set(staffIdsFor(before));
   const assigned = await tx.workOrderAssignee.findMany({ where: { workOrderId: record.id }, select: { staffId: true } });
   for (const staffId of staffIdsFor({ ...record, assignees: assigned })) {

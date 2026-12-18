@@ -798,7 +798,7 @@ export function DashboardAppShell({
         </FocusTrap>
       </AppShell.Navbar>
 
-      <AppShell.Main className={classes.main}><ModuleNavigation session={session} />{children}</AppShell.Main>
+      <AppShell.Main data-dashboard-main="" className={classes.main}><ModuleNavigation session={session} />{children}</AppShell.Main>
     </AppShell>
   );
 }

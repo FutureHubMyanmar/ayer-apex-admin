@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { d, dt, tm } from "../src/lib/server/format";
-import { appDayjs, appISOString, fromPickerDate, toPickerDate } from "../src/lib/date-time";
+import { appDayjs, appISOString, formatAppTime, fromPickerDate, toPickerDate } from "../src/lib/date-time";
 import { date } from "../src/lib/server/zod";
 import { staffResources } from "../src/lib/server/resources/staff";
+
+test("list timestamps retain the original Myanmar calendar, offset and precision", () => {
+  for (const value of [
+    "1943-01-01T10:20:30.400Z", "2024-02-29T17:29:59.999Z",
+    "2024-02-29T17:30:00.000Z", "2026-12-31T17:30:00.007Z",
+    "2026-12-31T05:30:00.009Z", "2026-12-31T09:15:27.123Z", "invalid",
+  ]) {
+    const date = new Date(value);
+    for (const pattern of ["YYYY-MM-DDTHH:mm:ss.SSSZ", "YYYY-MM-DD", "YYYY-MM-DD HH:mm:ss",
+      "YYYY-MM-DD hh:mm A", "hh:mm A", "HH:mm", "MMM YYYY"]) {
+      assert.equal(formatAppTime(date, pattern), appDayjs(date).format(pattern), value + " " + pattern);
+    }
+  }
+});
 
 test("timestamps display in Myanmar time across UTC midnight", () => {
   const instant = new Date("2026-11-04T20:15:00.000Z");

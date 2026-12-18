@@ -17,8 +17,8 @@ const invoiceItem = z.object({
 });
 
 /** Shows Unpaid invoices whose due date has passed as Overdue. */
-const effectiveStatus = (status: string, dueDate?: Date | null) =>
-  status === "Unpaid" && dueDate && dayjs(dueDate).isBefore(dayjs(), "day") ? "Overdue" : status;
+export const effectiveStatus = (status: string, dueDate?: Date | null) =>
+  status === "Unpaid" && dueDate && d(dueDate) < d(new Date()) ? "Overdue" : status;
 
 /** Recomputes an invoice's status from its completed payments. */
 export async function syncInvoiceStatus(tx: Tx, invoiceId?: string | null) {

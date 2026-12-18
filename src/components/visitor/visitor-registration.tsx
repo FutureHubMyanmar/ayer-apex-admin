@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectionProvider } from "@/components/crud/export-selection";
@@ -106,7 +108,8 @@ function PassActions({ row, lang, onQr, onDelete }: {
 export function VisitorRegistration() {
   const { lang } = useTranslation();
   const t = words[lang];
-  const crud = useCrud("visitor-passes");
+  const crud = useCrud("visitor-passes", undefined, false);
+  const metadata = useMenuMetadata("visitor-passes");
   const { update, remove } = useResourceMutations("visitor-passes");
   const summary = useQuery({ queryKey: ["visitor-registration", "summary"], queryFn: () => api<Summary>("/api/visitor-dashboard/registration"), staleTime: 30_000 });
   const [search, setSearch] = useState("");
@@ -138,22 +141,15 @@ export function VisitorRegistration() {
     }
   }, [visibility.ready, visibility.hidden, sort]);
 
-  const options = (key: string) => Array.from(new Set(crud.rows.map((row) => value(row[key])).filter((item) => item !== "—" && item !== "-"))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const { matches } = dateRange;
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const rows = crud.rows.filter((row) => matches(row.validFrom) && (!query || `${value(row.code)} ${value(row.visitor)}`.toLowerCase().includes(query)) &&
-      (!unit || row.hostUnit === unit) && (!type || row.type === type) && (!status || row.status === status));
-    if (!sort) return rows;
-    const key = sort.key;
-    const sortValue = (row: ResourceRow) => key === "validFrom" || key === "validTo" ? row._raw?.[key] ?? row[key] : row[key];
-    return [...rows].sort((a, b) => value(sortValue(a)).localeCompare(value(sortValue(b)), undefined, { numeric: true, sensitivity: "base" }) * (sort.direction === "asc" ? 1 : -1));
-  }, [matches, crud.rows, search, unit, type, status, sort]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const options = (key: string) => Array.from(new Set(metadata.rows.map((row) => value(row[key])).filter((item) => item !== "—" && item !== "-"))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const pageData = useMenuPage("visitor-passes", { page, search, start: dateRange.startDate, end: dateRange.endDate,
+    sort, filters: { hostUnit: unit, type, status } });
+  const filtered = pageData.rows;
+  const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const last = Math.min(currentPage * pageSize, filtered.length);
+  const visible = filtered;
+  const first = pageData.total ? (currentPage - 1) * pageSize + 1 : 0;
+  const last = Math.min(currentPage * pageSize, pageData.total);
   const hasSelectFilters = dateRange.active || Boolean(unit || type || status);
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
   const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setType(null); setStatus(null); setPage(1); };
@@ -197,7 +193,7 @@ export function VisitorRegistration() {
     }
   };
   const actions = (row: ResourceRow) => <PassActions row={row} lang={lang} onQr={setQrRow} onDelete={setDeleteRow} />;
-  const avatar = (row: ResourceRow) => <span className={`${styles.avatar} ${crud.rows.findIndex((item) => item.id === row.id) % 2 ? styles.avatarNeutral : ""}`} aria-hidden="true">{initials(value(row.visitor))}</span>;
+  const avatar = (row: ResourceRow) => <span className={`${styles.avatar} ${metadata.rows.findIndex((item) => item.id === row.id) % 2 ? styles.avatarNeutral : ""}`} aria-hidden="true">{initials(value(row.visitor))}</span>;
   const person = (row: ResourceRow) => <div className={styles.person}>{avatar(row)}<div className={styles.personDetails}><strong title={value(row.visitor)}>{value(row.visitor)}</strong></div></div>;
   const host = (row: ResourceRow) => {
     const unit = detailText(row.hostUnit);
@@ -228,7 +224,7 @@ export function VisitorRegistration() {
     { label: t.singleEntry, count: summary.data?.singleEntry, note: summary.data ? `${summary.data.total ? Math.round(summary.data.singleEntry / summary.data.total * 100) : 0}%` : "—", tone: "info" },
     { label: t.expired, count: summary.data?.expired, note: summary.data ? `${summary.data.expired} ${t.expired.toLowerCase()}` : "—", tone: "error" },
   ];
-  const message = crud.isLoading ? t.loading : crud.error ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void crud.refetch()}>{t.retry}</UnstyledButton></> : !filtered.length ? hasFilters ? t.noMatch : t.empty : undefined;
+  const message = (pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.error || metadata.error) ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</UnstyledButton></> : !pageData.total ? hasFilters ? t.noMatch : t.empty : undefined;
 
   return <div className={styles.page} lang={lang === "mm" ? "my" : "en"}>
     <section className={styles.hero} aria-labelledby="registration-title">
@@ -248,7 +244,7 @@ export function VisitorRegistration() {
           : t.registered}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.registered} disabled={!visibility.ready} hidden={columns.flatMap((c, i) => visibility.isVisible(c.key) ? [] : [i + 1])}
-            source={{ rows: filtered, columns: ["code", "visitor", "hostUnit", "type", "validFrom", "validTo", "status"] }} />
+            source={{ rows: pageData.exportRows, columns: ["code", "visitor", "hostUnit", "type", "validFrom", "validTo", "status"] }} />
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton}
             title={hasSelectFilters ? t.filterActive : t.filterButton} aria-expanded={filterOpen} aria-controls="visitor-registration-filters"
             data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}>
@@ -319,7 +315,7 @@ export function VisitorRegistration() {
             </div>}
           </div>;
         }}
-        footer={<span className={styles.resultCount}>{t.showing(first, last, filtered.length)}{summary.data && summary.data.total > 5000 && crud.rows.length >= 5000 ? ` · ${t.limited}` : ""}</span>}
+        footer={<span className={styles.resultCount}>{t.showing(first, last, pageData.total)}</span>}
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
     </section></ExportSelectionProvider>
 

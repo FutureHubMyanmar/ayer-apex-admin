@@ -6,7 +6,7 @@ import { RecordViewLink } from "@/components/dashboard/record-view-link";
 import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Alert, Badge, Box, Button, Center, Grid, Group, Paper, Progress, Select,
@@ -18,13 +18,16 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxi
 import { DashboardChartContainer } from "./dashboard-chart-container";
 import { ElectricityGauges, electricitySummaryQueryKey } from "./electricity-gauges";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
+import { menuSummary } from "@/lib/client/menu-summary";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useTranslation } from "@/hooks/useTranslation";
-import { api, ApiError } from "@/lib/client/api";
+import { ApiError } from "@/lib/client/api";
 import type { DashboardLabel, DashboardSource, MenuDashboard } from "@/lib/menu-dashboards";
 import classes from "./menu-dashboard.module.css";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
-import { useResourceList, type ResourceRow } from "@/lib/client/use-resource";
+import { unitDirectoryQuery } from "@/lib/client/property-page";
+import { menuQueries } from "@/lib/client/menu-page";
+import { type ResourceRow } from "@/lib/client/use-resource";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { OverviewCards } from "./overview-cards";
 
@@ -89,25 +92,27 @@ export function MenuDashboardView({ menu, config, sources }: {
   const t = words[lang];
   const label = (value: DashboardLabel) => value[lang === "mm" ? 1 : 0];
   const statusLabel = (value: string) => lang === "mm" ? statusLabels[value] ?? value : value;
-  const format = (value: number) => value.toLocaleString(lang === "mm" ? "my-MM" : "en-US");
+  const format = useMemo(() => new Intl.NumberFormat(lang === "mm" ? "my-MM" : "en-US").format, [lang]);
   const client = useQueryClient();
   const [selected, setSelected] = useState(config.focus ?? sources[0]?.id ?? "");
   const [search, setSearch] = useState("");
   const [directorySort, setDirectorySort] = useState<DataTableSort | null>(null);
-  const units = useResourceList("units", { take: "100" }, menu === "property" && sources.some(source => source.id === "units"));
-  const residents = useResourceList("residents", { take: "100" }, menu === "residents" && sources.some(source => source.id === "residents"));
+  const unitQuery = useQuery({ ...unitDirectoryQuery, enabled: menu === "property" && sources.some(source => source.id === "units") });
+  const units = { ...unitQuery, rows: unitQuery.data ?? [] };
+  const residentQuery = useQuery({ ...menuQueries("residents", { page: 1, size: 100, scope: "directory" }).page, enabled: menu === "residents" && sources.some(source => source.id === "residents") });
+  const residents = { ...residentQuery, rows: residentQuery.data?.rows ?? [] };
   const focus = sources.find(source => source.id === selected) ?? sources[0];
   const summaries = useQueries({
     queries: sources.map(source => ({
       queryKey: ["menu-summary", source.url],
-      queryFn: () => api<DashboardSummary>(source.url),
+      queryFn: () => menuSummary(source.url),
       staleTime: 60_000,
       retry,
     })),
   });
   const detail = useQuery({
     queryKey: ["menu-summary", focus?.url, "trend"],
-    queryFn: () => api<DashboardSummary>(`${focus!.url}?trend=1`),
+    queryFn: () => menuSummary(focus!.url, true),
     enabled: !!focus,
     staleTime: 60_000,
     retry,
@@ -167,7 +172,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   const directoryTitle = menu === "property" ? (lang === "mm" ? "ယူနစ်စာရင်း" : "Unit Directory") : (lang === "mm" ? "နေထိုင်သူစာရင်း" : "Resident Directory");
   const directoryHref = menu === "property" ? "/dashboard/units" : "/dashboard/residents/directory";
   const directoryColumns: DataTableColumn<ResourceRow>[] = [
-    { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}><span className={classes.avatar}>{String(menu === "property" ? row.unitNumber ?? "U" : row.name ?? "R").slice(0, 2).toUpperCase()}</span><div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
+    { key: "identity", label: menu === "property" ? (lang === "mm" ? "ယူနစ်" : "Unit") : (lang === "mm" ? "နေထိုင်သူ" : "Resident"), sortKey: menu === "property" ? "unitNumber" : "name", render: row => <div className={classes.identity}>{!isUnit && <span className={classes.avatar} aria-hidden="true">{String(row.name ?? "R").slice(0, 2).toUpperCase()}</span>}<div><strong>{menu === "property" ? row.unitNumber : row.name}</strong><small>{menu === "property" ? row.floorName : row.unit}</small></div></div> },
     { key: "building", label: lang === "mm" ? "အဆောက်အအုံ" : "Building", sortKey: "building", render: row => row.building || "—" },
     { key: "type", label: lang === "mm" ? "အမျိုးအစား" : "Type", sortKey: menu === "property" ? "type" : "residentType", render: row => menu === "property" ? row.type : row.residentType },
     { key: "status", label: lang === "mm" ? "အခြေအနေ" : "Status", sortKey: "status", render: row => <ListStatusBadge status={row.status} /> },
@@ -228,7 +233,7 @@ export function MenuDashboardView({ menu, config, sources }: {
           }}
         >
           {filters.panel}
-          <ResponsiveDataTable label={directoryTitle} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
+          <ResponsiveDataTable label={directoryTitle} loading={directory.isLoading} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
             serialNumber={{ label: "No." }} sort={directorySort} onSort={key => setDirectorySort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }))}
             message={directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : directoryRows.length === 0 ? (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.") : undefined} />
           <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေပြီး ၆ ခုအထိ ပြထားသည်" : "Showing up to 6 matches from the first 100 records"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>

@@ -68,7 +68,10 @@ export const authOptions: AuthOptions = {
       if (session.user) {
         // Resolve current access on every session read so disabling an account or
         // changing a role takes effect without waiting for its JWT to expire.
-        const current = await prisma.user.findUnique({ where: { id: token.id as string }, include: { role: true } });
+        const current = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { status: true, email: true, role: { select: { name: true, status: true, permissions: true } } },
+        });
         session.user.id = token.id as string;
         session.user.active = current?.status === "Active" && current.role?.status === "Active"
           && (!maxDemoAdminOnly() || current.email === MAX_DEMO_ADMIN);

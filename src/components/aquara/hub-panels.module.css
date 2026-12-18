@@ -1,0 +1,63 @@
+.pair, .activity {
+  margin-bottom: 16px;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: #fafafa;
+  color: #1a1c1c;
+  container-type: inline-size;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+  padding: 20px;
+}
+
+.pair > div:first-child { flex: 1 1 320px; }
+.entry {
+  flex: 1 1 420px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.logs {
+  max-height: min(48dvh, 460px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 0 0 12px 12px;
+  background: white;
+  scrollbar-width: thin;
+}
+
+.logs:focus-visible { outline: 2px solid #b0163f; outline-offset: -2px; }
+.logs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 170px;
+  align-items: center;
+  justify-items: end;
+  gap: 4px 16px;
+  padding: 14px 16px;
+  border-top: 1px solid #e2e2e2;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.command { justify-self: start; }
+.command strong { font-weight: 600; }
+.command span { margin-inline-start: 10px; color: #5d5f5f; }
+.logs time { color: #5d5f5f; font-size: 12px; font-variant-numeric: tabular-nums; }
+.logs p { grid-column: 1 / -1; justify-self: start; margin: 0; font-size: 13px; color: #9b361c; }
+
+@container (max-width: 660px) {
+  .logs li { grid-template-columns: 1fr; justify-items: start; gap: 6px; }
+}
+
+@container (max-width: 420px) {
+  .entry { grid-template-columns: minmax(0, 1fr); }
+}

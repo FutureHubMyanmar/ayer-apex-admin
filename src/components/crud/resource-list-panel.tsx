@@ -5,6 +5,9 @@ import { ExportSelectionProvider } from "./export-selection";
 import type { ListSource } from "@/lib/client/list-export";
 import { ActionIcon, Checkbox, Group, Paper, Popover, Text, TextInput } from "@mantine/core";
 import { IconColumns3, IconFilter, IconSearch } from "@tabler/icons-react";
+import { usePathname } from "next/navigation";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { ResourceListFilterContext } from "./resource-list-context";
@@ -32,7 +35,14 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [columns, setColumns] = useState<{ index: number; label: string }[]>([]);
-  const [hidden, setHidden] = useState<number[]>([]);
+  const pathname = usePathname();
+  const { lang } = useTranslation();
+  const [comfortable, setComfortable] = useState(false);
+  const keys = exportSource.columns.map((_, index) => String(index + 1));
+  const visibility = useTableColumnVisibility(
+    "panel:" + pathname + ":" + JSON.stringify(exportSource.columns), keys,
+  );
+  const hidden = visibility.hidden.map(Number);
   const panelRef = useRef<HTMLDivElement>(null);
   const id = `resource-list-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
@@ -46,7 +56,7 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   };
 
   return <ExportSelectionProvider><ResourceListFilterContext.Provider value={filtersOpen}>
-    <Paper ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
+    <Paper data-density={comfortable ? "comfortable" : "compact"} ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
       <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
         <div className={`${styles.title} dashboard-heading`}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
@@ -67,7 +77,10 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
               {columns.map((column) => <Checkbox key={column.index} mb="xs" size="xs" color="#b0163f" label={column.label}
                 checked={!hidden.includes(column.index)} disabled={exportSource.columns[column.index - 1] != null && !hidden.includes(column.index) &&
                   !columns.some(other => other.index !== column.index && exportSource.columns[other.index - 1] != null && !hidden.includes(other.index))}
-                onChange={() => setHidden((current) => current.includes(column.index) ? current.filter((index) => index !== column.index) : [...current, column.index])} />)}
+                onChange={() => visibility.toggle(String(column.index))} />)}
+              <Checkbox mt="md" color="#b0163f" size="xs" checked={comfortable}
+                label={lang === "mm" ? "အတန်းအကွာအဝေး ချဲ့ရန်" : "Comfortable rows"}
+                onChange={event => setComfortable(event.currentTarget.checked)} />
             </Popover.Dropdown>
           </Popover>
         </Group>

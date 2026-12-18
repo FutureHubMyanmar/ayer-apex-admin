@@ -15,6 +15,7 @@ import {
   IconCalendar, IconCalendarStats, IconChevronLeft, IconEdit, IconEye, IconFilter, IconList, IconMapPin,
   IconPlus, IconSearch, IconTimeline, IconTrash,
 } from "@tabler/icons-react";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ResourceRow } from "@/lib/client/use-resource";
@@ -136,12 +137,14 @@ const translations = {
 const taskHref = (task: ResourceRow) => `/dashboard/maintenance/preventive/${task.id}`;
 
 export default function PreventiveMaintenancePage() {
-  const crud = useCrud("preventive-tasks");
+  const [view, setView] = useState("calendar");
+  const crud = useCrud("preventive-tasks", undefined, false);
+  const metadata = useMenuMetadata("preventive-tasks");
+  const available = metadata.rows;
   const { lang } = useTranslation();
   const t = translations[lang === "mm" ? "mm" : "en"];
   const locale = lang === "mm" ? "my" : "en";
   const today = appDayjs().format("YYYY-MM-DD");
-  const [view, setView] = useState("calendar");
   const [listPage, setListPage] = useState(1);
   const dateRange = useListDateRange(setListPage);
   const [selectedDay, setSelectedDay] = useState(today);
@@ -149,20 +152,18 @@ export default function PreventiveMaintenancePage() {
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const locations = Array.from(new Set<string>(crud.rows.map((task) => task.location))).sort();
-  const statuses = Array.from(new Set<string>([...Object.keys(STATUS_COLORS), ...crud.rows.map((task) => task.status)]));
+  const locations = Array.from(new Set<string>(available.map((task) => task.location))).sort();
+  const statuses = Array.from(new Set<string>([...Object.keys(STATUS_COLORS), ...available.map((task) => task.status)]));
   const search = searchQuery.trim().toLowerCase();
-  const filteredTasks = crud.rows.filter((task) => dateRange.matches(task.nextDue) && (
+  const filteredTasks = available.filter((task) => dateRange.matches(task.nextDue) && (
     (!locationFilter || task.location === locationFilter) &&
     (!statusFilter || task.status === statusFilter) &&
     (task.equipment.toLowerCase().includes(search) || task.code?.toLowerCase().includes(search))
   ));
 
   const [sort, setSort] = useState<ScheduleSort>(null);
-  const sorted = sort ? [...filteredTasks].sort((a, b) => {
-    const order = String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? ""), undefined, { numeric: true });
-    return sort.direction === "asc" ? order : -order;
-  }) : filteredTasks;
+  const pageData = useMenuPage("preventive-tasks", { page: listPage, search, sort,
+    start: dateRange.startDate, end: dateRange.endDate, filters: { location: locationFilter, status: statusFilter } }, view === "list");
 
   const taskActions = (task: ResourceRow, includeView = true) => (
     <Group gap={4} justify="flex-end" wrap="nowrap">
@@ -236,11 +237,11 @@ export default function PreventiveMaintenancePage() {
             </Grid>
           </ListFilterPanel>
 
-          {crud.isLoading ? (
+          {metadata.isLoading || pageData.isLoading ? (
             <Center mih={240}><Loader /></Center>
-          ) : crud.error ? (
+          ) : metadata.error || pageData.error ? (
             <Alert color="red" title={t.loadError}>
-              <Button variant="light" color="red" size="xs" onClick={() => void crud.refetch()}>{t.retry}</Button>
+              <Button variant="light" color="red" size="xs" onClick={() => void Promise.all([metadata.refetch(), pageData.refetch()])}>{t.retry}</Button>
             </Alert>
           ) : (
             <>
@@ -275,9 +276,9 @@ export default function PreventiveMaintenancePage() {
                 />
               )}
               <Box display={view === "list" ? undefined : "none"}>
-                <ResourceListPanel exportSource={{ rows: sorted, columns: ["code", ["equipment", "location"], "frequency", "nextDue", "status"] }}
+                <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["equipment", "location"], "frequency", "nextDue", "status"] }}
                   title={t.title} search={searchQuery} showFilters={false} onSearchChange={(value) => { setSearchQuery(value); setListPage(1); }}>
-                  <ScheduleList tasks={sorted} sort={sort} setSort={setSort} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
+                  <ScheduleList tasks={pageData.rows} total={pageData.total} sort={sort} setSort={setSort} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
                 </ResourceListPanel>
               </Box>
             </>

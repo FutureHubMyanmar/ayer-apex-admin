@@ -8,8 +8,8 @@ import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, ActionIcon, Pagination, UnstyledButton, Center, Checkbox } from "@mantine/core";
 import { IconCash, IconChevronLeft, IconEye, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
+import { useReportPage } from "@/lib/client/report-page";
 import { useReportDates } from "../use-report-dates";
 import Link from "next/link";
 
@@ -50,25 +50,28 @@ export default function PaymentReportPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  const { data: reportRows = [] } = useQuery({ queryKey: ["report", "payment"], queryFn: () => api<any[]>("/api/reports/payment") });
-  const query = search.trim().toLowerCase();
-  const filteredRows = reportRows.filter((row) =>
-    dates.matches(row) &&
-    [row.code, row.title, row.period, row.status].some((value) =>
-      String(value ?? "").toLowerCase().includes(query),
-    ),
-  );
-  const sortedData = filteredRows.sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const report = useReportPage("payment", activePage, search, dates, sortConfig);
+  const pageRows = report.rows;
+  const selection = useReportSelection(pageRows.map(item => item.id));
+  async function exportRows() {
+    const reportRows = await api<any[]>("/api/reports/payment");
+    const query = search.trim().toLowerCase();
+    const filteredRows = reportRows.filter((row) =>
+      dates.matches(row) &&
+      [row.code, row.title, row.period, row.status].some((value) =>
+        String(value ?? "").toLowerCase().includes(query),
+      ),
+    );
+    const sortedData = filteredRows.sort((a, b) => {
+      if (!sortConfig) return 0;
+      const { key, direction } = sortConfig;
+      if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
+      if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
+      return 0;
+    });
 
-  const pageRows = sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage);
-  const selection = useReportSelection(pageRows.map((item) => item.id));
-  const exportRows = selection.hasSelection ? sortedData.filter(item => selection.isChecked(item.id)) : sortedData;
+    return selection.hasSelection ? sortedData.filter(item => selection.isChecked(item.id)) : sortedData;
+  }
 
   return (
     <Stack gap="xl" p="md">
@@ -98,7 +101,7 @@ export default function PaymentReportPage() {
             setSearch(value);
             setPage(1);
           }}
-          onExport={() => dates.exportCsv("payment-report.csv", exportRows)}
+          onExport={async () => dates.exportCsv("payment-report.csv", await exportRows())}
         />
 
         <Table.ScrollContainer minWidth={760}>
@@ -222,9 +225,9 @@ export default function PaymentReportPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            Showing {filteredRows.length ? (activePage - 1) * itemsPerPage + 1 : 0} to {Math.min(activePage * itemsPerPage, filteredRows.length)} of {filteredRows.length} entries
+            Showing {report.total ? (activePage - 1) * itemsPerPage + 1 : 0} to {Math.min(activePage * itemsPerPage, report.total)} of {report.total} entries
           </Text>
-          <Pagination total={Math.ceil(filteredRows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.ceil(report.total / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       
       </Paper>

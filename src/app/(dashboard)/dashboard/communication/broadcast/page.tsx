@@ -6,6 +6,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select, Modal, Divider, Tooltip } from "@mantine/core";
@@ -52,33 +53,22 @@ export default function BroadcastPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  const crud = useCrud("broadcasts");
-  const mockData = crud.rows;
+  const crud = useCrud("broadcasts", undefined, false);
+  const metadata = useMenuMetadata("broadcasts");
+  const mockData = metadata.rows;
 
   const channels = Array.from(new Set(mockData.map(e => e.channel)));
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.sentAt)) return false;
-    const matchesChannel = !channelFilter || item.channel === channelFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesSearch = !searchQuery || 
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (item.code ?? "").toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesChannel && matchesStatus && matchesSearch;
+  const pageData = useMenuPage("broadcasts", {
+    page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { channel: channelFilter, status: statusFilter },
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    if (a[key as keyof typeof a] < b[key as keyof typeof b]) return direction === 'asc' ? -1 : 1;
-    if (a[key as keyof typeof a] > b[key as keyof typeof b]) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   // Paginate the filtered rows; clamp the page when filters shrink the list
-  const pageCount = Math.max(1, Math.ceil(sortedData.length / itemsPerPage));
+  const pageCount = Math.max(1, Math.ceil(pageData.total / itemsPerPage));
   const page = Math.min(activePage, pageCount);
-  const pageRows = sortedData.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const pageRows = sortedData;
   const statusColor = (status: string) => (status === "Sent" ? "green" : status === "Scheduled" ? "blue" : "gray");
   const ChannelIcon = ({ channel }: { channel: string }) => (
     <ThemeIcon size="md" variant="light" color={channel === "SMS" ? "teal" : "blue"} radius="md">
@@ -112,7 +102,7 @@ export default function BroadcastPage() {
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: ["code", ["channel", "title"], "audience", "sentAt", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["channel", "title"], "audience", "sentAt", "status"] }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {
@@ -267,7 +257,7 @@ export default function BroadcastPage() {
         </Table.ScrollContainer>
         <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">
-            {sortedData.length === 0 ? "No entries" : `Showing ${(page - 1) * itemsPerPage + 1} to ${Math.min(page * itemsPerPage, sortedData.length)} of ${sortedData.length} entries`}
+            {pageData.total === 0 ? "No entries" : `Showing ${(page - 1) * itemsPerPage + 1} to ${Math.min(page * itemsPerPage, pageData.total)} of ${pageData.total} entries`}
           </Text>
           <Pagination total={pageCount} value={page} onChange={setPage} color="#b0163f" />
         </Group>

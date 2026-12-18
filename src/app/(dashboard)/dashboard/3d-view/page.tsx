@@ -148,14 +148,14 @@ function ThreeDView() {
   const router = useRouter();
   const params = useSearchParams();
   const site = useQuery({
-    queryKey: ["scene", "all-buildings"],
-    queryFn: () => api<SceneData>("/api/buildings/all/scene"),
+    queryKey: ["scene", "all-buildings", "summary"],
+    queryFn: () => api<SceneData>("/api/buildings/all/scene?view=summary"),
   });
   const requestedBuilding = params.get("building");
   const buildingId = site.data?.buildings?.find((b) => b.id === requestedBuilding)?.id ?? "all";
   const tower = useQuery({
-    queryKey: ["scene", buildingId],
-    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene`),
+    queryKey: ["scene", buildingId, "summary"],
+    queryFn: () => api<SceneData>(`/api/buildings/${buildingId}/scene?view=summary`),
     enabled: buildingId !== "all",
   });
   const { data, isLoading, isError, isFetching, refetch } = buildingId === "all" ? site : tower;
@@ -245,7 +245,19 @@ function ThreeDView() {
 
   const searchHit = highlightIds?.size === 1 ? Array.from(highlightIds)[0] : null;
 
-  const selected = data?.units.find((u) => u.id === selectedId) ?? null;
+  const target = data?.units.find((u) => u.id === selectedId);
+  const towerId = target?.buildingId ?? data?.building.id;
+  const detail = useQuery({
+    queryKey: ["scene", towerId, "detail", target?.id],
+    enabled: !!target && !!towerId,
+    queryFn: async () => {
+      const result = await api<SceneData>(`/api/buildings/${towerId}/scene?unit=${encodeURIComponent(target!.id)}`);
+      const unit = result.units.find(u => u.id === target!.id);
+      if (!unit) throw new Error("Unit not found");
+      return unit;
+    },
+  });
+  const selected = target && detail.data ? { ...target, ...detail.data } : null;
   const preview = data?.units.find((u) => u.id === (pinnedId ?? hoveredId) &&
     (!options.floorFilter || u.floorId === options.floorFilter) && options.visibleStatuses.includes(u.status));
   const stage = !selected ? "building" : photoOpen ? "photo" : "plan";
@@ -375,7 +387,12 @@ function ThreeDView() {
             <div className={styles.layout} data-stage={stage} data-dusk={residenceDusk} onPointerLeave={(event) => {
               if (!event.currentTarget.contains(document.activeElement)) setHoveredId(null);
             }}>
-              {selected ? (
+              {target && !selected ? (
+                <Center h="100%"><Group>
+                  {detail.isError ? <Button onClick={() => detail.refetch()}>{l === "mm" ? "ပြန်စမ်းရန်" : "Retry"}</Button> : <Loader />}
+                  <Button variant="default" onClick={() => selectUnit(null)}>{l === "mm" ? "ပြန်သွားရန်" : "Back"}</Button>
+                </Group></Center>
+              ) : selected ? (
                 <UnitExplorer key={selected.id} unit={selected} lang={l}
                   modelUrl={unitModelUrl} floor={selectedFloor?.level}
                   photoOpen={photoOpen} onPhoto={() => setPhotoOpen(true)}
@@ -431,7 +448,7 @@ function ThreeDView() {
                   )}
                 </Paper>
               </Box>}
-              {!selected && preview && (
+              {!target && preview && (
                 <UnitExploreCard className={styles.exploreCard} unit={preview} lang={l} statusColor={STATUS_COLOR[preview.status] ?? "#868e96"}
                   onExplore={() => exploreUnit(preview.id)} onClose={() => selectUnit(null)} />
               )}

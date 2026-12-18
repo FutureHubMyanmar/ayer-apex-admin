@@ -5,13 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { handle, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
-import { serviceRequestScope, canManageServices } from "@/lib/service-permissions";
+import { sceneUnits } from "@/lib/server/scene-units";
 
 export const dynamic = "force-dynamic";
 
-const OPEN_WORK = ["Open", "Pending", "In Progress"];
-const OPEN_COMPLAINT = ["Pending", "In Progress"];
-const UNPAID = ["Unpaid", "Overdue"];
 
 /**
  * GET /api/buildings/all/scene
@@ -21,8 +18,11 @@ const UNPAID = ["Unpaid", "Overdue"];
  * The floors array carries a `buildingId` and `buildingName` extra field used by the
  * multi-building BlockBuilding renderer to group and offset towers side-by-side.
  */
-export const GET = handle(async () => {
+export const GET = handle(async (_req: Request) => {
   const session = await requireSession();
+  const query = new URL(_req.url).searchParams;
+  const summary = query.get("view") === "summary";
+  const unitId = query.get("unit");
   const ctx = await getFormatCtx();
   const today = dayjs().startOf("day");
 
@@ -30,20 +30,8 @@ export const GET = handle(async () => {
     orderBy: buildingOrder,
     include: {
       modelFile: { select: { id: true, name: true } },
-      floors: { orderBy: { level: "asc" } },
-      units: {
-        orderBy: { unitNumber: "asc" },
-        include: {
-          unitType: true,
-          residents: { where: { status: "Active" }, include: { residentType: true } },
-          invoices: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
-          maintenanceFees: { where: { status: { in: UNPAID } }, orderBy: { dueDate: "asc" } },
-          utilityBills: { where: { status: { in: UNPAID } }, include: { type: true }, orderBy: { dueDate: "asc" } },
-          maintenance: { where: { ...serviceRequestScope(session), status: { in: OPEN_WORK } }, include: { technician: true }, orderBy: { date: "desc" } },
-          complaints: { where: { ...(canManageServices(session) ? {} : { id: { in: [] as string[] } }), status: { in: OPEN_COMPLAINT } }, orderBy: { date: "desc" } },
-          panoramas: { include: { file: { select: { id: true } } } },
-        },
-      },
+      floors: { select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
+      units: sceneUnits(session, summary, unitId),
     },
   });
 
@@ -81,7 +69,7 @@ export const GET = handle(async () => {
   // Collect all units
   const allUnits = buildings.flatMap((bld) =>
     bld.units.map((u) => {
-      const bills = [
+      const bills = summary ? [] : [
         ...u.invoices.map((i) => bill("invoice", i, "Invoice")),
         ...u.maintenanceFees.map((m) => bill("maintenance-fee", m, `Maintenance fee ${m.month}`)),
         ...u.utilityBills.map((b) => bill("utility-bill", b, `${b.type?.name ?? "Utility"} ${b.month}`)),
@@ -107,15 +95,15 @@ export const GET = handle(async () => {
           u.layoutX != null && u.layoutY != null
             ? { x: u.layoutX, y: u.layoutY, w: u.layoutW, d: u.layoutD }
             : null,
-        residents: u.residents.map((r) => ({
+        residents: summary ? u.residents.map(({ name }) => ({ name })) : u.residents.map((r) => ({
           id: r.id,
           name: r.name,
           phone: r.phone ?? "-",
           type: r.residentType?.name ?? "-",
         })),
         bills,
-        totalDue: money(totalDue, ctx),
-        maintenance: u.maintenance.map((m) => ({
+        totalDue: summary ? undefined : money(totalDue, ctx),
+        maintenance: summary ? [] : u.maintenance.map((m) => ({
           id: m.id,
           code: m.code,
           category: m.category,
@@ -124,21 +112,21 @@ export const GET = handle(async () => {
           date: d(m.date),
           technician: m.technician?.name ?? "Unassigned",
         })),
-        complaints: u.complaints.map((c) => ({
+        complaints: summary ? [] : u.complaints.map((c) => ({
           id: c.id,
           code: c.code,
           subject: c.subject,
           status: c.status,
           date: d(c.date),
         })),
-        panoramas: u.panoramas.map((p) => ({
+        panoramas: summary ? [] : u.panoramas.map((p) => ({
           id: p.id,
           title: p.title,
-          imageUrl: `/api/files/${p.file.id}`,
+          imageUrl: `/api/files/${p.fileId}`,
         })),
         flags: {
-          unpaid: bills.length,
-          overdue: bills.some((b) => b.overdue),
+          unpaid: u.invoices.length + u.maintenanceFees.length + u.utilityBills.length,
+          overdue: [...u.invoices, ...u.maintenanceFees, ...u.utilityBills].some((b) => b.dueDate < today.toDate()),
           maintenance: u.maintenance.length,
           urgent: u.maintenance.some((m) => m.priority === "High" || m.priority === "Urgent"),
           complaints: u.complaints.length,

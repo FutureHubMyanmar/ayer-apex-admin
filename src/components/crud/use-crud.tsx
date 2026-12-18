@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { api } from "@/lib/client/api";
+import { notifications } from "@mantine/notifications";
+import { useRef, useState } from "react";
 import { Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { cancelButtonProps } from "@/components/crud/form-action-props";
@@ -56,6 +58,7 @@ export function useCrud(resource: string, params?: Record<string, string | undef
     }
     setState({ opened: true, row: null, overrides: overrides && !("nativeEvent" in overrides) ? overrides : undefined });
   };
+  const editRequest = useRef(0);
   const openEdit = (row: ResourceRow) => {
     if (!pathname.startsWith("/dashboard/3d-view") && pageFormResources.has(resource)) {
       router.push(`/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(row.id)}/edit?returnTo=${encodeURIComponent(pathname + window.location.search)}`);
@@ -68,6 +71,13 @@ export function useCrud(resource: string, params?: Record<string, string | undef
     }
     const destination = visitorResourcePaths[resource];
     if (destination) { router.push(`${destination.list}/${encodeURIComponent(row.id)}/edit`); return; }
+    if (!loadList && ["residents", "family-members", "move-requests"].includes(resource)) {
+      const request = ++editRequest.current;
+      void api<ResourceRow>("/api/resources/" + resource + "/" + encodeURIComponent(row.id)).then(record => {
+        if (editRequest.current === request) setState({ opened: true, row: record });
+      }).catch(error => notifications.show({ color: "red", message: error.message }));
+      return;
+    }
     setState({ opened: true, row });
   };
   const [viewing, setViewing] = useState<{ row: ResourceRow; editable: boolean } | null>(null);

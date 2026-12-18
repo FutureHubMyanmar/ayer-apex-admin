@@ -3,12 +3,13 @@
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
-import { ResourceListPanel, matchesResourceSearch } from "@/components/crud/resource-list-panel";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
@@ -76,8 +77,9 @@ export default function ResidentDirectoryPage() {
     },
   }[lang === "mm" ? "mm" : "en"];
 
-  const crud = useCrud("residents");
-  const mockData = crud.rows;
+  const crud = useCrud("residents", undefined, false);
+  const metadata = useMenuMetadata("residents");
+  const mockData = metadata.rows;
 
   const residentNames = Array.from(new Set(mockData.map(e => e.name)));
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
@@ -89,25 +91,11 @@ export default function ResidentDirectoryPage() {
     setPage(1);
   };
 
-  const filteredData = mockData.filter(item => {
-    if (!dateRange.matches(item.moveInDate)) return false;
-    const matchesTab = activeTab === "All" || item.residentType === activeTab;
-    const matchesName = !residentNameFilter || item.name === residentNameFilter;
-    const matchesUnit = !unitFilter || item.unit === unitFilter;
-    const matchesStatus = !statusFilter || item.status === statusFilter;
-    const matchesPhone = !phoneDigits || String(item.phone ?? "").replace(/\D/g, "").includes(phoneDigits);
-    return matchesTab && matchesName && matchesUnit && matchesStatus && matchesPhone && matchesResourceSearch(item, search, ["code","name","unit","phone","residentType","status"]);
+  const pageData = useMenuPage("residents", {
+    page: activePage, search, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
+    filters: { name: residentNameFilter, unit: unitFilter, status: statusFilter }, tab: activeTab === "All" ? null : activeTab, phone: phoneDigits,
   });
-
-  const sortedData = [...filteredData].sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
-    const aValue = a[key as keyof typeof a];
-    const bValue = b[key as keyof typeof b];
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+  const sortedData = pageData.rows;
 
   const Th = ({ children, reversed, sorted, onSort }: { children: React.ReactNode; reversed: boolean; sorted: boolean; onSort(): void }) => {
     const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector;
@@ -172,11 +160,11 @@ export default function ResidentDirectoryPage() {
         { label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length, tone: "success" },
         { label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length, tone: "info" },
         { label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length, tone: "warning" },
-      ].map((card, index) => ({ ...card, value: crud.isLoading || crud.error ? "—" : card.value,
-        note: crud.isLoading || crud.error ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
+      ].map((card, index) => ({ ...card, value: (metadata.isLoading || pageData.isLoading) || (metadata.error || pageData.error) ? "—" : card.value,
+        note: (metadata.isLoading || pageData.isLoading) || (metadata.error || pageData.error) ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />
       </Stack>
-      <ResourceListPanel exportSource={{ rows: sortedData, columns: [null, "code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
@@ -259,11 +247,11 @@ export default function ResidentDirectoryPage() {
         </ListFilterPanel>
 
         <ResponsiveDataTable label={t.title}
-          rows={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage)}
+          rows={sortedData}
           columns={columns} rowKey={(row) => row.id} sort={sortConfig} onSort={handleSort} serialNumber={{ label: "No." }}
-          message={crud.isLoading ? "Loading records..." : crud.error ? "Records could not be loaded." : sortedData.length === 0 ? "No records found." : undefined}
-          pagination={{ page: activePage, totalPages: Math.ceil(sortedData.length / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
-          footer={<Text size="sm" c="dimmed">Showing {sortedData.length === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, sortedData.length)} of {sortedData.length} entries</Text>}
+          message={(metadata.isLoading || pageData.isLoading) ? "Loading records..." : (metadata.error || pageData.error) ? "Records could not be loaded." : pageData.total === 0 ? "No records found." : undefined}
+          pagination={{ page: activePage, totalPages: Math.ceil(pageData.total / itemsPerPage), onChange: setPage, label: "Pages", previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (page) => `Page ${page}`, pageSize: itemsPerPage }}
+          footer={<Text size="sm" c="dimmed">Showing {pageData.total === 0 ? 0 : ((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries</Text>}
         />
       </ResourceListPanel>
     </Stack>

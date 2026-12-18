@@ -43,6 +43,23 @@ export type MatterCoolingView = {
 
 export type MatterCoolingCommand = { mode: "off" | "cool" } | { setpointCelsius: number };
 
+export function mobileDeviceName(name: string, sourceName?: string | null) {
+  return name.trim() || sourceName || name;
+}
+
+export function mobileControlType(device: {
+  available: boolean;
+  supportsOnOff: boolean;
+  icon: string;
+  cooling: unknown;
+}) {
+  if (!device.available) return null;
+  if (device.icon === "scene") return device.supportsOnOff ? "scene" : null;
+  const cooling = device.cooling as MatterCoolingView | null;
+  if (cooling?.canSetMode || cooling?.setpoint) return "cooling";
+  return device.supportsOnOff ? "on-off" : null;
+}
+
 export function hasDirectCooling16(cooling: MatterCoolingView | null | undefined) {
   const setpoint = cooling?.setpoint;
   return !!setpoint && setpoint.minimum !== null && setpoint.minimum <= 16 && (setpoint.maximum === null || setpoint.maximum >= 16);

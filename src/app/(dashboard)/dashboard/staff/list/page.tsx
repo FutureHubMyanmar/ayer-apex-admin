@@ -1,4 +1,6 @@
 "use client";
+import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+
 
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -50,7 +52,8 @@ const pageSize = 5;
 export default function EmployeeDirectoryPage() {
   const { lang } = useTranslation();
   const t = labels[lang];
-  const crud = useCrud("staff");
+  const crud = useCrud("staff", undefined, false);
+  const metadata = useMenuMetadata("staff");
   const { canManage } = useEmployeeAccess();
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState<string | null>(null);
@@ -61,28 +64,18 @@ export default function EmployeeDirectoryPage() {
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({ key: "name", ascending: true });
 
   const typeCounts = new Map<string, number>();
-  for (const employee of crud.rows) {
+  for (const employee of metadata.rows) {
     typeCounts.set(employee.staffType, (typeCounts.get(employee.staffType) ?? 0) + 1);
   }
-  const departments = Array.from(new Set<string>(crud.rows.map(employee => employee.dept))).sort();
-  const statuses = Array.from(new Set<string>(["Active", "On Leave", "Inactive", ...crud.rows.map(employee => employee.status)]));
+  const departments = Array.from(new Set<string>(metadata.rows.map(employee => employee.dept))).sort();
+  const statuses = Array.from(new Set<string>(["Active", "On Leave", "Inactive", ...metadata.rows.map(employee => employee.status)]));
   const statusLabels: Record<string, string> = { Active: t.active, "On Leave": t.leave, Inactive: t.inactive, Resigned: t.resigned };
   const typeColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
   const query = search.trim().toLowerCase();
-  const filtered = crud.rows.filter(employee => {
-    if (!dateRange.matches(employee.joinDate)) return false;
-    if (type !== null && employee.staffType !== type) return false;
-    if (department && employee.dept !== department) return false;
-    if (status && employee.status !== status) return false;
-    return !query || [employee.code, employee.name, employee.email, employee.phone, employee.role, employee.dept]
-      .some(value => String(value ?? "").toLowerCase().includes(query));
-  });
-  const collator = new Intl.Collator(lang === "mm" ? "my" : "en", { numeric: true, sensitivity: "base" });
-  filtered.sort((left, right) => {
-    const order = collator.compare(String(left[sort.key] ?? ""), String(right[sort.key] ?? ""));
-    return sort.ascending ? order : -order;
-  });
-  const pages = Math.ceil(filtered.length / pageSize);
+  const pageData = useMenuPage("staff", { page, search: query, lang, start: dateRange.startDate, end: dateRange.endDate,
+    sort: { key: sort.key, direction: sort.ascending ? "asc" : "desc" }, filters: { staffType: type, dept: department, status } });
+  const filtered = pageData.rows;
+  const pages = Math.ceil(pageData.total / pageSize);
   const currentPage = Math.min(page, Math.max(1, pages));
   const offset = (currentPage - 1) * pageSize;
 
@@ -100,17 +93,17 @@ export default function EmployeeDirectoryPage() {
       <PageHeading breadcrumb={<VisitorBreadcrumb title={t.title} />} title={t.title} subtitle={t.subtitle}
         action={canManage && <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
       />
-      {crud.error && <Alert color="red" title={t.error}>
-        <Button variant="light" size="compact-sm" color="red" onClick={() => void crud.refetch()}>{t.retry}</Button>
+      {(pageData.error || metadata.error) && <Alert color="red" title={t.error}>
+        <Button variant="light" size="compact-sm" color="red" onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</Button>
       </Alert>}
-      <ResourceListPanel exportSource={{ rows: filtered, columns: ["code", ["name", "email"], "staffType", "role", "dept", "joinDate", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "email"], "staffType", "role", "dept", "joinDate", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           label: t.staffType,
           value: type === null ? "all" : "type:" + type,
           onChange: value => { setType(value.startsWith("type:") ? value.slice(5) : null); setPage(1); },
           items: [
-            { value: "all", label: t.all, count: crud.rows.length },
+            { value: "all", label: t.all, count: metadata.rows.length },
             ...Array.from(typeCounts, ([name, count]) => ({
               value: "type:" + name, label: name === "-" ? t.unassigned : name, count,
             })),
@@ -164,7 +157,7 @@ export default function EmployeeDirectoryPage() {
           <Table verticalSpacing="md" highlightOnHover>
             <Table.Thead bg="#b0163f">
               <Table.Tr>
-                <Table.Th data-export-select w={44}><ExportSelectAll ids={filtered.slice(offset, offset + pageSize).map(record => String(record.id))} /></Table.Th>
+                <Table.Th data-export-select w={44}><ExportSelectAll ids={filtered.map(record => String(record.id))} /></Table.Th>
                 {columns.map(key => {
                   const selected = sort.key === key;
                   const Icon = !selected ? IconSelector : sort.ascending ? IconChevronUp : IconChevronDown;
@@ -181,7 +174,7 @@ export default function EmployeeDirectoryPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {filtered.slice(offset, offset + pageSize).map(employee => {
+              {filtered.map(employee => {
                 const href = `/dashboard/staff/list/${encodeURIComponent(employee.id)}`;
                 return <Table.Tr key={employee.id}>
                   <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(employee.id)} /></Table.Td>
@@ -209,13 +202,13 @@ export default function EmployeeDirectoryPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        {crud.isLoading && <Group justify="center" p="md" role="status"><Loader size="sm" /><Text>{t.loading}</Text></Group>}
-        {!crud.isLoading && !crud.error && !filtered.length && <Stack align="center" py="md" gap="xs">
-          <Text c="dimmed">{crud.rows.length ? t.noMatches : t.empty}</Text>
-          {!!crud.rows.length && <Button variant="subtle" onClick={clearFilters}>{t.clear}</Button>}
+        {(pageData.isLoading || metadata.isLoading) && <Group justify="center" p="md" role="status"><Loader size="sm" /><Text>{t.loading}</Text></Group>}
+        {!(pageData.isLoading || metadata.isLoading) && !(pageData.error || metadata.error) && !pageData.total && <Stack align="center" py="md" gap="xs">
+          <Text c="dimmed">{metadata.rows.length ? t.noMatches : t.empty}</Text>
+          {!!metadata.rows.length && <Button variant="subtle" onClick={clearFilters}>{t.clear}</Button>}
         </Stack>}
-        {!!filtered.length && <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">{t.range(offset + 1, Math.min(offset + pageSize, filtered.length), filtered.length)}</Text>
+        {!!pageData.total && <Group justify="space-between" mt="md">
+          <Text size="sm" c="dimmed">{t.range(offset + 1, Math.min(offset + pageSize, pageData.total), pageData.total)}</Text>
           {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="#b0163f" radius="md" />}
         </Group>}
       </ResourceListPanel>

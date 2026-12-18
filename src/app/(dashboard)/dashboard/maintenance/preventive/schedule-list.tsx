@@ -16,8 +16,9 @@ type Labels = Record<SortKey | "status" | "actions" | "empty", string> & {
 const COLUMNS: SortKey[] = ["code", "equipment", "frequency", "nextDue"];
 const PAGE_SIZE = 5;
 
-export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels, statusColors, renderActions }: {
+export function ScheduleList({ tasks, total, sort, setSort, page, onPageChange, labels, statusColors, renderActions }: {
   tasks: ResourceRow[];
+  total: number;
   sort: ScheduleSort;
   setSort: (sort: ScheduleSort) => void;
   page: number;
@@ -26,7 +27,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
   statusColors: Record<string, string>;
   renderActions: (task: ResourceRow) => ReactNode;
 }) {
-  const pageCount = Math.ceil(tasks.length / PAGE_SIZE);
+  const pageCount = Math.ceil(total / PAGE_SIZE);
   const activePage = Math.min(page, Math.max(pageCount, 1));
   const first = (activePage - 1) * PAGE_SIZE;
 
@@ -35,7 +36,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
     onPageChange(1);
   };
 
-  if (tasks.length === 0) return <Text c="dimmed" size="sm" ta="center" className={styles.emptyState}>{labels.empty}</Text>;
+  if (total === 0) return <Text c="dimmed" size="sm" ta="center" className={styles.emptyState}>{labels.empty}</Text>;
 
   return (
     <Stack gap="md">
@@ -43,7 +44,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
         <Table verticalSpacing="md" highlightOnHover className={styles.scheduleList}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th data-export-select w={44}><ExportSelectAll ids={tasks.slice(first, first + PAGE_SIZE).map(record => String(record.id))} /></Table.Th>
+              <Table.Th data-export-select w={44}><ExportSelectAll ids={tasks.map(record => String(record.id))} /></Table.Th>
               {COLUMNS.map((key) => {
                 const direction = sort?.key === key ? sort.direction : undefined;
                 const SortIcon = direction === "asc" ? IconChevronUp : direction === "desc" ? IconChevronDown : IconSelector;
@@ -63,7 +64,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {tasks.slice(first, first + PAGE_SIZE).map((task) => (
+            {tasks.map((task) => (
               <Table.Tr key={task.id}>
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(task.id)} /></Table.Td>
                 <Table.Td fw={700} className={styles.rowCode}>{task.code}</Table.Td>
@@ -81,7 +82,7 @@ export function ScheduleList({ tasks, sort, setSort, page, onPageChange, labels,
         </Table>
       </Table.ScrollContainer>
       <Group justify="space-between">
-        <Text size="sm" c="dimmed">{labels.showing(first + 1, Math.min(first + PAGE_SIZE, tasks.length), tasks.length)}</Text>
+        <Text size="sm" c="dimmed">{labels.showing(first + 1, Math.min(first + PAGE_SIZE, total), total)}</Text>
         {pageCount > 1 && <Pagination total={pageCount} value={activePage} onChange={onPageChange} />}
       </Group>
     </Stack>

@@ -6,12 +6,22 @@ import { nextCode } from "@/lib/server/codes";
 
 import { parkingPlate, recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
 
-type Source = { folder: string; kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" | "parking" };
+type Source = {
+  folder: string;
+  kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" | "parking";
+  localDrop?: boolean;
+};
 export function configuredSources(): Source[] {
   const sources: Source[] = [];
-  function add(folder: string | undefined, kind: Source["kind"]) {
+  const seen = new Set<string>();
+  function add(folder: string | undefined, kind: Source["kind"], localDrop = false) {
     const dir = folder?.trim();
-    if (dir && dir.toLowerCase() !== "null") sources.push({ folder: path.resolve(dir), kind });
+    if (!dir || dir.toLowerCase() === "null") return;
+    const resolved = path.resolve(dir);
+    const dedupeKey = `${kind}:${resolved.toLowerCase()}`;
+    if (seen.has(dedupeKey)) return;
+    seen.add(dedupeKey);
+    sources.push({ folder: resolved, kind, localDrop });
   }
   // These two folders contain preselected VIP events, including unnamed captures.
   add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image");
@@ -25,6 +35,10 @@ export function configuredSources(): Source[] {
     if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
   }
   add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
+  // Also watch local drop folders (ftp/VIP and ftp/LPR) so manual or local-FTP VIP photos
+  // keep working even when a remote camera SMB share is unreachable (e.g. behind VPN).
+  add(path.join(process.cwd(), "ftp", "VIP"), "face-image", true);
+  add(path.join(process.cwd(), "ftp", "LPR"), "lpr-image", true);
   return sources;
 }
 const visitorImageName = /^VIP\d{16}\.png$/i;
@@ -55,7 +69,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
   let failures = 0;
   const unavailable = new Set<string>();
   const processed = new Set<string>();
-  const scanFolder = async ({ folder, kind }: Source) => {
+  const scanFolder = async ({ folder, kind, localDrop }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       unavailable.delete(folder);
@@ -71,7 +85,8 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
-        const cutoff = kind === "face-image" ? process.env.VIP_FACE_IMAGE_SINCE
+        const cutoff = localDrop ? undefined
+          : kind === "face-image" ? process.env.VIP_FACE_IMAGE_SINCE
           : kind === "lpr-image" ? process.env.VIP_LPR_IMAGE_SINCE
           : kind === "parking" ? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
           : kind === "ztech" ? process.env.ZTECH_VIP_SINCE : undefined;
@@ -84,7 +99,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           const since = Date.parse(process.env.VIP_LPR_SINCE);
           if (!Number.isFinite(since) || Math.max(info.birthtimeMs, info.mtimeMs) < since) continue;
         }
-        let capturedAt = info.mtime;
+        let capturedAt = localDrop && Date.now() - info.mtimeMs > 86_400_000 ? new Date() : info.mtime;
         const timestamp = /(?:^|_)(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_(\d{3}))?(?=_|\.)/i.exec(entry.name);
         if (timestamp) {
           const [, year, month, day, hour, minute, second, ms = "000"] = timestamp;
@@ -156,8 +171,42 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             requestId: request.id, requestCode: code, visitorName: visitorName ?? "",
             location: task.location, host, capturedAt: capturedAt.toISOString(), status: task.status,
           };
+          const now = new Date();
+          const admins = parking
+            ? []
+            : await tx.user.findMany({
+                where: {
+                  status: "Active",
+                  role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+                },
+                select: { id: true },
+              });
+          for (const admin of admins) {
+            await tx.notification.create({
+              data: {
+                code: await nextCode(tx, "NOT"),
+                userId: admin.id,
+                requestId: request.id,
+                title,
+                message,
+                type: "VIP_REQUEST_ASSIGNED",
+                createdAt: now,
+              },
+            });
+          }
           for (const person of staff) {
-            await tx.notification.create({ data: { code: await nextCode(tx, "NOT"), staffId: person.id, userId: parking ? person.userId : null, requestId: request.id, title, message, type: "VIP_REQUEST_ASSIGNED" } });
+            await tx.notification.create({
+              data: {
+                code: await nextCode(tx, "NOT"),
+                staffId: person.id,
+                userId: parking ? person.userId : null,
+                requestId: request.id,
+                title,
+                message,
+                type: "VIP_REQUEST_ASSIGNED",
+                createdAt: now,
+              },
+            });
             await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: pushData } });
           }
           await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;
