@@ -144,14 +144,13 @@ export function createHikPersonClient(config: HikCentralConfig, request?: typeof
       }
     },
     async getStaticQr(personId: string, expectedCard?: string) {
-      const person = await findById(personId);
+      const [person] = await Promise.all([findById(personId), assertStaticQr()]);
       const endsAt = Date.parse(person.endTime ?? "");
       if (Number.isFinite(endsAt) && endsAt <= Date.now()) throw new HttpError(409, "This Person's validity period has ended");
       const cardNo = expectedCard
         ? person.cards?.find(card => card.cardNo === expectedCard)?.cardNo
         : person.cards?.[0]?.cardNo;
       if (!cardNo) throw new HttpError(409, "Assign a card in HikCentral before requesting a Person QR");
-      await assertStaticQr();
       const result = z.object({ qrcode: z.string() }).parse(await post(personPath + "/staticqrcode/get", { data: { cardNo } }));
       return decodeHikCentralQr(result.qrcode);
     },

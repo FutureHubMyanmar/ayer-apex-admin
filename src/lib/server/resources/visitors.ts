@@ -8,7 +8,7 @@ import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import type { ResourceDef, Row } from "./types";
 import { describeVisitorDoorQr, visitorDoorQrSelection } from "@/lib/visitor-door-qr";
-import { guardVisitorDoorChange, visitorDoorCreate } from "@/lib/server/hikcentral/visitor-door";
+import { guardVisitorDoorChange, visitorDoorCreate, wakeVisitorDoors } from "@/lib/server/hikcentral/visitor-door";
 import { validCalendarDate } from "@/lib/admin-ui/visitor-pass-create";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
 
@@ -93,6 +93,9 @@ export const visitorResources: Record<string, ResourceDef> = {
     hidden: ["doorCredential"],
     orderBy: { validFrom: "desc" },
     label: (r) => `${r.code} ${r.visitorName}`,
+    afterSave: async (record, before) => {
+      if (!before && record.status === "Active") void wakeVisitorDoors(record.id);
+    },
     toData: async (input, tx, existing) => {
       if (existing) {
         await guardVisitorDoorChange(tx, existing.id, input);

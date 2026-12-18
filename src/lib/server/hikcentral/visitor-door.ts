@@ -363,10 +363,40 @@ async function processPersonCredential(db: PrismaClient, client: PersonClient, k
   }
 }
 
-const background = globalThis as typeof globalThis & { skyHavenVisitorDoorWorker?: NodeJS.Timeout; wakeVisitorDoors?: () => void };
+const background = globalThis as typeof globalThis & {
+  skyHavenVisitorDoorWorker?: NodeJS.Timeout;
+  prepareVisitorDoor?: (passId: string) => Promise<boolean>;
+};
 
-export function wakeVisitorDoors() {
-  background.wakeVisitorDoors?.();
+// Run after commit. The normal worker and this path share the same atomic job claim.
+export async function prepareVisitorDoor(db: PrismaClient, passId: string, key: Buffer,
+  persons?: PersonClient, legacy?: LegacyClient) {
+  const job = await db.visitorDoorCredential.findUnique({
+    where: { passId }, select: { id: true, personOrgIndexCode: true, status: true },
+  });
+  if (!job) return false;
+  if (job.status === "Ready") return true;
+  if (job.personOrgIndexCode && persons) await processPersonCredential(db, persons, key, job.id);
+  else if (!job.personOrgIndexCode && legacy) await processCredential(db, legacy, key, job.id);
+  else return false;
+  const result = await db.visitorDoorCredential.findUnique({
+    where: { passId }, select: { status: true },
+  });
+  return result?.status === "Ready";
+}
+
+export async function wakeVisitorDoors(passId: string, waitMs = 0) {
+  const work = background.prepareVisitorDoor?.(passId);
+  if (!work || !waitMs) return false;
+  // A slow controller must not hold up invite creation. Work continues on timeout.
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([work, new Promise<boolean>(resolve => {
+      timer = setTimeout(() => resolve(false), waitMs);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function startVisitorDoorWorker(db: PrismaClient) {
@@ -389,7 +419,7 @@ export function startVisitorDoorWorker(db: PrismaClient) {
     return;
   }
   let running = false;
-  let requested = false;
+  let preparing = 0;
   const tick = async () => {
     if (running) return;
     running = true;
@@ -401,16 +431,20 @@ export function startVisitorDoorWorker(db: PrismaClient) {
       console.error("[hikcentral-visitor] Queue processing failed");
     } finally {
       running = false;
-      if (requested) {
-        requested = false;
-        void tick();
-      }
     }
   };
-  // Coalesce new invites during a scan. Polling still covers other processes.
-  background.wakeVisitorDoors = () => {
-    if (running) requested = true;
-    else void tick();
+  // Don't wait behind vehicle sync. Overflow remains in the durable queue.
+  background.prepareVisitorDoor = async passId => {
+    if (preparing >= 4) return false;
+    preparing++;
+    try {
+      return await prepareVisitorDoor(db, passId, key, persons, legacy);
+    } catch {
+      console.error("[hikcentral-visitor] Immediate QR preparation failed");
+      return false;
+    } finally {
+      preparing--;
+    }
   };
   background.skyHavenVisitorDoorWorker = setInterval(() => void tick(), 5000).unref();
   void tick();

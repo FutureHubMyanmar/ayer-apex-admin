@@ -4,7 +4,7 @@ import test from "node:test";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { createHikPersonClient, runHikPersonAction, visitorPersonPhone, visitorResidentLocation } from "../src/lib/server/hikcentral/person";
 import { createHikCentralVisitorClient } from "../src/lib/server/hikcentral/visitor";
-import { guardVisitorDoorChange, processVisitorDoors, processVisitorPersonDoors, visitorDoorCreate, visitorDoorQrResponse } from "../src/lib/server/hikcentral/visitor-door";
+import { guardVisitorDoorChange, prepareVisitorDoor, processVisitorDoors, processVisitorPersonDoors, visitorDoorCreate, visitorDoorQrResponse, wakeVisitorDoors } from "../src/lib/server/hikcentral/visitor-door";
 import { createHikVehicleClient } from "../src/lib/server/hikcentral/visitor-vehicles";
 import { visitorResources } from "../src/lib/server/resources/visitors";
 import { describeVisitorDoorQr } from "../src/lib/visitor-door-qr";
@@ -188,6 +188,20 @@ test("a vehicle validity edit updates the existing plate and Person association"
     new Date("2026-12-24T03:00:00Z"), new Date("2026-12-24T05:15:00Z"));
 });
 
+test("mobile waits briefly for ready QR but leaves slow work running", async (t) => {
+  const runtime = globalThis as typeof globalThis & { prepareVisitorDoor?: (id: string) => Promise<boolean> };
+  const original = runtime.prepareVisitorDoor;
+  t.after(() => { runtime.prepareVisitorDoor = original; });
+  runtime.prepareVisitorDoor = async id => id === "pass";
+  assert.equal(await wakeVisitorDoors("pass", 100), true);
+  let finish!: (ready: boolean) => void;
+  const slow = new Promise<boolean>(resolve => { finish = resolve; });
+  runtime.prepareVisitorDoor = () => slow;
+  assert.equal(await wakeVisitorDoors("pass", 10), false);
+  finish(true);
+  assert.equal(await slow, true);
+});
+
 test("the worker claims once, encrypts the QR and revokes the remote appointment", async (t) => {
   const { db, job } = fakeQueue();
   const key = Buffer.alloc(32, 1);
@@ -219,7 +233,7 @@ test("the worker claims once, encrypts the QR and revokes the remote appointment
     },
   };
 
-  await Promise.all([processVisitorDoors(db, client, key), processVisitorDoors(db, client, key)]);
+  await Promise.all([prepareVisitorDoor(db, "pass", key, undefined, client), processVisitorDoors(db, client, key)]);
   assert.deepEqual(calls, ["reserve"]);
   assert.equal(job.status, "Ready");
   assert.notEqual(job.encryptedImage, qrImage);
@@ -346,7 +360,8 @@ test("the Person worker creates one temporary Person, serves its QR and removes 
     return Response.json({ code: "0", data });
   });
 
-  await Promise.all([processVisitorPersonDoors(db, client, key), processVisitorPersonDoors(db, client, key)]);
+  await Promise.all([prepareVisitorDoor(db, "pass", key, client), processVisitorPersonDoors(db, client, key)]);
+  assert.equal(await prepareVisitorDoor(db, "pass", key, client), true);
   assert.equal(job.personId, "person-17");
   assert.equal(calls.filter(path => path === "single/add").length, 1);
   assert.equal(job.status, "Ready");
@@ -358,6 +373,21 @@ test("the Person worker creates one temporary Person, serves its QR and removes 
   assert.deepEqual(calls.slice(-2), ["personCode/personInfo", "single/delete"]);
   assert.equal(job.status, "Revoked");
   assert.equal(job.encryptedImage, null);
+});
+
+test("a new pass can finish without scanning the queue or waiting for vehicles", async () => {
+  const { db, job } = fakeQueue();
+  Object.assign(job, { personOrgIndexCode: "visitor-dept", personCode: "SHVABCDEF1234567", personCardNo: "11223344" });
+  const client = createHikPersonClient(config, async url => {
+    const path = new URL(String(url)).pathname;
+    const data = path.endsWith("/qrcodeconfig/get") ? { type: 0 }
+      : path.endsWith("/single/add") ? "person-17"
+      : path.endsWith("/personId/personInfo") ? { personId: "person-17", personCode: job.personCode, cards: [{ cardNo: job.personCardNo }] }
+      : { qrcode: qrImage };
+    return Response.json({ code: "0", data });
+  });
+  assert.equal(await prepareVisitorDoor(db, "pass", Buffer.alloc(32), client), true);
+  assert.equal(job.status, "Ready");
 });
 
 test("an uncertain Person create is recovered by the persisted code and card", async () => {

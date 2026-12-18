@@ -45,7 +45,10 @@ export const POST = handle(async (req: Request) => {
     })
   );
   const saved = performance.now();
-  if (pass.doorCredential) wakeVisitorDoors();
+  if (pass.doorCredential && await wakeVisitorDoors(pass.id, 1200)) {
+    pass.doorCredential.status = "Ready";
+  }
   const timing = ["auth;dur=" + (authorized - start).toFixed(1), "input;dur=" + (parsed - authorized).toFixed(1), "save;dur=" + (saved - parsed).toFixed(1)];
+  timing.push("qr;dur=" + (performance.now() - saved).toFixed(1));
   return NextResponse.json(serializePass(pass), { status: 201, headers: { "Server-Timing": timing.join(", ") } });
 });
