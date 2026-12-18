@@ -126,7 +126,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
-export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false }: {
+export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false, solidScope = false }: {
+  solidScope?: boolean;
   liveMeter?: boolean;
   language: string;
   selection?: { scope: UtilityBillScope | null; onChange: (scope: UtilityBillScope) => void };
@@ -171,7 +172,8 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
           <Group gap="xs">
             <SegmentedControl
               size="xs"
-              classNames={{ indicator: styles.scopeIndicator, label: styles.scopeLabel }}
+              color={solidScope ? "#b0163f" : undefined}
+              classNames={solidScope ? undefined : { indicator: styles.scopeIndicator, label: styles.scopeLabel }}
               role="radiogroup"
               aria-label={t.scope}
               value={live ? "live" : requestedScope ?? query.data?.scope ?? "all"}

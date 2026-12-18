@@ -101,8 +101,8 @@ export function Building3DCard() {
             }}
             allowDeselect={false}
           />
-          <Button component={Link} href={href} variant="light" size="xs" color="#b0163f" c="black" radius="md" leftSection={<IconCube size={14} />}>
-            <span style={{ color: "var(--mantine-color-blue-light-color)" }}>{t.open}</span>
+          <Button component={Link} href={href} variant="light" size="xs" color="#b0163f" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
+            <span style={{ color: "var(--mantine-color-apex-light-color, #b0163f)" }}>{t.open}</span>
           </Button>
         </Group>
       </Group>
