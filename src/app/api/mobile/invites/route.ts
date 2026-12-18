@@ -4,7 +4,7 @@ import { nextCode } from "@/lib/server/codes";
 import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { mobileInviteCreateSchema, mobileInvitePurpose, serializePass } from "@/lib/server/mobile-invites";
-import { visitorDoorCreate } from "@/lib/server/hikcentral/visitor-door";
+import { visitorDoorCreate, wakeVisitorDoors } from "@/lib/server/hikcentral/visitor-door";
 import { visitorDoorQrSelection } from "@/lib/visitor-door-qr";
 
 export const dynamic = "force-dynamic";
@@ -19,12 +19,15 @@ export const GET = handle(async (req: Request) => {
 });
 
 export const POST = handle(async (req: Request) => {
+  const start = performance.now();
   const resident = await requireResident(req);
+  const authorized = performance.now();
   const hostUnitId = requireUnit(resident);
   const input = mobileInviteCreateSchema.parse(await req.json());
   const purpose = mobileInvitePurpose(input);
   const validity = { hostUnitId, validFrom: input.validFrom, validTo: input.validTo, status: "Active" };
 
+  const parsed = performance.now();
   const pass = await prisma.$transaction(async (tx) =>
     tx.visitorPass.create({
       data: {
@@ -41,5 +44,8 @@ export const POST = handle(async (req: Request) => {
       include: { doorCredential: visitorDoorQrSelection },
     })
   );
-  return NextResponse.json(serializePass(pass), { status: 201 });
+  const saved = performance.now();
+  if (pass.doorCredential) wakeVisitorDoors();
+  const timing = ["auth;dur=" + (authorized - start).toFixed(1), "input;dur=" + (parsed - authorized).toFixed(1), "save;dur=" + (saved - parsed).toFixed(1)];
+  return NextResponse.json(serializePass(pass), { status: 201, headers: { "Server-Timing": timing.join(", ") } });
 });

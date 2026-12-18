@@ -218,9 +218,7 @@ test("the worker claims once, encrypts the QR and revokes the remote appointment
   };
 
   await Promise.all([processVisitorDoors(db, client, key), processVisitorDoors(db, client, key)]);
-  assert.equal(job.status, "Reserved");
   assert.deepEqual(calls, ["reserve"]);
-  await processVisitorDoors(db, client, key);
   assert.equal(job.status, "Ready");
   assert.notEqual(job.encryptedImage, qrImage);
   await assert.rejects(visitorDoorQrResponse(db, "pass", "another-unit"), /unavailable/);
@@ -333,10 +331,8 @@ test("the Person worker creates one temporary Person, serves its QR and removes 
   });
 
   await Promise.all([processVisitorPersonDoors(db, client, key), processVisitorPersonDoors(db, client, key)]);
-  assert.equal(job.status, "Reserved");
   assert.equal(job.personId, "person-17");
   assert.equal(calls.filter(path => path === "single/add").length, 1);
-  await processVisitorPersonDoors(db, client, key);
   assert.equal(job.status, "Ready");
   assert.notEqual(job.encryptedImage, qrImage);
   assert.equal(Buffer.from(await (await visitorDoorQrResponse(db, "pass", "unit")).arrayBuffer()).toString("base64"), qrImage);
