@@ -6,18 +6,34 @@ import { assignMobileGroup, forgetHubSchema, hubUpdateData, hubUpdateSchema, mob
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
-import { mobileControlGroups, mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+import { mobileControlLayout, mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
 
 test("Mobile groups preserve button order, IDs and types and skip ungrouped controls", () => {
   const buttons = ["Menu", "volup", "voldown", "power", "Z1pr"].map((name, i) => ({
     id: String(i), name, controlType: "scene", mobileGroup: "TV",
   }));
-  assert.deepEqual(mobileControlGroups([...buttons, { ...buttons[0], id: "6", mobileGroup: null },
-    { id: "7", name: "Lamp", mobileGroup: "Lights", controlType: "on-off" }]), [
+  const layout = mobileControlLayout([...buttons, { ...buttons[0], id: "6", mobileGroup: null },
+    { id: "7", name: "Lamp", mobileGroup: "Lights", controlType: "on-off" }]);
+  assert.deepEqual(layout.groups, [
     { name: "TV", buttons: buttons.map(b => ({ deviceId: b.id, name: b.name, controlType: "scene" })) },
     { name: "Lights", buttons: [{ deviceId: "7", name: "Lamp", controlType: "on-off" }] },
   ]);
-  assert.deepEqual(mobileControlGroups([]), []);
+  assert.deepEqual(layout.rooms, [{ name: null, groups: layout.groups }]);
+  assert.deepEqual(mobileControlLayout([]), { rooms: [], groups: [] });
+});
+
+test("Room groups isolate TVs and keep cooling controls under Aircon", () => {
+  const tv = { id: "1", name: "Menu", mobileRoom: "Meeting Room", mobileGroup: "TV", controlType: "scene" };
+  const layout = mobileControlLayout([tv, { ...tv, id: "2", mobileRoom: "Living Room" },
+    { ...tv, id: "3", mobileGroup: "Aircon", name: "AC", controlType: "cooling" }]);
+  assert.deepEqual(layout.rooms, [
+    { name: "Meeting Room", groups: [
+      { name: "TV", buttons: [{ deviceId: "1", name: "Menu", controlType: "scene" }] },
+      { name: "Aircon", buttons: [{ deviceId: "3", name: "AC", controlType: "cooling" }] },
+    ] },
+    { name: "Living Room", groups: [{ name: "TV", buttons: [{ deviceId: "2", name: "Menu", controlType: "scene" }] }] },
+  ]);
+  assert.deepEqual(layout.groups.map(g => g.name), ["Meeting Room / TV", "Meeting Room / Aircon", "Living Room / TV"]);
 });
 
 test("Group writes only affect selected visible devices of this hub and reject stale selections", async () => {
@@ -33,8 +49,11 @@ test("Group writes only affect selected visible devices of this hub and reject s
   const where = { hubId: "hub", id: { in: ["a", "b"] }, sourceName: { not: null }, status: { not: "Hidden" } };
   await assignMobileGroup(db, "hub", input);
   assert.deepEqual(write, { where, data: { mobileGroup: "TV" } });
+  assert.equal(mobileGroupSchema.safeParse({ ...input, mobileRoom: "Meeting Room", mobileGroup: null }).success, false);
+  await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileRoom: " Meeting Room " }));
+  assert.deepEqual(write, { where, data: { mobileGroup: "TV", mobileRoom: "Meeting Room" } });
   await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileGroup: null }));
-  assert.deepEqual(write, { where, data: { mobileGroup: null } });
+  assert.deepEqual(write, { where, data: { mobileGroup: null, mobileRoom: null } });
   count = 1;
   await assert.rejects(assignMobileGroup(db, "hub", input), { status: 409 });
 });

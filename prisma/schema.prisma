@@ -1233,6 +1233,7 @@ model AquaraDevice {
   name          String
   icon          String             @default("lightbulb")
   mobileGroup   String?            @db.VarChar(60)
+  mobileRoom    String?            @db.VarChar(60)
   endpointId    Int
   sourceName    String?
   parentEndpointId Int?
