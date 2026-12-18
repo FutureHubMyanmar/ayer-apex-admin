@@ -128,7 +128,7 @@ export function DashboardCharts({
 
       {/* Invoice Bills (Pie Chart) */}
       <Grid.Col span={{ base: 12, lg: 4 }}>
-        <Paper radius="md" style={{ border: '2px solid #dee2e6', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0, 0, 0, 0.03)', height: '470px' }}>
+        <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", height: '470px' }}>
            <Box p="lg">
             <Group justify="space-between" wrap="nowrap">
               <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>

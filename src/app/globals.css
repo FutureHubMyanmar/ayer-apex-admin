@@ -288,6 +288,17 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   font-weight: 600 !important;
 }
 
+.dashboard-overview-subtitle,
+.dashboard-overview-subtitle mark {
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+.dashboard-overview-subtitle::target-text {
+  background-color: transparent;
+}
+
 .dashboard-heading:not(h1) {
   font-size: 18px;
   line-height: 24px;

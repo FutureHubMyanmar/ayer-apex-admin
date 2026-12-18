@@ -32,7 +32,7 @@ const messages = {
     scope: "Utility bill records",
     sample: "Sample",
     all: "All records",
-    records: "View Utility Bills",
+    records: "View Detail",
     measuredUsage: (energy: string, hours: string, count: number) => `${energy} kWh from ${count} ${count === 1 ? "bill" : "bills"} ÷ ${hours} hours`,
     billCount: (count: number, month: string) => `${count} recorded ${count === 1 ? "bill" : "bills"} · ${month}`,
     noBills: (month: string) => `No electricity bills recorded for ${month}.`,
@@ -74,7 +74,8 @@ function scaleMaximum(value: number) {
     .find((limit) => Number.isFinite(limit) && limit >= target) ?? value;
 }
 
-function GaugeCard({ label, value, valueLabel, description, locale, icon, capacity }: {
+function GaugeCard({ label, value, valueLabel, description, locale, icon, capacity, numberedScale }: {
+  numberedScale?: boolean;
   capacity?: number;
   label: string;
   value: number | null;
@@ -86,7 +87,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   const maximum = capacity ?? (value === null ? undefined : scaleMaximum(value));
   const dialValue = value === null || maximum === undefined ? undefined : Math.min(maximum, Math.max(0, value));
   const angle = dialValue === undefined || maximum === undefined ? undefined : (dialValue / maximum) * 180 - 90;
-  const compact = useMemo(() => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }), [locale]);
+  const compact = useMemo(() => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: numberedScale ? 2 : 1 }), [locale, numberedScale]);
 
   return (
     <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.card}`}>
@@ -95,7 +96,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
           <ThemeIcon className={styles.icon} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>
           <Text fw={700} size="sm">{label}</Text>
         </Group>
-        <div className={styles.instrument}>
+        <div className={styles.instrument} data-numbered={numberedScale || undefined}>
           <div
             className={styles.dial}
             role={value === null ? undefined : "meter"}
@@ -107,6 +108,24 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
             aria-hidden={value === null || undefined}
           >
             <div className={styles.arcClip}><div className={styles.arc} data-empty={value === null || undefined} /></div>
+            {numberedScale && maximum !== undefined && (
+              <svg className={styles.graduations} viewBox="0 0 200 100" aria-hidden="true">
+                {Array.from({ length: 21 }, (_, index) => (
+                  <line key={index} x1="100" x2="100" y1="26" y2={index % 5 === 0 ? 36 : 31}
+                    stroke="currentColor" strokeWidth={index % 5 === 0 ? 2 : 1}
+                    transform={`rotate(${index * 9 - 90} 100 100)`} />
+                ))}
+                {[1, 2, 3].map(quarter => {
+                  const radians = quarter * Math.PI / 4;
+                  return (
+                    <text key={quarter} x={100 - 116 * Math.cos(radians)} y={100 - 116 * Math.sin(radians)}
+                      textAnchor="middle" dominantBaseline="central" fill="currentColor">
+                      {compact.format(maximum * quarter / 4)}
+                    </text>
+                  );
+                })}
+              </svg>
+            )}
             {angle !== undefined && <div className={styles.needle} style={{ transform: `translateX(-50%) rotate(${angle}deg)` }} />}
             <div className={styles.pin} />
           </div>
@@ -126,7 +145,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
-export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false }: {
+export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false, solidScope = false }: {
+  solidScope?: boolean;
   liveMeter?: boolean;
   language: string;
   selection?: { scope: UtilityBillScope | null; onChange: (scope: UtilityBillScope) => void };
@@ -171,7 +191,8 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
           <Group gap="xs">
             <SegmentedControl
               size="xs"
-              classNames={{ indicator: styles.scopeIndicator, label: styles.scopeLabel }}
+              color={solidScope ? "#b0163f" : undefined}
+              classNames={solidScope ? undefined : { indicator: styles.scopeIndicator, label: styles.scopeLabel }}
               role="radiogroup"
               aria-label={t.scope}
               value={live ? "live" : requestedScope ?? query.data?.scope ?? "all"}
@@ -215,6 +236,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
           />
           <GaugeCard
             label={t.bill}
+            numberedScale
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
             value={billing?.amount ?? null}

@@ -12,7 +12,7 @@ import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { menuSummary } from "@/lib/client/menu-summary";
@@ -99,13 +99,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const activePage = sectionPages.filter((item) => contextPath === item.href || contextPath.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const openGroup = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const group = openGroup.current;
-    if (!group) return;
-    const current = group.querySelector('[aria-current="page"]');
-    (current ?? group).scrollIntoView({ block: current ? "nearest" : "start" });
-  }, [openModule, mobileOpen, expanded, activePage]);
   const [now, setNow] = useState<Date | null>(null);
   const approvals = useQuery({
     queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
@@ -115,7 +108,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   });
   const pending = approvals.data?.statuses.find((status) => status.name === "Pending")?.value ?? 0;
   const name = session?.user?.name || "Admin";
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
   useEffect(() => {
@@ -163,8 +155,9 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
       <span className={styles.moduleLabel}>{label}</span>
     </>;
     const link = pages.length ? (
-      <div key={href} ref={open && mobile === mobileOpen ? openGroup : undefined}>
+      <div key={href}>
         <button type="button" aria-label={label} aria-expanded={open} className={styles.moduleLink}
+          data-active={active ? (open && activePage ? "parent" : "current") : undefined}
           onClick={() => {
             if (!mobile) setExpanded(true);
             setOpenModule(open ? undefined : key);
@@ -247,7 +240,11 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
             </Menu>
             <div className={styles.bell}><NotificationBell /></div>
             <Menu shadow="md" width={200} position="bottom-end">
-              <Menu.Target><UnstyledButton type="button" className={styles.account} aria-label={`Account: ${name}`}><span className={styles.avatar}>{initials}</span></UnstyledButton></Menu.Target>
+              <Menu.Target>
+                <UnstyledButton type="button" className={styles.account} aria-label={`Account: ${name}`}>
+                  <span className={styles.avatar}><IconUser size={19} stroke={1.8} aria-hidden="true" /></span>
+                </UnstyledButton>
+              </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>{name}</Menu.Label>
                 <Menu.Item component={Link} href="/dashboard/user-management/users" leftSection={<IconUser size={16} />}>{lang === "mm" ? "ပရိုဖိုင်" : "Profile"}</Menu.Item>

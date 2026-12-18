@@ -14,7 +14,7 @@
 .railExpanded .brand { justify-content: flex-start; padding-inline: 12px; gap: 4px; text-decoration: none; }
 .brandWordmark {
   color: #bd000b;
-  font: 600 21px/1.2 var(--ayer-ui-font);
+  font: 500 21px/1.2 var(--ayer-ui-font);
   letter-spacing: -.035em;
   white-space: nowrap;
 }
@@ -39,23 +39,41 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 0;
+  padding: var(--dashboard-page-padding) 0 16px;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
+}
+/* Center the 40px Dashboard row on the breadcrumb's 22px text line. */
+.shell:has(main nav[aria-label="Breadcrumb"]) .moduleNav {
+  padding-top: calc(var(--dashboard-page-padding) - 9px);
 }
 .moduleNav::-webkit-scrollbar { display: none; }
 .rail:not(.railExpanded) .moduleLink { justify-content: center; padding-inline: 0; }
 .moduleLink:focus-visible { outline: 2px solid #b0163f; outline-offset: -2px; }
 @media (max-height: 800px) {
-  .moduleNav { gap: 2px; padding-block: 8px; }
+  .moduleNav { gap: 2px; padding-bottom: 8px; }
 }
 .moduleLink { height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 12px; border: 0; border-radius: 8px; background: transparent; color: #5d5f5f; text-decoration: none; text-align: left; cursor: pointer; font: inherit; font-size: 14px; white-space: nowrap; }
 .moduleLink svg { flex-shrink: 0; }
+.moduleLink[data-active="parent"] {
+  color: var(--ayer-accent);
+  font-weight: 600;
+}
+.moduleNav, .mobileDrawer {
+  --menu-highlight: linear-gradient(90deg, #ce214b, #b0163f);
+}
+.moduleLink[data-active="current"],
+.moduleLink[aria-current="page"],
+.childLink[aria-current="page"] {
+  background: var(--menu-highlight);
+  color: #fff;
+  font-weight: 600;
+}
 @media (hover: hover) {
-  .moduleLink:hover, .childLink:hover {
-    background: linear-gradient(90deg, #ce214b, #b0163f);
-    color: #fff;
+  .moduleLink:hover:not([data-active="current"], [aria-current="page"]),
+  .childLink:hover:not([aria-current="page"]) {
+    background: #fde8ed;
   }
 }
 .moduleLabel { display: none; }
