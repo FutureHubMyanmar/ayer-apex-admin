@@ -49,12 +49,18 @@ test("only the mobile payment settling the invoice queues notifications for acti
 test("invoice total, final payment, Myanmar time and demo disclosure", () => {
   const record = {
     createdAt: new Date("2026-12-16T10:00Z"),
-    invoice: { id: "abc", code: "INV-001", amount: new Prisma.Decimal(100), unit: { unitNumber: "A<2>" } },
+    invoice: { id: "abc", unitId: "unit", issueDate: new Date("2026-12-01"), dueDate: new Date("2026-12-21"),
+      items: [{ description: "Water & <Meter>", quantity: 2, unitPrice: new Prisma.Decimal(50), sourceKey: "utilityBill:w" }],
+      code: "INV-001", amount: new Prisma.Decimal(100), unit: { unitNumber: "A<2>" } },
+    readings: new Map([["utilityBill:w", "12 m³"]]),
     payment: { code: "PAY-001", amount: new Prisma.Decimal(60), resident: null, paymentMethod: { name: "Transfer", code: "BANK" } },
   };
   const render = () => invoiceMessage(record, "https://example.org", { symbol: "MMK", position: "after" });
   const msg = render();
   assert.match(msg.html, /A&lt;2&gt;/);
+  assert.match(msg.html, /Water &amp; &lt;Meter&gt;/);
+  assert.match(msg.html, /12 m³/);
+  assert.match(msg.text, /2 × 50\.00 MMK = 100\.00 MMK/);
   assert.match(msg.text, /Invoice total: 100\.00 MMK/);
   assert.match(msg.text, /Final payment: 60\.00 MMK/);
   assert.match(msg.text, /04:30 PM/);

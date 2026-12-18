@@ -210,7 +210,7 @@ export function VisitorDashboard() {
   const decline = () => modals.openConfirmModal({ title: t.decline, centered: true, children: <p>{t.declineConfirm}</p>, labels: { confirm: t.confirm, cancel: t.cancel }, confirmProps: { color: "red" }, onConfirm: () => void changeApproval("Rejected") });
 
   const summaryCards = [
-    { id: "visitors", href: "/dashboard/visitors", label: t.visitors, value: visitorSummary?.total, badge: visitorSummary ? `${inside} ${t.inside}` : "—", tone: "success" },
+    { id: "visitors", href: "/dashboard/visitors/registration", label: t.visitors, value: visitorSummary?.total, badge: visitorSummary ? `${inside} ${t.inside}` : "—", tone: "success" },
     { id: "visitor-approvals", href: "/dashboard/visitors/approval", label: t.approvals, value: approvalSummary?.total, badge: approvalSummary ? `${pending} ${t.pending}` : "—", tone: "warning" },
     { id: "deliveries", href: "/dashboard/visitors/delivery", label: t.deliveries, value: deliverySummary?.total, badge: deliverySummary ? `${arrived} ${t.arrived}` : "—", tone: "info" },
     { id: "visitor-passes", href: "/dashboard/visitors/registration", label: t.passes, value: activePasses.data?.activePasses, badge: activePasses.data ? `${activePasses.data.activePasses} ${t.active}` : "—", tone: "rose" },

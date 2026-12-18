@@ -9,7 +9,7 @@ import {
   Alert, Autocomplete, Badge, Button, Group, MultiSelect, NumberInput, Paper, PasswordInput, Select,
   Stack, Switch, Table, Text, TextInput, Title,
 } from "@mantine/core";
-import { IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
 import styles from "./hub-panels.module.css";
 import { notifications } from "@mantine/notifications";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
@@ -120,6 +120,9 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
   const selectedId = devicePage?.hubId ?? params.get("hub");
   const [busy, setBusy] = useState<string | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [openPanel, setOpenPanel] = useState<"devices" | "groups" | null>(null);
+  const devicesOpen = openPanel === "devices";
+  const groupsOpen = openPanel === "groups";
   const [removalTarget, setRemovalTarget] = useState<MatterHubView | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [forgetCode, setForgetCode] = useState<string | null>(null);
@@ -278,7 +281,10 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             data={hubs.map(item => ({ value: item.id, label: item.name }))}
             value={hub.id}
             onChange={id => {
-              if (id && id !== hub.id) window.history.replaceState(null, "", setupUrl(id));
+              if (id && id !== hub.id) {
+                setOpenPanel(null);
+                window.history.replaceState(null, "", setupUrl(id));
+              }
             }}
           />
           <Group gap="xs" pb="xs">
@@ -291,10 +297,16 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         <Group justify="space-between" mb="md">
           <Text size="xs" className={dashboard.heroDescription}>Last hub response {hub.lastSeenAt ? formatAppTime(new Date(hub.lastSeenAt), "YYYY-MM-DD hh:mm A") : "—"}</Text>
           <Group gap="xs">
-            {hub.commissionedAt && <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
-              const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
-              notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
-            })}>Refresh Devices</Button>}
+            {hub.commissionedAt && <Button variant={devicesOpen ? "light" : "subtle"} aria-expanded={devicesOpen} aria-controls="hub-devices"
+              rightSection={devicesOpen ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+              onClick={() => setOpenPanel(devicesOpen ? null : "devices")}>
+              Devices &amp; scenes ({hub.devices.length})
+            </Button>}
+            {hub.commissionedAt && <Button variant={groupsOpen ? "light" : "subtle"} aria-expanded={groupsOpen} aria-controls="hub-mobile-groups"
+              rightSection={groupsOpen ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+              onClick={() => setOpenPanel(groupsOpen ? null : "groups")}>
+              Mobile group
+            </Button>}
             <Button variant="subtle" disabled={!!busy || hub.busy} onClick={() => openHubForm(hub)}>Edit Hub</Button>
             <Button variant={activityOpen ? "light" : "subtle"} leftSection={<IconHistory size={16} />}
               aria-expanded={activityOpen} aria-controls="hub-activity" onClick={() => setActivityOpen(open => !open)}>
@@ -344,16 +356,21 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             </li>)}
           </ul>}
         </section>}
-        {hub.commissionedAt && <>
-        <Group gap="xs" mb="sm">
-          <Title order={3} size="h4">Devices &amp; scenes</Title>
-          <Badge variant="light" color="gray.8">{hub.devices.length}</Badge>
+        {hub.commissionedAt && <section id="hub-mobile-groups" aria-label="Mobile group" hidden={!groupsOpen}>
+          {hub.devices.length > 0 ? <MobileGroups hub={hub} busy={!!busy} run={run} /> :
+            <Text size="sm" c="dimmed">No controls to group yet. Open Devices &amp; scenes and select Refresh Devices.</Text>}
+        </section>}
+        {hub.commissionedAt && <section id="hub-devices" aria-label="Devices and scenes" hidden={!devicesOpen}>
+        <Group justify="space-between" mb="md">
+          <Text size="sm" c="dimmed" flex={1}>Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Text>
+          <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
+            const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
+            notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
+          })}>Refresh Devices</Button>
         </Group>
-        <Text size="sm" c="dimmed" mb="md">Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Text>
         {hub.devices.some(device => !device.condoUnitId) && <Alert color="yellow" mb="md">
           Unassigned devices and scenes are hidden on mobile. Use Edit Hub to assign them all to the default room, or select a device name to assign it individually.
         </Alert>}
-        {hub.devices.length > 0 && <MobileGroups hub={hub} busy={!!busy} run={run} />}
         {!hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
           <Table.ScrollContainer minWidth={930}>
             <Table verticalSpacing="sm">
@@ -383,7 +400,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             </Table>
           </Table.ScrollContainer>
         )}
-        </>}
+        </section>}
       </Paper>}
 
       </>}
