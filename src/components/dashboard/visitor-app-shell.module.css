@@ -67,15 +67,9 @@
   font-weight: 600;
 }
 @media (hover: hover) {
-  .moduleLink:hover, .childLink:hover {
-    background: var(--menu-highlight);
-    color: #fff;
-  }
-  /* Keep only the hovered row filled until the pointer leaves it. */
-  :is(.moduleNav, .mobileDrawer):has(.moduleLink:hover, .childLink:hover)
-  :is(.moduleLink[data-active="current"], .moduleLink[aria-current="page"], .childLink[aria-current="page"]):not(:hover) {
-    background: transparent;
-    color: var(--ayer-accent);
+  .moduleLink:hover:not([data-active="current"], [aria-current="page"]),
+  .childLink:hover:not([aria-current="page"]) {
+    background: #fde8ed;
   }
 }
 .moduleLabel { display: none; }
