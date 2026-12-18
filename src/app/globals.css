@@ -1,5 +1,6 @@
 :root {
   --ayer-ui-font: 'Inter Variable', 'Noto Sans Myanmar Variable', 'Myanmar Text', sans-serif;
+  --ayer-table-value-font: var(--ayer-ui-font);
   --ayer-code-font: 'Reddit Mono Variable', 'Noto Sans Myanmar Variable', monospace;
   --ayer-ink: #1d2939;
   --ayer-accent: #b0163f;
@@ -390,6 +391,15 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   font-size: 14px !important;
   font-weight: 500 !important;
   line-height: 20px;
+}
+
+/* Layered !important wins over page-specific font shorthands and inline Mantine styles.
+   Only the family is shared so badges, names and dates keep their own emphasis. */
+@layer dashboard-table-values {
+  body:has([data-dashboard-main]) :is(tbody td, [data-mobile-cards="true"] [role="listitem"]),
+  body:has([data-dashboard-main]) :is(tbody td, [data-mobile-cards="true"] [role="listitem"]) * {
+    font-family: var(--ayer-table-value-font) !important;
+  }
 }
 
 [data-dashboard-main] .mantine-Table-thead .mantine-Table-th,

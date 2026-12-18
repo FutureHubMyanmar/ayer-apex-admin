@@ -91,7 +91,6 @@
 }
 .residentMain :global(button), .residentMain :global(input), .residentMain :global(select), .residentMain :global(textarea) { font-family: var(--mantine-font-family); }
 .residentMain.residentMain :global(tbody > tr > td [data-visitor-mono]) {
-  font-family: var(--mantine-font-family-monospace) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   font-variant-numeric: tabular-nums;
