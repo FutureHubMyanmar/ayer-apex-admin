@@ -47,12 +47,14 @@ function RenameCell({ device, busy, save }: {
       event.preventDefault();
       if (!busy && value.trim() !== initial) save(mobileDeviceName(value, device.sourceName ?? device.name));
     }}>
-      <Group gap="xs" wrap="nowrap">
+      <Group gap={8} wrap="nowrap" miw={220}>
         <TextInput size="xs" aria-label={`Rename endpoint ${device.endpointId} for mobile`}
-          placeholder="Use original" value={value} maxLength={120} miw={130} disabled={busy}
+          placeholder="Use original" value={value} maxLength={120} flex={1} miw={0} disabled={busy}
           onChange={event => setValue(event.currentTarget.value)}
           onKeyDown={event => { if (event.key === "Escape") setValue(initial); }} />
-        {value.trim() !== initial && <Button size="compact-xs" type="submit" disabled={busy}>Save</Button>}
+        {value.trim() !== initial && (
+          <Button size="sm" type="submit" disabled={busy} style={{ flexShrink: 0 }}>Save</Button>
+        )}
       </Group>
     </form>
   );
