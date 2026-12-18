@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024">
+  <defs>
+    <linearGradient id="primary">
+      <stop stop-color="#ce214b"/>
+      <stop offset="1" stop-color="#b0163f"/>
+    </linearGradient>
+  </defs>
   <path d="M237 853 632 174 1024 853H1294L902 174 508 853Z"
-        fill="none" stroke="#bb0008" stroke-width="59" stroke-linejoin="round"/>
+        fill="none" stroke="url(#primary)" stroke-width="59" stroke-linejoin="round"/>
 </svg>

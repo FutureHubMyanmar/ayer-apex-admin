@@ -438,8 +438,8 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px={{ base: "xs", sm: "md" }} justify="space-between" wrap="nowrap" gap="xs">
           <Group gap="xs" wrap="nowrap">
-            <Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex logo" h={52} w={82} fit="contain" />
-            <Text fw={700} size="lg" c="#1a1c1c" visibleFrom="sm">
+            <Image src="/ayar-apex-emblem.svg" alt="Ayer Apex logo" h={52} w={82} fit="contain" />
+            <Text fw={700} size="lg" className="ayer-wordmark" visibleFrom="sm">
               Ayer Apex CMS
             </Text>
             <Burger hiddenFrom="sm" opened={mobileOpened} onClick={toggleMobile} size="sm" color="#5d5f5f" ml="xs" aria-label={mobileOpened ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpened} aria-controls="dashboard-navigation" />
@@ -502,7 +502,7 @@ export function DashboardAppShell({
           if (isMobile && event.target instanceof Element && event.target.closest('a[href]')) closeMobile();
         }}>
           <Box className={classes.mobileDrawerHeader}>
-            <Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex" h={52} w={90} fit="contain" />
+            <Image src="/ayar-apex-emblem.svg" alt="Ayer Apex" h={52} w={90} fit="contain" />
             <Button variant="subtle" className={classes.mobileClose} onClick={closeMobile} aria-label="Close navigation"><IconX size={22} /></Button>
           </Box>
           <NavLink

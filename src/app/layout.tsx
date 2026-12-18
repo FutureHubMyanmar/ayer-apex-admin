@@ -20,8 +20,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/ayar-apex-emblem.jpg", type: "image/jpeg" },
-      { url: "/ayar-apex-icon.svg", type: "image/svg+xml" },
+      { url: "/ayar-apex-emblem.svg", type: "image/svg+xml" },
     ],
   },
 };

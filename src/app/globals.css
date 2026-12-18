@@ -4,6 +4,7 @@
   --ayer-code-font: 'Reddit Mono Variable', 'Noto Sans Myanmar Variable', monospace;
   --ayer-ink: #1d2939;
   --ayer-accent: #b0163f;
+  --ayer-primary-gradient: linear-gradient(90deg, #ce214b, var(--ayer-accent));
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
   --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));
@@ -332,14 +333,27 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   border-color: #e2e2e2 !important;
   font: 400 12px/16px var(--ayer-ui-font);
 }
-.mantine-AppShell-main .dashboard-filter-reset-button:not(:disabled) {
-  background: #b0163f !important;
-  border-color: #b0163f !important;
-  color: #fff !important;
+.mantine-Button-root.ayer-primary:not([data-disabled]):not(:disabled),
+.mantine-Button-root.ayer-primary[data-loading] {
+  background: var(--ayer-primary-gradient);
+  border-color: transparent;
+  color: white;
 }
-.mantine-AppShell-main .dashboard-filter-reset-button:not(:disabled):hover {
-  background: #8f1233 !important;
-  border-color: #8f1233 !important;
+
+.mantine-Button-root.ayer-primary:not([data-disabled]):not(:disabled):hover {
+  filter: brightness(.94);
+}
+
+.ayer-wordmark {
+  color: var(--ayer-accent);
+}
+
+@supports (background-clip: text) {
+  .ayer-wordmark {
+    background: var(--ayer-primary-gradient);
+    background-clip: text;
+    color: transparent;
+  }
 }
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) {
   border-radius: 12px;
@@ -379,7 +393,7 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   padding: 8px 16px;
   border: 0;
   border-radius: 8px;
-  background: linear-gradient(90deg, #ce214b, #b0163f);
+  background: var(--ayer-primary-gradient);
   color: #fff;
   font: 600 14px/20px var(--ayer-ui-font);
 }

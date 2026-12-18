@@ -13,7 +13,6 @@
 }
 .railExpanded .brand { justify-content: flex-start; padding-inline: 12px; gap: 4px; text-decoration: none; }
 .brandWordmark {
-  color: #bd000b;
   font: 500 21px/1.2 var(--ayer-ui-font);
   letter-spacing: -.035em;
   white-space: nowrap;
@@ -21,14 +20,15 @@
 .brandMark {
   width: 54px;
   aspect-ratio: 3 / 2;
-  background: url('/ayer-apex-sidebar.jpg') center / contain no-repeat;
+  background: var(--ayer-primary-gradient);
+  mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
 }
-.railExpanded .brandMark { width: 68px; }
+.railExpanded .brandMark { width: 48px; }
 .mobileBrand {
   width: 38px;
   aspect-ratio: 3 / 2;
   flex: none;
-  background-color: var(--ayer-accent);
+  background: var(--ayer-primary-gradient);
   /* Account for the white space in the original emblem's viewBox. */
   -webkit-mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
   mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
@@ -61,7 +61,7 @@
   font-weight: 600;
 }
 .moduleNav, .mobileDrawer {
-  --menu-highlight: linear-gradient(90deg, #ce214b, #b0163f);
+  --menu-highlight: var(--ayer-primary-gradient);
 }
 .moduleLink[data-active="current"],
 .moduleLink[aria-current="page"],
