@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError } from "@/lib/server/session";
-import { hubInclude, hubUpdateSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
+import { hubInclude, hubUpdateData, hubUpdateSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
 import { matterHubView } from "@/lib/server/aquara/matter-jobs";
 
 type Context = { params: { id: string } };
@@ -16,7 +16,7 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
   const current = await prisma.aquaraHub.findUnique({ where: { id: params.id } });
   if (!current) throw new HttpError(404, "Hub not found");
   if (data.status === "Active" && !current.commissionedAt) throw new HttpError(409, "Pair the hub before enabling it.");
-  return Response.json({ hub: matterHubView(await prisma.aquaraHub.update({ where: { id: params.id }, data, include: hubInclude })) });
+  return Response.json({ hub: matterHubView(await prisma.aquaraHub.update({ where: { id: params.id }, data: hubUpdateData(data), include: hubInclude })) });
 });
 export const DELETE = handle(async (_request: Request, { params }: Context) => {
   await requireAquaraAdmin();

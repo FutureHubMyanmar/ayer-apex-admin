@@ -10,7 +10,10 @@ import { matterAdapter, type MatterAdapter } from "./matter-adapter";
 const text = z.string().trim().min(1).max(120).regex(/^[^\r\n]+$/);
 const room = z.string().min(1).nullable().optional();
 export const hubSchema = z.object({ name: text, condoUnitId: room }).strict();
-export const hubUpdateSchema = hubSchema.partial().extend({ status: z.enum(["Active", "Inactive"]).optional() }).strict();
+export const hubUpdateSchema = hubSchema.partial().extend({
+  status: z.enum(["Active", "Inactive"]).optional(),
+  assignUnassigned: z.boolean().optional(),
+}).strict().refine(input => !input.assignUnassigned || !!input.condoUnitId, "Select a default room first.");
 export const pairingSchema = z.object({ setupCode: z.string().trim().min(1).max(255) }).strict();
 export const deviceUpdateSchema = z.object({
   name: text.optional(), icon: z.enum(["lightbulb", "fan", "ac", "curtain", "pump", "lock", "power", "tv", "scene"]).optional(),
@@ -30,6 +33,18 @@ export const deviceInclude = { condoUnit: { select: { id: true, unitNumber: true
 export const exposedAquaraDevice = { sourceName: { not: null } } as const;
 export const visibleAquaraDevice = { ...exposedAquaraDevice, status: { not: "Hidden" } } as const;
 export const hubInclude = { devices: { where: visibleAquaraDevice, include: deviceInclude, orderBy: { endpointId: "asc" } } } as const;
+
+export function hubUpdateData({ assignUnassigned, ...data }: z.infer<typeof hubUpdateSchema>) {
+  // Nested writes scope the assignment to this hub and save both changes atomically.
+  if (!assignUnassigned || !data.condoUnitId) return data;
+  return {
+    ...data,
+    devices: { updateMany: {
+      where: { ...visibleAquaraDevice, condoUnitId: null },
+      data: { condoUnitId: data.condoUnitId },
+    } },
+  };
+}
 const activeHubActions = new Set<string>();
 export const hubOperationRunning = (id: string) => activeHubActions.has(id);
 
@@ -92,7 +107,8 @@ export async function syncDevices(db: PrismaClient, id: string, adapter: MatterA
   // Keep the room mapping and activity history in case the same endpoint returns.
   await db.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "AquaraHub" WHERE id = ${id} FOR UPDATE`;
-    if (!await tx.aquaraHub.count({ where: { id, ...pairing } })) throw new HttpError(409, "Hub pairing changed while reading devices. Refresh Devices again.");
+    const currentHub = await tx.aquaraHub.findFirst({ where: { id, ...pairing }, select: { condoUnitId: true } });
+    if (!currentHub) throw new HttpError(409, "Hub pairing changed while reading devices. Refresh Devices again.");
     await tx.aquaraDevice.updateMany({
       where: { hubId: id, ...exposedAquaraDevice, endpointId: { notIn: endpoints.map(endpoint => endpoint.endpointId) }, updatedAt: { lte: readStarted } },
       data: { sourceName: null, available: false },
@@ -118,7 +134,7 @@ export async function syncDevices(db: PrismaClient, id: string, adapter: MatterA
       } else {
         await tx.aquaraDevice.create({ data: {
           ...state, hubId: id, endpointId: endpoint.endpointId, name: endpoint.name,
-          condoUnitId: hub.condoUnitId, code: await nextCode(tx, "MDV"),
+          condoUnitId: currentHub.condoUnitId, code: await nextCode(tx, "MDV"),
         } });
       }
     }

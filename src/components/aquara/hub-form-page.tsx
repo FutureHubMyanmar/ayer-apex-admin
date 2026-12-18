@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { setupUrl } from "./setup-url";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Button, Checkbox, Group, Select, Stack, Text, TextInput, Title } from "@mantine/core";
 import { api } from "@/lib/client/api";
 import type { MatterHubView } from "@/lib/aquara-contracts";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -18,9 +18,14 @@ function HubForm({ hub, units, returnUrl }: { returnUrl: string; hub?: MatterHub
   const client = useQueryClient();
   const [name, setName] = useState(hub?.name ?? "");
   const [unitId, setUnitId] = useState(hub?.condoUnitId ?? "");
+  const [assignUnassigned, setAssignUnassigned] = useState(false);
+  const unassigned = hub?.devices.filter(device => !device.condoUnitId).length ?? 0;
   const save = useMutation({
     mutationFn: () => api<{ hub: MatterHubView }>(hub ? `/api/aquara/${encodeURIComponent(hub.id)}` : "/api/aquara", {
-      method: hub ? "PATCH" : "POST", json: { name, condoUnitId: unitId || null },
+      method: hub ? "PATCH" : "POST", json: {
+        name, condoUnitId: unitId || null,
+        ...(unitId && unassigned && assignUnassigned ? { assignUnassigned: true } : {}),
+      },
     }),
     onSuccess: async ({ hub: saved }) => {
       await client.invalidateQueries({ queryKey: ["matter"] });
@@ -31,7 +36,15 @@ function HubForm({ hub, units, returnUrl }: { returnUrl: string; hub?: MatterHub
     {save.error && <Alert color="red">{save.error instanceof Error ? save.error.message : "Could not save the hub."}</Alert>}
     <Text size="sm" c="dimmed">Aqara Hub M3 · Matter</Text>
     <TextInput label="Hub Name" placeholder="Hub 1" maxLength={120} required value={name} onChange={(event) => setName(event.currentTarget.value)} />
-    <Select label="Default Room" description="Used for new devices and to show this paired hub to residents of this room." data={[{ value: "", label: "Common area / unassigned" }, ...units]} value={unitId} allowDeselect={false} onChange={(value) => setUnitId(value ?? "")} />
+    <Select label="Default Room" description="New devices and scenes are assigned to this room. Existing room assignments stay unchanged." data={[{ value: "", label: "Common area / unassigned" }, ...units]} value={unitId} allowDeselect={false} onChange={(value) => {
+      setUnitId(value ?? "");
+      setAssignUnassigned(!!value);
+    }} />
+    {unitId && unassigned > 0 && <Checkbox
+      label={`Assign all unassigned devices and scenes to this room (${unassigned})`}
+      description="Residents of this room will be able to use enabled, available controls on mobile."
+      checked={assignUnassigned} onChange={event => setAssignUnassigned(event.currentTarget.checked)}
+    />}
     <Group justify="flex-end"><Button variant="default" onClick={() => router.push(returnUrl)}>Cancel</Button><Button type="submit" loading={save.isPending}>{hub ? "Save" : "Add Hub"}</Button></Group>
   </Stack></form>;
 }

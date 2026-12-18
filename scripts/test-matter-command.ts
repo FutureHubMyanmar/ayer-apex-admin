@@ -2,11 +2,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import type { MatterAdapter } from "../src/lib/server/aquara/matter-adapter";
-import { forgetHubSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
+import { forgetHubSchema, hubUpdateData, hubUpdateSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
 import { mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+
+test("Edit Hub can assign existing visible, unassigned controls even when the default room is unchanged", () => {
+  const room = { condoUnitId: "unit" };
+  assert.deepEqual(hubUpdateData(hubUpdateSchema.parse({ ...room, assignUnassigned: true })), {
+    ...room, devices: { updateMany: {
+      where: { sourceName: { not: null }, status: { not: "Hidden" }, condoUnitId: null },
+      data: room,
+    } },
+  });
+  assert.deepEqual(hubUpdateData(room), room);
+  assert.deepEqual(hubUpdateData({ ...room, assignUnassigned: false }), room);
+  assert.equal(hubUpdateSchema.safeParse({ condoUnitId: null, assignUnassigned: true }).success, false);
+});
 
 function resetHubFixture() {
   const hub = { id: "hub", code: "HUB-01", status: "Active", nodeId: "123", commissionedAt: new Date(), condoUnitId: "unit" };
@@ -18,6 +31,7 @@ function resetHubFixture() {
     $executeRaw: async () => calls.push("history"),
     aquaraHub: {
       findUnique: async () => ({ ...hub }), findUniqueOrThrow: async () => ({ ...hub }),
+      findFirst: async () => ({ ...hub }),
       count: async () => 1,
       update: async ({ data }: { data: object }) => Object.assign(hub, data),
     },

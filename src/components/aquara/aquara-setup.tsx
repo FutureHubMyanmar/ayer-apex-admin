@@ -314,6 +314,9 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
           <Badge variant="light" color="gray.8">{hub.devices.length}</Badge>
         </Group>
         <Text size="sm" c="dimmed" mb="md">Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Text>
+        {hub.devices.some(device => !device.condoUnitId) && <Alert color="yellow" mb="md">
+          Unassigned devices and scenes are hidden on mobile. Use Edit Hub to assign them all to the default room, or select a device name to assign it individually.
+        </Alert>}
         {!hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
           <Table.ScrollContainer minWidth={930}>
             <Table verticalSpacing="sm">
