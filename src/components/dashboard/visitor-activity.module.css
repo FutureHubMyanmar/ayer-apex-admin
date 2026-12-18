@@ -1,3 +1,10 @@
+.title {
+  margin: 0;
+  color: #5d5f5f;
+  font: 600 13px/18px 'Commissioner', sans-serif;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
 .metrics {
   container-type: inline-size;
   flex: 1 1 455px;

@@ -422,7 +422,7 @@ export default function DashboardPage() {
             <Group gap="sm" wrap="nowrap">
               <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
               <Stack gap={2}>
-                <Title order={3} className="dashboard-heading">{t.visitorActivity}</Title>
+                <h3 className={activity.title}>{t.visitorActivity}</h3>
                 <Text size="xs" c="dimmed">{t.todayHint}</Text>
               </Stack>
             </Group>
