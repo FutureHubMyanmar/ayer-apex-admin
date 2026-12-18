@@ -7,13 +7,38 @@ import { handle, HttpError } from "@/lib/server/session";
 import { requireResident } from "@/lib/server/mobile-auth";
 import { queueBookingEmails } from "@/lib/server/booking-email";
 import { bookingKind, serializeBooking } from "@/lib/server/mobile-bookings";
+import { mobilePage, mobilePageOptions } from "@/lib/server/mobile-pagination";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req: Request) => {
   const resident = await requireResident(req);
-  const bookings = await prisma.amenityBooking.findMany({ where: { residentId: resident.id }, orderBy: { startAt: "desc" }, take: 200 });
-  return NextResponse.json(bookings.map(serializeBooking));
+  const where = { residentId: resident.id };
+  const orderBy = [{ startAt: "desc" }, { id: "desc" }] as const;
+  const page = mobilePageOptions(new URL(req.url).searchParams);
+  if (!page) {
+    const bookings = await prisma.amenityBooking.findMany({ where, orderBy: [...orderBy], take: 200 });
+    return NextResponse.json(bookings.map(serializeBooking));
+  }
+
+  const rows = await prisma.amenityBooking.findMany({ where, orderBy: [...orderBy], select: { id: true, startAt: true, status: true } });
+  const now = new Date();
+  const upcoming = (row: typeof rows[number]) => row.startAt > now && !["Cancelled", "Rejected"].includes(row.status);
+  const filter = page.filter.toLowerCase();
+  const filtered = filter === "upcoming" ? rows.filter(upcoming) : filter === "past" ? rows.filter(row => !upcoming(row)) : rows;
+  const { items, nextCursor, totalCount } = mobilePage(filtered, page, row => row.id);
+  const bookings = await prisma.amenityBooking.findMany({ where: { ...where, id: { in: items.map(row => row.id) } }, orderBy: [...orderBy] });
+  return NextResponse.json({
+    items: bookings.map(serializeBooking),
+    nextCursor,
+    totalCount,
+    summary: {
+      total: rows.length,
+      upcoming: rows.filter(upcoming).length,
+      confirmed: rows.filter(row => ["confirmed", "approved"].includes(row.status.trim().toLowerCase())).length,
+      pending: rows.filter(row => ["pending", "requested"].includes(row.status.trim().toLowerCase())).length,
+    },
+  });
 });
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:mm");
@@ -23,6 +48,7 @@ const body = z.object({
   start: hhmm,
   end: hhmm,
   guests: z.coerce.number().int().min(0).max(100).default(0),
+  trainer: z.boolean().optional().default(false),
   note: z.string().trim().max(300).optional(),
 });
 
@@ -61,6 +87,8 @@ export const POST = handle(async (req: Request) => {
         startAt: startAt.toDate(),
         endAt: endAt.toDate(),
         guests: input.guests,
+        // Personal trainer only applies to gym sessions.
+        trainer: kind === "GYM" && input.trainer,
         note: input.note || null,
         status: "Pending",
       },
@@ -74,21 +102,54 @@ export const POST = handle(async (req: Request) => {
     const facilityLower = amenity.title.trim().toLowerCase();
     const dateStr = startAt.format("D MMM YYYY");
     const timeRange = `from ${startAt.format("h:mm A")} to ${endAt.format("h:mm A")}`;
-    const users = await tx.user.findMany({
-      where: {
-        status: "Active",
-        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
-      },
-      select: { id: true },
-    });
+    const now = new Date();
+    const title = `New booking request for the ${facilityLower}`;
+    const message = `A resident${unitLabel ? ` of ${unitLabel}` : ""} has requested the ${facilityLower} for ${dateStr} ${timeRange}. Please check availability in the Sky Haven web portal.`;
+    const [users, managerStaff] = await Promise.all([
+      tx.user.findMany({
+        where: {
+          status: "Active",
+          role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+        },
+        select: { id: true },
+      }),
+      tx.staff.findMany({
+        where: {
+          status: "Active",
+          staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } },
+        },
+        select: { id: true },
+      }),
+    ]);
     for (const user of users) {
       await tx.notification.create({
         data: {
           code: await nextCode(tx, "NOT"),
           userId: user.id,
           type: "BOOKING_REQUESTED",
-          title: `New booking request for the ${facilityLower}`,
-          message: `A resident${unitLabel ? ` of ${unitLabel}` : ""} has requested the ${facilityLower} for ${dateStr} ${timeRange}. Please check availability in the Sky Haven web portal.`,
+          title,
+          message,
+          createdAt: now,
+        },
+      });
+    }
+    for (const person of managerStaff) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: person.id,
+          type: "BOOKING_REQUESTED",
+          title,
+          message,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: person.id,
+          title,
+          body: message,
+          data: { type: "BOOKING_REQUESTED", bookingId: created.id, bookingCode: created.code, facility: amenity.title },
         },
       });
     }

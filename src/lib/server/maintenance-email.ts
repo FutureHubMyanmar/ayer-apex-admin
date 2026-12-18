@@ -11,15 +11,33 @@ const maintenanceStatus = (status: string) => "MAINTENANCE_" + status;
 export async function notifyMaintenanceSubmitted(
   tx: Prisma.TransactionClient, request: { id: string; code: string; category: string }, unit?: string,
 ) {
-  const users = await tx.user.findMany({
-    where: { status: "Active", role: { is: { ...activeRole, name: { in: ["Super Admin", "Admin", "Manager"] } } } },
-    select: { id: true, role: { select: { name: true } } },
-  });
+  const now = new Date();
+  const title = "New service request " + request.code;
+  const message = `A resident${unit ? " of Unit #" + unit : ""} submitted a ${request.category.toLowerCase()} request.`;
+  const [users, managerStaff] = await Promise.all([
+    tx.user.findMany({
+      where: { status: "Active", role: { is: { ...activeRole, name: { in: ["Super Admin", "Admin", "Manager"] } } } },
+      select: { id: true, role: { select: { name: true } } },
+    }),
+    tx.staff.findMany({
+      where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } },
+      select: { id: true },
+    }),
+  ]);
   for (const user of users) {
     await tx.notification.create({ data: {
       code: await nextCode(tx, "NOT"), userId: user.id, requestId: request.id, type: "REQUEST_SUBMITTED",
-      title: "New service request " + request.code,
-      message: `A resident${unit ? " of Unit #" + unit : ""} submitted a maintenance request for ${request.category}.`,
+      title, message, createdAt: now,
+    } });
+  }
+  for (const person of managerStaff) {
+    await tx.notification.create({ data: {
+      code: await nextCode(tx, "NOT"), staffId: person.id, requestId: request.id, type: "REQUEST_SUBMITTED",
+      title, message, createdAt: now,
+    } });
+    await tx.pushDelivery.create({ data: {
+      staffId: person.id, title, body: message,
+      data: { type: "REQUEST_SUBMITTED", requestId: request.id, requestCode: request.code, category: request.category },
     } });
   }
   if (process.env.EMAIL_ENABLED !== "true") return;

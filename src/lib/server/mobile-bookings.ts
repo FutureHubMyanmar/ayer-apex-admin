@@ -16,7 +16,7 @@ export function bookingKind(amenityTitle: string, icon?: string | null) {
   return "EVENT";
 }
 
-export function serializeBooking(b: { id: string; code: string; kind: string; room: string | null; startAt: Date; endAt: Date | null; guests: number; note: string | null; status: string }) {
+export function serializeBooking(b: { id: string; code: string; kind: string; room: string | null; startAt: Date; endAt: Date | null; guests: number; trainer?: boolean; note: string | null; status: string }) {
   return {
     id: b.id,
     code: b.code,
@@ -26,6 +26,7 @@ export function serializeBooking(b: { id: string; code: string; kind: string; ro
     end: b.endAt ? tm(b.endAt) : null,
     startAt: appISOString(b.startAt),
     guests: b.guests,
+    trainer: b.trainer ?? false,
     note: b.note,
     status: b.status,
     upcoming: b.startAt > new Date() && !["Cancelled", "Rejected", "Unavailable"].includes(b.status),

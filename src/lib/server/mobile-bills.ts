@@ -77,7 +77,8 @@ export async function unitBills(unitId: string) {
     })),
   ]
     .map((b) => ({ ...b, amountText: money(b.amount, ctx), balanceText: money(b.balance, ctx) }))
-    .sort((a, b) => (a.status === "Paid" ? 1 : 0) - (b.status === "Paid" ? 1 : 0) || b.dueDate.localeCompare(a.dueDate));
+    .sort((a, b) => (a.status === "Paid" ? 1 : 0) - (b.status === "Paid" ? 1 : 0) ||
+      b.dueDate.localeCompare(a.dueDate) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
 
   const totalDue = bills.filter((b) => b.status !== "Paid").reduce((s, b) => s + b.balance, 0);
   return { currency: ctx, totalDue, totalDueText: money(totalDue, ctx), bills };

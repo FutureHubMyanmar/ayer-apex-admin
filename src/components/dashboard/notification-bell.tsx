@@ -16,6 +16,17 @@ const SERVICE_NOTIFICATION_TYPES = [
   "REQUEST_CANCELLED_BY_RESIDENT",
   "REQUEST_SUBMITTED",
   "BOOKING_REQUESTED",
+  "BOOKING_UPDATED",
+  "FEEDBACK_SUBMITTED",
+  "VIP_REQUEST_ASSIGNED",
+  "VIP_ARRIVAL",
+  "VIP_IN_PROGRESS",
+  "VIP_TASK_COMPLETED",
+  "VIP_COMPLETED",
+  "VIP_CANCELLED",
+  "DELIVERY_ARRIVED",
+  "DELIVERY_DELIVERED",
+  "DELIVERY_RETURNED",
 ];
 
 /** Things waiting for the office, each linking to the page where it is handled */
@@ -48,7 +59,7 @@ export function NotificationBell() {
   const completionQuery = useQuery({
     queryKey: ["dashboard-service-notifications"],
     queryFn: () => api<{ id: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
-    refetchInterval: 5000,
+    refetchInterval: 3000,
     retry: false,
   });
   const completions = (completionQuery.data ?? []).filter((item) => SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt);
@@ -59,9 +70,22 @@ export function NotificationBell() {
     if (seenCompletions.current) for (const item of completionQuery.data) {
       if (SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt && !seenCompletions.current.has(item.id)) {
         const color =
-          item.type === "TASK_COMPLETED" || item.type === "REQUEST_COMPLETED_BY_RESIDENT"
+          item.type === "TASK_COMPLETED" ||
+          item.type === "REQUEST_COMPLETED_BY_RESIDENT" ||
+          item.type === "VIP_COMPLETED" ||
+          item.type === "VIP_TASK_COMPLETED" ||
+          item.type === "DELIVERY_DELIVERED"
             ? "green"
-            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" || item.type === "REQUEST_REWORK_REQUESTED" || item.type === "REQUEST_SUBMITTED" || item.type === "BOOKING_REQUESTED"
+            : item.type === "REQUEST_CANCELLED_BY_RESIDENT" ||
+              item.type === "REQUEST_REWORK_REQUESTED" ||
+              item.type === "REQUEST_SUBMITTED" ||
+              item.type === "BOOKING_REQUESTED" ||
+              item.type === "FEEDBACK_SUBMITTED" ||
+              item.type === "VIP_REQUEST_ASSIGNED" ||
+              item.type === "VIP_ARRIVAL" ||
+              item.type === "VIP_CANCELLED" ||
+              item.type === "DELIVERY_ARRIVED" ||
+              item.type === "DELIVERY_RETURNED"
               ? "orange"
               : "blue";
         setAlert({ title: item.title, message: item.message, color });
@@ -72,7 +96,7 @@ export function NotificationBell() {
   const { data: counts } = useQuery({
     queryKey: ["pending-counts"],
     queryFn: () => api<Record<string, number>>("/api/notifications/pending"),
-    refetchInterval: 60_000,
+    refetchInterval: 5_000,
   });
   const { data: requests } = useQuery({
     queryKey: ["maintenance-requests", "pending-alerts"],
@@ -86,9 +110,11 @@ export function NotificationBell() {
     if (seenRequests.current) {
       for (const request of requests) {
         if (!seenRequests.current.has(request.id)) {
+          // VIP arrivals are toasted via completionQuery (VIP_REQUEST_ASSIGNED / VIP_ARRIVAL) to avoid duplicate alerts.
+          if (request.category === "VIP-Visitor") continue;
           setAlert({
-            title: request.category === "VIP-Visitor" ? "New VIP visitor" : "New maintenance request",
-            message: request.category === "VIP-Visitor" ? `${request.code} · ${request.host ?? "-"} · ${request.requestDateTime}` : `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
+            title: "New maintenance request",
+            message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
             color: "orange",
           });
         }
@@ -127,10 +153,27 @@ export function NotificationBell() {
         }}
       >
         {completions.length > 0 && <>
-          <Menu.Label>Service task updates</Menu.Label>
-          {completions.map((item) => <Menu.Item key={item.id} component={Link} href={item.type === "BOOKING_REQUESTED" ? "/dashboard/overview/amenities" : item.requestId ? `/dashboard/maintenance/${item.requestId}` : "/dashboard/maintenance"} onClick={() => {
-            void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
-          }}><Text size="sm" fw={500}>{item.title}</Text><Text size="xs">{item.message}</Text></Menu.Item>)}
+          <Menu.Label>Service &amp; visitor updates</Menu.Label>
+          {completions.map((item) => {
+            const href = item.type.startsWith("VIP_")
+              ? item.requestId
+                ? `${vipVisitor.href}/${item.requestId}`
+                : vipVisitor.href
+              : item.type.startsWith("DELIVERY_")
+                ? "/dashboard/visitors/delivery"
+                : item.type === "FEEDBACK_SUBMITTED"
+                  ? "/dashboard/communication/feedback"
+                  : item.type === "BOOKING_REQUESTED" || item.type === "BOOKING_UPDATED"
+                    ? "/dashboard/overview/amenities"
+                    : item.requestId
+                      ? `/dashboard/maintenance/${item.requestId}`
+                      : "/dashboard/maintenance";
+            return (
+              <Menu.Item key={item.id} component={Link} href={href} onClick={() => {
+                void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
+              }}><Text size="sm" fw={500}>{item.title}</Text><Text size="xs">{item.message}</Text></Menu.Item>
+            );
+          })}
           <Menu.Divider />
         </>}
         <Menu.Label>Waiting for action</Menu.Label>

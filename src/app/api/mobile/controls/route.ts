@@ -3,17 +3,26 @@ import { hasDirectCooling16, mobileControlType, mobileDeviceName, type MatterCoo
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { handle } from "@/lib/server/session";
 import { commandResponse, commandSchema, executeMatterCommand, exposedAquaraDevice } from "@/lib/server/aquara/matter-service";
+import { mobilePage, mobilePageOptions } from "@/lib/server/mobile-pagination";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
   const unitId = requireUnit(await requireResident(request));
   const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active", available: true };
+  const params = new URL(request.url).searchParams;
+  const page = mobilePageOptions(params);
+  const hubId = params.get("hubId");
   const hubs = await prisma.aquaraHub.findMany({
-    where: { status: "Active", commissionedAt: { not: null }, nodeId: { not: null }, devices: { some: visible } },
-    include: { devices: { where: visible, orderBy: { endpointId: "asc" } } }, orderBy: { name: "asc" },
+    where: {
+      status: "Active", commissionedAt: { not: null }, nodeId: { not: null },
+      devices: { some: visible },
+      ...(hubId ? { id: hubId } : {}),
+    },
+    include: { devices: { where: visible, orderBy: { endpointId: "asc" } } },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
   });
-  return Response.json({ controllers: hubs.map(hub => ({
+  const controllers = hubs.map(hub => ({
     id: hub.id, code: hub.code, name: hub.name, model: hub.model, status: hub.status, condoUnitId: unitId,
     devices: hub.devices.flatMap(({ cooling16SceneId, sourceName, ...device }) => {
       const controlType = mobileControlType(device);
@@ -32,7 +41,10 @@ export const GET = handle(async (request: Request) => {
         stateKnown,
       };
     }),
-  })).filter(hub => hub.devices.length > 0) });
+  })).filter(hub => hub.devices.length > 0);
+  return Response.json(page
+    ? { ...mobilePage(controllers, page, hub => hub.id), summary: {} }
+    : { controllers });
 });
 export const POST = handle(async (request: Request) => {
   const resident = await requireResident(request);

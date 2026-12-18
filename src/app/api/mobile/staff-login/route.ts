@@ -31,8 +31,8 @@ export const POST = handle(async (req: Request) => {
   const lowerInput = rawInput.toLowerCase();
   const normalized = normalizePhone(rawInput);
 
-  // Find staff by code, email, or phone
-  const staff = await prisma.staff.findFirst({
+  // Find all active staff matching code, email, or phone (multiple staff may share a phone number)
+  const candidates = await prisma.staff.findMany({
     where: {
       status: "Active",
       OR: [
@@ -43,11 +43,19 @@ export const POST = handle(async (req: Request) => {
       ],
     },
     include: { staffType: { select: { name: true, status: true } } },
+    orderBy: { createdAt: "desc" },
   });
 
-  const valid = staff && !!staff.mobilePassword && (await compare(password, staff.mobilePassword));
-  if (!staff || !valid || !staff.mobilePassword) {
-    await writeAccessLog(staff?.name ?? rawInput, "Failed Staff Mobile Login", clientIp(req), "Failed");
+  let staff: (typeof candidates)[number] | null = null;
+  for (const candidate of candidates) {
+    if (candidate.mobilePassword && (await compare(password, candidate.mobilePassword))) {
+      staff = candidate;
+      break;
+    }
+  }
+
+  if (!staff || !staff.mobilePassword) {
+    await writeAccessLog(candidates[0]?.name ?? rawInput, "Failed Staff Mobile Login", clientIp(req), "Failed");
     throw new HttpError(401, "Wrong staff code/phone or password");
   }
 
