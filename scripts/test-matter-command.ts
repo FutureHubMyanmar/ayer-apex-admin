@@ -2,11 +2,42 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import type { MatterAdapter } from "../src/lib/server/aquara/matter-adapter";
-import { forgetHubSchema, hubUpdateData, hubUpdateSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
+import { assignMobileGroup, forgetHubSchema, hubUpdateData, hubUpdateSchema, mobileGroupSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
-import { mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+import { mobileControlGroups, mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+
+test("Mobile groups preserve button order, IDs and types and skip ungrouped controls", () => {
+  const buttons = ["Menu", "volup", "voldown", "power", "Z1pr"].map((name, i) => ({
+    id: String(i), name, controlType: "scene", mobileGroup: "TV",
+  }));
+  assert.deepEqual(mobileControlGroups([...buttons, { ...buttons[0], id: "6", mobileGroup: null },
+    { id: "7", name: "Lamp", mobileGroup: "Lights", controlType: "on-off" }]), [
+    { name: "TV", buttons: buttons.map(b => ({ deviceId: b.id, name: b.name, controlType: "scene" })) },
+    { name: "Lights", buttons: [{ deviceId: "7", name: "Lamp", controlType: "on-off" }] },
+  ]);
+  assert.deepEqual(mobileControlGroups([]), []);
+});
+
+test("Group writes only affect selected visible devices of this hub and reject stale selections", async () => {
+  const input = mobileGroupSchema.parse({ mobileGroup: " TV ", deviceIds: ["a", "a", "b"] });
+  assert.equal(mobileGroupSchema.safeParse({ ...input, mobileGroup: " " }).success, false);
+  assert.equal(mobileGroupSchema.safeParse({ ...input, deviceIds: [] }).success, false);
+  let count = 2;
+  let write: unknown;
+  const db = {
+    $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(db),
+    aquaraDevice: { updateMany: async (args: unknown) => { write = args; return { count }; } },
+  } as unknown as PrismaClient;
+  const where = { hubId: "hub", id: { in: ["a", "b"] }, sourceName: { not: null }, status: { not: "Hidden" } };
+  await assignMobileGroup(db, "hub", input);
+  assert.deepEqual(write, { where, data: { mobileGroup: "TV" } });
+  await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileGroup: null }));
+  assert.deepEqual(write, { where, data: { mobileGroup: null } });
+  count = 1;
+  await assert.rejects(assignMobileGroup(db, "hub", input), { status: 409 });
+});
 
 test("Edit Hub can assign existing visible, unassigned controls even when the default room is unchanged", () => {
   const room = { condoUnitId: "unit" };
