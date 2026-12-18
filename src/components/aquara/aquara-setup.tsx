@@ -11,7 +11,7 @@ import {
 } from "@mantine/core";
 import { IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
-import { modals } from "@mantine/modals";
+import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MatterCommandView, MatterCoolingCommand, AquaraDeviceView, MatterHubView, MatterPairJobView, MatterPairPhase } from "@/lib/aquara-contracts";
 import { hasDirectCooling16, mobileDeviceName } from "@/lib/aquara-contracts";
@@ -83,6 +83,9 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
   const [setupCode, setSetupCode] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [activityOpen, setActivityOpen] = useState(false);
+  const [removalTarget, setRemovalTarget] = useState<MatterHubView | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [forgetCode, setForgetCode] = useState<string | null>(null);
   const [pairJobId, setPairJobId] = useState<string | null>(null);
   const [editingDeviceId, setEditingDeviceId] = useState<string | null>(null);
   const [deviceName, setDeviceName] = useState("");
@@ -185,20 +188,27 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
       notifications.show({ color: "red", title: "Pairing did not complete", message: job.error ?? "Open a new Matter pairing window and try again." });
     }
   }, [hub?.pairingJob, pairJobId]);
+  const unpair = removalTarget?.hasPairing || !!removalTarget?.commissionedAt;
+  const forget = forgetCode !== null;
+  const codeMatches = forget && forgetCode.trim() === removalTarget?.code;
+  const openRemoval = (target: MatterHubView, force = false) => {
+    setRemovalTarget(target);
+    setForgetCode(force ? "" : null);
+    setRemoveOpen(true);
+  };
   const removeHub = () => {
-    if (!hub) return;
-    const unpair = hub.hasPairing || !!hub.commissionedAt;
-    modals.openConfirmModal({
-      title: unpair ? "Unpair hub?" : "Remove hub?", centered: true,
-      children: <Text size="sm">{hub.commissionedAt
-        ? "This removes Ayer Apex's pairing, saved devices, and room assignments for this hub. Pair again to import its current devices."
-        : "Remove this unpaired hub from Aqara Setup?"}</Text>,
-      labels: { confirm: unpair ? "Unpair" : "Remove", cancel: "Cancel" }, confirmProps: { color: "red" },
-      onConfirm: () => void run("remove", async () => {
-        await api(`/api/aquara/${hub.id}${unpair ? "/unpair" : ""}`, { method: unpair ? "POST" : "DELETE" });
-        setEditingDeviceId(null);
-        setPairJobId(null);
-      }),
+    if (!removalTarget || busy || (forget && !codeMatches)) return;
+    void run("remove", async () => {
+      const url = `/api/aquara/${removalTarget.id}`;
+      if (forget) {
+        await api(`${url}/forget`, { method: "POST", json: { confirmationCode: forgetCode.trim(), commissionedAt: removalTarget.commissionedAt } });
+        notifications.show({ color: "teal", title: "Pairing cleared", message: `Select Pair Hub to reconnect ${removalTarget.name}.` });
+      } else {
+        await api(unpair ? `${url}/unpair` : url, { method: unpair ? "POST" : "DELETE" });
+      }
+      setRemoveOpen(false);
+      setEditingDeviceId(null);
+      setPairJobId(null);
     });
   };
 
@@ -250,7 +260,12 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             })}>Refresh Devices</Button>}
             <Button variant="subtle" disabled={!!busy || hub.busy} onClick={() => openHubForm(hub)}>Edit Hub</Button>
             <Button variant="subtle" onClick={() => setActivityOpen(true)}>Activity</Button>
-            <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove"} disabled={!!busy || hub.busy} onClick={removeHub}>{hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}</Button>
+            <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove" && !forget} disabled={!!busy || hub.busy}
+              onClick={() => openRemoval(hub)}>
+              {hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}
+            </Button>
+            {hub.hasPairing && <Button variant="outline" color="red" disabled={!!busy || hub.busy}
+              loading={busy === "remove" && forget} onClick={() => openRemoval(hub, true)}>Forget Hub</Button>}
           </Group>
         </Group>
         {hub.commissionedAt && <Alert color="gray.8" mb="md" title="Paired hub">Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Alert>}
@@ -372,6 +387,30 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         </Stack>}
         </Paper>
       </>}
+      <ConfirmDeleteModal
+        opened={removeOpen}
+        onClose={() => setRemoveOpen(false)}
+        onExitTransitionEnd={() => setRemovalTarget(null)}
+        onConfirm={removeHub}
+        loading={busy === "remove"}
+        title={forget ? "Forget hub after reset?" : unpair ? "Unpair hub?" : "Remove hub?"}
+        recordCode={removalTarget?.code}
+        recordName={removalTarget?.name}
+        message={forget ? "Use this only after a reset or when Unpair fails. Ayer Apex will keep this hub so you can pair it again."
+          : unpair ? "Unpair this hub from Ayer Apex?" : "Remove this unpaired hub from Aqara Setup?"}
+        warning={forget ? "This clears the server pairing, saved devices and room assignments without contacting the hub. If the hub was not reset, it may still have the old pairing."
+          : unpair
+          ? "Unpairing removes saved devices and room assignments for this hub. Pair it again to import its current devices."
+          : "This action cannot be undone."}
+        confirmLabel={forget ? "Forget Hub" : unpair ? "Unpair" : "Remove"}
+        confirmDisabled={forget && !codeMatches}
+        cancelLabel="Cancel"
+        closeLabel="Close confirmation"
+      >
+        {forget && <TextInput label={`Type ${removalTarget?.code} to confirm`} value={forgetCode}
+          autoComplete="off" spellCheck={false} disabled={busy === "remove"}
+          onChange={event => setForgetCode(event.currentTarget.value)} />}
+      </ConfirmDeleteModal>
       <Modal opened={pairOpen} onClose={() => { if (!busy && !pairing) { setPairOpen(false); setSetupCode(""); } }} title="Pair Aqara Hub M3" centered closeOnClickOutside={!busy && !pairing} withCloseButton={!busy && !pairing} closeOnEscape={!busy && !pairing}>
         <form onSubmit={pairHub}><Stack>
           <Text size="sm">On the Hub M3 page in Aqara Home, open Third-Party Matter Ecosystems and enter the current setup code. Keep the hub and server on the same local network.</Text>

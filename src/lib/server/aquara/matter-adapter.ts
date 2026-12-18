@@ -16,6 +16,7 @@ export interface MatterAdapter {
   setOnOff(nodeId: string, endpointId: number, on: boolean, uniqueId?: string | null): Promise<{ reportedState: boolean | null }>;
   setCooling?(nodeId: string, endpointId: number, uniqueId: string | null, command: MatterCoolingCommand): Promise<MatterCoolingView | null>;
   unpair(nodeId: string): Promise<void>;
+  forget(nodeId: string): Promise<void>;
 }
 
 async function createRuntime() {
@@ -239,6 +240,12 @@ export const matterAdapter: MatterAdapter = {
     // endpoint to finish subscription first can block unpairing indefinitely.
     const { peer } = await commissionedPeer(nodeId);
     await peer.decommission();
+  },
+  async forget(nodeId) {
+    const { sdk, node, fabric } = await getRuntime();
+    const peer = node.peers.get(fabric.addressOf(sdk.NodeId(BigInt(nodeId))));
+    // A reset peer cannot confirm decommissioning. Missing local state is already clean.
+    await peer?.delete();
   },
 };
 

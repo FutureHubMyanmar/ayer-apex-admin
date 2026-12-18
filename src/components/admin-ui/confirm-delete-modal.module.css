@@ -11,6 +11,7 @@
 .footer .cancel:hover { background: #f1f1f1; color: #1a1c1c; }
 .footer .confirm, .footer .confirm:hover { border: 0; background: #ba1a1a; color: #fff; }
 .footer .confirm:hover { background: #a31515; }
+.footer .confirm:disabled { opacity: .5; cursor: not-allowed; }
 .confirm :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .prompt:lang(my), .warning p:lang(my) { line-height: 21px; }
 .footer .cancel:lang(my), .footer .confirm:lang(my) { height: auto; min-height: 40px; line-height: 22px; }
