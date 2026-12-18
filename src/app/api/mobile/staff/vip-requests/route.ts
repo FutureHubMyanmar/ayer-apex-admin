@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError } from "@/lib/server/session";
-import { requireStaff } from "@/lib/server/mobile-auth";
+import { isManagerStaff, isSecurityStaff, requireStaff } from "@/lib/server/mobile-auth";
 import { nextCode } from "@/lib/server/codes";
 import { rolePermissions } from "@/lib/service-permissions";
 import { serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
@@ -13,7 +13,10 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req: Request) => {
   const { staff } = await requireStaff(req);
   const tasks = await prisma.workOrder.findMany({
-    where: { ...taskAssignedTo(staff.id), request: { is: { category: "VIP-Visitor" } } },
+    where: {
+      ...(isManagerStaff(staff) || isSecurityStaff(staff) ? {} : taskAssignedTo(staff.id)),
+      request: { is: { category: "VIP-Visitor" } },
+    },
     include: { request: { include: { unit: true, visitorImage: { select: { fileName: true } },
       vipIdentity: { select: { displayName: true } }, vipVisitor: { select: { host: true, registeredAt: true } } } }, ...taskStaffInclude },
     orderBy: [{ request: { date: "desc" } }, { createdAt: "desc" }], take: 100,

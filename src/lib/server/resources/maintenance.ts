@@ -84,6 +84,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     serialize: (r, ctx) => ({
       code: r.code,
       visitorName: r.category === "VIP-Visitor" ? visitorNameFromImage(r.visitorImage?.fileName, r.vipIdentity?.displayName) : undefined,
+      imageFileName: r.visitorImage?.fileName ?? null,
       host: r.vipVisitor?.host ?? null,
       // Work orders are scoped to the viewer and ordered oldest first.
       destination: r.category === "VIP-Visitor" ? r.workOrders?.at(-1)?.location?.trim() || null : undefined,

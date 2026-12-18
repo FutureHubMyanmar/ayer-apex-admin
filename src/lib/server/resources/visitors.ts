@@ -1,4 +1,5 @@
 import { queueBookingEmails } from "@/lib/server/booking-email";
+import { notifyDeliveryStatus } from "@/lib/server/delivery-notifications";
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server/zod";
 import { d, dt, tm } from "@/lib/server/format";
@@ -156,6 +157,21 @@ export const visitorResources: Record<string, ResourceDef> = {
       departure: dt(r.departure),
       status: r.status,
     }),
+    afterWrite: async (tx, record, before) => {
+      if (!record) return;
+      if (before && before.status === record.status) return;
+      await notifyDeliveryStatus(tx, {
+        id: record.id,
+        code: record.code,
+        company: record.company,
+        item: record.item,
+        gate: record.gate,
+        status: record.status,
+        unitId: record.unitId,
+        unitNumber: record.unit?.unitNumber ?? null,
+        recipientName: record.recipientName ?? record.unit?.residents?.[0]?.name ?? null,
+      });
+    },
   },
 
   "visitor-approvals": {

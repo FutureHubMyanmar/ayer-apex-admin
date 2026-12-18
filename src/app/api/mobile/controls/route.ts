@@ -3,17 +3,32 @@ import { hasDirectCooling16, type MatterCoolingView } from "@/lib/aquara-contrac
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { handle } from "@/lib/server/session";
 import { commandResponse, commandSchema, executeMatterCommand, exposedAquaraDevice } from "@/lib/server/aquara/matter-service";
+import { mobilePage, mobilePageOptions } from "@/lib/server/mobile-pagination";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
   const unitId = requireUnit(await requireResident(request));
   const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active" };
+  const params = new URL(request.url).searchParams;
+  const page = mobilePageOptions(params);
+  const hubId = params.get("hubId");
+  const where = {
+    status: "Active", commissionedAt: { not: null },
+    OR: [{ condoUnitId: unitId }, { devices: { some: visible } }],
+    ...(hubId ? { id: hubId } : {}),
+  };
+  const orderBy = [{ name: "asc" }, { id: "asc" }] as const;
+  const hubPage = page ? mobilePage(
+    await prisma.aquaraHub.findMany({ where, orderBy: [...orderBy], select: { id: true } }),
+    page,
+    hub => hub.id,
+  ) : null;
   const hubs = await prisma.aquaraHub.findMany({
-    where: { status: "Active", commissionedAt: { not: null }, OR: [{ condoUnitId: unitId }, { devices: { some: visible } }] },
-    include: { devices: { where: visible, orderBy: { endpointId: "asc" } } }, orderBy: { name: "asc" },
+    where: hubPage ? { ...where, id: { in: hubPage.items.map(hub => hub.id) } } : where,
+    include: { devices: { where: visible, orderBy: { endpointId: "asc" } } }, orderBy: [...orderBy],
   });
-  return Response.json({ controllers: hubs.map(hub => ({
+  const controllers = hubs.map(hub => ({
     id: hub.id, code: hub.code, name: hub.name, model: hub.model, status: hub.status, condoUnitId: unitId,
     devices: [...(hub.condoUnitId === unitId ? [{
       id: `hub:${hub.id}`, hubId: hub.id, controllerId: hub.id, condoUnitId: unitId,
@@ -39,7 +54,10 @@ export const GET = handle(async (request: Request) => {
         stateKnown,
       };
     })],
-  })) });
+  }));
+  return Response.json(hubPage
+    ? { ...hubPage, items: controllers, summary: {} }
+    : { controllers });
 });
 export const POST = handle(async (request: Request) => {
   const resident = await requireResident(request);

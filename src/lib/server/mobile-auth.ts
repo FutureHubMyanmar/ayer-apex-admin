@@ -79,11 +79,26 @@ export async function requireStaff(req: Request) {
   const payload = token ? readToken(token) : null;
   if (!payload || payload.kind !== "staff") throw new HttpError(401, "Please sign in again");
 
-  const staff = await prisma.staff.findUnique({ where: { id: payload.sub } });
+  const staff = await prisma.staff.findUnique({
+    where: { id: payload.sub },
+    include: { staffType: true, user: { include: { role: true } } },
+  });
   if (!staff || staff.status !== "Active" || !staff.mobilePassword || fingerprint(staff.mobilePassword) !== payload.pv || (staff.mobileLogoutAt && (!payload.iat || payload.iat <= Math.floor(staff.mobileLogoutAt.getTime() / 1000)))) {
     throw new HttpError(401, "Please sign in again");
   }
   return { staff };
+}
+
+export function isManagerStaff(staff: MobileStaff["staff"]) {
+  const typeName = staff.staffType?.status === "Active" ? staff.staffType.name.trim().toLowerCase() : "";
+  if (typeName === "manager") return true;
+  const roleName = staff.user?.status === "Active" && staff.user.role?.status === "Active" ? staff.user.role.name : "";
+  return ["Super Admin", "Admin", "Manager"].includes(roleName);
+}
+
+export function isSecurityStaff(staff: MobileStaff["staff"]) {
+  const typeName = staff.staffType?.status === "Active" ? staff.staffType.name.trim().toLowerCase() : "";
+  return typeName === "security" || typeName === "security guard";
 }
 
 export type MobileStaff = Awaited<ReturnType<typeof requireStaff>>;
@@ -99,7 +114,7 @@ export async function requireServiceStaff(req: Request) {
   return context;
 }
 
-type StaffProfileSource = MobileStaff["staff"] & {
+type StaffProfileSource = Omit<MobileStaff["staff"], "user" | "staffType"> & {
   staffType: { name: string; status: string } | null;
 };
 

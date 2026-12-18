@@ -99,9 +99,8 @@ export const POST = handle(async (req: Request) => {
 
   const created = await prisma.$transaction(async (tx) => {
     const request = await tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, categories: [...new Set([category, ...(input.categories ?? [])])], description, status: "Pending" } });
-    if (input.group === "maintenance") {
-      await notifyMaintenanceSubmitted(tx, request, resident.unit?.unitNumber);
-    } else {
+    await notifyMaintenanceSubmitted(tx, request, resident.unit?.unitNumber);
+    if (input.group !== "maintenance") {
       await queueRequestEmails(tx, request.id);
     }
     return request;
