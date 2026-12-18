@@ -33,6 +33,7 @@ import {
   UnstyledButton,
   Center,
   Alert,
+  Skeleton,
 } from "@mantine/core";
 import {
   IconUsers,
@@ -413,21 +414,27 @@ export default function DashboardPage() {
 
       <OverviewCards cards={cards} view={t.occupancy.viewDetail} />
 
-      {!dashLoading && (
-        <Paper withBorder radius="md" p="md">
-          {dashError || !dash?.queues || !dash.today || !dash.visitorActivity ? (
+      <Paper withBorder radius="md" p="md" aria-busy={dashLoading}>
+        <Group gap="md" justify="space-between">
+          <Group gap="sm" wrap="nowrap">
+            <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
+            <Stack gap={2}>
+              <h3 className={activity.title}>{t.visitorActivity}</h3>
+              <Text size="xs" c="dimmed">{t.todayHint}</Text>
+            </Stack>
+          </Group>
+          {dashLoading ? (
+            <div className={activity.metrics}>
+              {[0, 1, 2, 3].map(index => (
+                <Skeleton key={index} height={40} width="85%" radius="md" />
+              ))}
+            </div>
+          ) : dashError || !dash?.queues || !dash.today || !dash.visitorActivity ? (
             <Alert color="red" title={t.queueUnavailable}>
               <Button size="xs" variant="light" color="red" leftSection={<IconRotate size={14} />} onClick={() => refetchDash()}>{t.retry}</Button>
             </Alert>
           ) : (
-            <Group gap="md" justify="space-between">
-              <Group gap="sm" wrap="nowrap">
-                <span className={activity.icon}><IconUsers size={22} stroke={1.8} aria-hidden /></span>
-                <Stack gap={2}>
-                  <h3 className={activity.title}>{t.visitorActivity}</h3>
-                  <Text size="xs" c="dimmed">{t.todayHint}</Text>
-                </Stack>
-              </Group>
+            <>
               <div className={activity.metrics}>
                 {[
                   { label: lang === "mm" ? "ဝင်ရောက်မှုစုစုပေါင်း" : "Total visits", value: dash.visitorActivity.totalVisits, icon: IconUsers },
@@ -448,10 +455,10 @@ export default function DashboardPage() {
                   {t.reviewPending}
                 </Button>
               )}
-            </Group>
+            </>
           )}
-        </Paper>
-      )}
+        </Group>
+      </Paper>
 
       <ElectricityGauges language={lang} linkToRecords />
 
@@ -562,7 +569,7 @@ export default function DashboardPage() {
       <ResourceListPanel
         title="Active Visitors"
         subtitle="Currently on premises"
-        toolbarAction={<Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md" mr={4}>View Detail</Button>}
+        toolbarAction={<Button component={Link} href="/dashboard/visitors" variant="light" size="xs" color="blue" radius="md" mr={4}>Expense Overview</Button>}
         exportSource={{ rows: sortedVisitors, columns: [["passNo", "name"], "host", "phone", "type"] }}
         search={visitorSearch}
         onSearchChange={value => { setVisitorSearch(value); setPage(1); }}

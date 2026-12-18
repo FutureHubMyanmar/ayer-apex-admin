@@ -32,7 +32,7 @@ const messages = {
     scope: "Utility bill records",
     sample: "Sample",
     all: "All records",
-    records: "View Utility Bills",
+    records: "View Detail",
     measuredUsage: (energy: string, hours: string, count: number) => `${energy} kWh from ${count} ${count === 1 ? "bill" : "bills"} ÷ ${hours} hours`,
     billCount: (count: number, month: string) => `${count} recorded ${count === 1 ? "bill" : "bills"} · ${month}`,
     noBills: (month: string) => `No electricity bills recorded for ${month}.`,

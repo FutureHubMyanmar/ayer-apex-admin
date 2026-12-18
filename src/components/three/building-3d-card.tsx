@@ -102,7 +102,7 @@ export function Building3DCard() {
             allowDeselect={false}
           />
           <Button component={Link} href={href} variant="light" size="xs" color="#b0163f" c="black" radius="md" leftSection={<IconCube size={14} />}>
-            {t.open}
+            <span style={{ color: "var(--mantine-color-blue-light-color)" }}>{t.open}</span>
           </Button>
         </Group>
       </Group>
