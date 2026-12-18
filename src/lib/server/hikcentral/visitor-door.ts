@@ -1,5 +1,5 @@
 import { imageKey, encryptImage, decryptImage } from "./qr-storage";
-import { randomBytes, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { Prisma, PrismaClient, VisitorPass } from "@prisma/client";
 import { z } from "zod";
 import { HttpError } from "@/lib/server/session";
@@ -115,7 +115,7 @@ export async function guardVisitorDoorChange(tx: Prisma.TransactionClient, id: s
   if (!queued.count) throw new HttpError(409, "The HikCentral pass changed while saving. Try again.");
 }
 
-export async function visitorDoorQrResponse(db: PrismaClient, passId: string, hostUnitId?: string) {
+export async function visitorDoorQrResponse(db: PrismaClient, passId: string, hostUnitId?: string, ifNoneMatch?: string | null) {
   const now = new Date();
   const credential = await db.visitorDoorCredential.findFirst({
     where: {
@@ -125,13 +125,33 @@ export async function visitorDoorQrResponse(db: PrismaClient, passId: string, ho
         OR: [{ status: "Active" }, { status: "Checked In", type: "Multiple Entry" }],
       },
     },
-    select: { id: true, encryptedImage: true, imageContentType: true },
+    select: { id: true, encryptedImage: true, imageContentType: true, validTo: true, pass: { select: { validTo: true } } },
   });
-  if (!credential?.encryptedImage || (credential.imageContentType !== "image/png" && credential.imageContentType !== "image/jpeg")) {
+  if (!credential?.pass || !credential.encryptedImage ||
+      (credential.imageContentType !== "image/png" && credential.imageContentType !== "image/jpeg")) {
     throw new HttpError(404, "Gate QR unavailable");
   }
   try {
-    return hikQrResponse(decryptImage(credential.id, credential.encryptedImage), credential.imageContentType);
+    const encrypted = credential.encryptedImage;
+    const contentType = credential.imageContentType;
+    const imageResponse = () => hikQrResponse(decryptImage(credential.id, encrypted), contentType);
+    if (ifNoneMatch === undefined) return imageResponse();
+
+    const validUntil = new Date(Math.min(credential.validTo.getTime(), credential.pass.validTo.getTime())).toISOString();
+    const etag = '"' + createHash("sha256")
+      .update(credential.encryptedImage).update(credential.imageContentType).update(validUntil)
+      .digest("hex") + '"';
+    const headers = {
+      "Cache-Control": "private, no-cache",
+      "ETag": etag,
+      "Vary": "Authorization",
+      "X-Visitor-QR-Valid-Until": validUntil,
+    };
+    if (ifNoneMatch === etag) return new Response(null, { status: 304, headers });
+
+    const response = imageResponse();
+    for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
+    return response;
   } catch {
     throw new HttpError(503, "Gate QR could not be loaded");
   }

@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { HttpError } from "@/lib/server/session";
+import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
 import { rolePermissions } from "@/lib/service-permissions";
 
 /**
@@ -102,6 +102,23 @@ export function isSecurityStaff(staff: MobileStaff["staff"]) {
 }
 
 export type MobileStaff = Awaited<ReturnType<typeof requireStaff>>;
+
+export async function canReadMobileManagerData(staff: MobileStaff["staff"]) {
+  if (!staff.staffTypeId) return false;
+  const type = await prisma.staffType.findUnique({
+    where: { id: staff.staffTypeId },
+    select: { name: true, status: true },
+  });
+  if (type?.status !== "Active" || type.name.trim().toLowerCase() !== "manager") return false;
+  if (!staff.userId) return true;
+
+  const user = await prisma.user.findUnique({
+    where: { id: staff.userId },
+    select: { status: true, role: { select: { status: true, name: true, permissions: true } } },
+  });
+  return user?.status === "Active" && user.role?.status === "Active" &&
+    MANAGER_ROLES.includes(user.role.name) && rolePermissions(user.role.permissions).includes("maintenance");
+}
 
 /** A linked web account must still have current service permission. Unlinked
  * staff authenticate through their active Staff profile and own-task scope. */

@@ -30,6 +30,8 @@ export type ResourceDef = {
   serialize: (r: Row, ctx: FormatCtx) => Row;
   /** Side effects after create/update/delete (inside the same transaction) */
   afterWrite?: (tx: Tx, record: Row | null, before?: Row | null) => Promise<void>;
+  /** Side effects for a successfully committed create or update. */
+  afterSave?: (record: Row, before: Row | null) => Promise<void>;
   /** Roles allowed to write. Omitted = any signed-in user. */
   writeRoles?: string[];
   /** Roles allowed to delete. Omitted = managers and admins. */

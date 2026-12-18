@@ -3,6 +3,7 @@ import path from "node:path";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
+import { rolePermissions } from "@/lib/service-permissions";
 
 import { parkingPlate, recognitionKey, visitorNameFromImage, type RecognitionSource } from "./vip-recognition";
 
@@ -34,11 +35,12 @@ export function configuredSources(): Source[] {
     if (ztech && path.basename(path.resolve(ztech)).toUpperCase() === "VIP") add(ztech, "ztech");
     if (!sources.length) add(process.env.VISITOR_IMAGE_FOLDER, "legacy");
   }
-  add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
   // Also watch local drop folders (ftp/VIP and ftp/LPR) so manual or local-FTP VIP photos
   // keep working even when a remote camera SMB share is unreachable (e.g. behind VPN).
   add(path.join(process.cwd(), "ftp", "VIP"), "face-image", true);
   add(path.join(process.cwd(), "ftp", "LPR"), "lpr-image", true);
+  add(path.join(process.cwd(), "ftp", "LPR", "Allowlist"), "parking", true);
+  add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
   return sources;
 }
 const visitorImageName = /^VIP\d{16}\.png$/i;
@@ -85,14 +87,18 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
-        const cutoff = localDrop ? undefined
+        const cutoff = kind === "parking" ? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
+          : localDrop ? undefined
           : kind === "face-image" ? process.env.VIP_FACE_IMAGE_SINCE
           : kind === "lpr-image" ? process.env.VIP_LPR_IMAGE_SINCE
-          : kind === "parking" ? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
           : kind === "ztech" ? process.env.ZTECH_VIP_SINCE : undefined;
         if (cutoff) {
           const since = Date.parse(cutoff);
-          if (!Number.isFinite(since) || info.mtimeMs < since) continue;
+          // A copy into the local Allowlist can retain the source modification date.
+          const receivedAt = kind === "parking" && localDrop
+            ? Math.max(info.birthtimeMs, info.mtimeMs)
+            : info.mtimeMs;
+          if (!Number.isFinite(since) || receivedAt < since) continue;
         }
         if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
         if (kind === "lpr" && process.env.VIP_LPR_SINCE) {
@@ -172,16 +178,16 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             location: task.location, host, capturedAt: capturedAt.toISOString(), status: task.status,
           };
           const now = new Date();
-          const admins = parking
-            ? []
-            : await tx.user.findMany({
-                where: {
-                  status: "Active",
-                  role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
-                },
-                select: { id: true },
-              });
+          const admins = await tx.user.findMany({
+            where: {
+              status: "Active",
+              role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+            },
+            select: { id: true, role: { select: { permissions: true } } },
+          });
           for (const admin of admins) {
+            if (parking && (!rolePermissions(admin.role?.permissions).includes("maintenance") ||
+                staff.some(person => person.userId === admin.id))) continue;
             await tx.notification.create({
               data: {
                 code: await nextCode(tx, "NOT"),

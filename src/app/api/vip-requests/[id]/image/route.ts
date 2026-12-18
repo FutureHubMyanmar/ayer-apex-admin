@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
 import { serviceRequestScope } from "@/lib/service-permissions";
 import type { Prisma } from "@prisma/client";
-import { requireStaff } from "@/lib/server/mobile-auth";
+import { canReadMobileManagerData, requireStaff } from "@/lib/server/mobile-auth";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { taskAssignedTo } from "@/lib/server/service-workflow";
 
@@ -13,7 +13,7 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
   let scope: Prisma.MaintenanceRequestWhereInput;
   if ((req.headers.get("authorization") ?? "").toLowerCase().startsWith("bearer ")) {
     const { staff } = await requireStaff(req);
-    scope = { workOrders: { some: taskAssignedTo(staff.id) } };
+    scope = await canReadMobileManagerData(staff) ? {} : { workOrders: { some: taskAssignedTo(staff.id) } };
   } else {
     const session = await requireSession();
     assertCan(getResource("maintenance-requests"), session, "read");

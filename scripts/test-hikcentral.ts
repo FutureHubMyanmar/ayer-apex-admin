@@ -113,14 +113,16 @@ function fakeQueue() {
     pass: {
       id: "pass", hostUnitId: "unit", status: "Active", type: "Single Entry",
       code: "VP-015", visitorName: "Test Guest", phone: "09 123-456-789", validFrom: new Date(Date.now() - 5000),
+      validTo: new Date(Date.now() + 45_000),
       hostUnit: { unitNumber: "A-1001", floor: { level: 10 } },
     },
   };
   const db = { visitorDoorCredential: {
     findMany: async () => [{ id: job.id }],
     findUnique: async () => ({ ...job }),
-    findFirst: async (query: { where: { pass: { hostUnitId: string } } }) =>
-      job.status === "Ready" && job.pass.status === "Active" && query.where.pass.hostUnitId === job.pass.hostUnitId ? job : null,
+    findFirst: async ({ where }: { where: { validTo: { gt: Date }; pass: { hostUnitId: string; validTo: { gt: Date } } } }) =>
+      job.status === "Ready" && job.pass.status === "Active" && where.pass.hostUnitId === job.pass.hostUnitId &&
+      job.validTo > where.validTo.gt && job.pass.validTo > where.pass.validTo.gt ? job : null,
     updateMany: async ({ where, data }: { where: { id?: string; status?: string; nextAttemptAt?: Date }; data: object }) => {
       if (where.id !== job.id || (typeof where.status === "string" && where.status !== job.status) ||
           (where.nextAttemptAt && +where.nextAttemptAt !== +job.nextAttemptAt)) return { count: 0 };
@@ -225,7 +227,21 @@ test("the worker claims once, encrypts the QR and revokes the remote appointment
   const response = await visitorDoorQrResponse(db, "pass", "unit");
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.equal(Buffer.from(await response.arrayBuffer()).toString("base64"), qrImage);
+  const mobile = await visitorDoorQrResponse(db, "pass", "unit", null);
+  const etag = mobile.headers.get("etag");
+  assert.ok(etag);
+  assert.equal(mobile.headers.get("cache-control"), "private, no-cache");
+  assert.equal(mobile.headers.get("x-visitor-qr-valid-until"), job.pass.validTo.toISOString());
+  const unchanged = await visitorDoorQrResponse(db, "pass", "unit", etag);
+  assert.equal(unchanged.status, 304);
+  assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+  await assert.rejects(visitorDoorQrResponse(db, "pass", "another-unit", etag), /unavailable/);
+  const passEnd = job.pass.validTo;
+  job.pass.validTo = new Date(0);
+  await assert.rejects(visitorDoorQrResponse(db, "pass", "unit", etag), /unavailable/);
+  job.pass.validTo = passEnd;
   job.pass.status = "Revoked";
+  await assert.rejects(visitorDoorQrResponse(db, "pass", "unit", etag), /unavailable/);
   await processVisitorDoors(db, client, key);
   assert.deepEqual(calls, ["reserve", "revoke"]);
   assert.equal(job.encryptedImage, null);

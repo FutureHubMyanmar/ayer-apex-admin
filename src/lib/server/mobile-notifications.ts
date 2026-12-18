@@ -4,24 +4,16 @@ import { getFormatCtx } from "@/lib/server/crud";
 import { d, money as fmtMoney } from "@/lib/server/format";
 import type { MobileResident } from "@/lib/server/mobile-auth";
 import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
+import { residentNoticeId, residentNoticeWhere } from "@/lib/server/resident-notices";
 import { completedFollowUpForReview, extractDeclineReason, reworkReviewNotificationId } from "@/lib/server/service-workflow";
 
 export type MobileNotification = {
   id: string;
-  type: "emergency" | "announcement" | "notice" | "payment" | "booking" | "request";
+  type: "emergency" | "announcement" | "notice" | "payment" | "booking" | "request" | "feedback";
   title: string;
   message: string;
   date: string;
 };
-
-/** Notices are shown when addressed to everyone, to the resident's type (Owners/Tenants) or their building. */
-function noticeMatches(audience: string, r: MobileResident) {
-  if (audience === "All Residents") return true;
-  if (audience === "Owners") return r.residentType?.name === "Owner";
-  if (audience === "Tenants") return r.residentType?.name === "Tenant";
-  if (audience.startsWith("Building")) return !!r.unit?.building && [r.unit.building.name, r.unit.building.code].some((n) => n && audience.endsWith(n.replace(/^Building\s*/i, "")));
-  return false;
-}
 
 /**
  * Announcements/Notices entered via a date-only picker are stored at midnight (00:00:00).
@@ -39,16 +31,22 @@ function effectivePublishedDate(date: Date, createdAt: Date): Date {
 
 /**
  * The resident's notification feed: active announcements and notices, plus updates on
- * their own payments, bookings and service requests from the last 30 days.
+ * their own payments, bookings, feedback and service requests from the last 30 days.
  */
 export async function notificationsFor(r: MobileResident) {
   const since = dayjs().subtract(30, "day").toDate();
   const now = new Date();
-  const [announcements, notices, payments, bookings, requests, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
+  const [announcements, notices, payments, bookings, feedback, requests, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
     prisma.announcement.findMany({ where: { status: "Active" }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
-    prisma.notice.findMany({ where: { status: "Active", OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
+    prisma.notice.findMany({ where: residentNoticeWhere(r, now), orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
     prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, orderBy: { updatedAt: "desc" }, take: 20 }),
     prisma.amenityBooking.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { notIn: ["Pending"] } }, orderBy: { updatedAt: "desc" }, take: 20 }),
+    prisma.feedback.findMany({
+      where: { residentId: r.id, updatedAt: { gte: since } },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: { id: true, subject: true, message: true, status: true, updatedAt: true },
+      take: 20,
+    }),
     r.unitId
       ? prisma.maintenanceRequest.findMany({
           where: {
@@ -99,12 +97,19 @@ export async function notificationsFor(r: MobileResident) {
       message: a.content,
       date: appISOString(effectivePublishedDate(a.date, a.createdAt)),
     })),
-    ...notices.filter((n) => noticeMatches(n.audience, r)).map((n) => ({
-      id: `ntc-${n.id}`,
+    ...notices.map((n) => ({
+      id: residentNoticeId(n.id),
       type: "notice" as const,
       title: n.title,
       message: n.content ?? "",
       date: appISOString(effectivePublishedDate(n.date, n.createdAt)),
+    })),
+    ...feedback.map((entry) => ({
+      id: `feedback-${entry.id}`,
+      type: "feedback" as const,
+      title: entry.subject,
+      message: entry.message ? `${entry.status} · ${entry.message}` : entry.status,
+      date: appISOString(entry.updatedAt),
     })),
     ...payments.map((p) => ({
       id: `pay-${p.id}-${p.status}`,

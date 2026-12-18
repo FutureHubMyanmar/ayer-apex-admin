@@ -7,5 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = handle(async (req: Request, { params }: { params: { id: string } }) => {
   const resident = await requireResident(req);
-  return visitorDoorQrResponse(prisma, params.id, requireUnit(resident));
+  const ifNoneMatch = req.headers.get("X-Visitor-QR-Cache") === "revalidate"
+    ? req.headers.get("If-None-Match") : undefined;
+  return visitorDoorQrResponse(prisma, params.id, requireUnit(resident), ifNoneMatch);
 });

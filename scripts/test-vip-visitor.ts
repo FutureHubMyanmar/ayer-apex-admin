@@ -7,8 +7,22 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
-import { createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
+import { configuredSources, createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
 import { updateStaffTask } from "../src/lib/server/service-workflow";
+import { rolePermissions } from "../src/lib/service-permissions";
+
+test("the local LPR Allowlist is watched as a local drop when configured explicitly", (t) => {
+  const folder = join(process.cwd(), "ftp", "LPR", "Allowlist");
+  const previous = process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER;
+  process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER = folder;
+  t.after(() => {
+    if (previous === undefined) delete process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER;
+    else process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER = previous;
+  });
+  assert.deepEqual(configuredSources().filter(source => source.folder === folder && source.kind === "parking"), [
+    { folder, kind: "parking", localDrop: true },
+  ]);
+});
 
 test("VIP camera imports, deduplication and assignment notifications (rollback)", async () => {
   const folder = await mkdtemp(join(tmpdir(), "vip-test-"));
@@ -41,9 +55,10 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         const tasks = await tx.workOrder.findMany({ where: { requestId: row.requestId }, include: { assignees: true } });
         assert.equal(tasks.length, 1);
         const notices = await tx.notification.findMany({ where: { requestId: row.requestId } });
-        assert.equal(notices.length, tasks[0].assignees.length);
+        const staffNotices = notices.filter(n => n.staffId);
+        assert.equal(staffNotices.length, tasks[0].assignees.length);
         const pushes = await tx.pushDelivery.findMany({ where: { data: { path: ["requestId"], equals: row.requestId } } });
-        assert.equal(pushes.length, notices.length);
+        assert.equal(pushes.length, staffNotices.length);
         for (const push of pushes) {
           assert.ok(push.body.startsWith(row.code + ":"));
           assert.ok(push.body.includes(row.host!));
@@ -81,7 +96,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         assert.equal(row.vipIdentityId, null);
         const task = await tx.workOrder.findFirstOrThrow({ where, include: { assignees: true } });
         assert.deepEqual(task.assignees.map(a => a.staffId).sort(), expected.map(s => s.id).sort());
-        assert.equal(await tx.notification.count({ where }), expected.length);
+        assert.equal(await tx.notification.count({ where: { ...where, staffId: { not: null } } }), expected.length);
         const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
         assert.equal(jobs.length, expected.length);
         for (const job of jobs) {
@@ -111,9 +126,9 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       process.env.VIP_LPR_IMAGE_ALLOWED_SINCE = "2023-11-14T22:13:21Z";
       assert.equal((await createVisitorScanner([{ folder, kind: "parking" }], db)())?.failures, 0);
       assert.equal(await tx.vipVisitor.count(), before);
-      process.env.VIP_LPR_IMAGE_ALLOWED_SINCE = "2023-11-14T22:13:20Z";
+      // Newly copied local files qualify even when their original mtime is older.
       for (let i = 0; i < 2; i++) {
-        assert.equal((await createVisitorScanner([{ folder, kind: "parking" }], db)())?.failures, 0);
+        assert.equal((await createVisitorScanner([{ folder, kind: "parking", localDrop: true }], db)())?.failures, 0);
       }
       assert.equal(await tx.vipVisitor.count(), before + 1);
       const task = await tx.workOrder.findFirstOrThrow({
@@ -123,7 +138,16 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       const ids = parkingStaff.map(p => p.id).sort();
       assert.deepEqual(task.assignees.map(a => a.staffId).sort(), ids);
       const notices = await tx.notification.findMany({ where: { requestId: task.requestId } });
-      assert.deepEqual(notices.map(n => n.staffId).sort(), ids);
+      assert.deepEqual(notices.filter(n => n.staffId).map(n => n.staffId).sort(), ids);
+      const webUsers = await tx.user.findMany({
+        where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } },
+        select: { id: true, role: { select: { permissions: true } } },
+      });
+      const officeRecipients = webUsers
+        .filter(user => rolePermissions(user.role?.permissions).includes("maintenance") &&
+          !parkingStaff.some(person => person.userId === user.id))
+        .map(user => user.id).sort();
+      assert.deepEqual(notices.filter(n => !n.staffId).map(n => n.userId).sort(), officeRecipients);
       const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
       assert.deepEqual(jobs.map(j => j.staffId).sort(), ids);
       assert.match(jobs[0].body, /3I3295 .*2026-12-17 17:10:33 MMT/);

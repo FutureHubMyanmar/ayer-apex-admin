@@ -99,27 +99,30 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
   const input: Row = def.schema.parse(body);
   if (def.stampUser) input[def.stampUser] = session.user.name ?? "System";
 
-  const id = await prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const data: Row = { ...(def.toData ? await def.toData(input, tx) : input), ...def.defaults };
     if (!def.manualCode) data.code = await nextCode(tx, def.prefix);
     const created = await delegate(tx, def).create({ data });
     await def.afterWrite?.(tx, created, null);
-    return created.id as string;
+    return created;
   });
-  return getRecord(def, id, session);
+  await def.afterSave?.(created, null);
+  return getRecord(def, created.id, session);
 }
 
 export async function updateRecord(def: ResourceDef, id: string, body: unknown, session: Session) {
   assertCan(def, session, "write");
   const input: Row = def.schema.partial().parse(body);
 
-  await prisma.$transaction(async (tx) => {
+  const { updated, before } = await prisma.$transaction(async (tx) => {
     const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
     const data = def.toData ? await def.toData(input, tx, before) : input;
     const updated = await delegate(tx, def).update({ where: { id }, data });
     await def.afterWrite?.(tx, updated, before);
+    return { updated, before };
   });
+  await def.afterSave?.(updated, before);
   return getRecord(def, id, session);
 }
 

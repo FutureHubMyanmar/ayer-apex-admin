@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { str, optStr, ref, date, optDate } from "@/lib/server/zod";
 import { d, dt } from "@/lib/server/format";
+import { noticeIsActive, pushPublishedNotice } from "@/lib/server/resident-notices";
 import type { ResourceDef } from "./types";
 import { cleanupReplacedFile } from "./files";
 
@@ -38,6 +39,9 @@ export const communicationResources: Record<string, ResourceDef> = {
       expiresAt: optDate,
       status: str.default("Active"),
     }),
+    afterSave: (record, before) => pushPublishedNotice({
+      id: record.id, audience: record.audience, status: record.status, expiresAt: record.expiresAt,
+    }, before && { status: before.status, expiresAt: before.expiresAt }),
     orderBy: { date: "desc" },
     label: (r) => r.title,
     serialize: (r) => ({
@@ -47,7 +51,7 @@ export const communicationResources: Record<string, ResourceDef> = {
       audience: r.audience,
       date: d(r.date),
       expiresAt: d(r.expiresAt),
-      status: r.status === "Active" && r.expiresAt && r.expiresAt < new Date() ? "Expired" : r.status,
+      status: r.status === "Active" && !noticeIsActive({ status: r.status, expiresAt: r.expiresAt }) ? "Expired" : r.status,
     }),
   },
 
