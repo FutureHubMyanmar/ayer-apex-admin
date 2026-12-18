@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { formatAppTime } from "@/lib/date-time";
 import { activeManagers, deliverEmail, dueEmail } from "./email-delivery";
 import { money, type FormatCtx } from "./format";
-import { managementEmail } from "./management-email";
+import { invoiceTemplate } from "./invoice-email-template";
 
 export async function queueInvoiceEmails(tx: Prisma.TransactionClient, invoiceId: string, paymentId: string) {
   if (process.env.EMAIL_ENABLED !== "true") return;
@@ -19,34 +19,41 @@ export async function queueInvoiceEmails(tx: Prisma.TransactionClient, invoiceId
 
 const select = {
   createdAt: true,
-  invoice: { select: { id: true, code: true, amount: true, unit: { select: { unitNumber: true } } } },
+  invoice: { select: { id: true, code: true, amount: true, issueDate: true, dueDate: true, unitId: true,
+    items: { select: { description: true, quantity: true, unitPrice: true, sourceKey: true } },
+    unit: { select: { unitNumber: true } } } },
   payment: { select: {
     code: true, amount: true, resident: { select: { name: true } },
     paymentMethod: { select: { name: true, code: true } },
   } },
 } satisfies Prisma.InvoiceEmailDeliverySelect;
 
-type PaidInvoice = Prisma.InvoiceEmailDeliveryGetPayload<{ select: typeof select }>;
+type PaidInvoice = Prisma.InvoiceEmailDeliveryGetPayload<{ select: typeof select }> & {
+  readings?: Map<string, string>;
+};
 
-export function invoiceMessage({ invoice, payment, createdAt }: PaidInvoice, base: string, ctx: FormatCtx) {
+export function invoiceMessage({ invoice, payment, createdAt, readings }: PaidInvoice, base: string, ctx: FormatCtx) {
   const demo = payment.paymentMethod?.code === "DEMO-PORTAL";
-  return managementEmail({
-    title: demo ? "Demo invoice payment" : "Invoice paid",
-    code: invoice.code,
-    item: "invoice",
+  return invoiceTemplate({
+    demo, code: invoice.code,
     url: new URL("/dashboard/billing/invoice/" + encodeURIComponent(invoice.id), base),
-    intro: demo ? "This is a simulated payment. No money was transferred."
-      : "A mobile payment has settled the outstanding balance on this invoice.",
-    fields: [
-      ["Invoice ID", invoice.code],
-      ["Unit number", invoice.unit?.unitNumber ?? "—"],
-      ["Resident", payment.resident?.name ?? "—"],
-      ["Invoice total", money(invoice.amount, ctx)],
+    unit: invoice.unit?.unitNumber ?? "—",
+    resident: payment.resident?.name ?? "—",
+    issued: formatAppTime(invoice.issueDate, "DD MMM YYYY"),
+    due: formatAppTime(invoice.dueDate, "DD MMM YYYY"),
+    items: invoice.items.map(item => ({
+      name: item.description,
+      reading: item.sourceKey ? readings?.get(item.sourceKey) : undefined,
+      quantity: item.quantity,
+      price: money(item.unitPrice, ctx),
+      amount: money(item.unitPrice.times(item.quantity), ctx),
+    })),
+    total: money(invoice.amount, ctx),
+    payment: [
       ["Payment ID", payment.code],
       ["Final payment", money(payment.amount, ctx)],
       ["Payment method", payment.paymentMethod?.name ?? "—"],
       ["Paid (Myanmar time)", formatAppTime(createdAt, "DD MMM YYYY, hh:mm A")],
-      ["Status", demo ? "Paid (demo)" : "Paid"],
     ],
   });
 }
@@ -67,7 +74,21 @@ export async function deliverInvoiceEmail(db: PrismaClient, send: (email: string
         },
         select: { ...select, user: { select: { email: true } } },
       });
-      return { email: record?.user.email, record };
+      if (!record) return { email: undefined, record };
+      const { items, unitId } = record.invoice;
+      const ids = items.flatMap(({ sourceKey }) =>
+        sourceKey?.startsWith("utilityBill:") ? [sourceKey.slice("utilityBill:".length)] : []);
+      const readings = new Map<string, string>();
+      if (unitId && ids.length) {
+        const bills = await db.utilityBill.findMany({
+          where: { id: { in: ids }, unitId },
+          select: { id: true, reading: true, type: { select: { unit: true } } },
+        });
+        for (const bill of bills) {
+          if (bill.reading != null) readings.set("utilityBill:" + bill.id, (bill.reading + " " + (bill.type?.unit ?? "")).trim());
+        }
+      }
+      return { email: record.user.email, record: { ...record, readings } };
     },
     send,
   );
