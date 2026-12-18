@@ -15,7 +15,7 @@ import { notifications } from "@mantine/notifications";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MatterCommandView, MatterCoolingCommand, AquaraDeviceView, MatterHubView, MatterPairJobView, MatterPairPhase } from "@/lib/aquara-contracts";
-import { hasDirectCooling16, mobileDeviceName } from "@/lib/aquara-contracts";
+import { groupByMobileRoom, hasDirectCooling16, mobileDeviceName } from "@/lib/aquara-contracts";
 import { formatAppTime } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
 
@@ -65,22 +65,28 @@ function MobileGroups({ hub, busy, run }: {
   busy: boolean;
   run: (key: string, work: () => Promise<void>) => Promise<void>;
 }) {
+  const [room, setRoom] = useState("");
   const [name, setName] = useState("");
   const [ids, setIds] = useState<string[]>([]);
-  const groups = [...new Set(hub.devices.flatMap(d => d.mobileGroup ? [d.mobileGroup] : []))];
+  const rooms = groupByMobileRoom(hub.devices);
+  const groups = rooms.find(item => item.name === (room.trim() || null))?.groups ?? [];
   const options = hub.devices.map(d => ({
     value: d.id,
-    label: `${d.name} · #${d.endpointId}${d.mobileGroup ? " · " + d.mobileGroup : ""}`,
+    label: [d.name, `#${d.endpointId}`, d.condoUnit?.unitNumber, d.mobileRoom, d.mobileGroup].filter(Boolean).join(" · "),
   }));
   const save = (mobileGroup: string | null) => void run("group", async () => {
-    await api(`/api/aquara/${hub.id}/devices`, { method: "PATCH", json: { deviceIds: ids, mobileGroup } });
+    const mobileRoom = mobileGroup ? room.trim() || null : null;
+    await api(`/api/aquara/${hub.id}/devices`, { method: "PATCH", json: { deviceIds: ids, mobileRoom, mobileGroup } });
     setIds([]);
     setName("");
-    notifications.show({ color: "teal", message: mobileGroup ? `Assigned ${ids.length} to ${mobileGroup}.` : "Removed selected controls from their groups." });
+    const target = [mobileRoom, mobileGroup].filter(Boolean).join(" / ");
+    notifications.show({ color: "teal", message: mobileGroup ? `Assigned ${ids.length} to ${target}.` : "Removed selected controls from their mobile rooms and groups." });
   });
   return <Stack gap="xs" mb="md">
     <Group align="end" gap="sm">
-      <Autocomplete label="Mobile group" placeholder="e.g. TV" data={groups} value={name}
+      <Autocomplete label="Room name" placeholder="e.g. Meeting Room" data={rooms.flatMap(r => r.name ? [r.name] : [])}
+        value={room} onChange={setRoom} maxLength={60} disabled={busy} clearable />
+      <Autocomplete label="Group name" placeholder="e.g. TV or Aircon" data={groups.map(g => g.name)} value={name}
         onChange={setName} maxLength={60} disabled={busy} />
       <MultiSelect label="Devices & scenes" placeholder={ids.length ? undefined : "Select buttons to group"}
         data={options} searchable clearable value={ids} onChange={setIds} disabled={busy} flex={1} miw={240} />
@@ -88,11 +94,21 @@ function MobileGroups({ hub, busy, run }: {
       <Button variant="default" disabled={busy || !hub.devices.some(d => ids.includes(d.id) && d.mobileGroup)}
         onClick={() => save(null)}>Ungroup</Button>
     </Group>
-    <Text size="xs" c="dimmed">Each control belongs to one group. Assigning a group keeps its room and control type unchanged.</Text>
-    {groups.map(group => <Group key={group} gap="xs">
-      <Text fw={600} size="sm">{group}</Text>
-      {hub.devices.filter(d => d.mobileGroup === group).map(d => <Badge key={d.id} tt="none" variant="light">{d.name}</Badge>)}
-    </Group>)}
+    <Text size="xs" c="dimmed">Room names organize controls inside a condo unit. Leave the room blank for a standalone group. Grouping does not change resident access.</Text>
+    {rooms.map(item => <Paper key={JSON.stringify(item.name)} withBorder p="sm" radius="md">
+      <Stack gap="xs">
+        <Text fw={600}>{item.name ?? "No room"}</Text>
+        {item.groups.map(group => <Group key={group.name} gap="xs">
+          <Text fw={500} size="sm">{group.name}</Text>
+          {group.members.map(d => <Badge key={d.id} tt="none" variant="light">{d.name}</Badge>)}
+          <Button size="compact-xs" variant="subtle" disabled={busy} onClick={() => {
+            setRoom(item.name ?? "");
+            setName(group.name);
+            setIds(group.members.map(d => d.id));
+          }}>Select group</Button>
+        </Group>)}
+      </Stack>
+    </Paper>)}
   </Stack>;
 }
 

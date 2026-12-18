@@ -18,7 +18,8 @@ export const pairingSchema = z.object({ setupCode: z.string().trim().min(1).max(
 export const mobileGroupSchema = z.object({
   deviceIds: z.array(z.string().min(1)).min(1).transform(ids => [...new Set(ids)]),
   mobileGroup: text.max(60).nullable(),
-}).strict();
+  mobileRoom: text.max(60).nullable().optional(),
+}).strict().refine(input => !input.mobileRoom || !!input.mobileGroup, "Select a group for this room.");
 export const deviceUpdateSchema = z.object({
   name: text.optional(), icon: z.enum(["lightbulb", "fan", "ac", "curtain", "pump", "lock", "power", "tv", "scene"]).optional(),
   condoUnitId: room, status: z.enum(["Active", "Inactive"]).optional(),
@@ -70,11 +71,12 @@ async function findHub(db: PrismaClient, id: string) {
   return hub;
 }
 
-export async function assignMobileGroup(db: PrismaClient, hubId: string, { deviceIds, mobileGroup }: z.infer<typeof mobileGroupSchema>) {
+export async function assignMobileGroup(db: PrismaClient, hubId: string, { deviceIds, mobileGroup, mobileRoom }: z.infer<typeof mobileGroupSchema>) {
   return db.$transaction(async tx => {
     const result = await tx.aquaraDevice.updateMany({
       where: { hubId, ...visibleAquaraDevice, id: { in: deviceIds } },
-      data: { mobileGroup },
+      // Older admin clients omit mobileRoom. Preserve it unless ungrouping.
+      data: { mobileGroup, ...(mobileGroup === null ? { mobileRoom: null } : mobileRoom !== undefined ? { mobileRoom } : {}) },
     });
     if (result.count !== deviceIds.length) throw new HttpError(409, "The device list changed. Refresh and select the controls again.");
     return result;
@@ -144,7 +146,7 @@ export async function syncDevices(db: PrismaClient, id: string, adapter: MatterA
           ...state,
           ...(existing.updatedAt >= readStarted ? { reportedState: undefined, available: undefined, cooling: undefined } : {}),
           ...(usesDiscoveredName ? { name: endpoint.name } : {}),
-          ...(replaced ? { name: endpoint.name, mobileGroup: null, condoUnitId: null, status: "Inactive", desiredState: null, icon: "lightbulb", cooling16SceneId: null } : {}),
+          ...(replaced ? { name: endpoint.name, mobileRoom: null, mobileGroup: null, condoUnitId: null, status: "Inactive", desiredState: null, icon: "lightbulb", cooling16SceneId: null } : {}),
         } });
       } else {
         await tx.aquaraDevice.create({ data: {

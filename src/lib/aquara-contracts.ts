@@ -8,6 +8,7 @@ export type AquaraDeviceView = {
   parentEndpointId?: number | null;
   name: string;
   mobileGroup: string | null;
+  mobileRoom: string | null;
   icon: string;
   supportsOnOff: boolean;
   cooling?: MatterCoolingView | null;
@@ -48,19 +49,40 @@ export function mobileDeviceName(name: string, sourceName?: string | null) {
   return name.trim() || sourceName || name;
 }
 
-// Group only the controls already filtered for one resident and one hub.
-export function mobileControlGroups(devices: readonly {
-  id: string; name: string; mobileGroup: string | null; controlType: string;
-}[]) {
-  type Button = { deviceId: string; name: string; controlType: string };
-  const groups = new Map<string, Button[]>();
-  for (const { id, name, mobileGroup, controlType } of devices) {
-    if (!mobileGroup) continue;
-    const buttons = groups.get(mobileGroup) ?? [];
-    buttons.push({ deviceId: id, name, controlType });
-    groups.set(mobileGroup, buttons);
+type MobilePlacement = { mobileRoom?: string | null; mobileGroup: string | null };
+
+export function groupByMobileRoom<T extends MobilePlacement>(devices: readonly T[]) {
+  const rooms = new Map<string | null, Map<string, T[]>>();
+  for (const device of devices) {
+    if (!device.mobileGroup) continue;
+    const room = device.mobileRoom ?? null;
+    const groups = rooms.get(room) ?? new Map<string, T[]>();
+    const members = groups.get(device.mobileGroup) ?? [];
+    members.push(device);
+    groups.set(device.mobileGroup, members);
+    rooms.set(room, groups);
   }
-  return Array.from(groups, ([name, buttons]) => ({ name, buttons }));
+  return Array.from(rooms, ([name, groups]) => ({
+    name, groups: Array.from(groups, ([name, members]) => ({ name, members })),
+  }));
+}
+
+// Call after resident, hub and control eligibility filtering.
+export function mobileControlLayout(devices: readonly (MobilePlacement & {
+  id: string; name: string; controlType: string;
+})[]) {
+  const rooms = groupByMobileRoom(devices).map(room => ({
+    name: room.name,
+    groups: room.groups.map(group => ({
+      name: group.name,
+      buttons: group.members.map(({ id, name, controlType }) => ({ deviceId: id, name, controlType })),
+    })),
+  }));
+  // Flat clients need distinct headings for identically named groups in different rooms.
+  const groups = rooms.flatMap(room => room.groups.map(group => ({
+    ...group, name: room.name ? `${room.name} / ${group.name}` : group.name,
+  })));
+  return { rooms, groups };
 }
 
 export function mobileControlType(device: {

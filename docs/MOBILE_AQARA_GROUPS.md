@@ -1,21 +1,19 @@
-# Mobile • Aqara control groups
+# Mobile • Aqara rooms and groups
 
-Mobile app တွင် Hub တစ်ခုချင်းစီအောက်၌ Admin သတ်မှတ်ထားသော group အမည်ကို ခေါင်းစဉ်အဖြစ်ပြပြီး သက်ဆိုင်ရာ controls များကို အောက်တွင် စုပြပါ။ Group ခေါင်းစဉ်ကို နှိပ်၍ command မပို့ပါနှင့်။
-
-## နမူနာမျက်နှာပြင်
+**Hub → Room → Group → Controls** အစဉ်အတိုင်း ပြပါ။ `condoUnitId` က A-1001 လို နေထိုင်ခွင့်ရှိတဲ့ unit ကို သတ်မှတ်ပါတယ်။ `mobileRoom` က အဲဒီ unit အတွင်းမှာ ပြမယ့် အခန်းအမည်ဖြစ်ပြီး access permission ကို မပြောင်းပါဘူး။
 
 ```text
 A-1001 hub
-
-TV
-[ Menu  ]  [ volup ]  [ voldown ]
-[ power ]  [ Z1pr  ]
-
-Other controls
-[ Lamp                 On / Off ]
+  Meeting Room
+    TV       [Menu] [volup] [voldown] [power]
+    Aircon   [Meeting Room AC]
+  Living Room
+    TV       [Menu]
+  Other controls
+    Lamp     [On / Off]
 ```
 
-အထက်ပါ TV နှင့် button ၅ ခုသည် နမူနာဖြစ်သည်။ App ထဲတွင် အမည်များ၊ အရေအတွက်၊ device ID သို့မဟုတ် Scene အမျိုးအစားကို ပုံသေ မထည့်ပါနှင့်။ Admin မှ group သတ်မှတ်ခြင်းသည် device အမျိုးအစားကို မပြောင်းပါ။
+အမည်နဲ့ button အရေအတွက်ကို API မှယူပါ။ အခန်း၊ group ခေါင်းစဉ်ကိုနှိပ်ရင် စာရင်းဖွင့်ပိတ်ရန်သာ အသုံးပြုပါ။ Command တစ်ခုစီကို သက်ဆိုင်ရာ control မှသာ ပို့ပါ။
 
 ## API
 
@@ -36,46 +34,51 @@ Authorization: Bearer <resident-token>
 
 ### Response နမူနာ
 
-အောက်ပါ JSON တွင် grouping အတွက် လိုအပ်သော fields ကိုသာ ဖော်ပြထားသည်။ ID များသည် နမူနာများဖြစ်သည်။
+အောက်မှာ layout အတွက် အဓိက fields ကိုသာ ပြထားပါတယ်။ `controllers[]` နဲ့ paginated `items[]` နှစ်မျိုးလုံးမှာ Hub တစ်ခုစီရဲ့ ပုံစံတူပါတယ်။
 
 ```json
 {
-  "controllers": [
-    {
-      "id": "hub_1",
-      "name": "A-1001 hub",
-      "groups": [
-        {
-          "name": "TV",
-          "buttons": [
-            { "deviceId": "d1", "name": "Menu", "controlType": "scene" },
-            { "deviceId": "d2", "name": "volup", "controlType": "scene" },
-            { "deviceId": "d3", "name": "voldown", "controlType": "scene" },
-            { "deviceId": "d4", "name": "power", "controlType": "scene" },
-            { "deviceId": "d5", "name": "Z1pr", "controlType": "scene" }
-          ]
-        }
-      ],
-      "devices": [
-        { "id": "d1", "name": "Menu", "mobileGroup": "TV", "controlType": "scene" },
-        { "id": "d2", "name": "volup", "mobileGroup": "TV", "controlType": "scene" },
-        { "id": "d3", "name": "voldown", "mobileGroup": "TV", "controlType": "scene" },
-        { "id": "d4", "name": "power", "mobileGroup": "TV", "controlType": "scene" },
-        { "id": "d5", "name": "Z1pr", "mobileGroup": "TV", "controlType": "scene" },
-        { "id": "d6", "name": "Lamp", "mobileGroup": null, "controlType": "on-off", "stateKnown": true, "state": false }
-      ]
-    }
-  ]
+  "controllers": [{
+    "id": "hub_1",
+    "name": "A-1001 hub",
+    "rooms": [
+      {
+        "name": "Meeting Room",
+        "groups": [
+          {"name": "TV", "buttons": [
+            {"deviceId": "d1", "name": "Menu", "controlType": "scene"},
+            {"deviceId": "d2", "name": "volup", "controlType": "scene"}
+          ]},
+          {"name": "Aircon", "buttons": [
+            {"deviceId": "ac1", "name": "Meeting Room AC", "controlType": "cooling"}
+          ]}
+        ]
+      },
+      {"name": "Living Room", "groups": [
+        {"name": "TV", "buttons": [
+          {"deviceId": "d3", "name": "Menu", "controlType": "scene"}
+        ]}
+      ]}
+    ],
+    "devices": [
+      {"id": "d1", "name": "Menu", "mobileRoom": "Meeting Room", "mobileGroup": "TV", "controlType": "scene"},
+      {"id": "d2", "name": "volup", "mobileRoom": "Meeting Room", "mobileGroup": "TV", "controlType": "scene"},
+      {"id": "ac1", "name": "Meeting Room AC", "mobileRoom": "Meeting Room", "mobileGroup": "Aircon", "controlType": "cooling"},
+      {"id": "d3", "name": "Menu", "mobileRoom": "Living Room", "mobileGroup": "TV", "controlType": "scene"},
+      {"id": "d6", "name": "Lamp", "mobileRoom": null, "mobileGroup": null, "controlType": "on-off", "stateKnown": true, "state": false}
+    ]
+  }]
 }
 ```
 
-## Mobile UI ချိတ်ဆက်ပုံ
+### Mobile UI ချိတ်ဆက်ပုံ
 
-1. Hub တစ်ခုစီအတွက် `devices[]` ကို `id` ဖြင့် lookup လုပ်နိုင်အောင် map တည်ဆောက်ပါ။ Hub မတူလျှင် group အမည်တူသော်လည်း သီးခြားပြပါ။
-2. `groups[]` အစဉ်အတိုင်း `group.name` ကို ခေါင်းစဉ်ထားပြီး `buttons[]` ကို API ပေးသောအစဉ်အတိုင်း ပြပါ။ Button စာသားအတွက် `button.name` ကိုသုံးပါ။ Admin ၏ Rename (Mobile) ပါဝင်ပြီးသားဖြစ်သည်။
-3. `button.deviceId` ကို ထို Hub ၏ `devices[].id` နှင့်တွဲပြီး state၊ cooling နှင့် command အတွက် device အပြည့်အစုံကို သုံးပါ။ ID မတွေ့လျှင် ထို button ကိုကျော်ပါ။ Button မရှိသော group ကို ဖျောက်ပါ။
-4. ပြပြီးသော ID များကို မှတ်ထားပြီး ကျန် controls ကို **Other controls** အောက်တွင် တစ်ကြိမ်စီသာပြပါ။ Group မရှိလျှင် မူလစာရင်းအတိုင်း ပြပါ။ Server အဟောင်းတွင် `groups` နှင့် `mobileGroup` မပါလည်း အလုပ်လုပ်ရပါမည်။
-5. Refresh လုပ်တိုင်း group စာရင်းကို အသစ်ဖြင့် အစားထိုးပါ။ Room သို့မဟုတ် resident ပြောင်းလျှင် အဟောင်းကို ရှင်းပါ။ Server က resident အခန်းနှင့် သက်ဆိုင်သော enabled၊ available ဖြစ်ပြီး ထိန်းချုပ်နိုင်သည့် controls ကိုသာ ပို့ပါသည်။
+1. Hub တစ်ခုချင်းစီအတွက် `devices[]` ကို `id` နဲ့ ရှာနိုင်အောင် map တည်ဆောက်ပါ။ `rooms[].groups[].buttons[]` ကို API အစဉ်အတိုင်း ပြပါ။ Room နဲ့ group အမည်တွေက စာလုံးအကြီးအသေး ကွဲရင် သီးခြားဖြစ်ပါတယ်။
+2. `room.name` က `null` ဖြစ်ရင် အခန်းမသတ်မှတ်ထားတဲ့ group တွေပါ။ အခန်းခေါင်းစဉ်မပါဘဲ group တွေကို ဆက်ပြပါ။ `mobileGroup` မရှိတဲ့ device တွေက `rooms[]` ထဲ မပါပါဘူး။
+3. Button စာသားကို `button.name` မှယူပါ။ `button.deviceId` နဲ့ အဲဒီ Hub ရဲ့ device ကိုတွဲပြီး state၊ cooling၊ command ကို device အပြည့်အစုံမှယူပါ။ `Meeting Room / TV / Menu` နဲ့ `Living Room / TV / Menu` တို့ကို ID နဲ့ ခွဲပါ။ ID မတွေ့တဲ့ button၊ အလွတ်ဖြစ်နေတဲ့ group နဲ့ room ကို ဖျောက်ပါ။
+4. အဟောင်းတွေအတွက် Hub အောက်မှာ `groups[]` ကိုလည်း ပို့ပါတယ်။ ဥပမာ `Meeting Room / TV` ဆိုတဲ့ group name နဲ့ အလားတူ `buttons[]` ပါပါတယ်။ **`rooms` ရှိရင် `groups` ကို ထပ်မပြပါနဲ့။** Server အဟောင်းမှာ `rooms` မပါရင်သာ `groups` ကိုသုံးပါ။
+5. ပြပြီးသား ID တွေကို မှတ်ပြီး ကျန်တဲ့ devices ကို **Other controls** အောက်မှာ တစ်ကြိမ်စီ ပြပါ။ Layout နှစ်မျိုးလုံး မပါရင် မူလ device စာရင်းကို ပြပါ။
+6. Refresh လုပ်ရင် စာရင်းအဟောင်းကို အစားထိုးပါ။ Resident၊ unit သို့မဟုတ် Hub ပြောင်းရင် အဟောင်းကို ရှင်းပါ။ Server က resident အတွက် ဖွင့်ထားပြီး အသုံးပြုနိုင်တဲ့ controls တွေကိုပဲ ပို့ပါတယ်။
 
 ## Button နှိပ်သောအခါ
 
@@ -97,14 +100,15 @@ Content-Type: application/json
 
 နှိပ်ချက်အသစ်တိုင်းအတွက် unique `requestId` အသစ်ထုတ်ပါ။ ဥပမာ `volup` နှစ်ချက်နှိပ်လျှင် ID နှစ်ခုသုံးပါ။ တူညီသည့် request ကို network retry လုပ်မှသာ မူလ ID ကို ပြန်သုံးပါ။ Group name နှင့် button name ကို command body ထဲ မထည့်ပါနှင့်။ Scene အတွက် အလိုအလျောက် OFF ထပ်မပို့ပါနှင့်။
 
-## လက်ခံစစ်ဆေးရန်
+## Admin မှ ပြင်ဆင်နည်း
 
-- TV အောက်တွင် ရွေးထားသော button ၅ ခုပေါ်ပြီး Other controls တွင် ထပ်မပေါ်ရပါ။
-- Menu နှင့် volup ကို နှိပ်စမ်းလျှင် သက်ဆိုင်ရာ device ID တစ်ခုစီကိုသာ ပို့ရပါမည်။
-- Admin မှ Rename၊ group ပြောင်းခြင်း သို့မဟုတ် Ungroup လုပ်ပြီး Refresh လုပ်လျှင် အသစ်အတိုင်း ပြရပါမည်။
-- Group တူသော်လည်း အခြားအခန်း၏ controls၊ offline နှင့် disabled controls မပေါ်ရပါ။
-- API အဟောင်းနှင့် pagination နှစ်မျိုးလုံးတွင် မူလ device စာရင်း မပျောက်ရပါ။
+1. **Settings → Aqara hubs → Mobile group** မှာ Room name ကို `Meeting Room`၊ Group name ကို `TV` ထည့်ပြီး TV buttons တွေရွေးကာ **Assign group** နှိပ်ပါ။
+2. အဲဒီ Room name အောက်မှာ Group name ကို `Aircon` လို့ထည့်ပြီး AC ကို ရွေးကာ ထပ်သိမ်းပါ။ Group နာမည်ပေးရုံနဲ့ Scene၊ On/Off၊ Cooling အမျိုးအစား မပြောင်းပါဘူး။
+3. ရှိပြီးသား group ကို အခန်းပြောင်းဖို့ **Select group** နှိပ်ပြီး Room name ပြင်ကာ **Assign group** နှိပ်ပါ။ ရွေးထားတဲ့ controls တွေကိုသာ ပြောင်းပေးပါတယ်။ **Ungroup** က ရွေးထားတဲ့ controls ရဲ့ `mobileRoom` နဲ့ `mobileGroup` နှစ်ခုလုံး ရှင်းပေးပါတယ်။
 
-## ချိတ်ဆက်မစမ်းမီ
+## စမ်းသပ်ရန်
 
-Backend တွင် `20261218010000_aquara_mobile_group` migration နှင့် API update အသုံးပြုထားရန် လိုသည်။ Aqara Home မှ Scene များကို Matter သို့ share လုပ်ပြီး Admin တွင် **Refresh Devices** လုပ်ပါ။ **Mobile group** တွင် `TV` ဟုရေးပြီး **Devices & scenes** မှ controls ရွေး၍ **Assign group** နှိပ်ပါ။ တစ်ချက်နှိပ်၍ run ရမည့် Scene များအတွက် Admin မှ `Type = Scene` ဟု သတ်မှတ်ထားကြောင်း စစ်ပါ။
+- Backend မှာ `20261218010000_aquara_mobile_group` နဲ့ `20261218120000_aquara_mobile_room` migration နှစ်ခုလုံး ရှိရပါမယ်။
+- Meeting Room မှာ TV နဲ့ Aircon သီးခြားပေါ်ပြီး Living Room ရဲ့ TV နဲ့ မရောကြောင်း စစ်ပါ။ Menu နှိပ်ရင် နမူနာအရ သက်ဆိုင်ရာ `d1` သို့မဟုတ် `d3` ကိုသာ ပို့ရပါမယ်။
+- အခန်းမသတ်မှတ်ထားတဲ့ group၊ group မရှိတဲ့ device၊ အဟောင်း API နဲ့ pagination တို့မှာ control မပျောက်၊ မထပ်ကြောင်း စစ်ပါ။
+- Assign၊ Ungroup၊ Rename ပြီး refresh လုပ်ပါ။ တခြား unit ရဲ့ controls၊ offline နဲ့ disabled controls တွေ မပေါ်ရပါ။
