@@ -25,7 +25,7 @@
   min-height: 8.5rem;
 }
 
-.panel:has(.instrument[data-numbered]) .instrument {
+.instrument[data-numbered] {
   padding-top: 1.65rem;
   width: min(90%, 13rem);
 }

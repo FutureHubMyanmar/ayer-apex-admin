@@ -228,6 +228,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
         </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
             label={t.power}
+            numberedScale
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
             value={powerValue}
