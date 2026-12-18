@@ -10,12 +10,12 @@ import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
+import { Text, Stack, Group, ThemeIcon, Button, Table, ActionIcon, Pagination, UnstyledButton, Center, SimpleGrid, Select } from "@mantine/core";
 import {  IconDroplet, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
-import { DEMO_UTILITY_BILL_PREFIX, type UtilityBillScope } from "@/lib/utility-bills";
 
 export default function UtilityBillsPage() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
@@ -26,7 +26,6 @@ export default function UtilityBillsPage() {
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [search, setSearch] = useState("");
-  const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const itemsPerPage = 5;
 
   const handleSort = (key: string) => {
@@ -39,29 +38,16 @@ export default function UtilityBillsPage() {
 
   const crud = useCrud("utility-bills", undefined, false);
   const metadata = useMenuMetadata("utility-bills");
-  const sampleBills = metadata.rows.filter((bill) => bill.code?.startsWith(DEMO_UTILITY_BILL_PREFIX));
-  const scope = preferredScope ?? (sampleBills.length ? "sample" : "all");
-  const scopedRows = scope === "sample" ? sampleBills : metadata.rows;
-
-  const changeScope = (nextScope: UtilityBillScope) => {
-    setPreferredScope(nextScope);
-    setActiveTab("All");
-    setTypeFilter(null);
-    setUnitFilter(null);
-    setStatusFilter(null);
-    setPage(1);
-  };
-
-  const utilityTypes = Array.from(new Set(scopedRows.map(e => e.type)));
-  const unitNumbers = Array.from(new Set(scopedRows.map(e => e.unit)));
+  const utilityTypes = Array.from(new Set(metadata.rows.map(e => e.type)));
+  const unitNumbers = Array.from(new Set(metadata.rows.map(e => e.unit)));
 
   const pageData = useMenuPage("utility-bills", {
     page: activePage, search, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
-    filters: { type: typeFilter, unit: unitFilter, status: statusFilter }, tab: activeTab === "All" ? null : activeTab, scope,
+    filters: { type: typeFilter, unit: unitFilter, status: statusFilter }, tab: activeTab === "All" ? null : activeTab, scope: "all",
   }, !metadata.isLoading);
   const sortedData = pageData.rows;
 
-  const { lang, mounted } = useTranslation();
+  const { lang } = useTranslation();
 
   const t = {
     en: {
@@ -81,21 +67,16 @@ export default function UtilityBillsPage() {
   const tabsUtilityTypes = ["All", ...utilityTypes];
 
   return (
-    <Stack gap="xl" p="md">
-      <VisitorBreadcrumb />
+    <Stack gap={24}>
       {crud.modal}
-      <Group justify="space-between">
-        <Stack gap={4}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
-        </Stack>
-        <Button onClick={() => { if (scope === "sample") changeScope("all"); crud.openCreate(); }} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
-          Add New
-        </Button>
-      </Group>
-
-      <ElectricityGauges language={lang} selection={{ scope: (metadata.isLoading || pageData.isLoading) ? null : scope, onChange: changeScope }} />
-
+      <Stack gap={16}>
+        <PageHeading title={t.title} subtitle={t.subtitle} breadcrumb={<VisitorBreadcrumb />}
+          action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+            Add New
+          </Button>}
+        />
+        <ElectricityGauges language={lang} compact fixedScope="all" />
+      </Stack>
       <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["type", "unit"], "reading", "amount", ["month", "dueDate"], "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
@@ -103,7 +84,7 @@ export default function UtilityBillsPage() {
           onChange: value => { setActiveTab(value); setPage(1); },
           items: tabsUtilityTypes.map(type => ({
             value: type, label: type,
-            count: type === "All" ? scopedRows.length : scopedRows.filter(row => row.type === type).length,
+            count: type === "All" ? metadata.rows.length : metadata.rows.filter(row => row.type === type).length,
           })),
         }}
       >

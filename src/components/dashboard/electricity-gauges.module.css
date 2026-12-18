@@ -19,6 +19,10 @@
   align-self: stretch;
 }
 
+.cardHeading p {
+  font-weight: 700;
+}
+
 .instrument {
   width: min(100%, 13rem);
   padding-top: 0.5rem;
@@ -120,4 +124,96 @@
 
 .description {
   min-height: 2.2em;
+}
+
+.panel[data-compact] {
+  overflow: hidden;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 2px #0000000d;
+}
+
+.panel[data-compact] .cardHeading p,
+.panel[data-compact] .value,
+.panel[data-compact] .description {
+  font: 600 11px/16px var(--ayer-ui-font);
+  letter-spacing: .4px;
+  overflow-wrap: anywhere;
+}
+
+.panel[data-compact] .card {
+  container-type: inline-size;
+  display: grid;
+  align-items: center;
+  min-height: 92px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 0;
+}
+
+.panel[data-compact] .card + .card {
+  border-top: 1px solid #e2e2e2;
+}
+
+@media (min-width: 48em) {
+  .panel[data-compact] .card + .card {
+    border-top: 0;
+    border-inline-start: 1px solid #e2e2e2;
+  }
+}
+
+.panel[data-compact] .card > :global(.mantine-Stack-root) {
+  gap: 2px;
+}
+
+@container (min-width: 190px) {
+  .panel[data-compact] .card > :global(.mantine-Stack-root) {
+    display: grid;
+    grid-template-columns: min(38%, 100px) minmax(0, 260px);
+    justify-content: center;
+    column-gap: 12px;
+    justify-items: center;
+  }
+
+  .panel[data-compact] .instrument {
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: center;
+  }
+
+  .panel[data-compact] .cardHeading {
+    grid-column: 2;
+    align-self: end;
+    text-align: center;
+  }
+}
+
+.panel[data-compact] .instrument[data-numbered] {
+  width: min(94%, 94px);
+  min-height: 0;
+  padding-block: 12px 0;
+}
+
+.panel[data-compact] .scale {
+  padding-top: 2px;
+  font-size: 9px;
+  line-height: 12px;
+}
+
+.panel[data-compact] .graduations {
+  font-size: 18px;
+}
+
+.panel[data-compact] .needle {
+  width: 5px;
+}
+
+.panel[data-compact] .pin {
+  width: 8px;
+  height: 8px;
+  border-width: 2px;
+}
+
+.panel[data-compact] .description {
+  min-height: 0;
 }

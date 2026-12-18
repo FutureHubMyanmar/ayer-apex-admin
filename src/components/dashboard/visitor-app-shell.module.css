@@ -73,7 +73,9 @@
 @media (hover: hover) {
   .moduleLink:hover:not([data-active="current"], [aria-current="page"]),
   .childLink:hover:not([aria-current="page"]) {
-    background: #fde8ed;
+    background-color: #FDF0F3;
+    color: #B31942;
+    border-radius: 10px;
   }
 }
 .moduleLabel { display: none; }

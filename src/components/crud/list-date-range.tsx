@@ -35,15 +35,18 @@ export function ListDateFields({ range, classNames }: {
 }) {
   const { lang } = useTranslation();
   const props = {
-    valueFormat: "YYYY-MM-DD", placeholder: "YYYY-MM-DD", radius: "md", clearable: true,
+    valueFormat: "YYYY-MM-DD", placeholder: "yyyy-mm-dd", radius: "md", clearable: true,
     leftSection: <IconCalendar size={16} aria-hidden="true" />,
     classNames,
-    styles: classNames ? undefined : { label: { fontSize: "var(--mantine-font-size-xs)", fontWeight: 700, marginBottom: 5 } },
+    styles: {
+      placeholder: { fontSize: "inherit" },
+      label: classNames ? undefined : { fontSize: "var(--mantine-font-size-xs)", fontWeight: 700, marginBottom: 5 },
+    },
   };
   return <>
-    <DatePickerInput {...props} label={lang === "mm" ? "စတင်ရက်" : "Start Date"}
+    <DatePickerInput {...props} label={lang === "mm" ? "စတင်ရက်" : "From Date"}
       value={range.start} maxDate={range.end ?? undefined} onChange={range.changeStart} />
-    <DatePickerInput {...props} label={lang === "mm" ? "ပြီးဆုံးရက်" : "End Date"}
+    <DatePickerInput {...props} label={lang === "mm" ? "ပြီးဆုံးရက်" : "To Date"}
       value={range.end} minDate={range.start ?? undefined} onChange={range.changeEnd} />
   </>;
 }

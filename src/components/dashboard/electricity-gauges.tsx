@@ -93,8 +93,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
     <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.card}`}>
       <Stack gap="sm" align="center">
         <Group gap={8} wrap="nowrap" className={styles.cardHeading}>
-          <ThemeIcon className={styles.icon} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>
-          <Text fw={700} size="sm">{label}</Text>
+          {icon && <ThemeIcon className={styles.icon} variant="light" radius="md" size={30} aria-hidden="true">{icon}</ThemeIcon>}
+          <Text size="sm">{label}</Text>
         </Group>
         <div className={styles.instrument} data-numbered={numberedScale || undefined}>
           <div
@@ -145,22 +145,23 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
-export function ElectricityGauges({ language, selection, linkToRecords = false, liveMeter = false, solidScope = false }: {
+export function ElectricityGauges({ language, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, compact = false }: {
+  compact?: boolean;
   solidScope?: boolean;
   liveMeter?: boolean;
   language: string;
-  selection?: { scope: UtilityBillScope | null; onChange: (scope: UtilityBillScope) => void };
+  fixedScope?: UtilityBillScope;
   linkToRecords?: boolean;
 }) {
   const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
   const [live, setLive] = useState(liveMeter);
-  const requestedScope = selection?.scope ?? preferredScope;
+  const requestedScope = fixedScope ?? preferredScope;
   const locale = language === "mm" ? "my" : "en";
   const t = messages[language === "mm" ? "mm" : "en"];
   const query = useQuery({
     queryKey: [...electricitySummaryQueryKey, requestedScope ?? "auto"],
     queryFn: () => api<ElectricitySummary>(requestedScope ? `/api/billing/electricity-summary?scope=${requestedScope}` : "/api/billing/electricity-summary"),
-    enabled: !live && selection?.scope !== null,
+    enabled: !live,
   });
   const meter = useQuery({
     queryKey: [...electricitySummaryQueryKey, "live"],
@@ -184,9 +185,9 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
     : billing ? t.noReadings(month) : emptyDescription;
 
   return (
-    <Paper component="section" p={{ base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
-      <Stack gap="md">
-        <Group justify="space-between" gap="xs">
+    <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined} p={compact ? 0 : { base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
+      <Stack gap={compact ? 2 : "md"}>
+        {!compact && <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
             <SegmentedControl
@@ -198,14 +199,15 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
               value={live ? "live" : requestedScope ?? query.data?.scope ?? "all"}
               onChange={(value) => {
                 setLive(value === "live");
-                if (value !== "live") (selection?.onChange ?? setPreferredScope)(value === "sample" ? "sample" : "all");
+                if (value !== "live") setPreferredScope(value === "sample" ? "sample" : "all");
               }}
               data={[...(liveMeter ? [{ value: "live", label: t.live }] : []), { value: "sample", label: t.sample }, { value: "all", label: t.all }]}
             />
             {linkToRecords && <Button component={Link} href="/dashboard/billing/utilities" size="xs" variant="light">{t.records}</Button>}
             {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
           </Group>
-        </Group>
+        </Group>}
+        {compact && current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
         {live ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
             label={t.livePower}
@@ -225,11 +227,11 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
             valueLabel={reading?.amountKyat == null ? null : `${cost.format(reading.amountKyat)} ${t.kyat}`}
             description={reading?.amountKyat == null ? status : ""}
           />
-        </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={compact ? 0 : "sm"}>
           <GaugeCard
             label={t.power}
             numberedScale
-            icon={<IconBolt size={17} aria-hidden="true" />}
+            icon={compact ? null : <IconBolt size={17} aria-hidden="true" />}
             locale={locale}
             value={powerValue}
             valueLabel={powerValue === null ? null : `${number.format(powerValue)} kW`}
@@ -238,7 +240,7 @@ export function ElectricityGauges({ language, selection, linkToRecords = false, 
           <GaugeCard
             label={t.bill}
             numberedScale
-            icon={<IconReceipt size={17} aria-hidden="true" />}
+            icon={compact ? null : <IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
             value={billing?.amount ?? null}
             valueLabel={billing?.formattedAmount ?? null}

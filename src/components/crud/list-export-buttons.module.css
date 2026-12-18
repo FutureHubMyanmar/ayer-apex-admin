@@ -1,0 +1,35 @@
+.actions {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.actions .exportButton {
+  min-width: 0;
+  height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: 600 11px/16px var(--ayer-ui-font);
+  letter-spacing: .4px;
+  background: white;
+  border: 1px solid #efd4dc;
+  color: #b0163f;
+}
+
+.actions .exportButton:disabled {
+  opacity: .55;
+}
+
+.actions .exportButton:is(:hover, :focus-visible):not(:disabled) {
+  background: white;
+  border-color: #b0163f;
+  color: white;
+  text-shadow: -1px 0 #b0163f, 0 1px #b0163f, 1px 0 #b0163f, 0 -1px #b0163f;
+}
+
+.actions .exportButton:is(:hover, :focus-visible) svg {
+  color: #b0163f;
+}
+
+.exportButton :global(.mantine-Button-section) {
+  margin-inline-end: 4px;
+}
