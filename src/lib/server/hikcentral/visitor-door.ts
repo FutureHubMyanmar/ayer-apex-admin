@@ -211,7 +211,9 @@ async function processCredential(db: PrismaClient, client: LegacyClient, key: Bu
       if (!(await finish({ status: "Creating" })).count) return;
       const reservation = await client.reserve({ ...pass, validFrom, validTo },
         { id: job.accessLevelId, name: job.accessLevelName }, job.visitorGroup, pass.type === "Multiple Entry" ? 0 : 1);
-      await finish({ status: "Reserved", appointmentId: reservation.appointRecordId, visitorId: reservation.visitorId, nextAttemptAt: now });
+      const saved = await finish({ status: "Reserved", appointmentId: reservation.appointRecordId, visitorId: reservation.visitorId, nextAttemptAt: now });
+      // Recheck validity and acquire a fresh lease for the QR step.
+      if (saved.count) await processCredential(db, client, key, id);
       return;
     }
     if (job.status === "Reserved" && job.visitorId) {
@@ -326,7 +328,9 @@ async function processPersonCredential(db: PrismaClient, client: PersonClient, k
         phoneNo: visitorPersonPhone(pass.phone),
         cardNo: personCardNo, beginTime: new Date(begin).toISOString(), endTime: new Date(end).toISOString(),
       }, personOrgIndexCode);
-      await finish({ status: "Reserved", personId: person.id, nextAttemptAt: now });
+      const saved = await finish({ status: "Reserved", personId: person.id, nextAttemptAt: now });
+      // Recheck validity and acquire a fresh lease for the QR step.
+      if (saved.count) await processPersonCredential(db, client, key, id);
       return;
     }
 
@@ -339,7 +343,11 @@ async function processPersonCredential(db: PrismaClient, client: PersonClient, k
   }
 }
 
-const background = globalThis as typeof globalThis & { skyHavenVisitorDoorWorker?: NodeJS.Timeout };
+const background = globalThis as typeof globalThis & { skyHavenVisitorDoorWorker?: NodeJS.Timeout; wakeVisitorDoors?: () => void };
+
+export function wakeVisitorDoors() {
+  background.wakeVisitorDoors?.();
+}
 
 export function startVisitorDoorWorker(db: PrismaClient) {
   if (background.skyHavenVisitorDoorWorker) return;
@@ -361,6 +369,7 @@ export function startVisitorDoorWorker(db: PrismaClient) {
     return;
   }
   let running = false;
+  let requested = false;
   const tick = async () => {
     if (running) return;
     running = true;
@@ -372,7 +381,16 @@ export function startVisitorDoorWorker(db: PrismaClient) {
       console.error("[hikcentral-visitor] Queue processing failed");
     } finally {
       running = false;
+      if (requested) {
+        requested = false;
+        void tick();
+      }
     }
+  };
+  // Coalesce new invites during a scan. Polling still covers other processes.
+  background.wakeVisitorDoors = () => {
+    if (running) requested = true;
+    else void tick();
   };
   background.skyHavenVisitorDoorWorker = setInterval(() => void tick(), 5000).unref();
   void tick();
