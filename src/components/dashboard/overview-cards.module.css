@@ -16,11 +16,10 @@
   box-shadow: 0 2px 4px #17192106;
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition: border-color .15s, box-shadow .15s;
+  transition: box-shadow .15s;
 }
 .card:hover, .card:focus-visible {
-  border-color: #da92a5;
-  box-shadow: 0 3px 12px #94133610;
+  box-shadow: 0 3px 12px #17192110;
 }
 .card:focus-visible { outline: 2px solid #b0163f; outline-offset: 2px; }
 .title, .metrics { display: flex; align-items: center; gap: 8px; }

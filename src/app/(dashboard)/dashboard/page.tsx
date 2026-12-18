@@ -388,7 +388,7 @@ export default function DashboardPage() {
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Stack gap={4}>
             <Title order={1} className="dashboard-heading" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
-            <Text c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
+            <Text className="dashboard-overview-subtitle" c="dimmed" size="sm" fw={500}>{t.pageSubtitle}</Text>
           </Stack>
           <Group gap="xs" wrap="wrap">
             <Paper withBorder px="md" py="xs" radius="md">

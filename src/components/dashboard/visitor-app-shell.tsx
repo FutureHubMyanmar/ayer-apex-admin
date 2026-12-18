@@ -108,7 +108,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   });
   const pending = approvals.data?.statuses.find((status) => status.name === "Pending")?.value ?? 0;
   const name = session?.user?.name || "Admin";
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
   useEffect(() => {
@@ -241,7 +240,11 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
             </Menu>
             <div className={styles.bell}><NotificationBell /></div>
             <Menu shadow="md" width={200} position="bottom-end">
-              <Menu.Target><UnstyledButton type="button" className={styles.account} aria-label={`Account: ${name}`}><span className={styles.avatar}>{initials}</span></UnstyledButton></Menu.Target>
+              <Menu.Target>
+                <UnstyledButton type="button" className={styles.account} aria-label={`Account: ${name}`}>
+                  <span className={styles.avatar}><IconUser size={19} stroke={1.8} aria-hidden="true" /></span>
+                </UnstyledButton>
+              </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>{name}</Menu.Label>
                 <Menu.Item component={Link} href="/dashboard/user-management/users" leftSection={<IconUser size={16} />}>{lang === "mm" ? "ပရိုဖိုင်" : "Profile"}</Menu.Item>
