@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { setupUrl } from "./setup-url";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Alert, Badge, Button, Group, NumberInput, Paper, PasswordInput, Select,
+  Alert, Autocomplete, Badge, Button, Group, MultiSelect, NumberInput, Paper, PasswordInput, Select,
   Stack, Switch, Table, Text, TextInput, Title,
 } from "@mantine/core";
 import { IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
@@ -58,6 +58,42 @@ function RenameCell({ device, busy, save }: {
       </Group>
     </form>
   );
+}
+
+function MobileGroups({ hub, busy, run }: {
+  hub: MatterHubView;
+  busy: boolean;
+  run: (key: string, work: () => Promise<void>) => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [ids, setIds] = useState<string[]>([]);
+  const groups = [...new Set(hub.devices.flatMap(d => d.mobileGroup ? [d.mobileGroup] : []))];
+  const options = hub.devices.map(d => ({
+    value: d.id,
+    label: `${d.name} · #${d.endpointId}${d.mobileGroup ? " · " + d.mobileGroup : ""}`,
+  }));
+  const save = (mobileGroup: string | null) => void run("group", async () => {
+    await api(`/api/aquara/${hub.id}/devices`, { method: "PATCH", json: { deviceIds: ids, mobileGroup } });
+    setIds([]);
+    setName("");
+    notifications.show({ color: "teal", message: mobileGroup ? `Assigned ${ids.length} to ${mobileGroup}.` : "Removed selected controls from their groups." });
+  });
+  return <Stack gap="xs" mb="md">
+    <Group align="end" gap="sm">
+      <Autocomplete label="Mobile group" placeholder="e.g. TV" data={groups} value={name}
+        onChange={setName} maxLength={60} disabled={busy} />
+      <MultiSelect label="Devices & scenes" placeholder={ids.length ? undefined : "Select buttons to group"}
+        data={options} searchable clearable value={ids} onChange={setIds} disabled={busy} flex={1} miw={240} />
+      <Button disabled={busy || !ids.length || !name.trim()} onClick={() => save(name.trim())}>Assign group</Button>
+      <Button variant="default" disabled={busy || !hub.devices.some(d => ids.includes(d.id) && d.mobileGroup)}
+        onClick={() => save(null)}>Ungroup</Button>
+    </Group>
+    <Text size="xs" c="dimmed">Each control belongs to one group. Assigning a group keeps its room and control type unchanged.</Text>
+    {groups.map(group => <Group key={group} gap="xs">
+      <Text fw={600} size="sm">{group}</Text>
+      {hub.devices.filter(d => d.mobileGroup === group).map(d => <Badge key={d.id} tt="none" variant="light">{d.name}</Badge>)}
+    </Group>)}
+  </Stack>;
 }
 
 function reportedDeviceState(device: AquaraDeviceView) {
@@ -317,6 +353,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         {hub.devices.some(device => !device.condoUnitId) && <Alert color="yellow" mb="md">
           Unassigned devices and scenes are hidden on mobile. Use Edit Hub to assign them all to the default room, or select a device name to assign it individually.
         </Alert>}
+        {hub.devices.length > 0 && <MobileGroups hub={hub} busy={!!busy} run={run} />}
         {!hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
           <Table.ScrollContainer minWidth={930}>
             <Table verticalSpacing="sm">

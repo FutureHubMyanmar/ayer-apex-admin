@@ -7,6 +7,7 @@ export type AquaraDeviceView = {
   sourceName?: string | null;
   parentEndpointId?: number | null;
   name: string;
+  mobileGroup: string | null;
   icon: string;
   supportsOnOff: boolean;
   cooling?: MatterCoolingView | null;
@@ -45,6 +46,21 @@ export type MatterCoolingCommand = { mode: "off" | "cool" } | { setpointCelsius:
 
 export function mobileDeviceName(name: string, sourceName?: string | null) {
   return name.trim() || sourceName || name;
+}
+
+// Group only the controls already filtered for one resident and one hub.
+export function mobileControlGroups(devices: readonly {
+  id: string; name: string; mobileGroup: string | null; controlType: string;
+}[]) {
+  type Button = { deviceId: string; name: string; controlType: string };
+  const groups = new Map<string, Button[]>();
+  for (const { id, name, mobileGroup, controlType } of devices) {
+    if (!mobileGroup) continue;
+    const buttons = groups.get(mobileGroup) ?? [];
+    buttons.push({ deviceId: id, name, controlType });
+    groups.set(mobileGroup, buttons);
+  }
+  return Array.from(groups, ([name, buttons]) => ({ name, buttons }));
 }
 
 export function mobileControlType(device: {

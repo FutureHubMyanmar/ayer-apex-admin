@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { hasDirectCooling16, mobileControlType, mobileDeviceName, type MatterCoolingView } from "@/lib/aquara-contracts";
+import { hasDirectCooling16, mobileControlGroups, mobileControlType, mobileDeviceName, type MatterCoolingView } from "@/lib/aquara-contracts";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { handle } from "@/lib/server/session";
 import { commandResponse, commandSchema, executeMatterCommand, exposedAquaraDevice } from "@/lib/server/aquara/matter-service";
@@ -41,7 +41,8 @@ export const GET = handle(async (request: Request) => {
         stateKnown,
       };
     }),
-  })).filter(hub => hub.devices.length > 0);
+  })).filter(hub => hub.devices.length > 0)
+    .map(hub => ({ ...hub, groups: mobileControlGroups(hub.devices) }));
   return Response.json(page
     ? { ...mobilePage(controllers, page, hub => hub.id), summary: {} }
     : { controllers });
