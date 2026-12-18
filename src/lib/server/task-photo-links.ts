@@ -15,7 +15,10 @@ export function taskPhotoLinks(id: string, flags?: Flags) {
   const path = "/api/mobile/staff/requests/" + encodeURIComponent(id) + "/photos/";
   const startPhoto = flags?.started ? path + "before_image" : null;
   const completionPhoto = flags?.finished ? path + "after_image" : null;
-  return { startPhoto, completionPhoto, before_image: startPhoto, after_image: completionPhoto };
+  return {
+    starImage: startPhoto, startImage: startPhoto, completionImage: completionPhoto,
+    startPhoto, completionPhoto, before_image: startPhoto, after_image: completionPhoto,
+  };
 }
 
 export async function addTaskPhotoLinks(db: Prisma.TransactionClient, rows: { id: string }[]) {

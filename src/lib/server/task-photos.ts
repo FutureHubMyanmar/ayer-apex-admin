@@ -42,8 +42,10 @@ export async function readTaskUpdate(req: Request) {
   }
   const photos = [];
   for (const stage of stages) {
-    const field = stage === "before_image" ? "startPhoto" : "completionPhoto";
-    const value = body[field] === "" || body[field] == null ? body[stage] : body[field];
+    const fields = stage === "before_image"
+      ? ["starImage", "startImage", "startPhoto", stage]
+      : ["completionImage", "completionPhoto", stage];
+    const value = fields.map(field => body[field]).find(item => item != null && item !== "");
     if (value != null && value !== "") photos.push({ stage, data: await normalize(value, stage) });
   }
   return { body, photos };

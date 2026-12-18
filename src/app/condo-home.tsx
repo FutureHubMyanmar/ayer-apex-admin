@@ -466,7 +466,8 @@ export function CondoHome() {
   return (
     <div className={styles.site} lang={lang === "mm" ? "my" : "en"}>
       <MarketingHeader
-        logo="/ayar-apex-emblem.svg"
+        logo="/condo-home-white.png"
+        logoOnly
         home={{ href: "/", label: copy.home }}
         links={[
           { href: "/", label: lang === "mm" ? "ပင်မ" : "Home" },

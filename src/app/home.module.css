@@ -131,6 +131,15 @@
   border-radius: .4rem;
 }
 
+.brand img.homeLogo {
+  width: clamp(6.25rem, 9vw, 7.75rem);
+  border-radius: 0;
+}
+
+.header[data-scrolled="true"] .headerInner > .brand .homeLogo {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(27%) saturate(1900%) hue-rotate(165deg);
+}
+
 .nav {
   gap: clamp(.65rem, 1.6vw, 2rem);
   font-size: .875rem;

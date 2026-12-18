@@ -37,10 +37,13 @@ async function test() {
   const red = (await picture("red")).toString("base64");
   assert.equal((await update(red, 1)).status, 404);
   assert.deepEqual(await readColumns(), { startPhoto: null, completionPhoto: null, status: "Pending" });
-  const start = await update(red);
+  const start = await fetch(base + path, { method: "PATCH", headers: { ...headers(), "Content-Type": "application/json" },
+    body: JSON.stringify({ id, status: "In Progress", starImage: red }) });
   assert.equal(start.status, 200);
   const initial = await start.json();
   assert.ok(initial.before_image);
+  assert.equal(initial.starImage, initial.before_image);
+  assert.equal(initial.startImage, initial.before_image);
   assert.equal(initial.startPhoto, initial.before_image);
   assert.equal(initial.completionPhoto, null);
   const legacy = await fetch(base + path, { method: "PATCH", headers: { ...headers(), "Content-Type": "application/json" },
@@ -53,13 +56,14 @@ async function test() {
   const body = new FormData();
   body.set("id", id);
   body.set("status", "Done");
-  body.set("completionPhoto", new Blob([new Uint8Array(await picture("blue"))], { type: "image/png" }), "after.png");
+  body.set("completionImage", new Blob([new Uint8Array(await picture("blue"))], { type: "image/png" }), "after.png");
   const end = await fetch(base + path, { method: "POST", headers: headers(), body });
   assert.equal(end.status, 200);
   const final = await end.json();
   assert.equal(final.status, "Completed");
   assert.equal(final.before_image, initial.before_image);
   assert.ok(final.after_image);
+  assert.equal(final.completionImage, final.after_image);
   assert.equal(final.completionPhoto, final.after_image);
   assert.equal(final.startPhoto, initial.startPhoto);
   const completed = await readColumns();

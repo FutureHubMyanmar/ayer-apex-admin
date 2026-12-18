@@ -1,8 +1,8 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { Text, Button, Select, Image, SimpleGrid } from "@mantine/core";
-import { IconPlus, IconTools, IconClipboardList } from "@tabler/icons-react";
+import { Text, Button, Select, Image, SimpleGrid, Divider, Group, Paper, Modal, UnstyledButton } from "@mantine/core";
+import { IconPlus, IconTools, IconPhoto, IconMaximize, IconClipboardList } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -148,22 +148,12 @@ export default function TaskDetailPage() {
           [t.followUp, <PropertyLink key="parent" resource="maintenance/orders" id={task.followUpOfId} label={task.followUpCode} />],
           [t.complaintReason, task.complaintReason],
         ]} />
+        <Divider my="lg" />
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <TaskPhoto key={id + "-start"} src={task.starImage ?? task.startImage ?? task.startPhoto ?? task.before_image} stage="start" mm={lang === "mm"} />
+          <TaskPhoto key={id + "-end"} src={task.completionImage ?? task.completionPhoto ?? task.after_image} stage="end" mm={lang === "mm"} />
+        </SimpleGrid>
       </SectionCard>
-      {(task.before_image || task.after_image) && (
-        <SectionCard variant="detail" iconTone="pink" title={lang === "mm" ? "လုပ်ငန်းဓာတ်ပုံများ" : "Task photos"} icon={<IconTools size={18} />}>
-          <SimpleGrid cols={{ base: 1, sm: 2 }}>
-            {[
-              [task.before_image, lang === "mm" ? "မပြုပြင်မီ" : "Before"],
-              [task.after_image, lang === "mm" ? "ပြုပြင်ပြီး" : "After"],
-            ].map(([src, label]) => src && (
-              <a key={label} href={src} target="_blank" rel="noopener noreferrer">
-                <Text fw={600} mb="xs">{label}</Text>
-                <Image src={src} alt={label} fit="contain" h={220} radius="md" />
-              </a>
-            ))}
-          </SimpleGrid>
-        </SectionCard>
-      )}
       {task.requestId && <SectionCard variant="detail" iconTone="pink" title={t.relatedRequest} icon={<IconClipboardList size={18} />}
         actions={<Button component={Link} href={`/dashboard/maintenance/${task.requestId}`} size="xs" variant="light" color="#b0163f">{t.viewRequest}</Button>}>
         {loadingRequest ? <DetailLoader /> : request ? <Fields entries={[
@@ -173,4 +163,39 @@ export default function TaskDetailPage() {
       {request && <ResidentCard row={request} title={t.resident} />}
     </DetailPanels>
   </VisitorDetailLayout>;
+}
+
+function TaskPhoto({ src, stage, mm }: { src?: string | null; stage: "start" | "end"; mm: boolean }) {
+  const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const label = stage === "start" ? (mm ? "စတင်ချိန်ပုံ" : "Start Image") : (mm ? "ပြီးဆုံးချိန်ပုံ" : "Completion Image");
+  const view = mm ? "ပုံအပြည့်ကြည့်ရန်" : "View full image";
+
+  return (
+    <div>
+      <Text fw={600} size="sm" mb="xs">{label}</Text>
+      {src && !failed ? (
+        <>
+          <UnstyledButton display="block" w="100%" aria-label={view + " - " + label} onClick={() => setOpened(true)}>
+            <Image src={src} alt={label} h={200} fit="contain" radius="md" bg="var(--mantine-color-default-hover)"
+              onError={() => setFailed(true)} />
+            <Group gap={5} mt="xs" c="#b0163f">
+              <IconMaximize size={15} aria-hidden />
+              <Text size="sm" fw={500}>{view}</Text>
+            </Group>
+          </UnstyledButton>
+          <Modal opened={opened} onClose={() => setOpened(false)} title={label} centered size="xl">
+            <Image src={src} alt={label} mah="70vh" fit="contain" />
+          </Modal>
+        </>
+      ) : (
+        <Paper withBorder radius="md" p="md" style={{ borderStyle: "dashed" }}>
+          <Group gap="xs" c="dimmed">
+            <IconPhoto size={20} aria-hidden />
+            <Text size="sm">{src ? (mm ? "ပုံဖွင့်မရပါ" : "Unable to load photo") : (mm ? "ပုံမတင်ရသေးပါ" : "No photo uploaded yet")}</Text>
+          </Group>
+        </Paper>
+      )}
+    </div>
+  );
 }
