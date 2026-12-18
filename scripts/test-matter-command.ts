@@ -3,6 +3,25 @@ import { test } from "node:test";
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
+import { mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+
+test("Mobile uses the rename until it is cleared", () => {
+  assert.equal(mobileDeviceName(" Bedroom ", "Channel 2"), "Bedroom");
+  assert.equal(mobileDeviceName("  ", "Channel 2"), "Channel 2");
+  assert.equal(mobileDeviceName("Channel 2", "Channel 2"), "Channel 2");
+});
+
+test("Mobile excludes offline and read-only endpoints while keeping actionable controls", () => {
+  const device = { icon: "lightbulb", available: true, supportsOnOff: false, cooling: null };
+  assert.equal(mobileControlType(device), null);
+  assert.equal(mobileControlType({ ...device, supportsOnOff: true, available: false }), null);
+  assert.equal(mobileControlType({ ...device, supportsOnOff: true }), "on-off");
+  assert.equal(mobileControlType({ ...device, icon: "scene" }), null);
+  assert.equal(mobileControlType({ ...device, icon: "scene", supportsOnOff: true }), "scene");
+  assert.equal(mobileControlType({ ...device, cooling: { canSetMode: false, setpoint: null } }), null);
+  assert.equal(mobileControlType({ ...device, cooling: { canSetMode: true } }), "cooling");
+  assert.equal(mobileControlType({ ...device, cooling: { setpoint: { celsius: 20 } } }), "cooling");
+});
 
 test("On/Off commands serialize with the real SDK without a void-payload validation error", async () => {
   for (const on of [true, false]) {
