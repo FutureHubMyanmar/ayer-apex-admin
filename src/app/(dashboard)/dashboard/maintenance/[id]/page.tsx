@@ -1,8 +1,8 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { Text, Button, Modal, Stack, Textarea, Group } from "@mantine/core";
-import { IconCheck, IconPlus, IconX, IconTools } from "@tabler/icons-react";
+import { ActionIcon, Text, Button, Modal, Stack, Textarea, Group } from "@mantine/core";
+import { IconEdit, IconEye, IconCheck, IconPlus, IconX, IconTools } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -123,6 +123,23 @@ export default function MaintenanceDetailPage() {
       panels={[
         { id: "tasks", label: t.tasksTitle + " (" + tasks.length + ")", content: (
           <TaskRecords filters={{ requestId: id }} title={t.tasksTitle}
+            renderActions={task => {
+              const view = lang === "mm" ? "ကြည့်ရန်" : "View";
+              const edit = lang === "mm" ? "ပြင်ရန်" : "Edit";
+              const query = new URLSearchParams({ task: task.id, mode: "edit", returnTo: `/dashboard/maintenance/${id}` });
+              return <Group gap={4} wrap="nowrap">
+                <ActionIcon component={Link} variant="subtle" color="gray" title={view}
+                  aria-label={view + " " + task.code} href={`/dashboard/maintenance/orders/${task.id}`}>
+                  <IconEye size={16} />
+                </ActionIcon>
+                {canManage && !["Completed", "Cancelled"].includes(task.status) && (
+                  <ActionIcon component={Link} variant="subtle" color="blue" title={edit}
+                    aria-label={edit + " " + task.code} href={`/dashboard/maintenance/task-form?${query}`}>
+                    <IconEdit size={16} />
+                  </ActionIcon>
+                )}
+              </Group>;
+            }}
             renderAssignmentAction={canManage && rework ? task => {
               if (!task.followUpOfId || task.status !== "Pending" || task.assignedTo !== "Unassigned") return null;
               const query = new URLSearchParams({ task: task.id, mode: "edit", returnTo: `/dashboard/maintenance/${id}` });
@@ -147,6 +164,7 @@ export default function MaintenanceDetailPage() {
     {canManage && (
       <Modal
         opened={declineOpen}
+        styles={{ header: { backgroundColor: "#b0163f" } }}
         onClose={() => setDeclineOpen(false)}
         title={lang === "mm" ? "တောင်းဆိုချက် ပယ်ဖျက်ရန်" : "Decline Service Request"}
         centered
@@ -169,7 +187,7 @@ export default function MaintenanceDetailPage() {
               {lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
             </Button>
             <Button
-              color="red"
+              color="#b0163f"
               loading={busy === "Declined"}
               onClick={async () => {
                 await update({ status: "Declined", declineReason: declineReason.trim() || undefined });

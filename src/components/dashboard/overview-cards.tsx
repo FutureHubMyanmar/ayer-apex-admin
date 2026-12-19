@@ -63,7 +63,7 @@ type Card = {
   href: string;
   label: string;
   value: string;
-  note: ReactNode;
+  note?: ReactNode;
   icon?: typeof IconSettings;
   active: boolean;
   description?: string;
@@ -83,7 +83,7 @@ export function OverviewCards({ cards, view }: { cards: Card[]; view: string }) 
           </span>
           <span className={styles.metrics}>
             <strong>{card.value}</strong>
-            <span className={card.tone ? styles[card.tone] : card.active ? styles.active : styles.note}>{card.note}</span>
+            {card.note != null && <span className={card.tone ? styles[card.tone] : card.active ? styles.active : styles.note}>{card.note}</span>}
           </span>
           {card.description && <span className={styles.description}>{card.description}</span>}
         </Link>;

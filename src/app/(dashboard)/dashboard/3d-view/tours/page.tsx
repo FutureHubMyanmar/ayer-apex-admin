@@ -56,25 +56,26 @@ export default function ToursPage() {
       <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
-      <SectionCard title={lang === "mm" ? "ရှာဖွေရန်" : "Search and filters"}>
-        <Group align="center" gap="xs" wrap="nowrap">
-          <ExportSelectAll ids={rows.map(row => String(row.id))} />
-          <ListExportButtons title={t.title} source={{ rows, columns: ["code", "title", "building", "unit"] }} />
-        </Group>
-        <ListFilterPanel onReset={() => {
-        dateRange.reset();
-        setQuery("");
-        setBuilding(null);
-      }}>
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} style={{ alignItems: "end" }}>
-          <TextInput aria-label={t.search} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
-          <Select aria-label={t.building} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
-          <ListDateFields range={dateRange} />
-        </SimpleGrid>
-      </ListFilterPanel>
-      </SectionCard>
-
-      <SectionCard title={t.title} icon={<IconView360 size={18} />} iconTone="pink" variant="detail">
+      <SectionCard
+        title={t.title} icon={<IconView360 size={18} />} iconTone="pink" variant="detail"
+        actions={
+          <Group align="center" gap="xs" justify="flex-end">
+            <ExportSelectAll ids={rows.map(row => String(row.id))} />
+            <ListExportButtons title={t.title} source={{ rows, columns: ["code", "title", "building", "unit"] }} />
+          </Group>
+        }
+      >
+        <ListFilterPanel compactReset onReset={() => {
+          dateRange.reset();
+          setQuery("");
+          setBuilding(null);
+        }}>
+          <SimpleGrid className={visualStyles.filters} cols={{ base: 1, sm: 2, lg: 4 }} style={{ alignItems: "end" }}>
+            <TextInput label={lang === "mm" ? "ရှာဖွေရန်" : "Search"} leftSection={<IconSearch size={16} />} placeholder={t.search} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+            <Select label={t.building} placeholder={t.building} data={buildings} value={building} onChange={setBuilding} clearable />
+            <ListDateFields range={dateRange} />
+          </SimpleGrid>
+        </ListFilterPanel>
       {crud.isLoading ? <Center py={80}><Text c="dimmed">{lang === "mm" ? "ရယူနေသည်…" : "Loading photos…"}</Text></Center> : crud.error ? <Center py={80}><Text c="red">{lang === "mm" ? "ဓာတ်ပုံများ ရယူ၍မရပါ။" : "Photos could not be loaded."} <Button variant="subtle" onClick={() => void crud.refetch()}>{lang === "mm" ? "ထပ်စမ်းရန်" : "Try again"}</Button></Text></Center> : rows.length === 0 ? (
         <Center py={80}><Text c="dimmed">{t.empty}</Text></Center>
       ) : (
