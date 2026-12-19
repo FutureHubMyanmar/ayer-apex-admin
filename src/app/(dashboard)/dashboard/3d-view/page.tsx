@@ -16,7 +16,6 @@ import { api } from "@/lib/client/api";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { PageHeading } from "@/components/admin-ui/page-heading";
-import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
@@ -265,26 +264,19 @@ function ThreeDView() {
   const selectedFloor = selected?.floorId ? data?.floors.find((f) => f.id === selected.floorId) : undefined;
   const unitModelUrl = unitDetailModelUrl(selected?.interiorModelUrl, selectedFloor?.level, owner?.modelKind === "unit" ? owner.modelUrl : null);
   const floorName = (id: string | null) => data?.floors.find((f) => f.id === id)?.name ?? "-";
-  const s = data?.summary;
   const buildingOptions = site.data?.buildings?.map(({ id, name }) => ({ value: id, label: name })) ?? [];
 
   return (
     <Stack gap="lg" className={visualStyles.page} lang={l === "mm" ? "my" : "en"}>
-      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: l === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle} />
-      <Group className={visualStyles.toolbar}>
-          <Select
-            w={220}
-            leftSection={<IconBuildingSkyscraper size={16} />}
-            placeholder={t.building}
-            data={[{ value: "all", label: buildingOptions.length === 2 ? t.bothTowers : t.allBuildings }, ...buildingOptions]}
-            value={buildingId}
-            onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
-            allowDeselect={false}
-          />
-          <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
-          <Button component={Link} href="/dashboard/3d-view/tours" variant="light" color="teal" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
-      </Group>
-
+      <PageHeading
+        breadcrumb={<VisitorBreadcrumb items={[{ label: l === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
+        action={
+          <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
+            <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="outline" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
+            <Button component={Link} href="/dashboard/3d-view/tours" variant="outline" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
+          </Group>
+        }
+      />
       {!data && isError ? (
         <Alert color="red" icon={<IconInfoCircle size={16} />}>
           <Text size="sm">{t.loadFailed}</Text>
@@ -296,21 +288,20 @@ function ThreeDView() {
         </Alert>
       ) : (
         <>
-          {s && (
-            <div className={visualStyles.summaryGrid}>
-            <StatisticCards cards={[
-              { label: t.total, value: s.total },
-              { label: t.occupancy, value: `${s.total ? Math.round((s.Occupied / s.total) * 100) : 0}%` },
-              { label: l === "mm" ? "နေထိုင်သူရှိ" : "Occupied", value: s.Occupied },
-              { label: l === "mm" ? "အားလပ်" : "Available", value: s.Available },
-              { label: t.unpaidUnits, value: s.unpaidUnits },
-              { label: t.maintenanceUnits, value: s.maintenanceUnits },
-            ]} />
-            </div>
-          )}
-
-          <SectionCard title={l === "mm" ? "မြင်ကွင်း ဆက်တင်များ" : "View settings"}>
-            <Group gap="md" wrap="wrap" align="flex-end">
+          <SectionCard
+            title={null}
+            ariaLabel={l === "mm" ? "မြင်ကွင်း ဆက်တင်များ" : "View settings"}
+          >
+            <Group className={visualStyles.filters} gap="md" wrap="wrap" align="flex-end">
+              <Select
+                w={{ base: "100%", sm: 200 }} label={t.building}
+                leftSection={<IconBuildingSkyscraper size={16} />}
+                placeholder={t.building}
+                data={[{ value: "all", label: buildingOptions.length === 2 ? t.bothTowers : t.allBuildings }, ...buildingOptions]}
+                value={buildingId}
+                onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
+                allowDeselect={false}
+              />
               <SegmentedControl
                 value={options.mode}
                 onChange={(v) => setOptions((previous) => ({
@@ -347,7 +338,7 @@ function ThreeDView() {
                 allowDeselect={false}
               />
               <Box w={160}>
-                <Text size="sm" fw={500} mb={6}>{t.explode}</Text>
+                <Text className={visualStyles.spacingLabel}>{t.explode}</Text>
                 <Slider min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#b0163f" />
               </Box>
               <TextInput size="sm" w={200} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}

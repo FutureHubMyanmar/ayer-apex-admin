@@ -18,13 +18,15 @@ type SectionCardProps = {
 export function SectionCard({ title, headingId, ariaLabel, description, icon, actions, children, bodyClassName, compactOnMobile = false, variant = "default", iconTone }: SectionCardProps) {
   return <section className={[styles.card, compactOnMobile ? styles.compact : "", variant === "detail" ? styles.detail : ""].filter(Boolean).join(" ")}
     aria-labelledby={headingId} aria-label={headingId ? undefined : ariaLabel}>
-    <div className={styles.header}>
-      <div className={styles.heading}>
-        {icon && <span className={styles.icon} data-tone={iconTone} aria-hidden="true">{icon}</span>}
-        <div><h2 id={headingId} className="dashboard-heading">{title}</h2>{description && <p className={styles.description}>{description}</p>}</div>
+    {(title != null || actions || icon || description) && (
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          {icon && <span className={styles.icon} data-tone={iconTone} aria-hidden="true">{icon}</span>}
+          <div><h2 id={headingId} className="dashboard-heading">{title}</h2>{description && <p className={styles.description}>{description}</p>}</div>
+        </div>
+        {actions}
       </div>
-      {actions}
-    </div>
+    )}
     <div className={[styles.body, bodyClassName].filter(Boolean).join(" ")}>{children}</div>
   </section>;
 }

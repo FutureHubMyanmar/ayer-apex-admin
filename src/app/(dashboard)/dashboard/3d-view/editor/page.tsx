@@ -260,28 +260,34 @@ function LayoutEditor() {
 
   return (
     <Stack gap="lg" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
-      <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle} />
-      <Group className={visualStyles.toolbar}>
-          <Select
-            w={220}
-            placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
-            leftSection={<IconBuildingSkyscraper size={16} />}
-            data={buildings}
-            value={buildingId}
-            onChange={(v) => v && router.replace(`/dashboard/3d-view/editor?building=${v}`)}
-            allowDeselect={false}
-          />
-          <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="light" leftSection={<IconEye size={16} />}>{t.preview}</Button>
-          {buildingId && (
-            <Button component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
-              variant="light" leftSection={<IconCube size={16} />}>
-              {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
+      <PageHeading
+        breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
+        action={
+          <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
+            <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="outline" leftSection={<IconEye size={16} />}>{t.preview}</Button>
+            {buildingId && (
+              <Button component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
+                variant="outline" leftSection={<IconCube size={16} />}>
+                {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
+              </Button>
+            )}
+            <Button variant="outline" color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
+              {t.save}
             </Button>
-          )}
-          <Button color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
-            {t.save}
-          </Button>
-      </Group>
+          </Group>
+        }
+      />
+      <Select
+        className={visualStyles.filters}
+        label={lang === "mm" ? "အဆောက်အအုံ" : "Building"}
+        w={{ base: "100%", sm: 220 }}
+        placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
+        leftSection={<IconBuildingSkyscraper size={16} />}
+        data={buildings}
+        value={buildingId}
+        onChange={(v) => v && router.replace(`/dashboard/3d-view/editor?building=${v}`)}
+        allowDeselect={false}
+      />
 
       {buildings.length === 0 && !isLoading && <Alert color="blue">{t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link></Alert>}
       {isLoading && <Center py="xl"><Loader color="#b0163f" /></Center>}
