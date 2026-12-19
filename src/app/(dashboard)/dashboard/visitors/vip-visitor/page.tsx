@@ -8,8 +8,8 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ActionIcon, Group, Image, Pagination, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
-import { IconEye, IconSearch } from "@tabler/icons-react";
+import { ActionIcon, Group, Image, Pagination, SimpleGrid, Stack, Table, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
+import { IconEye, IconSearch, IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { api } from "@/lib/client/api";
@@ -19,6 +19,10 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 
 type VipPage = Awaited<ReturnType<typeof vipPage>>;
 const pageSize = 5;
+const headings = [
+  ["code", "Visitor ID"], ["visitorName", "Name"], ["destination", "Location"],
+  ["description", "Description"], ["status", "Status"], ["requestDateTime", "Date"],
+] as const;
 
 export default function VipVisitorPage() {
   const router = useRouter();
@@ -26,7 +30,10 @@ export default function VipVisitorPage() {
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [query] = useDebouncedValue(search.trim(), 300);
-  const filters = { q: query, start: dateRange.startDate, end: dateRange.endDate };
+  const [sort, setSort] = useState<{ key: typeof headings[number][0]; direction: "asc" | "desc" }>({
+    key: "requestDateTime", direction: "desc",
+  });
+  const filters = { sort: sort.key, direction: sort.direction, q: query, start: dateRange.startDate, end: dateRange.endDate };
   const load = (number: number, size: number, signal?: AbortSignal) =>
     api<VipPage>("/api/vip-requests?" + new URLSearchParams({ ...filters, page: String(number), size: String(size) }), { signal });
   const { data, isLoading, isError } = useQuery({
@@ -79,12 +86,21 @@ export default function VipVisitorPage() {
             <Table verticalSpacing="sm" highlightOnHover>
               <Table.Thead bg="#b0163f"><Table.Tr>
                 <Table.Th data-export-select w={44}><ExportSelectAll ids={pageRows.map(record => String(record.id))} /></Table.Th>
-                <Table.Th c="white">No.</Table.Th><Table.Th c="white">Image</Table.Th><Table.Th c="white">Visitor ID</Table.Th>
-                <Table.Th c="white">Name</Table.Th>
-                <Table.Th c="white">Location</Table.Th>
-                <Table.Th c="white">Description</Table.Th>
-                <Table.Th c="white">Status</Table.Th>
-                <Table.Th c="white" aria-sort="descending">Date ↓</Table.Th><Table.Th data-actions-column c="white" ta="right" aria-label="Actions"></Table.Th>
+                <Table.Th c="white">No.</Table.Th><Table.Th c="white">Image</Table.Th>
+                {headings.map(([key, label]) => {
+                  const active = sort.key === key;
+                  const Icon = !active ? IconSelector : sort.direction === "asc" ? IconChevronUp : IconChevronDown;
+                  return <Table.Th key={key} c="white" aria-sort={active ? sort.direction === "asc" ? "ascending" : "descending" : "none"}>
+                    <UnstyledButton type="button" style={{ display: "flex", alignItems: "center", gap: 4, font: "inherit", color: "inherit", textTransform: "inherit", whiteSpace: "nowrap" }}
+                      onClick={() => {
+                        setSort({ key, direction: active && sort.direction === "asc" ? "desc" : "asc" });
+                        setPage(1);
+                      }}>
+                      {label}<Icon size={15} aria-hidden />
+                    </UnstyledButton>
+                  </Table.Th>;
+                })}
+                <Table.Th data-actions-column c="white" ta="right" aria-label="Actions"></Table.Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {pageRows.map((row, index) => <Table.Tr key={row.id} style={{ cursor: "pointer" }}

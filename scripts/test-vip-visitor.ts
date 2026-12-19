@@ -25,13 +25,13 @@ test("the local LPR Allowlist is watched as a local drop when configured explici
   ]);
 });
 
-test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking staff member only", async t => {
+test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowlist and Temporary", async t => {
   const folder = await mkdtemp(join(tmpdir(), "vip-lpr-"));
   const file = join(folder, "QA123_gate_FULL.jpg");
   const crop = join(folder, "QA123_gate_PLATE.jpg");
   const env = { ...process.env };
   t.after(async () => {
-    for (const key of ["VIP_LPR_IMAGE_VIP_FOLDER", "VIP_LPR_IMAGE_SINCE", "VIP_LPR_IMAGE_VIP_SINCE", "VIP_LPR_IMAGE_VIO_SINCE"]) {
+    for (const key of ["VIP_LPR_IMAGE_FOLDER", "VIP_LPR_IMAGE_ALLOWED_FOLDER", "VIP_LPR_IMAGE_ALLOWED_SINCE", "VIP_LPR_IMAGE_VIP_FOLDER", "VIP_LPR_IMAGE_SINCE", "VIP_LPR_IMAGE_VIP_SINCE", "VIP_LPR_IMAGE_VIO_SINCE"]) {
       if (env[key] === undefined) delete process.env[key];
       else process.env[key] = env[key];
     }
@@ -53,6 +53,7 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
   assert.equal(source()[0].since, process.env.VIP_LPR_IMAGE_VIO_SINCE);
   const alerts: string[] = [];
   const jobs: { staffId: string; title: string; body: string; data: Record<string, string> }[] = [];
+  let expectedRoles = ["Parking"];
   const staff = [{ id: "parking1" }, { id: "parking2" }];
   let stored = false;
   const tx = {
@@ -62,7 +63,7 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
     staff: { findMany: async ({ where }: any) => {
       assert.equal(where.status, "Active");
       assert.equal(where.staffType.is.status, "Active");
-      assert.deepEqual(where.staffType.is.name.in, ["Parking"]);
+      assert.deepEqual(where.staffType.is.name.in, expectedRoles);
       return staff;
     } },
     maintenanceRequest: { create: async () => ({ id: "req", code: "VIP-001" }) },
@@ -71,7 +72,7 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
       assert.deepEqual(data.assignees.create, staff.map(({ id }) => ({ staffId: id })));
       return { ...data, id: "task" };
     } },
-    user: { findMany: async () => [] },
+    user: { findMany: async () => [{ id: "web-admin", role: { permissions: ["maintenance"] } }] },
     notification: { create: async ({ data }: any) => alerts.push(data.title) },
     pushDelivery: { create: async ({ data }: any) => jobs.push(data) },
     visitorImageImport: { create: async () => { stored = true; } },
@@ -86,7 +87,7 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
   process.env.VIP_LPR_IMAGE_VIP_SINCE = "2023-11-14T22:13:20Z";
   await scan();
   await scan();
-  assert.deepEqual(alerts, ["VIP · Pending", "VIP · Pending"]);
+  assert.deepEqual(alerts, Array(3).fill("VIP · Pending"));
   assert.deepEqual(jobs.map(j => j.staffId), ["parking1", "parking2"]);
   for (const job of jobs) {
     assert.equal(job.data.type, "VIP_REQUEST_ASSIGNED");
@@ -97,6 +98,26 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
     assert.equal(job.data.parkingStatus, "Pending");
     assert.equal(job.data.location, "Parking");
     assert.ok(job.body.includes("QA123"));
+  }
+
+  for (const [kind, title] of [["parking", "Parking · Pending"], ["lpr-image", "New VIP Visitor"]] as const) {
+    stored = false;
+    jobs.length = alerts.length = 0;
+    const temporary = kind === "lpr-image";
+    if (temporary) {
+      expectedRoles = ["Security", "Security Guard", "Manager"];
+      staff.splice(0, staff.length, { id: "security" }, { id: "manager" });
+      process.env.VIP_LPR_IMAGE_SINCE = "2023-11-14T22:13:20Z";
+    }
+    const key = temporary ? "VIP_LPR_IMAGE_FOLDER" : "VIP_LPR_IMAGE_ALLOWED_FOLDER";
+    process.env[key] = folder;
+    delete process.env.VIP_LPR_IMAGE_VIP_FOLDER;
+    delete process.env.VIP_LPR_IMAGE_ALLOWED_SINCE;
+    const input = source().filter(s => s.kind === kind);
+    assert.equal(input.length, 1);
+    assert.equal((await createVisitorScanner(input, db)())?.failures, 0);
+    assert.deepEqual(alerts, Array(3).fill(title));
+    assert.deepEqual(jobs.map(job => job.title), [title, title]);
   }
 });
 

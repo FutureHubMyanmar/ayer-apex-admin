@@ -15,6 +15,15 @@ const orderBy: Prisma.MaintenanceRequestOrderByWithRelationInput[] = [
   { vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" },
 ];
 
+const sortFields = new Map([
+  ["code", Prisma.sql`substring(code from '[0-9]+$')::numeric`],
+  ["visitorName", Prisma.sql`lower(visitor)`],
+  ["destination", Prisma.sql`lower(trim(destination))`],
+  ["description", Prisma.sql`lower(description)`],
+  ["status", Prisma.sql`lower(status)`],
+  ["requestDateTime", Prisma.sql`registered_at`],
+]);
+
 function projection(session: Session) {
   return {
     id: true, code: true, status: true, description: true,
@@ -43,7 +52,7 @@ function display(row: ListEntry) {
 
 // Match the displayed camera prefix, latest visible destination and assigned staff.
 // Group staff in PostgreSQL so search and export never load every task into Node.
-async function searchPage(session: Session, q: string, start: string | null, end: string | null, requested: number, size: number) {
+async function searchPage(session: Session, q: string, start: string | null, end: string | null, requested: number, size: number, ordering: Prisma.Sql) {
   const manager = canManageServices(session);
   const scope = manager ? Prisma.empty : Prisma.sql`WHERE EXISTS (
     SELECT 1 FROM "Staff" s WHERE s."userId" = ${session.user.id} AND s.status = 'Active'
@@ -82,12 +91,12 @@ async function searchPage(session: Session, q: string, start: string | null, end
         string_agg(assigned, ', ' ORDER BY "createdAt") FILTER (WHERE assigned <> 'Unassigned') AS staff
       FROM tasks GROUP BY "requestId"
     ), matches AS (
-      SELECT c.id, c.registered_at, c."createdAt" FROM candidates c
+      SELECT c.*, d.destination FROM candidates c
       ${manager ? Prisma.sql`LEFT JOIN` : Prisma.sql`JOIN`} details d ON d."requestId" = c.id
       WHERE EXISTS (SELECT 1 FROM unnest(ARRAY[c.code, c.visitor, c.host, d.destination,
         coalesce(d.staff, 'Unassigned'), c.status, c.description]) field WHERE strpos(lower(field), ${q}) > 0)
     ), counts AS (SELECT count(*)::int AS total FROM matches)
-    SELECT total, ARRAY(SELECT id FROM matches ORDER BY registered_at DESC, "createdAt" DESC, id DESC
+    SELECT total, ARRAY(SELECT id FROM matches ORDER BY ${ordering}, registered_at DESC, "createdAt" DESC, id DESC
       LIMIT ${size} OFFSET (LEAST(${Math.min(requested - 1, 2147483647)}::bigint,
         greatest(total - 1, 0) / ${size}::int) * ${size})) AS ids FROM counts`;
   return page;
@@ -110,13 +119,24 @@ export async function vipPage(session: Session, params: URLSearchParams) {
       lt: end ? appDayjs(end).add(1, "day").toDate() : undefined,
     } } },
   };
-  const search = q ? await searchPage(session, q, start, end, requested, size) : null;
+  const key = params.get("sort") ?? "requestDateTime";
+  const field = sortFields.get(key);
+  const direction = params.get("direction") ?? "desc";
+  if (!field || !["asc", "desc"].includes(direction)) throw new HttpError(400, "Invalid VIP sort");
+  const ordering = Prisma.sql`${field} ${direction === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`} NULLS LAST`;
+  const search = q || key !== "requestDateTime" || direction === "asc"
+    ? await searchPage(session, q, start, end, requested, size, ordering) : null;
   if (search) where.AND = { id: { in: search.ids } };
   const total = search?.total ?? await prisma.maintenanceRequest.count({ where });
   const page = Math.min(requested, Math.max(1, Math.ceil(total / size)));
   const rows = total ? await prisma.maintenanceRequest.findMany({
     where, orderBy, select: projection(session), skip: search ? 0 : (page - 1) * size, take: size,
   }) : [];
+  if (search) {
+    // Prisma's IN filter does not preserve the sorted page order.
+    const ranks = new Map(search.ids.map((id, index) => [id, index]));
+    rows.sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+  }
   return { total, page, rows: rows.map(display) };
 }
 
