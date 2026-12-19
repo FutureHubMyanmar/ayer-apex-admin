@@ -1,5 +1,5 @@
-import { emailLogo } from "./email-logo";
-import { bottomWave, topWave, towers } from "./invoice-art";
+import { emailHeader, emailHeaderStyles } from "./email-header";
+import { bottomWave } from "./invoice-art";
 
 function escape(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -48,11 +48,10 @@ export function invoiceTemplate({ demo, code, url, unit, resident, issued, due, 
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(subject)}</title>
 <style>
+${emailHeaderStyles}
 @media only screen and (max-width:580px){
   .outside{padding:8px!important}.inside{padding:14px!important}
   .wide{display:none!important}.compact{display:block!important}
-  .brand{width:26%!important}.scene{width:38%!important}
-  h1{font-size:clamp(15px,4.9vw,24px)!important}.number{font-size:clamp(10px,3.2vw,14px)!important}
   .total{font-size:18px!important}.charges{font-size:13px!important}.amount{width:38%!important}
 }
 </style></head>
@@ -60,19 +59,7 @@ export function invoiceTemplate({ demo, code, url, unit, resident, issued, due, 
 <table role="presentation" ${table}><tr><td class="outside" align="center" style="padding:26px 12px">
 <!--[if mso]><table role="presentation" width="640"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:640px;width:100%;table-layout:fixed;border:1px solid #efd1d4;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px #52141b10">
-<tr><td bgcolor="#ae000c" style="border-radius:21px 21px 0 0">
-  <table role="presentation" ${table}><tr>
-    <td class="brand" width="25%" align="center"><img alt="Ayer Apex" src="${emailLogo}" width="110" style="display:block;width:75%;max-width:110px;color:white"></td>
-    <td align="left" style="padding:4px 0;color:white">
-      <div style="border-left:1px solid #ff939b;padding-left:9%">
-        <h1 style="font-size:29px;line-height:1.25;margin:0 0 4px">Bill Invoice</h1>
-        <div class="number" style="font-size:16px">${escape(code)}</div>
-      </div>
-    </td>
-    <td class="scene" width="40%" valign="bottom"><img width="256" alt="" src="${towers}" style="display:block;width:100%;border-radius:0 21px 0 0"></td>
-  </tr></table>
-</td></tr>
-<tr><td>${wave(topWave)}</td></tr>
+${emailHeader("Bill Invoice", code)}
 <tr><td class="inside" style="padding:10px 30px 0">
   <table role="presentation" ${table}><tr>
     <td style="font-size:18px;font-weight:bold">Invoice details</td>

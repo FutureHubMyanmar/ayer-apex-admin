@@ -14,7 +14,8 @@ test("maintenance email uses the Ayer Apex template with escaped resident data",
   const msg = maintenanceMessage(request, "https://example.org");
   assert.doesNotMatch(msg.html + msg.text, /sky\s*haven/i);
   assert.equal(msg.subject, "New service request for Unit #1021");
-  for (const part of ["AYER APEX", "Water &lt;leak&gt;<br>Kitchen", "16 Dec 2026, 11:30 AM", "Pending Approval",
+  for (const part of ['alt="Ayer Apex"', 'class="scene"', "New service request</h1>", "REQ-123</div>",
+    "Water &lt;leak&gt;<br>Kitchen", "16 Dec 2026, 11:30 AM", "Pending Approval",
     "Ayer Apex Management System", "https://example.org/dashboard/maintenance/abc"]) assert.ok(msg.html.includes(part));
   assert.doesNotMatch(msg.html, /Requested by|SR-2026-00125|<leak>/);
 });
@@ -25,6 +26,7 @@ test("dashboard receives notifications even with email disabled, only Managers g
   const batches: unknown[] = [];
   const db = {
     user: { findMany: async () => ["Admin", "Manager", "Super Admin"].map(name => ({ id: name, role: { name } })) },
+    staff: { findMany: async () => [] },
     counter: { upsert: async () => ({ value: alerts.length + 1 }) },
     notification: { create: async ({ data }: { data: { userId: string; requestId: string; type: string } }) => {
       assert.equal(data.requestId, request.id);
