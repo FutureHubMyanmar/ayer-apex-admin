@@ -445,8 +445,8 @@ export function PmsShowcase() {
         <div className={`${home.shell} ${styles.footerGrid}`}>
           <div>
             <a href="#top" className={home.brand} aria-label="Ayer Apex PMS">
-              <Image src="/ayar-apex-emblem.jpg" alt="" width={108} height={72} />
-              <span>Ayer Apex</span>
+              <Image src="/ayar-apex-emblem.svg" alt="" width={108} height={72} />
+              <span className="ayer-wordmark">Ayer Apex</span>
             </a>
             <h2>{solution.solutionLabel}</h2>
             <p>{solution.footerDescription}</p>

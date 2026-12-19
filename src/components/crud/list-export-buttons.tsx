@@ -2,8 +2,9 @@
 
 import { Button, Group } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconFileSpreadsheet, IconFileTypePdf } from "@tabler/icons-react";
+import { IconDownload } from "@tabler/icons-react";
 import { useState } from "react";
+import styles from "./list-export-buttons.module.css";
 import type { ListSource } from "@/lib/client/list-export";
 import { exportFilename } from "@/lib/client/export-brand";
 import { ExportSelectionCount, useExportSelection } from "./export-selection";
@@ -38,11 +39,11 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
     }
   }
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
-  return <Group gap={6}>
+  return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />
-    <Button type="button" size="xs" px={9} color="teal" variant="light" radius="md" aria-label="Export Excel"
-      leftSection={<IconFileSpreadsheet size={16} />} disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>Excel</Button>
-    <Button type="button" size="xs" px={9} color="#b0163f" variant="light" radius="md" aria-label="Export PDF"
-      leftSection={<IconFileTypePdf size={16} />} disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>PDF</Button>
+    <Button type="button" className={styles.exportButton} variant="default" radius="md" aria-label="Export Excel"
+      leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>Excel</Button>
+    <Button type="button" className={styles.exportButton} variant="default" radius="md" aria-label="Export PDF"
+      leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>PDF</Button>
   </Group>;
 }

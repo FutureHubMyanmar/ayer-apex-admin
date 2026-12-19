@@ -6,7 +6,7 @@ export default function RootLoading() {
     <main className={styles.screen} role="status" aria-label="Loading application">
       <div className={styles.content}>
         <Image
-          src="/ayar-apex-emblem.jpg"
+          src="/ayar-apex-emblem.svg"
           alt="Ayer Apex"
           width={200}
           height={134}

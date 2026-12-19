@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader, MantineProvider, Modal, createTheme, localStorageColorSchemeManager } from "@mantine/core";
+import { Button, Loader, MantineProvider, Modal, createTheme, localStorageColorSchemeManager } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { useModalDrag } from "./use-modal-drag";
 import dialogStyles from "./dialogs.module.css";
 
 const colorSchemeManager = localStorageColorSchemeManager({ key: COLOR_SCHEME_STORAGE_KEY });
+const primaryButtonColors = new Set(["apex", "blue", "#014f86", "#b0163f", "#ce214b", "var(--ayer-accent)"]);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useModalDrag();
@@ -52,6 +53,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       },
     }),
     components: {
+      Button: Button.extend({
+        classNames: (_, { variant = "filled", color }) => {
+          const primary = variant === "gradient" || (variant === "filled" && (!color || primaryButtonColors.has(color.toLowerCase())));
+          return primary && (dashboard || pathname === "/login" || pathname === "/register")
+            ? { root: "ayer-primary" } : {};
+        },
+      }),
       Loader: Loader.extend({ defaultProps: { color: "var(--ayer-accent)" } }),
       // Status badges show their whole label ("COMPLETED", not "COMPLE…"); the column grows instead
       Badge: { styles: { root: { maxWidth: "none", overflow: "visible", flexShrink: 0 }, label: { overflow: "visible", textOverflow: "clip" } } },

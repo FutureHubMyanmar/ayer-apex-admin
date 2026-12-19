@@ -60,7 +60,7 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
       <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
         <div className={`${styles.title} dashboard-heading`}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
-        <Group className={styles.toolbarActions} gap={4} data-extra-action={toolbarAction ? true : undefined}>
+        <Group className={styles.toolbarActions} gap={8} data-extra-action={toolbarAction ? true : undefined}>
           {toolbarAction}
           <ListExportButtons title={title} source={exportSource} hidden={hidden} />
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || filtersActive || undefined}

@@ -204,7 +204,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
           <span className={styles.brandMark} aria-hidden="true" />
-          {expanded && <span className={styles.brandWordmark}>Ayer Apex</span>}
+          {expanded && <span className={`${styles.brandWordmark} ayer-wordmark`}>Ayer Apex</span>}
         </Link>
         <nav className={styles.moduleNav} aria-label="Primary modules">
           {visibleModules.map(item => moduleLink(item))}

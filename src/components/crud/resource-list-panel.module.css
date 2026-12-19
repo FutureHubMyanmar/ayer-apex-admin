@@ -6,7 +6,7 @@
 .toolbar[data-with-middle] .toolbarActions { flex-wrap: nowrap; }
 .toolbarActions { justify-self: end; justify-content: flex-end; }
 @media (max-width: 540px) {
-  .toolbar:has([data-extra-action]) { gap: 8px 4px; }
+  .toolbar:has([data-extra-action]) { gap: 8px; }
   .toolbar [data-extra-action],
   .toolbar [data-extra-action] > :global(.mantine-Group-root) { display: contents; }
   .toolbar [data-extra-action] > a { margin-left: auto; }

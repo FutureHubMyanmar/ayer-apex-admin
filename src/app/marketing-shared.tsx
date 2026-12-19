@@ -122,7 +122,7 @@ export function useImageSelection() {
 
 type MarketingLink = { href: string; label: string };
 
-export function MarketingHeader({ home, links, action, login, navigationId, logoOnly = false, logo = "/ayar-apex-emblem.jpg" }: {
+export function MarketingHeader({ home, links, action, login, navigationId, logoOnly = false, logo = "/ayar-apex-emblem.svg" }: {
   home: MarketingLink;
   logo?: string;
   logoOnly?: boolean;
@@ -199,7 +199,7 @@ export function MarketingHeader({ home, links, action, login, navigationId, logo
             height={logoOnly ? 935 : 72}
             loading="eager"
           />
-          {!logoOnly && <span>Ayer Apex</span>}
+          {!logoOnly && <span className="ayer-wordmark">Ayer Apex</span>}
         </a>
         <div className={styles.navLayer}>
           <div className={styles.navBackdrop} aria-hidden="true" onClick={() => {
@@ -211,7 +211,7 @@ export function MarketingHeader({ home, links, action, login, navigationId, logo
               <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
                 <Image src={logo} alt="" className={logoOnly ? styles.homeLogo : undefined}
                   width={logoOnly ? 1683 : 108} height={logoOnly ? 935 : 72} />
-                {!logoOnly && <span>Ayer Apex</span>}
+                {!logoOnly && <span className="ayer-wordmark">Ayer Apex</span>}
               </a>
               <button type="button" className={styles.drawerClose} aria-label="Close navigation" onClick={() => {
                 setMenuOpen(false);

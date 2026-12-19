@@ -719,7 +719,7 @@ export function CondoHome() {
           <div className={styles.footerBrand}>
             <a href="#top" className={styles.brand} aria-label={copy.home}>
               <Image src="/ayar-apex-emblem.svg" alt="" width={108} height={72} />
-              <span>Ayer Apex</span>
+              <span className="ayer-wordmark">Ayer Apex</span>
             </a>
           </div>
           <div>
