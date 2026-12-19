@@ -1,4 +1,4 @@
-import { emailLogo } from "./email-logo";
+import { emailHeader, emailHeaderStyles } from "./email-header";
 
 function escape(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -41,16 +41,12 @@ export function managementEmail({ title, code, item, intro, fields, url }: {
   <style>
     body,table,td,th,p,h1 { margin:0; padding:0; }
     table { border-spacing:0; border-collapse:collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+    ${emailHeaderStyles}
     @media only screen and (max-width:540px) {
-      .brand-cell, .title-cell { display:block !important; width:100% !important; text-align:center !important; border:0 !important; padding:0 !important; }
-      .brand-cell img { margin:0 auto !important; width:126px !important; height:70px !important; }
-      .title-cell { padding-top:15px !important; }
-      .brand-header { padding-top:19px !important; padding-bottom:21px !important; }
       .outside { padding:12px 8px !important; }
       .inset { padding-left:20px !important; padding-right:20px !important; }
       .details th { width:36% !important; padding-right:8px !important; }
       .details th, .details td { font-size:14px !important; line-height:21px !important; }
-      h1 { font-size:25px !important; line-height:32px !important; }
     }
   </style>
 </head>
@@ -59,22 +55,9 @@ export function managementEmail({ title, code, item, intro, fields, url }: {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f3f4" style="width:100%;background-color:#f5f3f4;">
     <tr>
       <td class="outside" align="center" valign="top" style="padding:32px 16px;">
-        <!--[if mso]><table role="presentation" width="620" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-        <table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:620px;background-color:#ffffff;">
-          <tr>
-            <td class="inset brand-header" align="left" bgcolor="#471a2c" style="padding:25px 36px;background-color:#471a2c;border-top:4px solid #af163e;font-family:Arial,Helvetica,sans-serif;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;">
-                <tr>
-                  <td class="brand-cell" align="left" valign="middle" width="144" style="width:144px;padding:0 24px 0 0;vertical-align:middle;">
-                    <img src="${emailLogo}" width="144" height="80" alt="Ayer Apex" style="display:block;width:144px;height:80px;border:0;outline:none;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:19px;line-height:25px;">
-                  </td>
-                  <td class="title-cell" align="left" valign="middle" style="vertical-align:middle;padding:0 0 0 27px;border-left:1px solid #926277;color:#ffffff;font-family:Arial,Helvetica,sans-serif;">
-                    <h1 style="margin:0;color:#ffffff;font-size:30px;font-weight:bold;line-height:37px;">${escape(title)}</h1>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+        <!--[if mso]><table role="presentation" width="640" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" align="center" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background-color:#ffffff;border-collapse:separate;border-radius:22px 22px 0 0;">
+          ${emailHeader(title, code)}
           <tr>
             <td class="inset" align="left" style="padding:27px 36px 26px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:25px;color:#332730;">
               <p style="margin:0 0 12px;">Dear Management Team,</p>
