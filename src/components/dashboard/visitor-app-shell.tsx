@@ -57,9 +57,9 @@ const visitorPages = (session: Session | null) => [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
   { en: "Visitors", mm: "ဧည့်သည်များ", href: "/dashboard/visitors/registration" },
   ...(canReadServices(session) ? [vipVisitor] : []),
-  { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
-  { en: "History", mm: "မှတ်တမ်း", href: "/dashboard/visitors/history" },
+  { en: "Visitor History", mm: "ဧည့်သည်မှတ်တမ်း", href: "/dashboard/visitors/history" },
+  { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
 ];
 
 export function VisitorAppShell({ children, session, showIntegrations }: { showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {

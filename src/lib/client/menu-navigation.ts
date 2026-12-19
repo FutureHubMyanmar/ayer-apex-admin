@@ -21,14 +21,12 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
     void client.prefetchQuery({ ...resourceListQuery(resource, params), retry: false });
 
   function prefetchPage(resource: string) {
-    const queries = menuQueries(resource, resource === "staff"
-      ? { page: 1, lang, sort: { key: "name", direction: "asc" } }
-      : resource === "visitors" ? { page: 1, lang }
+    const queries = menuQueries(resource, resource === "staff" || resource === "visitors" ? { page: 1, lang }
       : resource === "visitor-approvals" ? { page: 1, filters: { status: "All" } }
       : resource === "work-orders"
       ? { page: 1, filters: { status: "Pending" } }
       : resource === "internet-bills" || resource === "entertainment-bills"
-        ? { page: 1, size: 10, sort: { key: "dueDate", direction: "desc" } }
+        ? { page: 1, size: 10 }
         : { page: 1 });
     if (menuSpecs[resource].meta.length) void client.prefetchQuery({ ...queries.metadata, retry: false });
     if (!["utility-bills", "preventive-tasks"].includes(resource)) {

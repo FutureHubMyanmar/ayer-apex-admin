@@ -117,6 +117,7 @@ export function VisitorRegistration() {
   const [filterOpen, setFilterOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const [passId, setPassId] = useState("");
   const [unit, setUnit] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -143,16 +144,16 @@ export function VisitorRegistration() {
 
   const options = (key: string) => Array.from(new Set(metadata.rows.map((row) => value(row[key])).filter((item) => item !== "—" && item !== "-"))).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const pageData = useMenuPage("visitor-passes", { page, search, start: dateRange.startDate, end: dateRange.endDate,
-    sort, filters: { hostUnit: unit, type, status } });
+    sort, filters: { code: passId.trim(), hostUnit: unit, type, status } });
   const filtered = pageData.rows;
   const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visible = filtered;
   const first = pageData.total ? (currentPage - 1) * pageSize + 1 : 0;
   const last = Math.min(currentPage * pageSize, pageData.total);
-  const hasSelectFilters = dateRange.active || Boolean(unit || type || status);
+  const hasSelectFilters = dateRange.active || Boolean(passId.trim() || unit || type || status);
   const hasFilters = Boolean(search.trim()) || hasSelectFilters;
-  const resetFilters = () => { dateRange.reset(); setSearch(""); setUnit(null); setType(null); setStatus(null); setPage(1); };
+  const resetFilters = () => { dateRange.reset(); setSearch(""); setPassId(""); setUnit(null); setType(null); setStatus(null); setPage(1); };
   const changeSort = (key: string) => { setSort((current) => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" })); setPage(1); };
   const saveQrPass = async (id: string, values: Record<string, unknown>) => {
     const saved = await update.mutateAsync({ id, values });
@@ -259,7 +260,9 @@ export function VisitorRegistration() {
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{visibilityLabels.storageError}</div>}
-      <div id="visitor-registration-filters" className={styles.filterPanel} hidden={!filterOpen}>
+      <div id="visitor-registration-filters" className={`${styles.filterPanel} ${styles.passFilters}`} hidden={!filterOpen}>
+        <TextInput label={t.passId} placeholder="VP-021" classNames={{ label: styles.inputLabel, input: styles.filterInput }}
+          value={passId} onChange={event => { setPassId(event.currentTarget.value); setPage(1); }} />
         <Select label={t.unit} aria-label={t.unit} placeholder={t.allUnits} className={styles.unitFilter} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={options("hostUnit")} searchable clearable />
         <Select label={t.type} aria-label={t.type} placeholder={t.allTypes} className={styles.typeFilter} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}

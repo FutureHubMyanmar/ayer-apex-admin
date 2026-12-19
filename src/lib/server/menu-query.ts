@@ -25,6 +25,11 @@ export function billingStatusWhere(status: string, today: Date) {
 
 export function pushMenuFilters(resource: string, query: URLSearchParams, where: Row, today: Date) {
   const add = (condition: Row) => { where.AND = [...[where.AND ?? []].flat(), condition]; };
+  if (resource === "visitor-passes" && query.has("f.code")) {
+    const code = query.get("f.code")?.trim();
+    if (code) add({ code: { contains: code.replace(/[\\%_]/g, char => "\\" + char), mode: "insensitive" } });
+    query.delete("f.code");
+  }
   const column = dateColumns[resource];
   if (column) {
     for (const key of ["start", "end"]) {

@@ -61,7 +61,7 @@ export default function EmployeeDirectoryPage() {
   const [type, setType] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const [sort, setSort] = useState<{ key: SortKey; ascending: boolean }>({ key: "name", ascending: true });
+  const [sort, setSort] = useState<{ key: SortKey; ascending: boolean } | null>(null);
 
   const typeCounts = new Map<string, number>();
   for (const employee of metadata.rows) {
@@ -73,7 +73,7 @@ export default function EmployeeDirectoryPage() {
   const typeColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
   const query = search.trim().toLowerCase();
   const pageData = useMenuPage("staff", { page, search: query, lang, start: dateRange.startDate, end: dateRange.endDate,
-    sort: { key: sort.key, direction: sort.ascending ? "asc" : "desc" }, filters: { staffType: type, dept: department, status } });
+    sort: sort && { key: sort.key, direction: sort.ascending ? "asc" : "desc" }, filters: { staffType: type, dept: department, status } });
   const filtered = pageData.rows;
   const pages = Math.ceil(pageData.total / pageSize);
   const currentPage = Math.min(page, Math.max(1, pages));
@@ -159,7 +159,7 @@ export default function EmployeeDirectoryPage() {
               <Table.Tr>
                 <Table.Th data-export-select w={44}><ExportSelectAll ids={filtered.map(record => String(record.id))} /></Table.Th>
                 {columns.map(key => {
-                  const selected = sort.key === key;
+                  const selected = sort?.key === key;
                   const Icon = !selected ? IconSelector : sort.ascending ? IconChevronUp : IconChevronDown;
                   return <Table.Th key={key} c="white" aria-sort={selected ? sort.ascending ? "ascending" : "descending" : "none"}>
                     <UnstyledButton onClick={() => {
