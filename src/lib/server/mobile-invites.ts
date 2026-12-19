@@ -2,7 +2,11 @@ import { z } from "zod";
 import { validVisitorDateTime, visitorValidityTime } from "@/lib/admin-ui/visitor-pass-create";
 import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { d } from "@/lib/server/format";
+import { nextCode } from "@/lib/server/codes";
+import type { Tx } from "@/lib/server/resources/types";
+import { MANAGER_ROLES } from "@/lib/server/session";
 import { describeVisitorDoorQr } from "@/lib/visitor-door-qr";
+import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
 
 /**
  * Visitor invites are visitor passes for the resident's unit. The pass code (e.g. VP-012)
@@ -31,6 +35,25 @@ export const mobileInviteEditSchema = mobileInviteFields.omit({ date: true }).pa
 
 export function mobileInvitePurpose({ visitType, detail, notes }: { visitType: string; detail?: string | null; notes?: string | null }) {
   return `${visitType}${detail ? ` (${detail})` : ""}${notes ? `: ${notes}` : ""}`;
+}
+
+export async function notifyMobileInviteCreated(tx: Tx, passCode: string) {
+  const recipients = await tx.user.findMany({
+    where: {
+      status: "Active",
+      role: { is: { name: { in: MANAGER_ROLES }, status: "Active", permissions: { array_contains: ["visitors"] } } },
+    },
+    select: { id: true },
+  });
+  for (const user of recipients) {
+    await tx.notification.create({ data: {
+      code: await nextCode(tx, "NOT"),
+      userId: user.id,
+      type: VISITOR_INVITE_CREATED,
+      title: "New visitor invite",
+      message: `A resident created visitor pass ${passCode}.`,
+    } });
+  }
 }
 
 export const mobileInviteCreateSchema = mobileInviteFields.transform(({ date, validFrom, validTo, ...fields }, context) => {
