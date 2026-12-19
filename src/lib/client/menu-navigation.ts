@@ -76,6 +76,10 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
     prefetchPage("visitor-passes");
     return read(["visitor-registration", "summary"], "/api/visitor-dashboard/registration");
   }
+  if (href === "/dashboard/billing/ev-charging") {
+    read(["ev-charging", "metadata"], "/api/ev-charging?metadata=1");
+    return read(["ev-charging", "list", "page=1"], "/api/ev-charging?page=1");
+  }
   if (href === "/dashboard/visitors/history") return prefetchPage("visitors");
   if (href === "/dashboard/master-setting/electricity-meter") {
     return read(["settings", "electricity-meter"], "/api/settings/electricity-meter");
