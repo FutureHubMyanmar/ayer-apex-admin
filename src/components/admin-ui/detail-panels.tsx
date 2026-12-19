@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { IconHistory, IconTools, IconUser } from "@tabler/icons-react";
 import { RecordDetail, type RecordDetailProps } from "./record-detail";
 import { SectionCard } from "@/components/ui/section-card";
+import { RequestTaskTable } from "@/components/maintenance/request-task-table";
 import { Fields, PropertyLink, RelatedRecords } from "@/components/property/property-detail";
 import { ContactButton } from "@/components/crud/record-actions";
 import type { ResourceRow } from "@/lib/client/use-resource";
@@ -55,8 +56,7 @@ export function TaskRecords({ filters, title, renderAssignmentAction, renderActi
 }) {
   const { lang } = useTranslation();
   const mm = lang === "mm";
-  return <RelatedRecords resource="work-orders" filters={filters} title={title} icon={<IconTools size={18} />}
-    columns={[
+  const columns: [string, string, ((task: ResourceRow) => ReactNode)?][] = [
       ["code", mm ? "လုပ်ငန်းအမှတ်" : "Task ID", row => <PropertyLink resource="maintenance/orders" id={row.id} label={row.code} />],
       ["category", mm ? "အမျိုးအစား" : "Category"], ["task", mm ? "လုပ်ငန်း" : "Task"],
       ["assignedTo", mm ? "တာဝန်ခံ" : "Assigned To", renderAssignmentAction
@@ -64,6 +64,10 @@ export function TaskRecords({ filters, title, renderAssignmentAction, renderActi
         : undefined],
       ["priority", mm ? "ဦးစားပေး" : "Priority"],
       ["status", mm ? "အခြေအနေ" : "Status"],
-      ...(renderActions ? [["view", mm ? "လုပ်ဆောင်ချက်များ" : "Actions", renderActions] as [string, string, typeof renderActions]] : []),
-    ]} />;
+  ];
+  if (renderActions) {
+    return <RequestTaskTable key={filters.requestId} requestId={filters.requestId} title={title}
+      columns={columns} renderActions={renderActions} />;
+  }
+  return <RelatedRecords resource="work-orders" filters={filters} title={title} icon={<IconTools size={18} />} columns={columns} />;
 }

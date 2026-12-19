@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Session } from "next-auth";
 import {
   emptyVisitorPassDraft, restoreVisitorPassDraft, unchangedVisitorValidity, validCalendarDate, visitorPassCreateSchema, visitorPassDraftFromRecord,
 } from "../src/lib/admin-ui/visitor-pass-create";
-import { mobileInviteCreateSchema, mobileInviteEditSchema, serializePass } from "../src/lib/server/mobile-invites";
+import { mobileInviteCreateSchema, mobileInviteEditSchema, notifyMobileInviteCreated, serializePass } from "../src/lib/server/mobile-invites";
+import type { Tx } from "../src/lib/server/resources/types";
 import { visitorResources } from "../src/lib/server/resources/visitors";
+import { dashboardNotificationScope, VISITOR_INVITE_CREATED } from "../src/lib/visitor-invite-notifications";
 
 const today = "2026-12-12";
 const valid = {
@@ -17,6 +20,40 @@ function errors(input: unknown) {
   if (parsed.success) return {};
   return parsed.error.flatten().fieldErrors;
 }
+
+test("mobile invites create a website notification for each eligible admin", async () => {
+  const notifications: unknown[] = [];
+  const tx = {
+    user: { findMany: async (query: unknown) => {
+      assert.deepEqual(query, {
+        where: { status: "Active", role: { is: {
+          name: { in: ["Super Admin", "Admin", "Manager"] }, status: "Active", permissions: { array_contains: ["visitors"] },
+        } } },
+        select: { id: true },
+      });
+      return [{ id: "admin" }, { id: "manager" }];
+    } },
+    counter: { upsert: async () => ({ value: notifications.length + 1 }) },
+    notification: { create: async ({ data }: { data: unknown }) => { notifications.push(data); } },
+  } as unknown as Tx;
+
+  await notifyMobileInviteCreated(tx, "VP-017");
+  assert.deepEqual(notifications, ["admin", "manager"].map((userId, index) => ({
+    code: `NOT-00${index + 1}`, userId, type: VISITOR_INVITE_CREATED,
+    title: "New visitor invite", message: "A resident created visitor pass VP-017.",
+  })));
+});
+
+test("the dashboard only shows invite notifications to accounts with Visitors permission", () => {
+  const session = (permissions: string[], active = true) => ({
+    user: { id: "admin", active, permissions },
+  } as Session);
+  assert.deepEqual(dashboardNotificationScope(session(["visitors"])), { userId: "admin", type: VISITOR_INVITE_CREATED });
+  assert.deepEqual(dashboardNotificationScope(session(["maintenance"])), { userId: "admin", type: { not: VISITOR_INVITE_CREATED } });
+  assert.deepEqual(dashboardNotificationScope(session(["maintenance", "visitors"])), { userId: "admin" });
+  assert.equal(dashboardNotificationScope(session([])), null);
+  assert.equal(dashboardNotificationScope(session(["visitors"], false)), null);
+});
 
 test("valid passes are trimmed, including optional fields and all supported choices", () => {
   const parsed = visitorPassCreateSchema(today).parse(valid);

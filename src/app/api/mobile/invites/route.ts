@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
-import { mobileInviteCreateSchema, mobileInvitePurpose, serializePass } from "@/lib/server/mobile-invites";
+import { mobileInviteCreateSchema, mobileInvitePurpose, notifyMobileInviteCreated, serializePass } from "@/lib/server/mobile-invites";
 import { visitorDoorCreate, wakeVisitorDoors } from "@/lib/server/hikcentral/visitor-door";
 import { visitorDoorQrSelection } from "@/lib/visitor-door-qr";
 
@@ -28,8 +28,8 @@ export const POST = handle(async (req: Request) => {
   const validity = { hostUnitId, validFrom: input.validFrom, validTo: input.validTo, status: "Active" };
 
   const parsed = performance.now();
-  const pass = await prisma.$transaction(async (tx) =>
-    tx.visitorPass.create({
+  const pass = await prisma.$transaction(async (tx) => {
+    const created = await tx.visitorPass.create({
       data: {
         code: await nextCode(tx, "VP"),
         visitorName: input.name,
@@ -42,8 +42,10 @@ export const POST = handle(async (req: Request) => {
         doorCredential: visitorDoorCreate(validity),
       },
       include: { doorCredential: visitorDoorQrSelection },
-    })
-  );
+    });
+    await notifyMobileInviteCreated(tx, created.code);
+    return created;
+  });
   const saved = performance.now();
   if (pass.doorCredential && await wakeVisitorDoors(pass.id, 1200)) {
     pass.doorCredential.status = "Ready";
