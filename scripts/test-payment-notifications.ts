@@ -44,7 +44,7 @@ test("denied native delivery returns an error instead of pretending the OTP was 
 
 test("web browser without a native bridge cannot request notification delivery", (t) => {
   nativeWindow(t);
-  assert.throws(requireNativeOtpNotifications, /updated Sky Haven mobile app/);
+  assert.throws(requireNativeOtpNotifications, /updated Ayer Apex mobile app/);
 });
 
 test("completion/cancellation requests removal of the native OTP", (t) => {

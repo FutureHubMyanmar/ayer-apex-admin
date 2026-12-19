@@ -38,6 +38,19 @@ const request = (path: string, body?: unknown, bearer?: string) => new Request(`
 const tokenOf = (checkout: { checkoutPath: string }) => new URLSearchParams(checkout.checkoutPath.split("#")[1]).get("token")!;
 const httpError = (status: number) => (error: unknown) => (error as { status?: number }).status === status;
 
+test("only portal payments display legacy references without the test prefix", () => {
+  const record = { reference: "DEMO-ABCD-BB82", amount: 72000, fromMobile: true };
+  const ctx = { symbol: "Ks", position: "after" } as const;
+  const portal = billingResources.payments.serialize({ ...record, paymentMethod: { code: "DEMO-PORTAL", name: "FuturePay (Demo)" } }, ctx);
+  assert.equal(portal.method, "AYA Pay");
+  assert.equal(portal.reference, "ABCD-BB82");
+  assert.equal(portal.simulated, true);
+  const transfer = billingResources.payments.serialize({ ...record, paymentMethod: { code: "MANUAL", name: "Bank transfer" } }, ctx);
+  assert.equal(transfer.method, "Bank transfer");
+  assert.equal(transfer.reference, record.reference);
+  assert.equal(transfer.simulated, false);
+});
+
 test("demo checkout against PostgreSQL (temporary fixtures are removed)", async (t) => {
   const run = `PORTAL-TEST-${randomUUID()}`;
   let residentId: string | undefined;
@@ -91,13 +104,15 @@ test("demo checkout against PostgreSQL (temporary fixtures are removed)", async 
         return confirmed.json();
       }));
       assert.equal(new Set(results.map((r) => r.transactionId)).size, 1);
-      assert.match(results[0].transactionId!, /^DEMO-/);
+      assert.match(results[0].transactionId!, /^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/);
       assert.equal(results[0].billStatus, "Paid");
       assert.equal(await prisma.payment.count({ where: { invoiceId: invoice.id } }), 1);
       const saved = await prisma.payment.findFirstOrThrow({ where: { invoiceId: invoice.id }, include: billingResources.payments.include as any });
       assert.match(saved.code, paymentCodePattern);
       const admin = billingResources.payments.serialize(saved, { symbol: "MMK", position: "after" });
       assert.equal(admin.status, "Completed");
+      assert.equal(admin.method, "AYA Pay");
+      assert.equal(admin.simulated, true);
       assert.equal(admin.reference, results[0].transactionId);
       assert.match(admin.note, /DEMO/);
       assert.equal((await unitBills(unit.id)).bills.find((b) => b.id === invoice.id)?.status, "Paid");

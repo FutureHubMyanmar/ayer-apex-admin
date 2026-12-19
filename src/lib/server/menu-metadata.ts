@@ -1,6 +1,7 @@
 import { d } from "./format";
 import type { Row } from "./resources/types";
 import { effectiveStatus } from "./resources/billing";
+import { paymentMethodLabel } from "./portal-payment";
 
 const name = { select: { name: true } };
 const unit = { select: { unitNumber: true } };
@@ -64,9 +65,9 @@ const projections: Record<string, Projection> = {
   utilityBill: { select: { ...bill, code: true, type: name },
     map: r => ({ code: r.code, type: r.type?.name ?? "-", unit: unitNumber(r), status: effectiveStatus(r.status, r.dueDate) }) },
   payment: {
-    select: { ...status, paymentMethod: name, resident: name, invoice: { select: { code: true, resident: name } },
+    select: { ...status, paymentMethod: { select: { name: true, code: true } }, resident: name, invoice: { select: { code: true, resident: name } },
       maintenanceFee: paymentSource, utilityBill: paymentSource },
-    map: r => ({ status: r.status, method: r.paymentMethod?.name ?? "-", resident: r.resident?.name ?? r.invoice?.resident?.name ?? "-",
+    map: r => ({ status: r.status, method: paymentMethodLabel(r.paymentMethod) ?? "-", resident: r.resident?.name ?? r.invoice?.resident?.name ?? "-",
       invoiceId: r.invoice?.code ?? r.maintenanceFee?.code ?? r.utilityBill?.code ?? "-" }),
   },
   lateFee: { select: { ...status, invoice: { select: { unit, resident: name } } },

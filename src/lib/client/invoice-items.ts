@@ -1,3 +1,5 @@
+import { isEvCharging } from "../invoice-charge";
+
 export type LineItem = {
   sourceKey?: string;
   residentId?: string | null;
@@ -12,11 +14,11 @@ export const emptyLineItem: LineItem = { description: "", quantity: 1, unitPrice
 export const maintenance = "Maintenance Fee";
 
 export function feeChoices(utilities: { name: string; status: string; rate: unknown; unit?: string }[]) {
-  const choices = [maintenance, "Parking Fee", "Late Fee", "EV Charging Fee"].map(value => ({
+  const choices = [maintenance, "Parking Fee", "Late Fee"].map(value => ({
     value, label: value, price: "" as number | string,
   }));
   for (const { name, status, rate, unit } of utilities) {
-    if (status !== "Active" || !name.trim()) continue;
+    if (status !== "Active" || !name.trim() || isEvCharging(name)) continue;
     const value = `${name.trim()} Bill`;
     if (choices.some(choice => choice.value === value)) continue;
     choices.push({ value, label: unit ? `${value} (${unit})` : value, price: Number(rate) > 0 ? Number(rate) : "" });
@@ -47,7 +49,7 @@ export function invoiceLines(items: LineItem[], monthlyFee: unknown) {
 export type UnitBills = {
   residents: { id: string; name: string }[];
   month: string;
-  prior: string[];
+  blockedCharges: string[];
   items: LineItem[];
 };
 

@@ -1,4 +1,4 @@
-import { readdir, stat, open, readFile, lstat } from "node:fs/promises";
+import { readdir, stat, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -46,14 +46,9 @@ export function configuredSources(): Source[] {
 const visitorImageName = /^VIP\d{16}\.png$/i;
 const globalWatcher = globalThis as typeof globalThis & { visitorImageWatcher?: boolean };
 
-async function isImage(file: string) {
-  const handle = await open(file, "r");
-  try {
-    const bytes = Buffer.alloc(12);
-    const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
-    if (/\.jpe?g$/i.test(file)) return bytesRead >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-    return bytesRead >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  } finally { await handle.close(); }
+function isImage(file: string, bytes: Buffer) {
+  if (/\.jpe?g$/i.test(file)) return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  return bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
 }
 
 export function startVisitorImageWatcher() {
@@ -100,7 +95,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             : info.mtimeMs;
           if (!Number.isFinite(since) || receivedAt < since) continue;
         }
-        if (!info.size || Date.now() - info.mtimeMs < 2000 || !(await isImage(file))) continue;
+        if (!info.size || Date.now() - info.mtimeMs < 2000) continue;
         if (kind === "lpr" && process.env.VIP_LPR_SINCE) {
           const since = Date.parse(process.env.VIP_LPR_SINCE);
           if (!Number.isFinite(since) || Math.max(info.birthtimeMs, info.mtimeMs) < since) continue;
@@ -131,10 +126,25 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           identityKey = recognitionKey(kind, event);
           if (!identityKey) continue;
         }
+        const stored = await db.visitorImageImport.findFirst({
+          where: { path: key, imageBase64: { not: null } }, select: { requestId: true },
+        });
+        if (stored) {
+          processed.add(key);
+          continue;
+        }
+        const bytes = await readFile(file);
+        if (bytes.length !== info.size || !isImage(file, bytes)) continue;
+        const imageBase64 = bytes.toString("base64");
         const imported = await db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
           const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
-          if (existing.length) return true;
+          if (existing.length) {
+            await tx.visitorImageImport.updateMany({
+              where: { path: key, imageBase64: null }, data: { imageBase64 },
+            });
+            return true;
+          }
           const namedIdentities = ztechName ? await tx.vipIdentity.findMany({
             where: { active: true, type: "FACE", displayName: { equals: ztechName, mode: "insensitive" } },
             select: { id: true, active: true, displayName: true }, take: 2,
@@ -215,7 +225,10 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             });
             await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: pushData } });
           }
-          await tx.$executeRaw`INSERT INTO "VisitorImageImport" ("path", "requestId", "fileName") VALUES (${key}, ${request.id}, ${entry.name})`;
+          await tx.visitorImageImport.create({
+            data: { path: key, requestId: request.id, fileName: entry.name, imageBase64 },
+            select: { requestId: true },
+          });
           console.info(`[visitor image] Created ${code} for ${entry.name}`);
           return true;
         });

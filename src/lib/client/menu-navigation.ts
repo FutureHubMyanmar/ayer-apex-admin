@@ -82,10 +82,6 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
   if (href === "/dashboard/master-setting/electricity-meter") {
     return read(["settings", "electricity-meter"], "/api/settings/electricity-meter");
   }
-  if (href === "/dashboard/billing/ev-charging") {
-    read(["ev-charging", "metadata"], "/api/ev-charging?metadata=1");
-    return read(["ev-charging", "list", "page=1"], "/api/ev-charging?page=1");
-  }
   const source = Object.values(menuDashboards)
     .flatMap(menu => visibleDashboardSources(menu, session))
     .find(item => item.href === href);

@@ -32,24 +32,18 @@ function allowed(ip: string, limit: number, kind: string) {
 
 async function main() {
   loadIntercomCA();
-  const { prisma } = await import("../src/lib/prisma");
   const { normalizePhone, requireResident } = await import("../src/lib/server/mobile-auth");
-  const { mobileIntercomEnabled, validIntercomTicket } = await import("../src/lib/server/mobile-intercom");
+  const { intercomConfigured, intercomReceiver, intercomTicketOwner } = await import("../src/lib/server/mobile-intercom");
   const login = await import("../src/app/api/mobile/login/route");
   const intercom = await import("../src/app/api/mobile/intercom/route");
   const door = await import("../src/app/api/mobile/access-control/door/route");
   const me = await import("../src/app/api/mobile/me/route");
   const residentQr = await import("../src/app/api/mobile/me/qr/route");
   const home = await import("../src/app/api/mobile/home/route");
-  const pilot = await prisma.resident.findFirst({
-    where: { id: process.env.INTERCOM_PILOT_RESIDENT_ID, status: "Active", appPassword: { not: null } },
-    select: { id: true, unitId: true, phone: true },
-  });
-  if (!pilot?.phone || !pilot.unitId || !mobileIntercomEnabled(pilot.id, pilot.unitId) ||
+  if (!intercomConfigured() ||
     readFileSync("deploy/asterisk-pilot/.env.mobile-password", "utf8").trim() !== process.env.INTERCOM_MOBILE_PASSWORD) {
     throw Error("Check the pilot mapping and PBX secret");
   }
-  const phone = normalizePhone(pilot.phone);
   const routes: Record<string, (req: Request) => Promise<Response>> = {
     "POST /api/mobile/login": login.POST,
     "GET /api/mobile/me": me.GET,
@@ -60,12 +54,7 @@ async function main() {
   if (!maxResidence) {
     routes["GET /api/mobile/me/qr"] = residentQr.GET;
   }
-  // MAX login is limited to the intercom pilot. Require an explicit door assignment too.
-  const doorAssigned = pilot.id === process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID &&
-    pilot.unitId === process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID;
-  routes["POST /api/mobile/access-control/door"] = maxResidence && !doorAssigned
-    ? async () => Response.json({ error: "Door control unavailable" }, { status: 503 })
-    : door.POST;
+  routes["POST /api/mobile/access-control/door"] = door.POST;
   const server = createServer({
     cert: readFileSync(tls + "server.pem"), key: readFileSync(tls + "server.key"),
     minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,
@@ -99,14 +88,21 @@ async function main() {
         if (data.length > 8192) return send(413, { error: "Body too large" });
       }
       const input = new Request(origin + path, { method: req.method, headers, body: isLogin || handler === door.POST ? data : undefined });
+      // Keep the independent door permission check in the door handler.
+      const pilot = await intercomReceiver();
+      if (handler === door.POST && maxResidence && (!pilot ||
+        pilot.id !== process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID ||
+        pilot.unitId !== process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID)) {
+        return send(503, { error: "Door control unavailable" });
+      }
       if (isLogin) {
         const payload = JSON.parse(data);
-        if (typeof payload?.phone !== "string" || normalizePhone(payload.phone) !== phone) {
+        if (!pilot || typeof payload?.phone !== "string" || normalizePhone(payload.phone) !== normalizePhone(pilot.phone)) {
           return send(401, { error: "Wrong phone number or password" });
         }
       } else if (handler !== door.POST) {
         const resident = await requireResident(input);
-        if (!resident.unitId || !mobileIntercomEnabled(resident.id, resident.unitId)) return send(403, { error: "Outside pilot" });
+        if (!pilot || resident.id !== pilot.id || resident.unitId !== pilot.unitId) return send(403, { error: "Outside pilot" });
       }
       const result = await handler(input);
       if (handler === residentQr.GET && result.ok) {
@@ -115,7 +111,9 @@ async function main() {
         return;
       }
       const body = await result.json();
-      if (isLogin && result.ok && body.resident?.id !== pilot.id) return send(403, { error: "Outside pilot" });
+      if (isLogin && result.ok && (!pilot || body.resident?.id !== pilot.id || (await intercomReceiver())?.id !== pilot.id)) {
+        return send(403, { error: "Outside pilot" });
+      }
       send(result.status, body);
     } catch (error) {
       if (error instanceof SyntaxError) return send(400, { error: "Invalid JSON" });
@@ -123,7 +121,7 @@ async function main() {
       send(503, { error: "Pilot unavailable" });
     }
   });
-  server.on("upgrade", (req, socket: Duplex, head) => {
+  server.on("upgrade", async (req, socket: Duplex, head) => {
     const deny = (reason: string) => socket.end("HTTP/1.1 " + reason + "\r\nConnection: close\r\n\r\n");
     socket.on("error", () => socket.destroy());
     if (!permitted(req.socket.remoteAddress ?? "")) return deny("403 Forbidden");
@@ -131,23 +129,36 @@ async function main() {
         req.headers["sec-websocket-protocol"] !== "sip" || req.headers["sec-websocket-version"] !== "13") return deny("400 Bad Request");
     const key = req.headers["sec-websocket-key"];
     if (typeof key !== "string" || !/^[A-Za-z0-9+/]{22}==$/.test(key)) return deny("400 Bad Request");
-    if (!allowed(req.socket.remoteAddress ?? "", 20, "ws") || !validIntercomTicket(req.headers.authorization ?? null)) return deny("401 Unauthorized");
+    if (!allowed(req.socket.remoteAddress ?? "", 20, "ws")) return deny("401 Unauthorized");
+    const owner = await intercomTicketOwner(req.headers.authorization ?? null).catch(() => undefined);
+    if (!owner || socket.destroyed) return deny("401 Unauthorized");
     const proxy = upstream({ host: "127.0.0.1", port: 8088, path: "/ws", agent: false,
       headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Protocol": "sip",
         "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": key } });
     const timeout = setTimeout(() => proxy.destroy(), 5000);
     proxy.once("error", () => deny("502 Bad Gateway"));
     proxy.once("response", response => { response.resume(); deny("502 Bad Gateway"); });
-    proxy.once("upgrade", (res, peer, extra) => {
+    proxy.once("upgrade", async (res, peer, extra) => {
       clearTimeout(timeout);
+      peer.on("error", () => peer.destroy());
+      if ((await intercomReceiver().catch(() => undefined))?.id !== owner) {
+        peer.destroy();
+        return deny("401 Unauthorized");
+      }
       const accept = createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
-      if (socket.destroyed || res.headers["sec-websocket-accept"] !== accept || res.headers["sec-websocket-protocol"] !== "sip") {
+      if (peer.destroyed || socket.destroyed || res.headers["sec-websocket-accept"] !== accept || res.headers["sec-websocket-protocol"] !== "sip") {
         peer.destroy();
         return deny("502 Bad Gateway");
       }
       const expiry = setTimeout(() => peer.destroy(), 3600000);
-      peer.on("error", () => peer.destroy());
-      peer.once("close", () => { clearTimeout(expiry); socket.destroy(); });
+      // A registered SIP connection outlives its upgrade ticket. Revoke it on move-out.
+      const recheck = async () => {
+        const current = await intercomReceiver().catch(() => undefined);
+        if (current?.id !== owner) peer.destroy();
+        else if (!peer.destroyed) timer = setTimeout(recheck, 3000);
+      };
+      let timer = setTimeout(recheck, 3000);
+      peer.once("close", () => { clearTimeout(timer); clearTimeout(expiry); socket.destroy(); });
       socket.once("close", () => peer.destroy());
       socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Protocol: sip\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
       if (extra.length) socket.write(extra);

@@ -41,7 +41,7 @@ async function saveVipPhoto(requestId: string, photoBase64: string, fileNameHint
   const fileName = `${safeBase}_${Date.now()}.jpg`;
   const filePath = path.join(dir, `${requestId}_${fileName}`);
   await writeFile(filePath, buf);
-  return { filePath, fileName };
+  return { filePath, fileName, imageBase64: buf.toString("base64") };
 }
 
 /**
@@ -298,14 +298,14 @@ export const POST = handle(async (req: Request) => {
   });
 
   if (input.photoBase64 && input.photoBase64.trim().length > 0) {
-    const { filePath, fileName } = await saveVipPhoto(
+    const { filePath, fileName, imageBase64 } = await saveVipPhoto(
       created.request.id,
       input.photoBase64,
       carNo || input.visitorName,
     );
     await prisma.visitorImageImport.create({
       data: {
-        path: filePath,
+        path: filePath, imageBase64,
         requestId: created.request.id,
         fileName,
       },
@@ -411,7 +411,7 @@ export const PATCH = handle(async (req: Request) => {
   // kind === "vip"
   const existingReq = await prisma.maintenanceRequest.findFirst({
     where: { id: input.id, category: "VIP-Visitor" },
-    include: { vipVisitor: true, visitorImage: true, vipIdentity: { select: { displayName: true } } },
+    include: { vipVisitor: true, visitorImage: { select: { path: true, fileName: true } }, vipIdentity: { select: { displayName: true } } },
   });
   if (!existingReq) throw new HttpError(404, "VIP visitor record not found");
 
@@ -477,20 +477,16 @@ export const PATCH = handle(async (req: Request) => {
   });
 
   if (input.photoBase64 && input.photoBase64.trim().length > 0) {
-    const { filePath, fileName } = await saveVipPhoto(
+    const { filePath, fileName, imageBase64 } = await saveVipPhoto(
       existingReq.id,
       input.photoBase64,
       input.carNo?.trim() || "vip",
     );
-    if (existingReq.visitorImage) {
-      await prisma.visitorImageImport.delete({ where: { requestId: existingReq.id } });
-    }
-    await prisma.visitorImageImport.create({
-      data: {
-        path: filePath,
-        requestId: existingReq.id,
-        fileName,
-      },
+    const photo = { path: filePath, fileName, imageBase64 };
+    await prisma.visitorImageImport.upsert({
+      where: { requestId: existingReq.id },
+      create: { ...photo, requestId: existingReq.id },
+      update: photo,
     });
   }
 

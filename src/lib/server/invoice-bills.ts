@@ -1,17 +1,53 @@
 import { appDayjs } from "@/lib/date-time";
+import { chargeName, duplicateCharge, isEvCharging } from "@/lib/invoice-charge";
 import { HttpError } from "./session";
 import type { Tx } from "./resources/types";
 
-export function matchesMonth(month: string, start: ReturnType<typeof appDayjs>) {
-  const normalized = month.trim().toLowerCase().replace(/[\s,./-]+/g, "-");
-  return ["YYYY-MM", "YYYY-M", "MM-YYYY", "M-YYYY", "MMMM-YYYY", "MMM-YYYY", "YYYY-MMMM", "YYYY-MMM"]
-    .some(pattern => start.format(pattern).toLowerCase() === normalized);
+const months = "January February March April May June July August September October November December".split(" ");
+
+function billingMonth(value: string) {
+  const parts = value.trim().toLowerCase().split(/[\s,./-]+/);
+  if (parts.length !== 2) return;
+  const [year, month] = /^\d{4}$/.test(parts[0]) ? parts : [parts[1], parts[0]];
+  if (!/^\d{4}$/.test(year)) return;
+  const index = /^\d{1,2}$/.test(month) ? Number(month) - 1 :
+    months.findIndex(name => [name.toLowerCase(), name.slice(0, 3).toLowerCase()].includes(month));
+  if (index < 0 || index > 11) return;
+  return { key: year + "-" + String(index + 1).padStart(2, "0"), label: months[index].slice(0, 3) + " " + year };
 }
 
-export async function currentBills(tx: Tx, unitId: string, now = appDayjs()) {
+export function matchesMonth(month: string, start: ReturnType<typeof appDayjs>) {
+  return billingMonth(month)?.key === start.format("YYYY-MM");
+}
+
+export async function invoicedCharges(tx: Tx, unitId: string, issue: ReturnType<typeof appDayjs>, exceptId?: string) {
+  const start = issue.startOf("month");
+  const rows = await tx.invoice.findMany({
+    where: { unitId, status: { not: "Cancelled" }, id: exceptId ? { not: exceptId } : undefined,
+      OR: [
+        { issueDate: { gte: start.toDate(), lt: start.add(1, "month").toDate() } },
+        { note: "Monthly fee " + start.format("MMMM YYYY") },
+        { items: { some: { sourceKey: { not: null }, description: { contains: " · " + start.format("MMM YYYY") + " · " } } } },
+      ] },
+    select: { issueDate: true, items: { select: { description: true, sourceKey: true } } },
+  });
+  const names = new Set<string>();
+  for (const invoice of rows) {
+    for (const item of invoice.items) {
+      const generated = /^Monthly Maintenance Fee - .* \(([^)]+)\)$/.exec(item.description);
+      const period = generated?.[1] ?? (item.sourceKey ? item.description.split(" · ")[1] : null);
+      if (period ? matchesMonth(period, start) : appDayjs(invoice.issueDate).isSame(start, "month")) {
+        names.add(chargeName(item.description));
+      }
+    }
+  }
+  return names;
+}
+
+export async function currentBills(tx: Tx, unitId: string, now = appDayjs(), issue = now, exceptId?: string) {
   if (!unitId) throw new HttpError(400, "Select a unit");
   const start = now.startOf("month");
-  const period = { gte: start.toDate(), lt: start.add(1, "month").toDate() };
+  const period = { lt: start.add(1, "month").toDate() };
   const status = { in: ["Unpaid", "Overdue", "Partial"] };
   const where = { unitId, status, payments: { none: { status: "Pending" } } };
   const payments = { where: { status: "Completed" }, select: { amount: true } };
@@ -21,24 +57,29 @@ export async function currentBills(tx: Tx, unitId: string, now = appDayjs()) {
     tx.parkingFee.findMany({ where: { vehicle: { unitId }, date: period, status }, include: { vehicle: { select: { plateNumber: true } } } }),
     tx.lateFee.findMany({ where: { invoice: { unitId, status: { not: "Cancelled" } }, createdAt: period, status }, include: { invoice: { select: { residentId: true } } } }),
     linkedSources(tx, unitId),
-    tx.invoice.findMany({ where: { unitId, issueDate: period, status: { not: "Cancelled" }, items: { some: { sourceKey: null } } }, select: { code: true } }),
+    invoicedCharges(tx, unitId, issue, exceptId),
   ]);
   const month = start.format("MMM YYYY");
   type Charge = { id: string; code: string; amount: unknown; payments?: { amount: unknown }[] };
-  function line(kind: string, bill: Charge, label: string, residentId?: string | null) {
+  function line(kind: string, bill: Charge, label: string, month: string, residentId?: string | null) {
     const paid = bill.payments?.reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0) ?? 0;
     return {
       sourceKey: kind + ":" + bill.id, description: `${label} · ${month} · ${bill.code}`, quantity: 1,
       unitPrice: (Math.round(Number(bill.amount) * 100) - paid) / 100, residentId,
     };
   }
+  const cutoff = start.format("YYYY-MM");
+  function monthly(kind: string, bill: Charge & { month: string }, label: string) {
+    const date = billingMonth(bill.month);
+    return date && date.key <= cutoff ? [line(kind, bill, label, date.label)] : [];
+  }
   const items = [
-    ...fees.filter(f => matchesMonth(f.month, start)).map(f => line("maintenanceFee", f, "Maintenance Fee")),
-    ...utilities.filter(u => matchesMonth(u.month, start)).map(u => line("utilityBill", u, (u.type?.name || "Utility") + " Bill")),
-    ...parking.map(p => line("parkingFee", p, "Parking Fee " + p.vehicle?.plateNumber)),
-    ...late.map(l => line("lateFee", l, "Late Fee", l.invoice?.residentId)),
+    ...fees.flatMap(f => monthly("maintenanceFee", f, "Maintenance Fee")),
+    ...utilities.filter(u => !isEvCharging(u.type?.name ?? "")).flatMap(u => monthly("utilityBill", u, (u.type?.name || "Utility") + " Bill")),
+    ...parking.map(p => line("parkingFee", p, "Parking Fee " + p.vehicle?.plateNumber, appDayjs(p.date).format("MMM YYYY"))),
+    ...late.map(l => line("lateFee", l, "Late Fee", appDayjs(l.createdAt).format("MMM YYYY"), l.invoice?.residentId)),
   ].filter(item => item.unitPrice > 0 && !claimed.has(item.sourceKey));
-  return { month, items, prior: prior.map(i => i.code) };
+  return { month, items, blockedCharges: [...prior] };
 }
 
 export async function linkedSources(tx: Tx, unitId: string) {
@@ -61,14 +102,28 @@ export async function requireStandaloneBill(tx: Tx, kind: string, id: string) {
 
 type StoredLine = { sourceKey?: string | null; description: string; quantity: number; unitPrice: unknown };
 
-export async function checkSources(tx: Tx, unitId: string, residentId: string | null, items: StoredLine[], invoiceId?: string) {
+export async function checkSources(tx: Tx, unitId: string, residentId: string | null, items: StoredLine[], invoiceId?: string, issueDate?: Date) {
+  const evLines = items.filter(item => isEvCharging(item.description));
+  if (evLines.length) {
+    // Allow existing historical lines to survive an unrelated invoice edit.
+    const previous = invoiceId ? await tx.invoiceItem.findMany({ where: { invoiceId } }) : [];
+    for (const item of evLines) {
+      const index = previous.findIndex(line => line.description === item.description &&
+        line.sourceKey === (item.sourceKey ?? null) && line.quantity === item.quantity &&
+        Number(line.unitPrice) === Number(item.unitPrice));
+      if (index < 0) throw new HttpError(400, "EV charging cannot be added to invoices.");
+      previous.splice(index, 1);
+    }
+  }
   const sourced = items.filter(i => i.sourceKey);
-  if (!sourced.length) return;
+  if (!unitId) return;
   // Serialize competing creates for the same unit, then recheck the actual balances.
   await tx.$queryRaw`SELECT id FROM "Unit" WHERE id = ${unitId} FOR UPDATE`;
-  const available = invoiceId
-    ? await tx.invoiceItem.findMany({ where: { invoiceId, invoice: { unitId } } })
-    : (await currentBills(tx, unitId)).items.filter(i => !i.residentId || i.residentId === residentId);
+  const issue = appDayjs(issueDate);
+  const snapshot = invoiceId ? null : await currentBills(tx, unitId, appDayjs(), issue);
+  const available = snapshot
+    ? snapshot.items.filter(i => !i.residentId || i.residentId === residentId)
+    : await tx.invoiceItem.findMany({ where: { invoiceId, invoice: { unitId } } });
   const byKey = new Map(available.map(i => [i.sourceKey, i]));
   for (const item of sourced) {
     const source = byKey.get(item.sourceKey!);
@@ -76,6 +131,10 @@ export async function checkSources(tx: Tx, unitId: string, residentId: string | 
       throw new HttpError(409, "A bill changed or is already invoiced. Reload the unit’s bills and try again.");
     }
     byKey.delete(item.sourceKey!);
+  }
+  const blocked = snapshot?.blockedCharges ?? await invoicedCharges(tx, unitId, issue, invoiceId);
+  if (duplicateCharge(items, blocked)) {
+    throw new HttpError(409, "This charge is already included or linked to a bill. Use the original invoice.");
   }
 }
 

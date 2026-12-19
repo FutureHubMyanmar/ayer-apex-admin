@@ -3,6 +3,7 @@ import { formatAppTime } from "@/lib/date-time";
 import { activeManagers, deliverEmail, dueEmail } from "./email-delivery";
 import { money, type FormatCtx } from "./format";
 import { invoiceTemplate } from "./invoice-email-template";
+import { paymentMethodLabel } from "./portal-payment";
 
 export async function queueInvoiceEmails(tx: Prisma.TransactionClient, invoiceId: string, paymentId: string) {
   if (process.env.EMAIL_ENABLED !== "true") return;
@@ -52,7 +53,7 @@ export function invoiceMessage({ invoice, payment, createdAt, readings }: PaidIn
     payment: [
       ["Payment ID", payment.code],
       ["Final payment", money(payment.amount, ctx)],
-      ["Payment method", payment.paymentMethod?.name ?? "—"],
+      ["Payment method", paymentMethodLabel(payment.paymentMethod) ?? "—"],
       ["Paid (Myanmar time)", formatAppTime(createdAt, "DD MMM YYYY, hh:mm A")],
     ],
   });

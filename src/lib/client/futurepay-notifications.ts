@@ -5,7 +5,7 @@ type DeliveryResult = { requestId: string; delivered: boolean; error?: string };
 const bridge = () => (window as Window & { SkyHavenPayment?: NotificationBridge }).SkyHavenPayment;
 
 export function requireNativeOtpNotifications() {
-  if (!bridge()) throw new Error("Open FuturePay in the updated Ayer Apex mobile app to receive your OTP notification.");
+  if (!bridge()) throw new Error("Open this checkout in the updated Ayer Apex mobile app to receive your test code.");
 }
 
 /** The code is forwarded once to the native notification service, never rendered. */
@@ -33,7 +33,7 @@ export function deliverOtpNotification(delivery: Delivery) {
     try { native.postMessage(JSON.stringify({ ...delivery, requestId })); }
     catch {
       cleanup();
-      reject(new Error("Unable to send the OTP to your app. Please reopen FuturePay."));
+      reject(new Error("Unable to send the test code to your app. Please reopen checkout."));
     }
   });
 }

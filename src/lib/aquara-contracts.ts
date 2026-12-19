@@ -9,6 +9,7 @@ export type AquaraDeviceView = {
   name: string;
   mobileGroup: string | null;
   mobileRoom: string | null;
+  showOnMobile: boolean;
   icon: string;
   supportsOnOff: boolean;
   cooling?: MatterCoolingView | null;

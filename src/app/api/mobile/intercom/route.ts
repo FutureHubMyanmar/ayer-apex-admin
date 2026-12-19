@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req: Request) => {
   const resident = await requireResident(req);
   const unitId = requireUnit(resident);
-  if (mobileIntercomEnabled(resident.id, unitId)) {
+  if (await mobileIntercomEnabled(resident.id, unitId)) {
     return NextResponse.json(
       { available: true, liveVideo: true, twoWayAudio: true, mode: "foreground" },
       { headers: { "Cache-Control": "no-store" } },
@@ -25,7 +25,7 @@ export const GET = handle(async (req: Request) => {
 
 export const POST = handle(async (req: Request) => {
   const resident = await requireResident(req);
-  return NextResponse.json(provisionIntercom(resident.id, requireUnit(resident)), {
+  return NextResponse.json(await provisionIntercom(resident.id, requireUnit(resident)), {
     headers: { "Cache-Control": "private, no-store", Vary: "Authorization" },
   });
 });

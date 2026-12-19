@@ -1,5 +1,9 @@
 # Sky Haven admin · mobile pilot setup
 
+## Resident selection
+
+Set INTERCOM_PILOT_UNIT_ID to the unit's database ID. The single SIP receiver follows the only active resident with a phone and app password in that unit. No eligible resident or multiple eligible residents disables new registrations. The LAN proxy checks connected clients every three seconds and disconnects stale receivers. The replacement resident signs in and opens Intercom. Door access requires its own explicit assignment.
+
 ## Local Windows Wi-Fi setup
 
 The local pilot runs independently of the EC2 instructions below. The server is bound to Ethernet 192.168.16.137 on TCP 8443 and accepts only the 192.168.16.0/24 subnet. Give the Flutter developer only `.local/mobile-lan-tls/sky-haven-lan-ca.pem` and the handoff. Keep server.key, .env and SIP secrets private. The HTTPS process overrides NEXTAUTH_URL and the local PostgreSQL port for its own process only.
@@ -35,7 +39,7 @@ This opt-in setup serves a single resident at a single gate. The admin app, Cadd
    node -e "require('node:fs').writeFileSync('deploy/asterisk-pilot/.env.mobile-password',require('node:crypto').randomBytes(24).toString('hex'),{flag:'wx',mode:0o600})"
    ```
 
-3. In the admin runtime secret store set `INTERCOM_PILOT_RESIDENT_ID`, `INTERCOM_PILOT_UNIT_ID`, and `INTERCOM_MOBILE_PASSWORD` (the exact file contents). Use a trusted HTTPS origin for `SITE_ADDRESS` in Compose or `NEXTAUTH_URL` in native Next.js. Preserve the existing strong `NEXTAUTH_SECRET`. Never commit real secrets or send them with the handoff.
+3. In the admin runtime secret store set `INTERCOM_PILOT_UNIT_ID`, and `INTERCOM_MOBILE_PASSWORD` (the exact file contents). Use a trusted HTTPS origin for `SITE_ADDRESS` in Compose or `NEXTAUTH_URL` in native Next.js. Preserve the existing strong `NEXTAUTH_SECRET`. Never commit real secrets or send them with the handoff.
 4. Confirm no call is active before updating the PBX. Recreating the container interrupts registration. Save the previous deployment settings and schedule a test window. From the project root, on the configured same-host stack, run
 
    ```powershell
@@ -51,7 +55,7 @@ This opt-in setup serves a single resident at a single gate. The admin app, Cadd
 
 Caddy asks `GET /api/mobile/intercom/authorize` to validate an expiring WSS ticket before proxying to Asterisk. The ticket is reusable within its 60-second window. An open connection is capped at one hour. The SIP digest password is static for this pilot. Removing access in the app alone cannot revoke an existing SIP session. For reassignment or a lost phone, disable provisioning, terminate the old connection, remove the old registration and rotate the mobile secret on both services before enabling a new resident. Restrict SIP on the LAN to trusted devices. Do not expose SIP directly to the internet.
 
-To roll back, clear the mobile password and pilot resident ID, redeploy app and proxy without `compose.intercom.yml`, then redeploy the PBX without `compose.mobile.yaml` while retaining the WebRTC overlay. Check the original three registrations. Leave the gate's room mapping and button schedule unchanged.
+To roll back, clear the mobile password and pilot unit ID, redeploy app and proxy without `compose.intercom.yml`, then redeploy the PBX without `compose.mobile.yaml` while retaining the WebRTC overlay. Check the original three registrations. Leave the gate's room mapping and button schedule unchanged.
 
 ## Local verification
 

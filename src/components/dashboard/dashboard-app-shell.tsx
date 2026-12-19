@@ -34,7 +34,6 @@ import {
   IconDroplet,
   IconWifi,
   IconDeviceTv,
-  IconChargingPile,
   IconAlertTriangle,
   IconHistory,
   IconRotate2,
@@ -44,7 +43,6 @@ import {
   IconClipboardList,
   IconUserCog,
   IconCalendarStats,
-  IconMessageExclamation,
   IconParkingCircle,
   IconId,
   IconUserCheck,
@@ -190,7 +188,6 @@ export function DashboardAppShell({
       utilityBills: "Utility Bills",
       internetBills: "Internet Bills",
       entertainmentBills: "Entertainment Bills",
-      evChargingBills: "EV Charging Bills",
       lateFees: "Late Fees / Penalties",
       paymentRecords: "Payment Records",
       refunds: "Refunds",
@@ -199,7 +196,6 @@ export function DashboardAppShell({
       maintenance: "Maintenance",
       requests: "Requests",
       preventiveSchedule: "Preventive Schedule",
-      complaints: "Complaints",
       createTicket: "Create Ticket",
       workOrders: "Assign Tasks",
       technicianAssignment: "Technician Assignment",
@@ -281,7 +277,6 @@ export function DashboardAppShell({
       utilityBills: "ယူတီလီတီဘေလ်များ",
       internetBills: "အင်တာနက်ဘေလ်များ",
       entertainmentBills: "ဖျော်ဖြေရေးဘေလ်များ",
-      evChargingBills: "EV အားသွင်းဘေလ်များ",
       lateFees: "နောက်ကျကြေးများ",
       paymentRecords: "ငွေပေးချေမှုမှတ်တမ်းများ",
       refunds: "ငွေပြန်အမ်းမှုများ",
@@ -290,7 +285,6 @@ export function DashboardAppShell({
       maintenance: "ပြုပြင်ထိန်းသိမ်းမှု",
       requests: "တောင်းဆိုမှုများ",
       preventiveSchedule: "ကြိုတင်ထိန်းသိမ်းမှု အချိန်ဇယား",
-      complaints: "တိုင်ကြားချက်များ",
       createTicket: "တိုင်ကြားချက်အသစ်ဖွင့်ရန်",
       workOrders: "လုပ်ငန်းအမိန့်များ",
       technicianAssignment: "စက်မှုကျွမ်းကျင်သူတာဝန်ပေးခြင်း",
@@ -609,7 +603,6 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/billing/utilities" label={t.utilityBills} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/utilities")} />
             <NavLink component={Link} href="/dashboard/billing/internet" label={t.internetBills} leftSection={<IconWifi size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/internet")} />
             <NavLink component={Link} href="/dashboard/billing/entertainment" label={t.entertainmentBills} leftSection={<IconDeviceTv size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/entertainment")} />
-            <NavLink component={Link} href="/dashboard/billing/ev-charging" label={t.evChargingBills} leftSection={<IconChargingPile size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/ev-charging")} />
             <NavLink component={Link} href="/dashboard/billing/late-fees" label={t.lateFees} leftSection={<IconAlertTriangle size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/late-fees")} />
             <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/payments")} />
             <NavLink component={Link} href="/dashboard/billing/refunds" label={t.refunds} leftSection={<IconRotate2 size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/refunds")} />
@@ -628,8 +621,7 @@ export function DashboardAppShell({
             {overviewLink("maintenance")}
             <NavLink component={Link} href="/dashboard/maintenance" label={t.requests} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance")} />
             <NavLink component={Link} href="/dashboard/maintenance/orders" label={t.workOrders} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/orders")} />
-            {canManageServices(session) && <><NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/preventive")} />
-            <NavLink component={Link} href="/dashboard/maintenance/complaints" label={t.complaints} leftSection={<IconMessageExclamation size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/complaints")} /></>}
+            {canManageServices(session) && <NavLink component={Link} href="/dashboard/maintenance/preventive" label={t.preventiveSchedule} leftSection={<IconCalendarStats size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/maintenance/preventive")} />}
           </NavLink>}
 
           {/* Parking Menu Hidden

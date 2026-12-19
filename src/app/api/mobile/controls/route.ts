@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
   const unitId = requireUnit(await requireResident(request));
-  const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active", available: true };
+  const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active", available: true, showOnMobile: true };
   const params = new URL(request.url).searchParams;
   const page = mobilePageOptions(params);
   const hubId = params.get("hubId");
@@ -24,7 +24,7 @@ export const GET = handle(async (request: Request) => {
   });
   const controllers = hubs.map(hub => ({
     id: hub.id, code: hub.code, name: hub.name, model: hub.model, status: hub.status, condoUnitId: unitId,
-    devices: hub.devices.flatMap(({ cooling16SceneId, sourceName, ...device }) => {
+    devices: hub.devices.flatMap(({ cooling16SceneId, sourceName, showOnMobile: _visibility, ...device }) => {
       const controlType = mobileControlType(device);
       if (!controlType) return [];
       const scene = controlType === "scene";
@@ -45,7 +45,7 @@ export const GET = handle(async (request: Request) => {
     .map(hub => ({ ...hub, ...mobileControlLayout(hub.devices) }));
   return Response.json(page
     ? { ...mobilePage(controllers, page, hub => hub.id), summary: {} }
-    : { controllers });
+    : { controllers }, { headers: { "Cache-Control": "private, no-store" } });
 });
 export const POST = handle(async (request: Request) => {
   const resident = await requireResident(request);

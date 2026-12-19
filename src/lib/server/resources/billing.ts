@@ -7,6 +7,7 @@ import type { ResourceDef, Row, Tx } from "./types";
 import { nextCode, PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
 import { checkSources, markSources, matchesMonth, requireStandaloneBill } from "../invoice-bills";
 import { HttpError } from "../session";
+import { paymentMethodLabel, portalCode, portalReference } from "../portal-payment";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 
 const invoiceItem = z.object({
@@ -229,7 +230,7 @@ export const billingResources: Record<string, ResourceDef> = {
         throw new HttpError(400, "Select an active resident of this unit.");
       }
       if (items.some((item: any) => item.sourceKey) && !unitId) throw new HttpError(400, "Select a unit.");
-      await checkSources(tx, unitId, rest.residentId, items, existing?.id);
+      await checkSources(tx, unitId, rest.residentId, items, existing?.id, rest.issueDate ?? existing?.issueDate);
       const amount = items.reduce((s: number, i: any) => s + i.quantity * i.unitPrice, 0);
       return { ...rest, amount, items: existing ? { deleteMany: {}, create: items } : { create: items } };
     },
@@ -368,8 +369,9 @@ export const billingResources: Record<string, ResourceDef> = {
       receiptUrl: r.receipt ? `/api/files/${r.receipt.id}` : null,
       fromApp: r.fromMobile,
       amount: fmtMoney(r.amount, ctx),
-      method: r.paymentMethod?.name ?? "-",
-      reference: r.reference ?? "-",
+      method: paymentMethodLabel(r.paymentMethod) ?? "-",
+      simulated: r.paymentMethod?.code === portalCode,
+      reference: (r.paymentMethod?.code === portalCode ? portalReference(r.reference) : r.reference) ?? "-",
       date: d(r.date),
       status: r.status,
     }),

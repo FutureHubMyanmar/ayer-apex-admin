@@ -1,23 +1,26 @@
 "use client";
 
-import { cancelButtonProps } from "@/components/crud/form-action-props";
-
 import { useEffect, useRef, useState } from "react";
-import { Alert, Badge, Button, Center, Code, Container, createTheme, Group, Loader, MantineProvider, Paper, Stack, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
-import { IconCheck, IconLock, IconPhone } from "@tabler/icons-react";
+import { IconArrowLeft, IconCheck, IconLock, IconPhone } from "@tabler/icons-react";
 import { clearOtpNotification, deliverOtpNotification, requireNativeOtpNotifications } from "@/lib/client/futurepay-notifications";
+import styles from "./checkout.module.css";
 
 type Checkout = { status: string; billCode: string; amountText: string; transactionId: string | null; billStatus: string; paymentStatus: string | null };
 
-const FUTURE_PAY_COLOR = "#C70C1A";
-const futurePayTheme = createTheme({
-  primaryColor: "futurePay",
-  primaryShade: 6,
-  defaultRadius: "md",
-  colors: {
-    futurePay: ["#FFF1F2", "#FFE3E5", "#FFC5CA", "#FF9CA5", "#F96F7D", "#E84051", FUTURE_PAY_COLOR, "#A30915", "#800610", "#5C040B"],
-  },
-});
+function Wordmark() {
+  return <div className={styles.brand} aria-label="AYA Pay">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="ayaRed" x1="0" y1="1" x2=".62" y2="0">
+          <stop stopColor="#77000a"/><stop offset=".55" stopColor="#bb0a22"/><stop offset="1" stopColor="#ed2449"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#ayaRed)" d="M30 98C22 93 1 55 1 38 1 12 26 0 54 1 82 2 101 14 99 30 97 49 67 64 40 71 30 74 30 56 33 42 36 25 50 22 76 23 58 14 29 13 24 36 18 59 29 89 30 98Z"/>
+      <path fill="#79000e" opacity=".3" d="M3 29C14 4 65-1 94 22 96 14 78 2 55 1 26 0 8 10 3 29ZM35 69C60 61 92 47 99 27 99 49 66 65 40 71Q36 72 35 69Z"/>
+    </svg>
+    <span>AYA PAY</span>
+  </div>;
+}
 
 export default function DemoPaymentPortal() {
   const token = useRef("");
@@ -26,6 +29,7 @@ export default function DemoPaymentPortal() {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
+  const [standalone, setStandalone] = useState(false);
 
   async function request(action: "view" | "otp" | "confirm" | "cancel") {
     setBusy(true);
@@ -53,6 +57,8 @@ export default function DemoPaymentPortal() {
   }
 
   useEffect(() => {
+    // The mobile WebView already has a native title and back button.
+    setStandalone(!("SkyHavenPayment" in window));
     token.current = new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
     void request("view");
     // Checkout is loaded once; the capability stays in the fragment for safe reloads.
@@ -68,62 +74,52 @@ export default function DemoPaymentPortal() {
   const paid = checkout?.status === "Completed" && checkout.paymentStatus === "Completed" && checkout.billStatus === "Paid";
   const cancelled = checkout?.status === "Cancelled";
 
+  const verifying = checkout?.status === "OtpSent";
   return (
-    <MantineProvider theme={futurePayTheme} forceColorScheme="light">
-    <Center mih="100dvh" bg="#F1F5F9" p="md">
-      <Container size={440} w="100%" px={0}>
-        <Paper withBorder shadow="md" radius="md" p="xl">
-          <Stack gap="lg">
-            <Group justify="space-between"><Text fw={800} c={FUTURE_PAY_COLOR} size="xl">FuturePay</Text><Badge color="futurePay" variant="light">Demo mode</Badge></Group>
-            <Alert color="orange" title="Simulated payment">
-              No money is transferred and no SMS is sent. Use a test phone number. Completing this demo marks this bill as paid in the connected admin system.
-            </Alert>
-            {!checkout && busy && <Stack align="center" gap="xs" role="status" aria-live="polite"><Loader /><Text size="sm" c="dimmed">Loading payment details...</Text></Stack>}
-            {checkout && <>
-              <Stack gap={4}>
-                <Text size="sm" c="dimmed">{checkout.billCode}</Text>
-                <Title order={1} c={FUTURE_PAY_COLOR}>{checkout.amountText}</Title>
-              </Stack>
-              {paid ? <>
-                <ThemeIcon size={64} radius="md" color="teal" variant="light"><IconCheck size={36} /></ThemeIcon>
-                <Title order={2}>Payment successful</Title>
-                <Text>The bill is paid. Your transaction is saved in Ayer Apex admin.</Text>
-                <Stack gap={4}><Text size="sm" c="dimmed">Transaction ID</Text><Code style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}>{checkout.transactionId}</Code></Stack>
-                <Button size="lg" onClick={returnToApp}>Back to app</Button>
-              </> : cancelled ? <>
-                <Title order={2}>Payment cancelled</Title>
-                <Text>No payment was recorded.</Text>
-                <Button onClick={returnToApp}>Back to app</Button>
-              </> : checkout.status === "Completed" ? <>
-                <Alert color="orange">This checkout has already been processed. Return to the app to check the current bill and payment status.</Alert>
-                <Button onClick={returnToApp}>Back to app</Button>
-              </> : <>
-                <Title order={2}>{checkout.status === "OtpSent" ? "Verify your payment" : "Pay with your phone"}</Title>
-                <form onSubmit={(event) => { event.preventDefault(); void request(checkout.status === "OtpSent" ? "confirm" : "otp"); }}>
-                  <Stack>
-                    {checkout.status === "OtpSent" ? <>
-                      <Alert color="futurePay" title="Check your phone notifications">
-                        Open the FuturePay verification notification and enter its six digit code below. The code expires in 3 minutes.
-                      </Alert>
-                      <TextInput label="OTP code" placeholder="6 digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.currentTarget.value.replace(/\D/g, ""))} leftSection={<IconLock size={18} />} required />
-                      <Button type="submit" size="lg" loading={busy} disabled={otp.length !== 6}>Confirm demo payment</Button>
-                      <Button variant="subtle" disabled={busy} onClick={() => { setCheckout({ ...checkout, status: "Created" }); setOtp(""); }}>Change phone / request another code</Button>
-                    </> : <>
-                      <TextInput label="Test phone number" placeholder="09xxxxxxxxx" type="tel" autoComplete="tel" value={phone} maxLength={30} onChange={(event) => setPhone(event.currentTarget.value)} leftSection={<IconPhone size={18} />} required />
-                      <Button type="submit" size="lg" loading={busy}>GET OTP</Button>
-                    </>}
-                  </Stack>
-                </form>
-                <Button {...cancelButtonProps} type="button" disabled={busy} onClick={() => void request("cancel")}>Cancel payment</Button>
-              </>}
-            </>}
-            {error && <Alert color="red" role="alert">{error}</Alert>}
-            {!checkout && !busy && error && <Button variant="light" onClick={() => void request("view")}>Retry</Button>}
-            <Text ta="center" size="xs" c="dimmed">FuturePay · Demo checkout</Text>
-          </Stack>
-        </Paper>
-      </Container>
-    </Center>
-    </MantineProvider>
+    <main className={styles.page}>
+      {standalone && <header className={styles.header}>
+        <button type="button" aria-label="Back to app" onClick={returnToApp} disabled={busy}><IconArrowLeft size={26}/></button>
+        <strong>AYA Pay</strong>
+        <span>Test mode</span>
+      </header>}
+      <section className={styles.card} aria-busy={busy}>
+        <Wordmark />
+        {!standalone && <span className={styles.testMode}>Test mode</span>}
+        {!checkout && busy && <p role="status">Loading payment details…</p>}
+        {checkout && <>
+          <div className={styles.amount}>
+            <span>{checkout.billCode}</span>
+            <strong>{checkout.amountText}</strong>
+          </div>
+          {paid ? <div className={styles.result} role="status">
+            <div className={styles.check}><IconCheck size={42} stroke={3}/></div>
+            <h1>Bill marked as paid</h1>
+            <p>Your bill status has been updated.</p>
+            <div className={styles.reference}><span>Transaction ID</span><span>{checkout.transactionId ? "•••• " + checkout.transactionId.slice(-4) : "—"}</span></div>
+            <button className={styles.primary} onClick={returnToApp}>Back to app</button>
+          </div> : cancelled || checkout.status === "Completed" ? <div className={styles.result}>
+            <h1>{cancelled ? "Payment cancelled" : "Checkout closed"}</h1>
+            <p>{cancelled ? "No payment was recorded." : "Return to the app to check your bill status."}</p>
+            <button className={styles.primary} onClick={returnToApp}>Back to app</button>
+          </div> : <form onSubmit={event => { event.preventDefault(); if (!busy) void request(verifying ? "confirm" : "otp"); }}>
+            <h1>{verifying ? "Verify test payment" : "Pay with AYA Pay"}</h1>
+            {verifying && <p className={styles.help}>Use only the test code from the Ayer Apex notification. It expires in 3 minutes. Never enter a bank or wallet OTP.</p>}
+            <label htmlFor="checkout-entry">{verifying ? "Test OTP" : "Test mobile number"}</label>
+            <div className={styles.input}>
+              {verifying ? <IconLock size={21}/> : <IconPhone size={21}/>}
+              {verifying
+                ? <input key="otp" id="checkout-entry" placeholder="6-digit test code" inputMode="numeric" autoComplete="off" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ""))} required />
+                : <input key="phone" id="checkout-entry" type="tel" placeholder="09XXXXXXXXX" autoComplete="off" maxLength={30} value={phone} onChange={e => setPhone(e.target.value)} required />}
+            </div>
+            <button className={styles.primary} type="submit" disabled={busy || (verifying && otp.length !== 6)}>{busy ? "Please wait…" : verifying ? "Confirm test payment" : "Get OTP"}</button>
+            {verifying && <button type="button" className={styles.change} disabled={busy} onClick={() => { setCheckout({ ...checkout, status: "Created" }); setOtp(""); }}>Change number or request another code</button>}
+            <button className={styles.secondary} type="button" disabled={busy} onClick={() => void request("cancel")}>Cancel payment</button>
+          </form>}
+        </>}
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        {!checkout && !busy && error && <button className={styles.primary} onClick={() => void request("view")}>Retry</button>}
+        <p className={styles.disclosure}>Ayer Apex simulation · No money is transferred.{checkout && !paid && !cancelled && checkout.status !== "Completed" && " Confirming marks the bill paid in Ayer Apex."}</p>
+      </section>
+    </main>
   );
 }

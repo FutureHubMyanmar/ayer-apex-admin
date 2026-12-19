@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "FuturePay",
-  description: "FuturePay demo payment portal",
+  title: "AYA Pay · Test checkout",
+  description: "Ayer Apex payment simulator. No funds are transferred.",
 };
 
-export const viewport: Viewport = { themeColor: "#C70C1A" };
+export const viewport: Viewport = { themeColor: "#A20C34" };
 
-export default function FuturePayLayout({ children }: { children: React.ReactNode }) {
+export default function PaymentLayout({ children }: { children: React.ReactNode }) {
   return children;
 }
