@@ -102,6 +102,26 @@ async function searchPage(session: Session, q: string, start: string | null, end
   return page;
 }
 
+export function vipRequestWhere(session: Session): Prisma.MaintenanceRequestWhereInput {
+  return {
+    ...serviceRequestScope(session), category: "VIP-Visitor",
+    NOT: hideParking ? { workOrders: { some: { location: "Parking" } } } : undefined,
+    vipVisitor: { isNot: null },
+  };
+}
+
+export async function activeVipVisitors(session: Session) {
+  const where = vipRequestWhere(session);
+  const [total, rows] = await Promise.all([
+    prisma.maintenanceRequest.count({ where }),
+    prisma.maintenanceRequest.findMany({
+      where: { ...where, status: { in: ["Pending", "In Progress"] } },
+      orderBy, select: projection(session),
+    }),
+  ]);
+  return { total, rows: rows.map(display) };
+}
+
 export async function vipPage(session: Session, params: URLSearchParams) {
   const requested = Number(params.get("page") ?? 1);
   const size = Number(params.get("size") ?? 5);
@@ -112,8 +132,7 @@ export async function vipPage(session: Session, params: URLSearchParams) {
     throw new HttpError(400, "Invalid page or date");
   }
   const where: Prisma.MaintenanceRequestWhereInput = {
-    ...serviceRequestScope(session), category: "VIP-Visitor",
-    NOT: hideParking ? { workOrders: { some: { location: "Parking" } } } : undefined,
+    ...vipRequestWhere(session),
     vipVisitor: { is: { registeredAt: {
       gte: start ? appDayjs(start).toDate() : undefined,
       lt: end ? appDayjs(end).add(1, "day").toDate() : undefined,
