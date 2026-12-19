@@ -50,7 +50,7 @@ const moduleRoots: Record<string, string[]> = {
 };
 const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
   property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
-  billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }, { en: "Parking Bills", mm: "ကားပါကင်ဘေလ်များ", href: "/dashboard/billing/parking-bills" }],
+  billing: [{ en: "EV Charging Bills", mm: "EV အားသွင်းဘေလ်များ", href: "/dashboard/billing/ev-charging" }, { en: "Parking Bills", mm: "ကားပါကင်ဘေလ်များ", href: "/dashboard/billing/parking-bills" }],
 };
 
 const visitorPages = (session: Session | null) => [
@@ -138,7 +138,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule;
     const key = href === "/dashboard" ? undefined : href.slice("/dashboard/overview/".length);
-    const pages = key ? pagesFor(key) : [];
+    const pages = key ? pagesFor(key).filter(item => item.href !== "/dashboard/billing/reports") : [];
     const open = (mobile || expanded) && openModule === key;
     const content = <>
       <Icon size={20} stroke={1.7} aria-hidden="true" />

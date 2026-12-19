@@ -193,7 +193,6 @@ export function DashboardAppShell({
       paymentRecords: "Payment Records",
       refunds: "Refunds",
       expenseTracking: "Expense Tracking",
-      financialReports: "Financial Reports",
       maintenance: "Maintenance",
       requests: "Requests",
       preventiveSchedule: "Preventive Schedule",
@@ -282,7 +281,6 @@ export function DashboardAppShell({
       paymentRecords: "ငွေပေးချေမှုမှတ်တမ်းများ",
       refunds: "ငွေပြန်အမ်းမှုများ",
       expenseTracking: "အသုံးစရိတ်ခြေရာခံခြင်း",
-      financialReports: "ဘဏ္ဍာရေးအစီရင်ခံစာများ",
       maintenance: "ပြုပြင်ထိန်းသိမ်းမှု",
       requests: "တောင်းဆိုမှုများ",
       preventiveSchedule: "ကြိုတင်ထိန်းသိမ်းမှု အချိန်ဇယား",
@@ -609,7 +607,6 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/billing/payments" label={t.paymentRecords} leftSection={<IconHistory size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/payments")} />
             <NavLink component={Link} href="/dashboard/billing/refunds" label={t.refunds} leftSection={<IconRotate2 size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/refunds")} />
             <NavLink component={Link} href="/dashboard/billing/expenses" label={t.expenseTracking} leftSection={<IconReportMoney size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/expenses")} />
-            <NavLink component={Link} href="/dashboard/billing/reports" label={t.financialReports} leftSection={<IconChartPie size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/billing/reports")} />
           </NavLink>
 
           {canReadServices(session) && <NavLink

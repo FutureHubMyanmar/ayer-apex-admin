@@ -2,16 +2,36 @@
 
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ActionIcon, Badge, Box, Group, Indicator, Menu, Portal, Progress, Text } from "@mantine/core";
-import { IconBell, IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
+import { ActionIcon, Badge, Group, Indicator, Menu, Text } from "@mantine/core";
+import { IconBell, IconCheck, IconInfoCircle } from "@tabler/icons-react";
 import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
 
 function webNotificationTitle(title: string) {
   return title === "VIP task completed" ? "Payment Completed" : title;
+}
+
+function showWebPush({ id, title, message, color, autoClose = 5000 }: {
+  id: string;
+  title: string;
+  message: ReactNode;
+  color: "green" | "orange" | "blue" | "#b0163f";
+  autoClose?: number;
+}) {
+  notifications.show({
+    id, title: webNotificationTitle(title), message, color, autoClose,
+    position: "top-right", withCloseButton: true,
+    icon: color === "green" ? <IconCheck size={18} /> :
+      color === "blue" ? <IconInfoCircle size={18} /> : <IconBell size={18} />,
+    styles: {
+      root: { borderRadius: 10, boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)" },
+      title: { fontWeight: 700, overflowWrap: "anywhere" },
+      description: { overflowWrap: "anywhere" },
+    },
+  });
 }
 
 const SERVICE_NOTIFICATION_TYPES = [
@@ -52,16 +72,6 @@ const WAITING = [
 
 /** Header bell: counts of Pending items across the system, refreshed every minute. */
 export function NotificationBell() {
-  const [alert, setAlert] = useState<{ title: string; message: string; color: "green" | "orange" | "blue" } | null>(null);
-  const [progress, setProgress] = useState(100);
-  useEffect(() => {
-    if (!alert) return;
-    setProgress(100);
-    const started = Date.now();
-    const interval = window.setInterval(() => setProgress(Math.max(0, 100 - (Date.now() - started) / 50)), 100);
-    const timer = window.setTimeout(() => setAlert(null), 5000);
-    return () => { window.clearInterval(interval); window.clearTimeout(timer); };
-  }, [alert]);
   const queryClient = useQueryClient();
   const completionQuery = useQuery({
     queryKey: ["dashboard-service-notifications"],
@@ -95,9 +105,8 @@ export function NotificationBell() {
           sessionStorage.setItem(key, JSON.stringify([id, ...shown.slice(0, 99)]));
         } catch { /* Storage may be disabled. Mantine still deduplicates visible IDs. */ }
         const href = item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
-        notifications.show({
-          id, title: item.title, color: "#b0163f", icon: <IconBell size={18} />,
-          position: "bottom-right", autoClose: 15000, withCloseButton: true,
+        showWebPush({
+          id, title: item.title, color: "#b0163f", autoClose: 15000,
           message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
             onClick={() => {
               notifications.hide(id);
@@ -126,7 +135,10 @@ export function NotificationBell() {
               item.type === "DELIVERY_RETURNED"
               ? "orange"
               : "blue";
-        setAlert({ title: webNotificationTitle(item.title), message: item.message, color });
+        // The pending request feed can report the same submission as the bell.
+        const id = item.type === "REQUEST_SUBMITTED" && item.requestId
+          ? "request:" + item.requestId : "update:" + item.id;
+        showWebPush({ id, title: item.title, message: item.message, color });
       }
     }
     seenCompletions.current = current;
@@ -150,7 +162,8 @@ export function NotificationBell() {
         if (!seenRequests.current.has(request.id)) {
           // VIP arrivals are toasted via completionQuery (VIP_REQUEST_ASSIGNED / VIP_ARRIVAL) to avoid duplicate alerts.
           if (request.category === "VIP-Visitor") continue;
-          setAlert({
+          showWebPush({
+            id: "request:" + request.id,
             title: "New maintenance request",
             message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
             color: "orange",
@@ -172,7 +185,6 @@ export function NotificationBell() {
 
   return (
     // The count sits outside the button so the button's rounded edge doesn't clip it
-    <>
     <Indicator disabled={total === 0} label={total > 99 ? "99+" : total} size={18} color="red" offset={6} fw={700} zIndex={2}>
     <Menu shadow="md" width={280} position="bottom-end">
       <Menu.Target>
@@ -250,14 +262,5 @@ export function NotificationBell() {
       </Menu.Dropdown>
     </Menu>
     </Indicator>
-    {alert && <Portal><Box px="md" py="sm" bg={`${alert.color}.1`} role="status" style={{ position: "fixed", right: 20, top: 20, zIndex: 400, width: "min(460px, calc(100vw - 40px))", borderRadius: 10, boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)" }}>
-      <Group gap="sm" wrap="nowrap" align="flex-start">
-        <Box c={`${alert.color}.7`} mt={4}>{alert.color === "green" ? <IconCheck size={24} /> : alert.color === "blue" ? <IconInfoCircle size={24} /> : <IconBell size={24} />}</Box>
-        <Box style={{ flex: 1, minWidth: 0 }}><Text size="sm" fw={700} c={`${alert.color}.9`}>{alert.title}</Text><Text size="sm" c="dark.7" style={{ overflowWrap: "anywhere" }}>{alert.message}</Text></Box>
-        <ActionIcon variant="subtle" color={alert.color} aria-label="Dismiss alert" onClick={() => setAlert(null)}><IconX size={18} /></ActionIcon>
-      </Group>
-      <Progress value={progress} color={alert.color} size="xs" mt="xs" aria-label="Time until alert closes" />
-    </Box></Portal>}
-    </>
   );
 }

@@ -31,7 +31,7 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
   const crop = join(folder, "QA123_gate_PLATE.jpg");
   const env = { ...process.env };
   t.after(async () => {
-    for (const key of ["VIP_LPR_IMAGE_FOLDER", "VIP_LPR_IMAGE_ALLOWED_FOLDER", "VIP_LPR_IMAGE_ALLOWED_SINCE", "VIP_LPR_IMAGE_VIP_FOLDER", "VIP_LPR_IMAGE_SINCE", "VIP_LPR_IMAGE_VIP_SINCE", "VIP_LPR_IMAGE_VIO_SINCE"]) {
+    for (const key of ["VIP_FACE_IMAGE_FOLDER", "VIP_FACE_IMAGE_SINCE", "VIP_LPR_IMAGE_FOLDER", "VIP_LPR_IMAGE_ALLOWED_FOLDER", "VIP_LPR_IMAGE_ALLOWED_SINCE", "VIP_LPR_IMAGE_VIP_FOLDER", "VIP_LPR_IMAGE_SINCE", "VIP_LPR_IMAGE_VIP_SINCE", "VIP_LPR_IMAGE_VIO_SINCE"]) {
       if (env[key] === undefined) delete process.env[key];
       else process.env[key] = env[key];
     }
@@ -58,7 +58,7 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
   let stored = false;
   const tx = {
     $queryRaw: async () => [],
-    vipIdentity: { findUnique: async () => null },
+    vipIdentity: { findUnique: async () => null, findMany: async () => [] },
     counter: { upsert: async () => ({ value: 1 }) },
     staff: { findMany: async ({ where }: any) => {
       assert.equal(where.status, "Active");
@@ -100,23 +100,28 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
     assert.ok(job.body.includes("QA123"));
   }
 
-  for (const [kind, title] of [["parking", "Parking · Pending"], ["lpr-image", "New VIP Visitor"]] as const) {
+  for (const [kind, webTitle, title] of [
+    ["parking", "Parking · Pending", "Parking · Pending"],
+    ["lpr-image", "VIP Car", "New VIP Visitor"],
+    ["face-image", "Visitor", "New VIP Visitor"],
+  ] as const) {
     stored = false;
     jobs.length = alerts.length = 0;
-    const temporary = kind === "lpr-image";
-    if (temporary) {
+    if (kind !== "parking") {
       expectedRoles = ["Security", "Security Guard", "Manager"];
       staff.splice(0, staff.length, { id: "security" }, { id: "manager" });
       process.env.VIP_LPR_IMAGE_SINCE = "2023-11-14T22:13:20Z";
+      process.env.VIP_FACE_IMAGE_SINCE = "2023-11-14T22:13:20Z";
     }
-    const key = temporary ? "VIP_LPR_IMAGE_FOLDER" : "VIP_LPR_IMAGE_ALLOWED_FOLDER";
+    const key = kind === "face-image" ? "VIP_FACE_IMAGE_FOLDER" :
+      kind === "lpr-image" ? "VIP_LPR_IMAGE_FOLDER" : "VIP_LPR_IMAGE_ALLOWED_FOLDER";
     process.env[key] = folder;
     delete process.env.VIP_LPR_IMAGE_VIP_FOLDER;
     delete process.env.VIP_LPR_IMAGE_ALLOWED_SINCE;
     const input = source().filter(s => s.kind === kind);
     assert.equal(input.length, 1);
     assert.equal((await createVisitorScanner(input, db)())?.failures, 0);
-    assert.deepEqual(alerts, Array(3).fill(title));
+    assert.deepEqual(alerts, [webTitle, title, title]);
     assert.deepEqual(jobs.map(job => job.title), [title, title]);
   }
 });

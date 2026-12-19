@@ -13,11 +13,12 @@ type Source = {
   localDrop?: boolean;
   since?: string;
   notificationTitle?: string;
+  webTitle?: string;
 };
 export function configuredSources(): Source[] {
   const sources: Source[] = [];
   const seen = new Set<string>();
-  function add(folder: string | undefined, kind: Source["kind"], localDrop = false, options?: Pick<Source, "since" | "notificationTitle">) {
+  function add(folder: string | undefined, kind: Source["kind"], localDrop = false, options?: Pick<Source, "since" | "notificationTitle" | "webTitle">) {
     const dir = folder?.trim();
     if (!dir || dir.toLowerCase() === "null") return;
     const resolved = path.resolve(dir);
@@ -27,8 +28,8 @@ export function configuredSources(): Source[] {
     sources.push({ folder: resolved, kind, localDrop, ...options });
   }
   // These two folders contain preselected VIP events, including unnamed captures.
-  add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image");
-  add(process.env.VIP_LPR_IMAGE_FOLDER, "lpr-image");
+  add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image", false, { webTitle: "Visitor" });
+  add(process.env.VIP_LPR_IMAGE_FOLDER, "lpr-image", false, { webTitle: "VIP Car" });
   if (!sources.length) {
     add(process.env.VIP_FACE_FOLDER, "face");
     add(process.env.VIP_ALPR_FOLDER, "alpr");
@@ -73,7 +74,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
   let failures = 0;
   const unavailable = new Set<string>();
   const processed = new Set<string>();
-  const scanFolder = async ({ folder, kind, localDrop, since: sourceSince, notificationTitle }: Source) => {
+  const scanFolder = async ({ folder, kind, localDrop, since: sourceSince, notificationTitle, webTitle }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       unavailable.delete(folder);
@@ -210,7 +211,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
                 code: await nextCode(tx, "NOT"),
                 userId: admin.id,
                 requestId: request.id,
-                title,
+                title: webTitle ?? title,
                 message,
                 type: "VIP_REQUEST_ASSIGNED",
                 createdAt: now,
