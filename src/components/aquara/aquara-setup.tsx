@@ -12,6 +12,7 @@ import {
 import { IconChevronDown, IconChevronUp, IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
 import styles from "./hub-panels.module.css";
 import { notifications } from "@mantine/notifications";
+import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MatterCommandView, MatterCoolingCommand, AquaraDeviceView, MatterHubView, MatterPairJobView, MatterPairPhase } from "@/lib/aquara-contracts";
@@ -68,36 +69,68 @@ function MobileGroups({ hub, busy, run }: {
   const [room, setRoom] = useState("");
   const [name, setName] = useState("");
   const [ids, setIds] = useState<string[]>([]);
+  const [edit, setEdit] = useState<{ room: string | null; group: string | null; count: number; newName: string | null } | null>(null);
+  const kind = edit?.group ? "group" : "room";
+  const currentName = edit?.group ?? edit?.room;
+  const actions = (room: string | null, group: string | null, count: number) => (
+    <Group gap={4}>
+      <Button size="compact-xs" variant="subtle" disabled={busy}
+        onClick={() => setEdit({ room, group, count, newName: group ?? room })}>Edit {group ? "group" : "room"}</Button>
+      <Button size="compact-xs" variant="subtle" color="red" disabled={busy}
+        onClick={() => setEdit({ room, group, count, newName: null })}>Delete {group ? "group" : "room"}</Button>
+    </Group>
+  );
+  const applyEdit = () => {
+    if (!edit) return;
+    void run("layout", async () => {
+      await api(`/api/aquara/${hub.id}/devices`, { method: "PATCH", json: edit });
+      setEdit(null);
+      setRoom("");
+      setName("");
+      setIds([]);
+      notifications.show({ color: "teal", message: edit.newName ? `Renamed ${currentName} to ${edit.newName.trim()}.` : `Deleted ${currentName}.` });
+    });
+  };
   const rooms = groupByMobileRoom(hub.devices);
   const groups = rooms.find(item => item.name === (room.trim() || null))?.groups ?? [];
   const options = hub.devices.map(d => ({
     value: d.id,
     label: [d.name, `#${d.endpointId}`, d.condoUnit?.unitNumber, d.mobileRoom, d.mobileGroup].filter(Boolean).join(" · "),
   }));
-  const save = (mobileGroup: string | null) => void run("group", async () => {
-    const mobileRoom = mobileGroup ? room.trim() || null : null;
+  const selected = hub.devices.filter(d => ids.includes(d.id));
+  const save = (mobileRoom: string | null | undefined, mobileGroup: string | null) => void run("group", async () => {
     await api(`/api/aquara/${hub.id}/devices`, { method: "PATCH", json: { deviceIds: ids, mobileRoom, mobileGroup } });
     setIds([]);
     setName("");
     const target = [mobileRoom, mobileGroup].filter(Boolean).join(" / ");
-    notifications.show({ color: "teal", message: mobileGroup ? `Assigned ${ids.length} to ${target}.` : "Removed selected controls from their mobile rooms and groups." });
+    notifications.show({ color: "teal", message: target ? `Assigned ${ids.length} to ${target}.`
+      : mobileRoom === undefined ? "Ungrouped controls. Room assignments kept." : "Cleared mobile rooms and groups." });
   });
   return <Stack gap="xs" mb="md">
     <Group align="end" gap="sm">
       <Autocomplete label="Room name" placeholder="e.g. Meeting Room" data={rooms.flatMap(r => r.name ? [r.name] : [])}
         value={room} onChange={setRoom} maxLength={60} disabled={busy} clearable />
-      <Autocomplete label="Group name" placeholder="e.g. TV or Aircon" data={groups.map(g => g.name)} value={name}
-        onChange={setName} maxLength={60} disabled={busy} />
-      <MultiSelect label="Devices & scenes" placeholder={ids.length ? undefined : "Select buttons to group"}
+      <Autocomplete label="Group name (optional)" placeholder="e.g. TV or Aircon" data={groups.map(g => g.name)} value={name}
+        onChange={setName} maxLength={60} disabled={busy} clearable />
+      <MultiSelect label="Devices & scenes" placeholder={ids.length ? undefined : "Select controls"}
         data={options} searchable clearable value={ids} onChange={setIds} disabled={busy} flex={1} miw={240} />
-      <Button disabled={busy || !ids.length || !name.trim()} onClick={() => save(name.trim())}>Assign group</Button>
-      <Button variant="default" disabled={busy || !hub.devices.some(d => ids.includes(d.id) && d.mobileGroup)}
-        onClick={() => save(null)}>Ungroup</Button>
+      <Button disabled={busy || !ids.length || (!room.trim() && !name.trim())}
+        onClick={() => save(room.trim() || null, name.trim() || null)}>{name.trim() ? "Assign group" : "Assign to room"}</Button>
+      {selected.some(d => d.mobileGroup) && <Button variant="default" disabled={busy}
+        onClick={() => save(undefined, null)}>Ungroup</Button>}
+      {selected.some(d => d.mobileRoom) && <Button variant="subtle" disabled={busy}
+        onClick={() => save(null, null)}>Clear room &amp; group</Button>}
     </Group>
-    <Text size="xs" c="dimmed">Room names organize controls inside a condo unit. Leave the room blank for a standalone group. Grouping does not change resident access.</Text>
+    <Text size="xs" c="dimmed">Leave Group name blank to place controls directly in a room. Ungroup keeps each control in its room. These settings do not change resident access.</Text>
     {rooms.map(item => <Paper key={JSON.stringify(item.name)} withBorder p="sm" radius="md">
       <Stack gap="xs">
-        <Text fw={600}>{item.name ?? "No room"}</Text>
+        <Group justify="space-between">
+          <Text fw={600}>{item.name ?? "No room"}</Text>
+          {item.name && actions(item.name, null, item.direct.length + item.groups.reduce((n, g) => n + g.members.length, 0))}
+        </Group>
+        {item.direct.length > 0 && <Group gap="xs">
+          {item.direct.map(d => <Badge key={d.id} tt="none" variant="light">{d.name}</Badge>)}
+        </Group>}
         {item.groups.map(group => <Group key={group.name} gap="xs">
           <Text fw={500} size="sm">{group.name}</Text>
           {group.members.map(d => <Badge key={d.id} tt="none" variant="light">{d.name}</Badge>)}
@@ -106,9 +139,28 @@ function MobileGroups({ hub, busy, run }: {
             setName(group.name);
             setIds(group.members.map(d => d.id));
           }}>Select group</Button>
+          {actions(item.name, group.name, group.members.length)}
         </Group>)}
       </Stack>
     </Paper>)}
+    <AdminModal opened={!!edit && edit.newName !== null} onClose={() => setEdit(null)} closeDisabled={busy}
+      title={`Edit ${kind}`} subtitle={edit?.group && edit.room ? edit.room : hub.name}>
+      <form onSubmit={event => { event.preventDefault(); if (!busy && edit?.newName?.trim() && edit.newName.trim() !== currentName) applyEdit(); }}>
+        <TextInput px={{ base: 16, xs: 24 }} py={20} radius="md"
+          label={edit?.group ? "Group name" : "Room name"} value={edit?.newName ?? ""} maxLength={60}
+          required data-autofocus disabled={busy} onChange={event => { if (edit) setEdit({ ...edit, newName: event.currentTarget.value }); }} />
+        <AdminModalFooter>
+          <Button type="button" variant="default" radius="md" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button>
+          <Button type="submit" radius="md" loading={busy} disabled={!edit?.newName?.trim() || edit.newName.trim() === currentName}>Save</Button>
+        </AdminModalFooter>
+      </form>
+    </AdminModal>
+    <ConfirmDeleteModal opened={edit?.newName === null} onClose={() => { if (!busy) setEdit(null); }} onConfirm={applyEdit}
+      title={`Delete ${kind}?`} recordName={[edit?.room, edit?.group].filter(Boolean).join(" / ")}
+      message={edit?.group ? (edit.room ? `Move all ${edit.count} controls directly into ${edit.room}?` : "Remove this group from its controls?")
+        : `Clear this mobile room and its groups from ${edit?.count} controls?`}
+      warning="Devices, scenes and condo unit assignments will be kept."
+      confirmLabel={`Delete ${kind}`} cancelLabel="Cancel" closeLabel="Close" loading={busy} />
   </Stack>;
 }
 

@@ -19,7 +19,13 @@ export const mobileGroupSchema = z.object({
   deviceIds: z.array(z.string().min(1)).min(1).transform(ids => [...new Set(ids)]),
   mobileGroup: text.max(60).nullable(),
   mobileRoom: text.max(60).nullable().optional(),
-}).strict().refine(input => !input.mobileRoom || !!input.mobileGroup, "Select a group for this room.");
+}).strict();
+export const mobileLayoutEditSchema = z.object({
+  room: text.max(60).nullable(),
+  group: text.max(60).nullable(),
+  newName: text.max(60).nullable(),
+  count: z.number().int().positive(),
+}).strict().refine(input => !!input.room || !!input.group, "Select a room or group.");
 export const deviceUpdateSchema = z.object({
   name: text.optional(), icon: z.enum(["lightbulb", "fan", "ac", "curtain", "pump", "lock", "power", "tv", "scene"]).optional(),
   condoUnitId: room, status: z.enum(["Active", "Inactive"]).optional(),
@@ -71,12 +77,30 @@ async function findHub(db: PrismaClient, id: string) {
   return hub;
 }
 
+export async function editMobileLayout(db: PrismaClient, hubId: string, { room, group, newName, count }: z.infer<typeof mobileLayoutEditSchema>) {
+  return db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "AquaraHub" WHERE id = ${hubId} FOR UPDATE`;
+    const scope = { hubId, ...visibleAquaraDevice };
+    const destination = group ? { mobileRoom: room, mobileGroup: newName } : { mobileRoom: newName };
+    if (newName && await tx.aquaraDevice.count({ where: { ...scope, ...destination } })) {
+      throw new HttpError(409, "This name is already in use. Choose a different name.");
+    }
+    const result = await tx.aquaraDevice.updateMany({
+      where: { ...scope, mobileRoom: room, ...(group ? { mobileGroup: group } : {}) },
+      data: group ? { mobileGroup: newName } : newName ? { mobileRoom: newName } : { mobileRoom: null, mobileGroup: null },
+    });
+    if (result.count !== count) throw new HttpError(409, "The controls changed. Refresh and try again.");
+    return result;
+  });
+}
+
 export async function assignMobileGroup(db: PrismaClient, hubId: string, { deviceIds, mobileGroup, mobileRoom }: z.infer<typeof mobileGroupSchema>) {
   return db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "AquaraHub" WHERE id = ${hubId} FOR UPDATE`;
     const result = await tx.aquaraDevice.updateMany({
       where: { hubId, ...visibleAquaraDevice, id: { in: deviceIds } },
-      // Older admin clients omit mobileRoom. Preserve it unless ungrouping.
-      data: { mobileGroup, ...(mobileGroup === null ? { mobileRoom: null } : mobileRoom !== undefined ? { mobileRoom } : {}) },
+      // Omitting the room keeps each selected control in its own room.
+      data: { mobileGroup, ...(mobileRoom !== undefined ? { mobileRoom } : {}) },
     });
     if (result.count !== deviceIds.length) throw new HttpError(409, "The device list changed. Refresh and select the controls again.");
     return result;

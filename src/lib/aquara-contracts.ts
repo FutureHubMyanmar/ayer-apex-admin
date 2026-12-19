@@ -52,18 +52,22 @@ export function mobileDeviceName(name: string, sourceName?: string | null) {
 type MobilePlacement = { mobileRoom?: string | null; mobileGroup: string | null };
 
 export function groupByMobileRoom<T extends MobilePlacement>(devices: readonly T[]) {
-  const rooms = new Map<string | null, Map<string, T[]>>();
+  const rooms = new Map<string | null, { direct: T[]; groups: Map<string, T[]> }>();
   for (const device of devices) {
-    if (!device.mobileGroup) continue;
     const room = device.mobileRoom ?? null;
-    const groups = rooms.get(room) ?? new Map<string, T[]>();
-    const members = groups.get(device.mobileGroup) ?? [];
-    members.push(device);
-    groups.set(device.mobileGroup, members);
-    rooms.set(room, groups);
+    if (!room && !device.mobileGroup) continue;
+    if (!rooms.has(room)) rooms.set(room, { direct: [], groups: new Map() });
+    const { direct, groups } = rooms.get(room)!;
+    if (!device.mobileGroup) {
+      direct.push(device);
+    } else {
+      const members = groups.get(device.mobileGroup) ?? [];
+      members.push(device);
+      groups.set(device.mobileGroup, members);
+    }
   }
-  return Array.from(rooms, ([name, groups]) => ({
-    name, groups: Array.from(groups, ([name, members]) => ({ name, members })),
+  return Array.from(rooms, ([name, { direct, groups }]) => ({
+    name, direct, groups: Array.from(groups, ([name, members]) => ({ name, members })),
   }));
 }
 
@@ -71,11 +75,13 @@ export function groupByMobileRoom<T extends MobilePlacement>(devices: readonly T
 export function mobileControlLayout(devices: readonly (MobilePlacement & {
   id: string; name: string; controlType: string;
 })[]) {
+  const button = ({ id, name, controlType }: (typeof devices)[number]) => ({ deviceId: id, name, controlType });
   const rooms = groupByMobileRoom(devices).map(room => ({
     name: room.name,
+    buttons: room.direct.map(button),
     groups: room.groups.map(group => ({
       name: group.name,
-      buttons: group.members.map(({ id, name, controlType }) => ({ deviceId: id, name, controlType })),
+      buttons: group.members.map(button),
     })),
   }));
   // Flat clients need distinct headings for identically named groups in different rooms.

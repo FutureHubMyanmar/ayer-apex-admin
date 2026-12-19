@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import type { MatterAdapter } from "../src/lib/server/aquara/matter-adapter";
-import { assignMobileGroup, forgetHubSchema, hubUpdateData, hubUpdateSchema, mobileGroupSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
+import { assignMobileGroup, editMobileLayout, forgetHubSchema, hubUpdateData, hubUpdateSchema, mobileGroupSchema, mobileLayoutEditSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
 import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
@@ -18,8 +18,17 @@ test("Mobile groups preserve button order, IDs and types and skip ungrouped cont
     { name: "TV", buttons: buttons.map(b => ({ deviceId: b.id, name: b.name, controlType: "scene" })) },
     { name: "Lights", buttons: [{ deviceId: "7", name: "Lamp", controlType: "on-off" }] },
   ]);
-  assert.deepEqual(layout.rooms, [{ name: null, groups: layout.groups }]);
+  assert.deepEqual(layout.rooms, [{ name: null, buttons: [], groups: layout.groups }]);
   assert.deepEqual(mobileControlLayout([]), { rooms: [], groups: [] });
+});
+
+test("Room buttons work alone or beside groups without duplicating controls", () => {
+  const lamp = { id: "lamp", name: "Lamp", mobileRoom: "Meeting Room", mobileGroup: null, controlType: "on-off" };
+  const layout = mobileControlLayout([lamp, { ...lamp, id: "menu", mobileGroup: "TV", controlType: "scene" },
+    { ...lamp, id: "ac", mobileRoom: "Bedroom", controlType: "cooling" }, { ...lamp, id: "other", mobileRoom: null }]);
+  assert.deepEqual(layout.rooms.map(r => r.buttons.map(b => b.deviceId)), [["lamp"], ["ac"]]);
+  assert.deepEqual(layout.rooms[1].groups, []);
+  assert.deepEqual(layout.groups.flatMap(g => g.buttons.map(b => b.deviceId)), ["menu"]);
 });
 
 test("Room groups isolate TVs and keep cooling controls under Aircon", () => {
@@ -27,13 +36,37 @@ test("Room groups isolate TVs and keep cooling controls under Aircon", () => {
   const layout = mobileControlLayout([tv, { ...tv, id: "2", mobileRoom: "Living Room" },
     { ...tv, id: "3", mobileGroup: "Aircon", name: "AC", controlType: "cooling" }]);
   assert.deepEqual(layout.rooms, [
-    { name: "Meeting Room", groups: [
+    { name: "Meeting Room", buttons: [], groups: [
       { name: "TV", buttons: [{ deviceId: "1", name: "Menu", controlType: "scene" }] },
       { name: "Aircon", buttons: [{ deviceId: "3", name: "AC", controlType: "cooling" }] },
     ] },
-    { name: "Living Room", groups: [{ name: "TV", buttons: [{ deviceId: "2", name: "Menu", controlType: "scene" }] }] },
+    { name: "Living Room", buttons: [], groups: [{ name: "TV", buttons: [{ deviceId: "2", name: "Menu", controlType: "scene" }] }] },
   ]);
   assert.deepEqual(layout.groups.map(g => g.name), ["Meeting Room / TV", "Meeting Room / Aircon", "Living Room / TV"]);
+});
+
+test("Room and group edits respect scope, preserve endpoints and reject collisions or stale counts", async () => {
+  const room = { room: "Meeting Room", group: null, count: 2, newName: "Office" };
+  assert.equal(mobileLayoutEditSchema.safeParse({ ...room, room: null }).success, false);
+  let write: unknown;
+  let conflicts = 0;
+  const db = {
+    $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(db),
+    $queryRaw: async () => [],
+    aquaraDevice: { count: async () => conflicts, updateMany: async (args: unknown) => { write = args; return { count: 2 }; } },
+  } as unknown as PrismaClient;
+  const where = { hubId: "hub", sourceName: { not: null }, status: { not: "Hidden" }, mobileRoom: room.room };
+  await editMobileLayout(db, "hub", room);
+  assert.deepEqual(write, { where, data: { mobileRoom: "Office" } });
+  await editMobileLayout(db, "hub", { ...room, newName: null });
+  assert.deepEqual(write, { where, data: { mobileRoom: null, mobileGroup: null } });
+  for (const newName of ["TV 2", null]) {
+    await editMobileLayout(db, "hub", { ...room, group: "TV", newName });
+    assert.deepEqual(write, { where: { ...where, mobileGroup: "TV" }, data: { mobileGroup: newName } });
+  }
+  await assert.rejects(editMobileLayout(db, "hub", { ...room, count: 1 }), { status: 409 });
+  conflicts = 1;
+  await assert.rejects(editMobileLayout(db, "hub", room), { status: 409 });
 });
 
 test("Group writes only affect selected visible devices of this hub and reject stale selections", async () => {
@@ -44,15 +77,19 @@ test("Group writes only affect selected visible devices of this hub and reject s
   let write: unknown;
   const db = {
     $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(db),
+    $queryRaw: async () => [],
     aquaraDevice: { updateMany: async (args: unknown) => { write = args; return { count }; } },
   } as unknown as PrismaClient;
   const where = { hubId: "hub", id: { in: ["a", "b"] }, sourceName: { not: null }, status: { not: "Hidden" } };
   await assignMobileGroup(db, "hub", input);
   assert.deepEqual(write, { where, data: { mobileGroup: "TV" } });
-  assert.equal(mobileGroupSchema.safeParse({ ...input, mobileRoom: "Meeting Room", mobileGroup: null }).success, false);
+  await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileRoom: "Meeting Room", mobileGroup: null }));
+  assert.deepEqual(write, { where, data: { mobileGroup: null, mobileRoom: "Meeting Room" } });
   await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileRoom: " Meeting Room " }));
   assert.deepEqual(write, { where, data: { mobileGroup: "TV", mobileRoom: "Meeting Room" } });
   await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileGroup: null }));
+  assert.deepEqual(write, { where, data: { mobileGroup: null } });
+  await assignMobileGroup(db, "hub", mobileGroupSchema.parse({ ...input, mobileGroup: null, mobileRoom: null }));
   assert.deepEqual(write, { where, data: { mobileGroup: null, mobileRoom: null } });
   count = 1;
   await assert.rejects(assignMobileGroup(db, "hub", input), { status: 409 });

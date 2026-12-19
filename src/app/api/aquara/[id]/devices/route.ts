@@ -1,10 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
-import { assignMobileGroup, deviceInclude, mobileGroupSchema, requireAquaraAdmin, visibleAquaraDevice } from "@/lib/server/aquara/matter-service";
+import { assignMobileGroup, deviceInclude, editMobileLayout, mobileGroupSchema, mobileLayoutEditSchema, requireAquaraAdmin, visibleAquaraDevice } from "@/lib/server/aquara/matter-service";
 
 export const PATCH = handle(async (request: Request, { params }: { params: { id: string } }) => {
   await requireAquaraAdmin();
-  const input = mobileGroupSchema.parse(await request.json());
+  const body = await request.json();
+  if (body && Object.hasOwn(body, "newName")) {
+    return Response.json(await editMobileLayout(prisma, params.id, mobileLayoutEditSchema.parse(body)));
+  }
+  const input = mobileGroupSchema.parse(body);
   return Response.json(await assignMobileGroup(prisma, params.id, input));
 });
 
