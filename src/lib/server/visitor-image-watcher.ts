@@ -11,18 +11,20 @@ type Source = {
   folder: string;
   kind: RecognitionSource | "legacy" | "ztech" | "lpr" | "face-image" | "lpr-image" | "parking";
   localDrop?: boolean;
+  since?: string;
+  notificationTitle?: string;
 };
 export function configuredSources(): Source[] {
   const sources: Source[] = [];
   const seen = new Set<string>();
-  function add(folder: string | undefined, kind: Source["kind"], localDrop = false) {
+  function add(folder: string | undefined, kind: Source["kind"], localDrop = false, options?: Pick<Source, "since" | "notificationTitle">) {
     const dir = folder?.trim();
     if (!dir || dir.toLowerCase() === "null") return;
     const resolved = path.resolve(dir);
     const dedupeKey = `${kind}:${resolved.toLowerCase()}`;
     if (seen.has(dedupeKey)) return;
     seen.add(dedupeKey);
-    sources.push({ folder: resolved, kind, localDrop });
+    sources.push({ folder: resolved, kind, localDrop, ...options });
   }
   // These two folders contain preselected VIP events, including unnamed captures.
   add(process.env.VIP_FACE_IMAGE_FOLDER, "face-image");
@@ -41,6 +43,11 @@ export function configuredSources(): Source[] {
   add(path.join(process.cwd(), "ftp", "LPR"), "lpr-image", true);
   add(path.join(process.cwd(), "ftp", "LPR", "Allowlist"), "parking", true);
   add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
+  // Both VIP and Allowlist use the same Parking workflow, with independent cutoffs.
+  const vipSince = process.env.VIP_LPR_IMAGE_VIP_SINCE?.trim() || process.env.VIP_LPR_IMAGE_VIO_SINCE?.trim() || "";
+  const vipOptions = { since: vipSince, notificationTitle: "New VIP Car Arrived" };
+  add(path.join(process.cwd(), "ftp", "LPR", "VIP"), "parking", true, vipOptions);
+  add(process.env.VIP_LPR_IMAGE_VIP_FOLDER, "parking", false, vipOptions);
   return sources;
 }
 const visitorImageName = /^VIP\d{16}\.png$/i;
@@ -66,7 +73,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
   let failures = 0;
   const unavailable = new Set<string>();
   const processed = new Set<string>();
-  const scanFolder = async ({ folder, kind, localDrop }: Source) => {
+  const scanFolder = async ({ folder, kind, localDrop, since: sourceSince, notificationTitle }: Source) => {
     try {
       const entries = await readdir(folder, { withFileTypes: true });
       unavailable.delete(folder);
@@ -82,14 +89,14 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         if (processed.has(key)) continue;
         try {
         const info = await stat(file);
-        const cutoff = kind === "parking" ? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
+        const cutoff = kind === "parking" ? sourceSince ?? process.env.VIP_LPR_IMAGE_ALLOWED_SINCE
           : localDrop ? undefined
           : kind === "face-image" ? process.env.VIP_FACE_IMAGE_SINCE
           : kind === "lpr-image" ? process.env.VIP_LPR_IMAGE_SINCE
           : kind === "ztech" ? process.env.ZTECH_VIP_SINCE : undefined;
         if (cutoff) {
           const since = Date.parse(cutoff);
-          // A copy into the local Allowlist can retain the source modification date.
+          // A copy into the local parking folder can retain the source modification date.
           const receivedAt = kind === "parking" && localDrop
             ? Math.max(info.birthtimeMs, info.mtimeMs)
             : info.mtimeMs;
@@ -177,7 +184,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             assignees: { create: staff.map(({ id }) => ({ staffId: id })) },
           } });
           const visitorName = parking ? plate : visitorNameFromImage(entry.name, identity?.active ? identity.displayName : null);
-          const title = parking ? "Parking · Pending" : "New VIP Visitor";
+          const title = notificationTitle ?? (parking ? "Parking · Pending" : "New VIP Visitor");
           const message = parking ? (plate || "Unknown plate") + " · " + formatAppTime(capturedAt, "YYYY-MM-DD HH:mm:ss") + " MMT"
             : [code + ": " + (visitorName || "VIP visitor"), host, task.location,
             formatAppTime(capturedAt, "YYYY-MM-DD HH:mm:ss") + " MMT"].filter(Boolean).join(" · ");

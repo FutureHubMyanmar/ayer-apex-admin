@@ -25,6 +25,81 @@ test("the local LPR Allowlist is watched as a local drop when configured explici
   ]);
 });
 
+test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking staff member only", async t => {
+  const folder = await mkdtemp(join(tmpdir(), "vip-lpr-"));
+  const file = join(folder, "QA123_gate_FULL.jpg");
+  const crop = join(folder, "QA123_gate_PLATE.jpg");
+  const env = { ...process.env };
+  t.after(async () => {
+    for (const key of ["VIP_LPR_IMAGE_VIP_FOLDER", "VIP_LPR_IMAGE_SINCE", "VIP_LPR_IMAGE_VIP_SINCE", "VIP_LPR_IMAGE_VIO_SINCE"]) {
+      if (env[key] === undefined) delete process.env[key];
+      else process.env[key] = env[key];
+    }
+    await unlink(crop);
+    await unlink(file);
+    await rmdir(folder);
+  });
+  await writeFile(file, Buffer.from([255, 216, 255, 217]));
+  await utimes(file, 1700000000, 1700000000);
+  await writeFile(crop, Buffer.from([255, 216, 255, 217]));
+  await utimes(crop, 1700000010, 1700000010);
+  process.env.VIP_LPR_IMAGE_VIP_FOLDER = folder;
+  process.env.VIP_LPR_IMAGE_SINCE = "2030-01-01T00:00:00Z";
+  delete process.env.VIP_LPR_IMAGE_VIP_SINCE;
+  process.env.VIP_LPR_IMAGE_VIO_SINCE = "2023-11-14T22:13:21Z";
+  const source = () => configuredSources().filter(s => s.folder === folder);
+  assert.equal(source().length, 1);
+  assert.equal(source()[0].kind, "parking");
+  assert.equal(source()[0].since, process.env.VIP_LPR_IMAGE_VIO_SINCE);
+  const alerts: string[] = [];
+  const jobs: { staffId: string; title: string; body: string; data: Record<string, string> }[] = [];
+  const staff = [{ id: "parking1" }, { id: "parking2" }];
+  let stored = false;
+  const tx = {
+    $queryRaw: async () => [],
+    vipIdentity: { findUnique: async () => null },
+    counter: { upsert: async () => ({ value: 1 }) },
+    staff: { findMany: async ({ where }: any) => {
+      assert.equal(where.status, "Active");
+      assert.equal(where.staffType.is.status, "Active");
+      assert.deepEqual(where.staffType.is.name.in, ["Parking"]);
+      return staff;
+    } },
+    maintenanceRequest: { create: async () => ({ id: "req", code: "VIP-001" }) },
+    vipVisitor: { update: async () => ({}) },
+    workOrder: { create: async ({ data }: any) => {
+      assert.deepEqual(data.assignees.create, staff.map(({ id }) => ({ staffId: id })));
+      return { ...data, id: "task" };
+    } },
+    user: { findMany: async () => [] },
+    notification: { create: async ({ data }: any) => alerts.push(data.title) },
+    pushDelivery: { create: async ({ data }: any) => jobs.push(data) },
+    visitorImageImport: { create: async () => { stored = true; } },
+  };
+  const db = {
+    visitorImageImport: { findFirst: async () => stored ? { requestId: "req" } : null },
+    $transaction: async (run: (client: typeof tx) => Promise<boolean>) => run(tx),
+  } as unknown as typeof prisma;
+  const scan = async () => assert.equal((await createVisitorScanner(source(), db)())?.failures, 0);
+  await scan();
+  assert.equal(jobs.length, 0);
+  process.env.VIP_LPR_IMAGE_VIP_SINCE = "2023-11-14T22:13:20Z";
+  await scan();
+  await scan();
+  assert.deepEqual(alerts, ["New VIP Car Arrived", "New VIP Car Arrived"]);
+  assert.deepEqual(jobs.map(j => j.staffId), ["parking1", "parking2"]);
+  for (const job of jobs) {
+    assert.equal(job.data.type, "VIP_REQUEST_ASSIGNED");
+    assert.equal(job.data.host, "LPR");
+    assert.equal(job.data.visitorName, "QA123");
+    assert.equal(job.title, "New VIP Car Arrived");
+    assert.equal(job.data.plateNumber, "QA123");
+    assert.equal(job.data.parkingStatus, "Pending");
+    assert.equal(job.data.location, "Parking");
+    assert.ok(job.body.includes("QA123"));
+  }
+});
+
 test("VIP camera imports, deduplication and assignment notifications (rollback)", async () => {
   const folder = await mkdtemp(join(tmpdir(), "vip-test-"));
   const name = randomUUID().toUpperCase();

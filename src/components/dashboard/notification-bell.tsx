@@ -10,6 +10,10 @@ import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
 
+function webNotificationTitle(title: string) {
+  return title === "VIP task completed" ? "Payment Completed" : title;
+}
+
 const SERVICE_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
   "TASK_IN_PROGRESS",
@@ -113,7 +117,7 @@ export function NotificationBell() {
               item.type === "DELIVERY_RETURNED"
               ? "orange"
               : "blue";
-        setAlert({ title: item.title, message: item.message, color });
+        setAlert({ title: webNotificationTitle(item.title), message: item.message, color });
       }
     }
     seenCompletions.current = current;
@@ -198,7 +202,7 @@ export function NotificationBell() {
             return (
               <Menu.Item key={item.id} component={Link} href={href} onClick={() => {
                 void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
-              }}><Text size="sm" fw={500}>{item.title}</Text><Text size="xs">{item.message}</Text></Menu.Item>
+              }}><Text size="sm" fw={500}>{webNotificationTitle(item.title)}</Text><Text size="xs">{item.message}</Text></Menu.Item>
             );
           })}
           <Menu.Divider />
