@@ -45,7 +45,7 @@ export function configuredSources(): Source[] {
   add(process.env.VIP_LPR_IMAGE_ALLOWED_FOLDER, "parking");
   // Both VIP and Allowlist use the same Parking workflow, with independent cutoffs.
   const vipSince = process.env.VIP_LPR_IMAGE_VIP_SINCE?.trim() || process.env.VIP_LPR_IMAGE_VIO_SINCE?.trim() || "";
-  const vipOptions = { since: vipSince, notificationTitle: "New VIP Car Arrived" };
+  const vipOptions = { since: vipSince, notificationTitle: "VIP · Pending" };
   add(path.join(process.cwd(), "ftp", "LPR", "VIP"), "parking", true, vipOptions);
   add(process.env.VIP_LPR_IMAGE_VIP_FOLDER, "parking", false, vipOptions);
   return sources;

@@ -86,13 +86,13 @@ test("VIP LPR uses its own cutoff and queues one mobile alert per active Parking
   process.env.VIP_LPR_IMAGE_VIP_SINCE = "2023-11-14T22:13:20Z";
   await scan();
   await scan();
-  assert.deepEqual(alerts, ["New VIP Car Arrived", "New VIP Car Arrived"]);
+  assert.deepEqual(alerts, ["VIP · Pending", "VIP · Pending"]);
   assert.deepEqual(jobs.map(j => j.staffId), ["parking1", "parking2"]);
   for (const job of jobs) {
     assert.equal(job.data.type, "VIP_REQUEST_ASSIGNED");
     assert.equal(job.data.host, "LPR");
     assert.equal(job.data.visitorName, "QA123");
-    assert.equal(job.title, "New VIP Car Arrived");
+    assert.equal(job.title, "VIP · Pending");
     assert.equal(job.data.plateNumber, "QA123");
     assert.equal(job.data.parkingStatus, "Pending");
     assert.equal(job.data.location, "Parking");
