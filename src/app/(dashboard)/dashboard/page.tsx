@@ -26,7 +26,6 @@ import {
   Box,
   Progress,
   SimpleGrid,
-  ActionIcon,
   TextInput,
   Select,
   Pagination,
@@ -43,8 +42,6 @@ import {
   IconTools,
   IconReceipt,
   IconClock,
-  IconEdit,
-  IconTrash,
   IconSelector,
   IconChevronUp,
   IconChevronDown,
@@ -64,11 +61,14 @@ import Link from "next/link";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-import { useCrud } from "@/components/crud/use-crud";
 
 type DashboardData = {
   generatedAt?: string;
-  visitorActivity: { totalVisits: number; visitorsOnSite: number };
+  visitorActivity: {
+    totalVisits: number;
+    activeCount: number;
+    activeVisitors: { id: string; passNo: string; name: string; phone: string; host: string; date: string; type: string; href: string }[];
+  };
   queues?: { visitorApprovalsPending: number };
   today?: { visitorApprovalsRequested: number; visitorsCheckedIn: number };
   stats: Record<string, { value: string; diff: number; description: string }>;
@@ -93,7 +93,7 @@ const translations = {
     lastUpdate: "Last updated",
     registerVisitor: "Register Visitor",
     visitorActivity: "Visitor activity",
-    onSite: "On site now",
+    activeVisitors: "Active visitors",
     reviewPending: "Review pending",
     todayHint: "Myanmar time (Asia/Yangon)",
     pendingRequestedToday: "Requests today",
@@ -183,7 +183,7 @@ const translations = {
     lastUpdate: "နောက်ဆုံးရရှိချိန်",
     registerVisitor: "ဧည့်သည်မှတ်ပုံတင်ရန်",
     visitorActivity: "ဧည့်သည်စာရင်း",
-    onSite: "လက်ရှိရှိနေသူ",
+    activeVisitors: "\u101c\u1000\u103a\u101b\u103e\u102d\u1021\u101e\u102f\u1036\u1038\u1015\u103c\u102f\u1014\u1031\u101e\u1031\u102c\u0020\u1027\u100a\u1037\u103a\u101e\u100a\u103a\u1019\u103b\u102c\u1038",
     reviewPending: "စောင့်ဆိုင်းနေသူများကို ကြည့်ရန်",
     todayHint: "မြန်မာစံတော်ချိန် (Asia/Yangon)",
     pendingRequestedToday: "ယနေ့ တောင်းဆိုချက်များ",
@@ -292,20 +292,6 @@ export default function DashboardPage() {
   };
 
   const { data: dash, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard"), refetchInterval: 60000 });
-  const visitorCrud = useCrud("visitors");
-  const recentVisitors = visitorCrud.rows.map((v) => ({
-    row: v,
-    id: v.id,
-    passNo: v.passNo,
-    name: v.name,
-    phone: v.phone,
-    host: v.host,
-    time: v.time,
-    expectedOut: v.expectedOut,
-    type: v.type,
-    purpose: v.purpose,
-    status: v.inOut,
-  }));
   const monthlyExpenseData = dash?.expenseData ?? [];
 
   // Unit status breakdown for the occupancy card (live counts, colours from Settings)
@@ -321,7 +307,7 @@ export default function DashboardPage() {
   ].map((r) => ({ ...r, value: unitStatus[r.key] ?? 0, color: statusColors[r.key] ?? "#adb5bd" }));
   const occupancyPct = totalUnits ? Math.round(((unitStatus.Occupied ?? 0) / totalUnits) * 100) : 0;
 
-  const activeVisitors = recentVisitors.filter(v => v.status === "In");
+  const activeVisitors = dash?.visitorActivity?.activeVisitors ?? [];
   
   const visitorNames = Array.from(new Set(activeVisitors.map(v => v.name)));
   const hostUnits = Array.from(new Set(activeVisitors.map(v => v.host)));
@@ -329,7 +315,7 @@ export default function DashboardPage() {
   const query = visitorSearch.trim().toLowerCase();
   const filteredVisitors = activeVisitors.filter(v => {
     if (query && ![v.name, v.passNo, v.host, v.phone, v.type].some(value => String(value ?? "").toLowerCase().includes(query))) return false;
-    if (!dateRange.matches(v.row.date)) return false;
+    if (!dateRange.matches(v.date)) return false;
     const matchesName = !visitorNameFilter || v.name === visitorNameFilter;
     const matchesHost = !hostUnitFilter || v.host === hostUnitFilter;
     const matchesContact = !contactInfoFilter || v.phone.toLowerCase().includes(contactInfoFilter.toLowerCase());
@@ -379,7 +365,6 @@ export default function DashboardPage() {
   return (
     <Stack data-dashboard-overview gap="xl" pt={0} pb="md" px={0}>
       <Stack gap={16}>
-        {visitorCrud.modal}
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Stack gap={4}>
             <Title order={1} className="dashboard-heading" fz={{ base: 26, sm: 30 }}>{t.pageTitle}</Title>
@@ -419,8 +404,8 @@ export default function DashboardPage() {
           </Group>
           <div className={activity.metrics}>
             {[
-              { label: lang === "mm" ? "ဝင်ရောက်မှုစုစုပေါင်း" : "Total visits", value: dash?.visitorActivity?.totalVisits ?? 0, icon: IconUsers },
-              { label: t.onSite, value: dash?.visitorActivity?.visitorsOnSite ?? 0, icon: IconMapPin },
+              { label: lang === "mm" ? "\u1027\u100a\u1037\u103a\u101e\u100a\u103a\u1019\u103e\u1010\u103a\u1010\u1019\u103a\u1038" : "Visitor history", value: dash?.visitorActivity?.totalVisits ?? 0, icon: IconUsers },
+              { label: t.activeVisitors, value: dash?.visitorActivity?.activeCount ?? 0, icon: IconMapPin },
               { label: t.visitorsCheckedInToday, value: dash?.today?.visitorsCheckedIn ?? 0, icon: IconLogin },
               { label: t.pendingRequestedToday, value: dash?.today?.visitorApprovalsRequested ?? 0, icon: IconClipboardList },
             ].map(({ label, value, icon: Icon }) => (
@@ -553,7 +538,7 @@ export default function DashboardPage() {
       {/* Active Visitors - Full Width */}
       <ResourceListPanel
         title="Active Visitors"
-        subtitle="Currently on premises"
+        subtitle="Valid visitor passes and open VIP visits"
         exportSource={{ rows: sortedVisitors, columns: [["passNo", "name"], "host", "phone", "type"] }}
         search={visitorSearch}
         onSearchChange={value => { setVisitorSearch(value); setPage(1); }}
@@ -606,7 +591,7 @@ export default function DashboardPage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>{t.visitors.thType}</Text>}
               placeholder={t.visitors.filterType}
-              data={["Guest", "Delivery", "Service", "Contractor"]}
+              data={Array.from(new Set(activeVisitors.map(visitor => visitor.type)))}
               size="sm"
               radius="md"
               clearable
@@ -687,9 +672,7 @@ export default function DashboardPage() {
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4} justify="flex-end">
-                      <RecordViewLink href={`/dashboard/visitors/history/${visitor.id}`} record={visitor.name} />
-                      <ActionIcon variant="subtle" onClick={() => visitorCrud.openEdit(visitor.row)}><IconEdit size={16} /></ActionIcon>
-                      <ActionIcon variant="subtle" color="red" onClick={() => visitorCrud.confirmDelete(visitor.row)}><IconTrash size={16} /></ActionIcon>
+                      <RecordViewLink href={visitor.href} record={visitor.name} />
                     </Group>
                   </Table.Td>
                 </Table.Tr>

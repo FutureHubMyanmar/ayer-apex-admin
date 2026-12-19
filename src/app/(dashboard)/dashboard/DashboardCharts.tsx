@@ -47,14 +47,14 @@ export function DashboardCharts({
   const t = {
     en: {
       billingTrends: "Billing Trends",
-      billingSub: "Monthly billing revenue",
+      billingSub: "Monthly billed amounts",
       financeOverview: "Finance Overview",
       financeSub: "Income vs Expenses",
       bookingBills: "Invoice Bills",
       bookingSub: "Distribution of invoice bill statuses",
       labels: {
         utilities: "Utilities",
-        bills: "Bills",
+        bills: "Uncategorized",
         maintenance: "Maintenance",
         other: "Other",
         income: "Income",
@@ -74,7 +74,7 @@ export function DashboardCharts({
       bookingSub: "ငွေတောင်းခံလွှာ အခြေအနေများ ပြသမှု",
       labels: {
         utilities: "အသုံးအဆောင်များ",
-        bills: "ဘေလ်များ",
+        bills: "အမျိုးအစားမခွဲထားသော ဘေလ်များ",
         maintenance: "ပြုပြင်ထိန်းသိမ်းမှု",
         other: "အခြား",
         income: "ဝင်ငွေ",

@@ -51,6 +51,7 @@ const moduleRoots: Record<string, string[]> = {
 };
 const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
   property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
+  billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }, { en: "Parking Bills", mm: "ကားပါကင်ဘေလ်များ", href: "/dashboard/billing/parking-bills" }],
 };
 
 const visitorPages = (session: Session | null) => [
@@ -58,7 +59,6 @@ const visitorPages = (session: Session | null) => [
   { en: "Visitors", mm: "ဧည့်သည်များ", href: "/dashboard/visitors/registration" },
   ...(canReadServices(session) ? [vipVisitor] : []),
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
-  { en: "Visitor History", mm: "ဧည့်သည်မှတ်တမ်း", href: "/dashboard/visitors/history" },
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
 ];
 

@@ -2,13 +2,13 @@
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
-import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
+import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ActionIcon, Group, Image, Pagination, SimpleGrid, Stack, Table, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, Group, Image, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { IconEye, IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
@@ -19,6 +19,7 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 
 type VipPage = Awaited<ReturnType<typeof vipPage>>;
 const pageSize = 5;
+type VipRow = VipPage["rows"][number];
 
 export default function VipVisitorPage() {
   const router = useRouter();
@@ -26,7 +27,10 @@ export default function VipVisitorPage() {
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [query] = useDebouncedValue(search.trim(), 300);
-  const filters = { q: query, start: dateRange.startDate, end: dateRange.endDate };
+  const [sort, setSort] = useState<DataTableSort>({
+    key: "requestDateTime", direction: "desc",
+  });
+  const filters = { sort: sort.key, direction: sort.direction, q: query, start: dateRange.startDate, end: dateRange.endDate };
   const load = (number: number, size: number, signal?: AbortSignal) =>
     api<VipPage>("/api/vip-requests?" + new URLSearchParams({ ...filters, page: String(number), size: String(size) }), { signal });
   const { data, isLoading, isError } = useQuery({
@@ -57,6 +61,29 @@ export default function VipVisitorPage() {
     return rows;
   }
 
+  const current = data?.page ?? page;
+  const offset = (current - 1) * pageSize;
+  const details = (row: VipRow) => "/dashboard/visitors/vip-visitor/" + row.id;
+  const columns: DataTableColumn<VipRow>[] = [
+    { key: "image", label: "Image", render: row => (
+      <Image src={images?.[row.id] ?? "/ayar-apex-icon.svg"} alt={images?.[row.id] ? "VIP visitor" : "Image unavailable"}
+        w={56} h={56} fit="cover" radius="sm" fallbackSrc="/ayar-apex-icon.svg" />
+    ) },
+    { key: "code", label: "Visitor ID", sortKey: "code", render: row =>
+      <Text component={Link} href={details(row)} size="sm" fw={600} c="#b0163f" td="underline">{row.code}</Text> },
+    { key: "visitorName", label: "Name", sortKey: "visitorName", render: row => row.visitorName || "-" },
+    { key: "destination", label: "Location", sortKey: "destination", render: row => row.destination || "-" },
+    { key: "description", label: "Description", sortKey: "description", render: row => row.description },
+    { key: "status", label: "Status", sortKey: "status", render: row =>
+      <ListStatusBadge status={row.status}>{row.status || "Unknown"}</ListStatusBadge> },
+    { key: "requestDateTime", label: "Date", sortKey: "requestDateTime", render: row => row.requestDateTime },
+    { key: "actions", label: "Actions", align: "right", render: row => (
+      <ActionIcon component={Link} href={details(row)} variant="subtle" color="gray" aria-label={`View ${row.code}`}>
+        <IconEye size={16} />
+      </ActionIcon>
+    ) },
+  ];
+
   return (
     <Stack gap="xl">
       <VisitorBreadcrumb />
@@ -74,43 +101,18 @@ export default function VipVisitorPage() {
             <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>
-        {isError ? <Text c="red">Unable to load VIP requests.</Text> : (
-          <Table.ScrollContainer minWidth={800}>
-            <Table verticalSpacing="sm" highlightOnHover>
-              <Table.Thead bg="#b0163f"><Table.Tr>
-                <Table.Th data-export-select w={44}><ExportSelectAll ids={pageRows.map(record => String(record.id))} /></Table.Th>
-                <Table.Th c="white">No.</Table.Th><Table.Th c="white">Image</Table.Th><Table.Th c="white">Visitor ID</Table.Th>
-                <Table.Th c="white">Name</Table.Th>
-                <Table.Th c="white">Location</Table.Th>
-                <Table.Th c="white">Description</Table.Th>
-                <Table.Th c="white">Status</Table.Th>
-                <Table.Th c="white" aria-sort="descending">Date ↓</Table.Th><Table.Th data-actions-column c="white" ta="right" aria-label="Actions"></Table.Th>
-              </Table.Tr></Table.Thead>
-              <Table.Tbody>
-                {pageRows.map((row, index) => <Table.Tr key={row.id} style={{ cursor: "pointer" }}
-                  onClick={(event) => {
-                    if (!(event.target as Element).closest("a")) router.push(`/dashboard/visitors/vip-visitor/${row.id}`);
-                  }}>
-                  <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td>
-                  <Table.Td>{((data?.page ?? page) - 1) * pageSize + index + 1}</Table.Td><Table.Td><Image src={images?.[row.id] ?? "/ayar-apex-icon.svg"} alt={images?.[row.id] ? "VIP visitor" : "Image unavailable"} w={56} h={56} fit="cover" fallbackSrc="/ayar-apex-icon.svg" /></Table.Td><Table.Td>{row.code}</Table.Td>
-                  <Table.Td>{row.visitorName || "–"}</Table.Td>
-                  <Table.Td>{row.destination || "-"}</Table.Td>
-                  <Table.Td>{row.description}</Table.Td>
-                  <Table.Td>
-                    <ListStatusBadge status={row.status}>{row.status || "Unknown"}</ListStatusBadge>
-                  </Table.Td>
-                  <Table.Td>{row.requestDateTime}</Table.Td>
-                  <Table.Td><Group justify="flex-end"><ActionIcon component={Link} href={`/dashboard/visitors/vip-visitor/${row.id}`} variant="subtle" color="gray" aria-label={`View ${row.code}`}><IconEye size={16} /></ActionIcon></Group></Table.Td>
-                </Table.Tr>)}
-                {!total && <Table.Tr><Table.Td colSpan={10}><Text ta="center" c="dimmed">{isLoading ? "Loading VIP requests…" : "No VIP requests found."}</Text></Table.Td></Table.Tr>}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        )}
-        <Group justify="space-between" mt="md">
-          <Text size="sm" c="dimmed">Showing {total ? ((data?.page ?? page) - 1) * pageSize + 1 : 0} to {Math.min((data?.page ?? page) * pageSize, total)} of {total} entries</Text>
-          <Pagination total={Math.max(1, Math.ceil(total / pageSize))} value={data?.page ?? page} onChange={setPage} color="#b0163f" />
-        </Group>
+        <ResponsiveDataTable label="VIP Visitor List" rows={pageRows} columns={columns} rowKey={row => row.id}
+          onRowClick={row => router.push(details(row))} serialNumber={{ label: "No." }}
+          sort={sort} onSort={key => {
+            setSort({ key, direction: sort.key === key && sort.direction === "asc" ? "desc" : "asc" });
+            setPage(1);
+          }}
+          loading={isLoading}
+          message={isError ? "Unable to load VIP requests." : !total && !isLoading ? "No VIP requests found." : undefined}
+          footer={`Showing ${total ? offset + 1 : 0} to ${Math.min(offset + pageSize, total)} of ${total} entries`}
+          pagination={{ page: current, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)), onChange: setPage,
+            label: "VIP visitors", previousLabel: "Previous", nextLabel: "Next", pageLabel: n => "Page " + n }}
+        />
       </ResourceListPanel>
     </Stack>
   );

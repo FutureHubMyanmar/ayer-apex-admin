@@ -75,7 +75,7 @@ export function menuSelect(model: string, included?: Row) {
     staff: "id code name userId phone email position staffTypeId department joinDate status createdAt mobilePassword",
     invoice: "id code unitId residentId amount issueDate dueDate status note",
     maintenanceFee: "id code unitId amount month dueDate status createdAt",
-    utilityBill: "id code unitId typeId reading amount month dueDate status",
+    utilityBill: "id code unitId typeId reading amount month dueDate status createdAt",
     visitor: "id code name phone unitId type purpose checkIn expectedOut checkOut status",
     familyMember: "id code name residentId relation age phone status createdAt",
     moveRequest: "id code type residentName phone unitId date remark status",

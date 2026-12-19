@@ -1,3 +1,5 @@
+import path from "node:path";
+
 export type RecognitionSource = "face" | "alpr";
 
 export function visitorNameFromImage(fileName?: string | null, displayName?: string | null) {
@@ -18,4 +20,14 @@ export function recognitionKey(source: RecognitionSource, event: unknown) {
 
 export function parkingPlate(fileName?: string | null) {
   return fileName?.replace(/\.[^.]+$/, "").split("_")[0].trim() ?? "";
+}
+
+export function isVipParkingImage(filePath?: string | null) {
+  if (!filePath) return false;
+  const normalize = (value: string) => value.replaceAll("\\", "/").toLowerCase();
+  // The importer stores the original absolute path, including for older captures.
+  const folder = path.posix.dirname(normalize(filePath));
+  const configuredFolder = process.env.VIP_LPR_IMAGE_VIP_FOLDER?.trim();
+  return folder.endsWith("/lpr/vip") ||
+    (!!configuredFolder && folder === normalize(path.resolve(configuredFolder)).replace(/\/+$/, ""));
 }

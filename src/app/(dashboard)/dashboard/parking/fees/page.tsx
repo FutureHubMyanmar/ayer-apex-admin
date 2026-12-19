@@ -158,6 +158,7 @@ export default function ParkingFeesPage() {
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
+                  {item.invoiceId && <Text size="xs" c="dimmed">{item._raw.unitNumber}</Text>}
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -188,9 +189,9 @@ export default function ParkingFeesPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    {item.invoiceId ? <ActionIcon component={Link} href={`/dashboard/billing/invoice/${item.invoiceId}`} variant="subtle" color="gray" title="View invoice"><IconEye size={16} /></ActionIcon> : <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>}
+                    {!item.invoiceId && <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>}
+                    {!item.invoiceId && <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>}
                   </Group>
                 </Table.Td>
               </Table.Tr>

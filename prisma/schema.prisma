@@ -658,6 +658,7 @@ model MaintenanceRequest {
 }
 
 model WorkOrder {
+  parkingBill ParkingFee?
   // Read the image bytes only from the authorized photo endpoint.
   startPhoto Bytes? @ignore
   completionPhoto Bytes? @ignore
@@ -786,6 +787,11 @@ model GuestParking {
 }
 
 model ParkingFee {
+  workOrderId String?    @unique
+  workOrder   WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  plateNumber String?
+  recordedBy  String?
+  arrivedAt   DateTime?
   id        String       @id @default(cuid())
   code      String       @unique
   vehicleId String?

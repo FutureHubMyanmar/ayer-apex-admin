@@ -12,7 +12,7 @@ const base = (resource: string) => `/api/resources/${resource}`;
 const LIVE_RESOURCES = new Set([
   "payments",
   "invoices",
-  "maintenance-fees",
+  "maintenance-fees", "late-fees", "parking-fees",
   "utility-bills", "internet-bills", "entertainment-bills",
   "maintenance-requests",
   "work-orders",

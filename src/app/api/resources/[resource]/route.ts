@@ -1,6 +1,9 @@
+import { invoiceListCharges } from "@/lib/server/invoice-list-charges";
+import { dashboardScope } from "@/lib/server/dashboard-summary";
+import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { clientIp, handle, requireSession } from "@/lib/server/session";
-import { createRecord, getResource, listRecords } from "@/lib/server/crud";
+import { createRecord, getResource, listRecords, getFormatCtx, serializeRow } from "@/lib/server/crud";
 import { writeAccessLog } from "@/lib/server/access-log";
 
 type Ctx = { params: { resource: string } };
@@ -10,7 +13,17 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req: Request, { params }: Ctx) => {
   const session = await requireSession();
   const def = getResource(params.resource);
-  return NextResponse.json(await listRecords(def, new URL(req.url).searchParams, session));
+  const query = new URL(req.url).searchParams;
+  const rows = await listRecords(def, query, session);
+  if (params.resource === "parking-fees" && !query.size) {
+    const charges = await invoiceListCharges(prisma, params.resource, dashboardScope(getResource("invoices"), session));
+    const ctx = await getFormatCtx();
+    const merged = [...rows, ...charges.map(charge => ({
+      ...serializeRow(def, charge, ctx), invoiceId: charge.invoiceId,
+    }))];
+    return NextResponse.json(merged.sort((a, b) => b._raw.createdAt.localeCompare(a._raw.createdAt)));
+  }
+  return NextResponse.json(rows);
 });
 
 export const POST = handle(async (req: Request, { params }: Ctx) => {

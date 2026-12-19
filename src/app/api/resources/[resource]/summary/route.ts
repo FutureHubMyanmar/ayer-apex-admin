@@ -1,3 +1,6 @@
+import { chargeResources, invoiceListCharges } from "@/lib/server/invoice-list-charges";
+import { effectiveStatus } from "@/lib/server/resources/billing";
+import { appDayjs } from "@/lib/date-time";
 import { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -17,7 +20,7 @@ async function summary(resource: string, session: Session, trend: boolean, perio
   const dateField = fields.has("createdAt") ? "createdAt" : fields.has("timestamp") ? "timestamp" : null;
   if (!dateField) throw new HttpError(404, "This resource has no dashboard summary");
   const delegate = (prisma as unknown as Record<string, SummaryDelegate>)[def.model];
-  return summarizeRecords(delegate, {
+  const result = await summarizeRecords(delegate, {
     where,
     dateField,
     statusField: fields.has("status") ? "status" : undefined,
@@ -25,6 +28,35 @@ async function summary(resource: string, session: Session, trend: boolean, perio
     trend,
     period,
   });
+  if (chargeResources.has(resource)) {
+    const charges = await invoiceListCharges(prisma, resource, dashboardScope(getResource("invoices"), session));
+    const dated = def.model === "utilityBill" || def.model === "maintenanceFee";
+    if (dated) {
+      const overdue = await delegate.count({ where: { AND: [where, { status: "Unpaid", dueDate: { lt: period.now.startOf("day").toDate() } }] } });
+      const unpaid = result.statuses.find(entry => entry.name === "Unpaid");
+      if (overdue && unpaid) {
+        unpaid.value -= overdue;
+        const existing = result.statuses.find(entry => entry.name === "Overdue");
+        if (existing) existing.value += overdue;
+        else result.statuses.push({ name: "Overdue", value: overdue });
+        result.statuses = result.statuses.filter(entry => entry.value > 0);
+      }
+    }
+    for (const charge of charges) {
+      const month = appDayjs(charge.createdAt).format("YYYY-MM");
+      result.total++;
+      if (month === period.start.format("YYYY-MM")) result.thisMonth++;
+      const point = result.trend.find(entry => entry.month === month);
+      if (point) point.value++;
+      const name = dated
+        ? effectiveStatus(charge.status, charge.dueDate) : charge.status;
+      const status = result.statuses.find(entry => entry.name === name);
+      if (status) status.value++;
+      else result.statuses.push({ name, value: 1 });
+    }
+    result.statuses.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+  }
+  return result;
 }
 
 export const GET = handle(async (req: Request, { params }: { params: { resource: string } }) => {

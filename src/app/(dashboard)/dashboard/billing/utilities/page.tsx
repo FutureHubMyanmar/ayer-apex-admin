@@ -211,6 +211,7 @@ export default function UtilityBillsPage() {
                 <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(item.id)} /></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700}>{item.code}</Text>
+                  {item.invoiceId && <Text size="xs" c="dimmed">Invoice</Text>}
                 </Table.Td>
                 <Table.Td>
                   <Group gap="sm">
@@ -238,9 +239,9 @@ export default function UtilityBillsPage() {
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href={`/dashboard/billing/utilities/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon component={Link} aria-label={item.invoiceId ? "View invoice" : "View bill"} href={item.invoiceId ? `/dashboard/billing/invoice/${item.invoiceId}` : `/dashboard/billing/utilities/${item.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
+                    {!item.invoiceId && <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>}
+                    {!item.invoiceId && <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>}
                   </Group>
                 </Table.Td>
               </Table.Tr>
