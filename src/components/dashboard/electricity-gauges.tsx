@@ -211,6 +211,7 @@ export function ElectricityGauges({ language, fixedScope, linkToRecords = false,
         {live ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
             label={t.livePower}
+            numberedScale
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
             capacity={100}
@@ -220,6 +221,7 @@ export function ElectricityGauges({ language, fixedScope, linkToRecords = false,
           />
           <GaugeCard
             label={t.liveCost}
+            numberedScale
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
             capacity={50_000}

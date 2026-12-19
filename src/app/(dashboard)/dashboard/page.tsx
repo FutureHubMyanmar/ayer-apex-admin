@@ -42,8 +42,6 @@ import {
   IconBuilding,
   IconTools,
   IconReceipt,
-  IconArrowUpRight,
-  IconArrowDownRight,
   IconClock,
   IconEdit,
   IconTrash,
@@ -367,8 +365,6 @@ export default function DashboardPage() {
 
   const cards = stats.map((base) => {
     const live = dash?.stats?.[base.id];
-    const diff = live?.diff ?? 0;
-    const DiffIcon = diff > 0 ? IconArrowUpRight : IconArrowDownRight;
     return {
       id: base.id,
       icon: base.icon,
@@ -376,7 +372,6 @@ export default function DashboardPage() {
       label: t.stats[base.id],
       value: live?.value ?? "?",
       description: live?.description ?? t.stats[base.description],
-      note: <><DiffIcon size={12} />{Math.abs(diff)}%</>,
       active: false,
     };
   });
