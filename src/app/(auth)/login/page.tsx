@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth";
 import { allowMaxDemoLogin, MAX_DEMO_ADMIN } from "@/lib/server/max-demo-login";
-import { Box, Paper, Text, Center, Image, Title } from "@mantine/core";
+import { Box, Paper, Title, Text, Center, Image } from "@mantine/core";
 import { AuthForm } from "@/components/auth/auth-form";
 import { DASHBOARD_NETWORK_HEADER, trustedDashboardAccount } from "@/lib/server/trusted-dashboard-network";
 
@@ -39,13 +39,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Record
       }}
     >
       <Paper p={{ base: 24, sm: 40 }} radius={16} shadow="sm" style={{ width: 450, maxWidth: "calc(100% - 32px)", background: "white" }}>
-        <Center mb="md">
+        <Center mb="md" h={82} style={{ overflow: "hidden", alignItems: "flex-start" }}>
           <Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex logo" h={96} w={144} fit="contain" />
         </Center>
-        <Title order={1} ta="center" size="h2" c="var(--mantine-primary-color-filled)" mb="xs">Ayer Apex</Title>
-        <Text ta="center" c="dimmed" size="sm" mb={30}>
-          Smart Solution Management Portal
-        </Text>
+        <Title order={1} ta="center" size="h2" c="var(--mantine-primary-color-filled)" mb="xs">
+          Ayer Apex
+        </Title>
+        <Text ta="center" size="sm" c="dimmed" mb="lg">Sign in to your account</Text>
         <AuthForm passwordSignInHref={passwordSignInHref} defaultEmail={demoEmail} savedDemoLogin={savedDemoLogin} destination={destination} />
       </Paper>
     </Box>

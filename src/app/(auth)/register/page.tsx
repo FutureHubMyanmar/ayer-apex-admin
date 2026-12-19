@@ -22,16 +22,13 @@ export default async function RegisterPage() {
       }}
     >
       <Paper p={{ base: 24, sm: 40 }} radius={16} shadow="sm" style={{ width: 450, maxWidth: "calc(100% - 32px)", background: "white" }}>
-        <Center mb="md">
+        <Center mb="md" h={82} style={{ overflow: "hidden", alignItems: "flex-start" }}>
           <Image src="/ayar-apex-emblem.jpg" alt="Ayer Apex logo" h={96} w={144} fit="contain" />
         </Center>
-        <Title order={1} ta="center" size="h2" c="var(--mantine-primary-color-filled)" mb="xs">Ayer Apex</Title>
-        <Title order={2} ta="center" mb="lg" c="var(--mantine-primary-color-filled)">
-          Register
+        <Title order={1} ta="center" size="h2" c="var(--mantine-primary-color-filled)" mb="xs">
+          Ayer Apex
         </Title>
-        <Text ta="center" c="dimmed" size="sm" mb={30}>
-          Create a new account
-        </Text>
+        <Text ta="center" size="sm" c="dimmed" mb="lg">Create your account</Text>
         <RegisterForm />
       </Paper>
     </Box>
