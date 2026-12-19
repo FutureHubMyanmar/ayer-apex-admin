@@ -18,7 +18,7 @@ export async function GET() {
     const rows = await prisma.notification.findMany({
       where,
       include: { request: { select: { code: true, status: true } } },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 80,
     });
     const deduped: typeof rows = [];
@@ -32,8 +32,10 @@ export async function GET() {
       deduped.push(row);
       if (deduped.length >= 50) break;
     }
+    const now = Date.now();
     return NextResponse.json(deduped.map(row => ({
       ...row,
+      recentArrival: (row.type === "VIP_ARRIVAL" || row.type === "VIP_REQUEST_ASSIGNED") && now - row.createdAt.getTime() <= 30_000,
       createdAt: appISOString(row.createdAt),
       readAt: row.readAt ? appISOString(row.readAt) : null,
     })));

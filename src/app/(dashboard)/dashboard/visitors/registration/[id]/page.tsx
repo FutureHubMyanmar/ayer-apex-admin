@@ -187,7 +187,7 @@ export default function VisitorRegistrationDetailPage() {
       subtitle={[code, name, type, registeredAt && t.registered + " " + registeredAt].filter(Boolean).join(" · ")}
       actions={<div className={styles.desktopActions}>{actionButtons}</div>}
       cards={[
-        { label: lang === "mm" ? "အခြေအနေ" : "Status", value: status ? <Status status={status} dot /> : "—" },
+        { label: lang === "mm" ? "အခြေအနေ" : "Status", value: status ? <span className={styles.summaryStatus}><Status status={status} dot /></span> : "—" },
         { label: t.hostUnit, value: <PropertyLink resource="units" id={item._raw.hostUnitId} label={hostUnit} /> },
         { label: t.validFrom, value: from || "—" }, { label: t.validTo, value: to || "—" },
       ]}

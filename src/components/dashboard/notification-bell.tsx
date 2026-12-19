@@ -1,5 +1,6 @@
 "use client";
 
+import { notifications } from "@mantine/notifications";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const completionQuery = useQuery({
     queryKey: ["dashboard-service-notifications"],
-    queryFn: () => api<{ id: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
+    queryFn: () => api<{ id: string; userId: string; recentArrival: boolean; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
     refetchInterval: 3000,
     retry: false,
   });
@@ -69,7 +70,31 @@ export function NotificationBell() {
   useEffect(() => {
     if (!completionQuery.data) return;
     const current = new Set(completionQuery.data.map((item) => item.id));
-    if (seenCompletions.current) for (const item of completionQuery.data) {
+    for (const item of completionQuery.data) {
+      if (item.type === "VIP_ARRIVAL" || item.type === "VIP_REQUEST_ASSIGNED") {
+        if (item.readAt || seenCompletions.current?.has(item.id)) continue;
+        if (!seenCompletions.current && !item.recentArrival) continue;
+        const key = "vip-popup:" + item.userId;
+        const id = key + ":" + (item.requestId ?? item.id);
+        try {
+          const shown: string[] = JSON.parse(sessionStorage.getItem(key) ?? "[]");
+          if (shown.includes(id)) continue;
+          sessionStorage.setItem(key, JSON.stringify([id, ...shown.slice(0, 99)]));
+        } catch { /* Storage may be disabled. Mantine still deduplicates visible IDs. */ }
+        const href = item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
+        notifications.show({
+          id, title: item.title, color: "#b0163f", icon: <IconBell size={18} />,
+          position: "bottom-right", autoClose: 15000, withCloseButton: true,
+          message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
+            onClick={() => {
+              notifications.hide(id);
+              void api("/api/notifications", { method: "PATCH", json: { id: item.id } })
+                .then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
+            }}>{item.message}</Link>,
+        });
+        continue;
+      }
+      if (!seenCompletions.current) continue;
       if (SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt && !seenCompletions.current.has(item.id)) {
         const color =
           item.type === "TASK_COMPLETED" ||
@@ -83,8 +108,6 @@ export function NotificationBell() {
               item.type === "REQUEST_SUBMITTED" ||
               item.type === "BOOKING_REQUESTED" ||
               item.type === "FEEDBACK_SUBMITTED" ||
-              item.type === "VIP_REQUEST_ASSIGNED" ||
-              item.type === "VIP_ARRIVAL" ||
               item.type === "VIP_CANCELLED" ||
               item.type === "DELIVERY_ARRIVED" ||
               item.type === "DELIVERY_RETURNED"
@@ -94,7 +117,7 @@ export function NotificationBell() {
       }
     }
     seenCompletions.current = current;
-  }, [completionQuery.data]);
+  }, [completionQuery.data, queryClient]);
   const { data: counts } = useQuery({
     queryKey: ["pending-counts"],
     queryFn: () => api<Record<string, number>>("/api/notifications/pending"),
