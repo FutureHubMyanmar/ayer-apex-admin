@@ -47,9 +47,10 @@ export function ResidentCard({ row, title }: { row: ResourceRow; title: string }
   </SectionCard>;
 }
 
-export function TaskRecords({ filters, title, renderAssignmentAction }: {
+export function TaskRecords({ filters, title, renderAssignmentAction, renderActions }: {
   filters: Record<string, string>;
   title: string;
+  renderActions?: (task: ResourceRow) => ReactNode;
   renderAssignmentAction?: (task: ResourceRow) => ReactNode;
 }) {
   const { lang } = useTranslation();
@@ -63,5 +64,6 @@ export function TaskRecords({ filters, title, renderAssignmentAction }: {
         : undefined],
       ["priority", mm ? "ဦးစားပေး" : "Priority"],
       ["status", mm ? "အခြေအနေ" : "Status"],
+      ...(renderActions ? [["view", mm ? "လုပ်ဆောင်ချက်များ" : "Actions", renderActions] as [string, string, typeof renderActions]] : []),
     ]} />;
 }

@@ -87,7 +87,7 @@ export function RelatedRecords({ resource, filters, columns, title, icon, action
       columns={columns.map(([key, label, render]) => ({
         key, label, sortKey: render && key === "view" ? undefined : key,
         render: render ?? ((row: ResourceRow) => key === "status"
-          ? <Badge color={statusColor(row.status)} variant="light">{text(row.status)}</Badge> : text(row[key])),
+          ? <Badge color={resource === "work-orders" && row.status === "In Progress" ? "blue" : statusColor(row.status)} variant="light">{text(row.status)}</Badge> : text(row[key])),
       }))}
       sort={sort} onSort={key => {
         setSort({ key, direction: sort?.key === key && sort.direction === "asc" ? "desc" : "asc" });
