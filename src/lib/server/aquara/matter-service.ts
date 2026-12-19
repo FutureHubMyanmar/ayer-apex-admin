@@ -340,7 +340,10 @@ export async function executeMatterCommand(db: PrismaClient, input: CommandInput
     const reportedCooling = coolingCommand
       ? await adapter.setCooling!(device.hub.nodeId, device.endpointId, device.uniqueId, coolingCommand)
       : null;
-    const reportedState = on !== null ? (await adapter.setOnOff(device.hub.nodeId, device.endpointId, on, device.uniqueId)).reportedState : null;
+    const retryRead = device.icon === "lightbulb" || device.icon === "power";
+    const reportedState = on !== null
+      ? (await adapter.setOnOff(device.hub.nodeId, device.endpointId, on, device.uniqueId, retryRead)).reportedState
+      : null;
     const confirmed = coolingCommand
       ? ("mode" in coolingCommand ? reportedCooling?.mode === coolingCommand.mode : reportedCooling?.setpoint?.celsius === coolingCommand.setpointCelsius)
       : reportedState === on;

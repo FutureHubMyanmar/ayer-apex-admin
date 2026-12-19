@@ -24,7 +24,7 @@ For DioException inspect only `e.requestOptions.uri.origin`, `e.requestOptions.u
 
 For the A-1001 pilot send door commands to `https://192.168.16.145:8443/api/mobile/access-control/door`. Match the host to `INTERCOM_LAN_IP` in the root `.env` and the server certificate. The HTTP development server on port 3000 rejects door commands. Use the trusted pilot CA and resident login on 8443. Never retry an old command after changing origin.
 
-Use POST /api/mobile/login with phone and password. Use the returned token on the same trusted HTTPS origin. This route works on the HTTPS admin backend independently of SIP. The shared 8443 test server still requires its existing intercom setup and only allows its designated test login. Require a deliberate tap and confirmation for each command. Disable automatic retries and duplicate taps. This endpoint is independent of call state. A signed-in, designated pilot resident can send a command even outside a call when enabled.
+Use POST /api/mobile/login with phone and password. Use the returned token on the same trusted HTTPS origin. This route works on the HTTPS admin backend independently of SIP. The shared 8443 test server still requires its existing intercom setup and accepts door logins from active residents in the configured unit when door control is enabled. Intercom access remains separately restricted. Require a deliberate tap and confirmation for each command. Disable automatic retries and duplicate taps. This endpoint is independent of call state. Each command checks the current unit assignment of the signed-in resident, including outside a call.
 
 ```http
 POST /api/mobile/access-control/door HTTP/1.1
@@ -42,7 +42,7 @@ On 400 check the JSON, on 401 sign in again, on 403 check pilot assignment, on 4
 
 1. Confirm the correct door under HikCentral Access Control and obtain its access point index code from the authorized OpenAPI door list. Do not assume it matches the visitor access level, device IP, room or SIP number.
 2. Verify the installed OpenAPI version supports [door control](https://qhub.md/upload/iblock/ce0/4rz6pxxg6l5rx3aoejhzugdj49p08f9s/OpenAPI.pdf#page=331), type 2 open and type 1 close. Confirm safe latch behavior and emergency egress with the operator. Do not use this pilot for motorized gates.
-3. Verify the configured INTEGRATION_HIKCENTRAL_* account has permission for the intended door only, the HTTPS certificate covers the origin and the server trusts its CA. Check HIKCENTRAL_PILOT_DOOR_RESIDENT_ID and HIKCENTRAL_PILOT_DOOR_UNIT_ID. Keep the feature disabled until verified.
+3. Verify the configured INTEGRATION_HIKCENTRAL_* account has permission for the intended door only, the HTTPS certificate covers the origin and the server trusts its CA. Set HIKCENTRAL_PILOT_DOOR_UNIT_ID to the database ID of the authorized unit. All active residents assigned to it with mobile access can use this door. Keep the feature disabled until verified.
 4. Set HIKCENTRAL_PILOT_DOOR_INDEX_CODE to the verified code and HIKCENTRAL_PILOT_DOOR_ENABLED=true in the pilot server environment. Restart the single 8443 pilot process between calls using `node --env-file=.env --import tsx scripts/intercom-lan.ts`. Leave other instances disabled. Cooldown is per process.
 5. Test with someone at the door. Verify access logs and re-locking. To disable, set the flag false and restart the pilot.
 

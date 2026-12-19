@@ -134,12 +134,11 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
         </Badge>
       </Table.Td>
       <Table.Td>
-        <Badge variant="dot" color={statusColor(row.status)}>
-          {row.status === "Completed" ? "Done" : row.status}
-        </Badge>
-        {row.followUpOfId && (
-          <Badge size="xs" color="grape" variant="light" mt={4} display="block">
-            Follow-up
+        {row.followUpOfId && row.status === "Pending" ? (
+          <Badge variant="light" color="grape">Follow-up</Badge>
+        ) : (
+          <Badge variant="dot" color={statusColor(row.status)}>
+            {row.status === "Completed" ? "Done" : row.status}
           </Badge>
         )}
       </Table.Td>

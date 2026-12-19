@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { clientIp, handle, HttpError } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
+import { pilotDoorUnit } from "@/lib/server/hikcentral/door-unit";
 import { createHikCentralOpenApiClient, hikCentralEnvironment } from "@/lib/server/hikcentral/openapi";
 
 const command = z.object({ action: z.enum(["open", "close"]) }).strict();
@@ -13,10 +14,11 @@ let nextAllowed = 0;
 export const POST = handle(async (req: Request) => {
   const resident = await requireResident(req);
   const unit = requireUnit(resident);
-  if (!process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID || !process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID) {
+  const doorUnit = pilotDoorUnit();
+  if (!doorUnit) {
     throw new HttpError(503, "Door control unavailable");
   }
-  if (resident.id !== process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID || unit !== process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID) {
+  if (unit !== doorUnit) {
     throw new HttpError(403, "Outside pilot");
   }
   const door = process.env.HIKCENTRAL_PILOT_DOOR_INDEX_CODE?.trim();

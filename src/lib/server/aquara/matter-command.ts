@@ -1,4 +1,27 @@
 import type { MatterCoolingCommand } from "@/lib/aquara-contracts";
+import { setTimeout as delay } from "node:timers/promises";
+
+// A bridged switch can still report its old value just after acknowledgement.
+// Poll only the attribute, sharing the original read timeout across attempts.
+export async function confirmSwitchState(
+  desired: boolean,
+  read: (signal: AbortSignal) => Promise<boolean | null>,
+  retry: boolean,
+) {
+  const signal = AbortSignal.timeout(10000);
+  let last: boolean | null = null;
+  for (const wait of retry ? [0, 250, 500, 1000] : [0]) {
+    if (signal.aborted) break;
+    try {
+      if (wait) await delay(wait, undefined, { signal });
+      last = (await read(signal)) ?? last;
+      if (last === desired) break;
+    } catch {
+      // A read failure does not invalidate an acknowledged command.
+    }
+  }
+  return last;
+}
 
 // Matter On/Off commands have a void payload. Passing {} fails SDK validation
 // before any network request is sent.

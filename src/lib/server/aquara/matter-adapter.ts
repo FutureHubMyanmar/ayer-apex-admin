@@ -4,7 +4,7 @@ import type { ClientNode } from "@matter/main";
 import type { MatterCoolingCommand, MatterCoolingView, MatterPairPhase } from "@/lib/aquara-contracts";
 import { HttpError } from "@/lib/server/session";
 import { parseMatterSetupCode } from "./matter-setup-code";
-import { matterCoolingRequest, matterOnOffRequest } from "./matter-command";
+import { confirmSwitchState, matterCoolingRequest, matterOnOffRequest } from "./matter-command";
 import { matterCoolingView, matterEndpoints, matterInventoryClusters, matterUniqueId, type MatterEndpoint } from "./matter-inventory";
 
 export type { MatterEndpoint } from "./matter-inventory";
@@ -13,7 +13,7 @@ export interface MatterAdapter {
   paired(nodeId: string): Promise<boolean>;
   pair(nodeId: string, setupCode: string, onPhase?: (phase: MatterPairPhase) => void): Promise<void>;
   endpoints(nodeId: string): Promise<MatterEndpoint[]>;
-  setOnOff(nodeId: string, endpointId: number, on: boolean, uniqueId?: string | null): Promise<{ reportedState: boolean | null }>;
+  setOnOff(nodeId: string, endpointId: number, on: boolean, uniqueId?: string | null, retryRead?: boolean): Promise<{ reportedState: boolean | null }>;
   setCooling?(nodeId: string, endpointId: number, uniqueId: string | null, command: MatterCoolingCommand): Promise<MatterCoolingView | null>;
   unpair(nodeId: string): Promise<void>;
   forget(nodeId: string): Promise<void>;
@@ -77,13 +77,13 @@ async function readyPeer(nodeId: string) {
   return current;
 }
 
-async function readStates(current: Awaited<ReturnType<typeof commissionedPeer>>, endpointId?: number) {
+async function readStates(current: Awaited<ReturnType<typeof commissionedPeer>>, endpointId: number, abort: AbortSignal) {
   const { sdk, protocol, peer } = current;
   const request = {
     ...protocol.Read({ attributes: [{
-      ...(endpointId === undefined ? {} : { endpointId: sdk.EndpointNumber(endpointId) }),
+      endpointId: sdk.EndpointNumber(endpointId),
       clusterId: sdk.ClusterId(6), attributeId: sdk.AttributeId(0),
-    }] }), includeKnownVersions: true, connectionTimeout: sdk.Seconds(8), abort: AbortSignal.timeout(10000),
+    }] }), includeKnownVersions: true, connectionTimeout: sdk.Seconds(8), abort,
   };
   const states = new Map<number, boolean>();
   for await (const chunk of peer.interaction.read(request)) {
@@ -210,7 +210,7 @@ export const matterAdapter: MatterAdapter = {
       return matterCoolingView(report.get(endpointId)?.get(current.Thermostat.id));
     } catch { return null; }
   },
-  async setOnOff(nodeId, endpointId, on, uniqueId) {
+  async setOnOff(nodeId, endpointId, on, uniqueId, retryRead = false) {
     const current = await commissionedPeer(nodeId);
     if (uniqueId) {
       const values = await readDeviceAttributes(current, [0x0039], endpointId);
@@ -232,8 +232,9 @@ export const matterAdapter: MatterAdapter = {
     if (!acknowledged) throw new HttpError(502, "The hub did not acknowledge the device command.");
     // IR bridge endpoints may reset immediately or omit state reports. An acknowledged
     // command is distinct from a verified appliance state; never replay it automatically.
-    try { return { reportedState: (await readStates(current, endpointId)).get(endpointId) ?? null }; }
-    catch { return { reportedState: null }; }
+    const reportedState = await confirmSwitchState(on, async signal =>
+      (await readStates(current, endpointId, signal)).get(endpointId) ?? null, retryRead);
+    return { reportedState };
   },
   async unpair(nodeId) {
     // Decommission reads the root fabric index itself. Waiting for every bridged

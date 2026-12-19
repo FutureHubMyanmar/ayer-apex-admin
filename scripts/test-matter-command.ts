@@ -3,10 +3,25 @@ import { test } from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import type { MatterAdapter } from "../src/lib/server/aquara/matter-adapter";
 import { assignMobileGroup, editMobileLayout, forgetHubSchema, hubUpdateData, hubUpdateSchema, mobileGroupSchema, mobileLayoutEditSchema, pairHub, unpairHub } from "../src/lib/server/aquara/matter-service";
-import { matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
+import { confirmSwitchState, matterCoolingRequest, matterOnOffRequest } from "../src/lib/server/aquara/matter-command";
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
 import { mobileControlLayout, mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+
+test("Switch confirmation waits for delayed reports and stops on a match", async () => {
+  for (const desired of [true, false]) {
+    let reads = 0;
+    assert.equal(await confirmSwitchState(desired, async () => ++reads === 1 ? !desired : desired, true), desired);
+    assert.equal(reads, 2);
+  }
+});
+
+test("Switch confirmation never assumes success on missing or mismatched reports", async () => {
+  let reads = 0;
+  assert.equal(await confirmSwitchState(true, async () => ++reads === 1 ? false : null, true), false);
+  assert.equal(reads, 4);
+  assert.equal(await confirmSwitchState(false, async () => { throw new Error("offline"); }, false), null);
+});
 
 test("Mobile groups preserve button order, IDs and types and skip ungrouped controls", () => {
   const buttons = ["Menu", "volup", "voldown", "power", "Z1pr"].map((name, i) => ({

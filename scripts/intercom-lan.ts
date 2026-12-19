@@ -6,6 +6,7 @@ import type { Duplex } from "node:stream";
 import { createHash } from "node:crypto";
 import { pilotNetworks } from "./intercom-networks";
 import { loadIntercomCA } from "./intercom-ca";
+import { canUseDoorLogin, pilotDoorUnit } from "../src/lib/server/hikcentral/door-unit";
 
 const host = process.env.INTERCOM_LAN_IP ?? "192.168.16.137";
 if (!pilotNetworks()(host)) throw Error("Expected a building LAN address");
@@ -32,6 +33,7 @@ function allowed(ip: string, limit: number, kind: string) {
 
 async function main() {
   loadIntercomCA();
+  const { prisma } = await import("../src/lib/prisma");
   const { normalizePhone, requireResident } = await import("../src/lib/server/mobile-auth");
   const { intercomConfigured, intercomReceiver, intercomTicketOwner } = await import("../src/lib/server/mobile-intercom");
   const login = await import("../src/app/api/mobile/login/route");
@@ -89,15 +91,18 @@ async function main() {
       }
       const input = new Request(origin + path, { method: req.method, headers, body: isLogin || handler === door.POST ? data : undefined });
       // Keep the independent door permission check in the door handler.
-      const pilot = await intercomReceiver();
-      if (handler === door.POST && maxResidence && (!pilot ||
-        pilot.id !== process.env.HIKCENTRAL_PILOT_DOOR_RESIDENT_ID ||
-        pilot.unitId !== process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID)) {
-        return send(503, { error: "Door control unavailable" });
-      }
+      const pilot = handler === door.POST ? undefined : await intercomReceiver();
       if (isLogin) {
         const payload = JSON.parse(data);
-        if (!pilot || typeof payload?.phone !== "string" || normalizePhone(payload.phone) !== normalizePhone(pilot.phone)) {
+        const phone = typeof payload?.phone === "string" ? normalizePhone(payload.phone) : "";
+        const unitId = pilotDoorUnit();
+        const receiverLogin = pilot && phone === normalizePhone(pilot.phone);
+        const doorLogin = !receiverLogin && phone && unitId && canUseDoorLogin(unitId) &&
+          (await prisma.resident.findMany({
+            where: { unitId, status: "Active", appPassword: { not: null }, phone: { not: null } },
+            select: { phone: true },
+          })).some(row => normalizePhone(row.phone!) === phone);
+        if (!receiverLogin && !doorLogin) {
           return send(401, { error: "Wrong phone number or password" });
         }
       } else if (handler !== door.POST) {
@@ -111,7 +116,8 @@ async function main() {
         return;
       }
       const body = await result.json();
-      if (isLogin && result.ok && (!pilot || body.resident?.id !== pilot.id || (await intercomReceiver())?.id !== pilot.id)) {
+      if (isLogin && result.ok && !canUseDoorLogin(body.resident?.unit?.id) &&
+        (!pilot || body.resident?.id !== pilot.id || (await intercomReceiver())?.id !== pilot.id)) {
         return send(403, { error: "Outside pilot" });
       }
       send(result.status, body);
