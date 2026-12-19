@@ -38,7 +38,12 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
     await tx.$queryRaw`SELECT "id" FROM "MaintenanceRequest" WHERE "id" = ${params.id} FOR UPDATE`;
     const existing = await tx.maintenanceRequest.findFirst({
       where: { id: params.id, unitId },
-      include: { unit: { select: { unitNumber: true } } },
+      include: {
+        unit: { select: { unitNumber: true } },
+        workOrders: {
+          include: { assignees: { select: { staffId: true } } },
+        },
+      },
     });
     if (!existing) throw new HttpError(404, "Service request not found");
     if (existing.status === "Completed") {
@@ -74,13 +79,31 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
       data: { status: rework ? "Rework Requested" : "Completed" },
     });
 
-    const users = await tx.user.findMany({
-      where: {
-        status: "Active",
-        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
-      },
-      include: { role: true },
-    });
+    const now = new Date();
+    const notifType = rework ? "REQUEST_REWORK_REQUESTED" : "REQUEST_COMPLETED_BY_RESIDENT";
+    const notifTitle = rework ? `Rework requested for ${saved.code}` : `Service request ${saved.code} completed`;
+    const notifMessage = rework
+      ? `The resident${label ? ` of ${label}` : ""} requested rework: ${review.reason}`
+      : `The resident${label ? ` of ${label}` : ""} confirmed the work and completed service request ${saved.code}.`;
+    const [users, managers] = await Promise.all([
+      tx.user.findMany({
+        where: {
+          status: "Active",
+          role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+        },
+        include: { role: true },
+      }),
+      tx.staff.findMany({
+        where: {
+          status: "Active",
+          OR: [
+            { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
+            { position: { contains: "manager", mode: "insensitive" } },
+          ],
+        },
+        select: { id: true },
+      }),
+    ]);
     for (const user of users) {
       if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
       await tx.notification.create({
@@ -88,11 +111,73 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
           code: await nextCode(tx, "NOT"),
           userId: user.id,
           requestId: saved.id,
-          type: rework ? "REQUEST_REWORK_REQUESTED" : "REQUEST_COMPLETED_BY_RESIDENT",
-          title: rework ? `Rework requested for ${saved.code}` : `Service request ${saved.code} closed`,
-          message: rework
-            ? `The resident${label ? ` of ${label}` : ""} requested rework: ${review.reason}`
-            : `The resident${label ? ` of ${label}` : ""} approved the work and closed service request ${saved.code}.`,
+          type: notifType,
+          title: notifTitle,
+          message: notifMessage,
+          createdAt: now,
+        },
+      });
+    }
+    const managerIds = new Set(managers.map((m) => m.id));
+    for (const manager of managers) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: manager.id,
+          requestId: saved.id,
+          type: notifType,
+          title: notifTitle,
+          message: notifMessage,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: manager.id,
+          title: notifTitle,
+          body: notifMessage,
+          data: {
+            type: notifType,
+            requestId: saved.id,
+            requestCode: saved.code,
+            status: saved.status,
+          },
+        },
+      });
+    }
+
+    // Also notify all assigned servicers on mobile when resident confirms Completed or requests rework.
+    const servicerIds = new Set<string>();
+    if (existing.staffId) servicerIds.add(existing.staffId);
+    for (const wo of existing.workOrders) {
+      if (wo.status === "Cancelled") continue;
+      if (wo.staffId) servicerIds.add(wo.staffId);
+      for (const a of wo.assignees) servicerIds.add(a.staffId);
+    }
+    for (const servicerId of servicerIds) {
+      if (managerIds.has(servicerId)) continue;
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: servicerId,
+          requestId: saved.id,
+          type: notifType,
+          title: notifTitle,
+          message: notifMessage,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: servicerId,
+          title: notifTitle,
+          body: notifMessage,
+          data: {
+            type: notifType,
+            requestId: saved.id,
+            requestCode: saved.code,
+            status: saved.status,
+          },
         },
       });
     }
@@ -192,14 +277,29 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
 
     const label = formatUnitLabel(existing.unit?.unitNumber);
 
-    // #11 Management notification
-    const users = await tx.user.findMany({
-      where: {
-        status: "Active",
-        role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
-      },
-      include: { role: true },
-    });
+    // #11 Management notification (Admin Web + Manager Mobile push)
+    const now = new Date();
+    const cancelTitle = label ? `Service request cancelled for ${label}` : "Service request cancelled";
+    const cancelMessage = `The resident${label ? ` of ${label}` : ""} cancelled service request ${saved.code}.`;
+    const [users, managers] = await Promise.all([
+      tx.user.findMany({
+        where: {
+          status: "Active",
+          role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } },
+        },
+        include: { role: true },
+      }),
+      tx.staff.findMany({
+        where: {
+          status: "Active",
+          OR: [
+            { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
+            { position: { contains: "manager", mode: "insensitive" } },
+          ],
+        },
+        select: { id: true },
+      }),
+    ]);
     for (const user of users) {
       if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;
       await tx.notification.create({
@@ -208,8 +308,35 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
           userId: user.id,
           requestId: saved.id,
           type: "REQUEST_CANCELLED_BY_RESIDENT",
-          title: label ? `Service request cancelled for ${label}` : "Service request cancelled",
-          message: `The resident${label ? ` of ${label}` : ""} cancelled service request ${saved.code}.`,
+          title: cancelTitle,
+          message: cancelMessage,
+          createdAt: now,
+        },
+      });
+    }
+    for (const manager of managers) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: manager.id,
+          requestId: saved.id,
+          type: "REQUEST_CANCELLED_BY_RESIDENT",
+          title: cancelTitle,
+          message: cancelMessage,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: manager.id,
+          title: cancelTitle,
+          body: cancelMessage,
+          data: {
+            type: "REQUEST_CANCELLED_BY_RESIDENT",
+            requestId: saved.id,
+            requestCode: saved.code,
+            status: "Cancelled",
+          },
         },
       });
     }

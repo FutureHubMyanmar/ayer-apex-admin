@@ -11,16 +11,31 @@ export const GET = handle(async (req: Request) => {
   const manager = isManagerStaff(staff);
   const security = isSecurityStaff(staff);
   const where = manager
-    ? {}
+    ? {
+        OR: [
+          { type: { not: "PASSWORD_CHANGED" } },
+          { staffId: staff.id },
+        ],
+      }
     : security
       ? {
-          OR: [
-            { staffId: staff.id },
-            { request: { is: { category: "VIP-Visitor" } } },
-            { title: { contains: "VIP", mode: "insensitive" as const } },
-            { title: { contains: "Visitor", mode: "insensitive" as const } },
-            { title: { contains: "Delivery", mode: "insensitive" as const } },
-            { title: { contains: "Approval", mode: "insensitive" as const } },
+          AND: [
+            {
+              OR: [
+                { type: { not: "PASSWORD_CHANGED" } },
+                { staffId: staff.id },
+              ],
+            },
+            {
+              OR: [
+                { staffId: staff.id },
+                { request: { is: { category: "VIP-Visitor" } } },
+                { title: { contains: "VIP", mode: "insensitive" as const } },
+                { title: { contains: "Visitor", mode: "insensitive" as const } },
+                { title: { contains: "Delivery", mode: "insensitive" as const } },
+                { title: { contains: "Approval", mode: "insensitive" as const } },
+              ],
+            },
           ],
         }
       : { staffId: staff.id };

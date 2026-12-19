@@ -8,6 +8,7 @@ import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { queueRequestEmails } from "@/lib/server/request-email";
 import { notifyMaintenanceSubmitted } from "@/lib/server/maintenance-email";
 import { extractDeclineReason, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
+import { getServicePhotoUrls } from "@/lib/server/service-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -42,37 +43,42 @@ export const GET = handle(async (req: Request) => {
     take: 100,
   });
   return NextResponse.json(
-    rows.map((r) => {
-      const service = group === "maintenance" ? null : r.description.match(SERVICE_PREFIX)?.[1] ?? null;
-      const superseded = new Set(r.workOrders.filter(task => task.status !== "Cancelled").map(task => task.followUpOfId));
-      const tasks = r.workOrders.map(row => {
-        const task = serializeTask(row);
-        return { id: task.id, code: task.code, category: task.category, status: task.status, department: task.department,
-          assignedTo: task.assignedTo === "Unassigned" ? null : task.assignedTo,
-          canRequestRework: !!r.approvedAt && r.status === "Done" && row.status === "Completed" && !superseded.has(row.id) };
-      });
-      return {
-        id: r.id,
-        code: r.code,
-        type: r.categories.length > 1 ? r.categories.join(", ") : service ?? r.category,
-        description: r.description
-          .replace(SERVICE_PREFIX, "")
-          .replace(/\n?Decline reason:.*$/m, "")
-          .replace(/\n?Requested by .+ via mobile app$/, "")
-          .trim(),
-        declineReason: extractDeclineReason(r.description),
-        status: r.status,
-        priority: r.priority,
-        approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
-        categories: r.categories,
-        unit: r.unit?.unitNumber ?? null,
-        technician: [...new Set(tasks.filter(task => task.status !== "Cancelled").map(task => task.assignedTo).filter(Boolean))].join(", ") || null,
-        tasks,
-        reworkReview: r.status === "Done" && r.workOrders.some(task => task.followUpOfId && task.status === "Completed"),
-        requestedAt: dt(r.date),
-        doneAt: ["Done", "Completed"].includes(r.status) ? dt(r.updatedAt) : null,
-      };
-    })
+    await Promise.all(
+      rows.map(async (r) => {
+        const service = group === "maintenance" ? null : r.description.match(SERVICE_PREFIX)?.[1] ?? null;
+        const superseded = new Set(r.workOrders.filter(task => task.status !== "Cancelled").map(task => task.followUpOfId));
+        const tasks = r.workOrders.map(row => {
+          const task = serializeTask(row);
+          return { id: task.id, code: task.code, category: task.category, status: task.status, department: task.department,
+            assignedTo: task.assignedTo === "Unassigned" ? null : task.assignedTo,
+            canRequestRework: !!r.approvedAt && r.status === "Done" && row.status === "Completed" && !superseded.has(row.id) };
+        });
+        const photos = await getServicePhotoUrls(r.id);
+        return {
+          id: r.id,
+          code: r.code,
+          type: r.categories.length > 1 ? r.categories.join(", ") : service ?? r.category,
+          description: r.description
+            .replace(SERVICE_PREFIX, "")
+            .replace(/\n?Decline reason:.*$/m, "")
+            .replace(/\n?Requested by .+ via mobile app$/, "")
+            .trim(),
+          declineReason: extractDeclineReason(r.description),
+          status: r.status,
+          priority: r.priority,
+          approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
+          categories: r.categories,
+          unit: r.unit?.unitNumber ?? null,
+          technician: [...new Set(tasks.filter(task => task.status !== "Cancelled").map(task => task.assignedTo).filter(Boolean))].join(", ") || null,
+          tasks,
+          reworkReview: r.status === "Done" && r.workOrders.some(task => task.followUpOfId && task.status === "Completed"),
+          requestedAt: dt(r.date),
+          doneAt: ["Done", "Completed"].includes(r.status) ? dt(r.updatedAt) : null,
+          startPhoto: photos.startPhoto,
+          completionPhoto: photos.completionPhoto,
+        };
+      }),
+    ),
   );
 });
 

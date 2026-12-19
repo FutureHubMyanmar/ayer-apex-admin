@@ -20,7 +20,13 @@ export async function notifyMaintenanceSubmitted(
       select: { id: true, role: { select: { name: true } } },
     }),
     tx.staff.findMany({
-      where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } },
+      where: {
+        status: "Active",
+        OR: [
+          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
+          { position: { contains: "manager", mode: "insensitive" } },
+        ],
+      },
       select: { id: true },
     }),
   ]);

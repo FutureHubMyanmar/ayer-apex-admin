@@ -83,6 +83,53 @@ export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
 }
 
 export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row | null) {
+  // When a new maintenance request is created via Admin Web, notify active Managers on mobile.
+  if (!before && record && record.category !== "VIP-Visitor") {
+    const unit = record.unitId
+      ? await tx.unit.findUnique({ where: { id: record.unitId }, select: { unitNumber: true } })
+      : null;
+    const unitNum = unit?.unitNumber?.trim();
+    const title = `New service request ${record.code}`;
+    const message = `A new ${String(record.category || "maintenance").toLowerCase()} request${unitNum ? ` for Unit #${unitNum}` : ""} has arrived.`;
+    const now = new Date();
+    const managers = await tx.staff.findMany({
+      where: {
+        status: "Active",
+        OR: [
+          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
+          { position: { contains: "manager", mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    });
+    for (const manager of managers) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: manager.id,
+          requestId: record.id,
+          type: "REQUEST_SUBMITTED",
+          title,
+          message,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: manager.id,
+          title,
+          body: message,
+          data: {
+            type: "REQUEST_SUBMITTED",
+            requestId: record.id,
+            requestCode: record.code,
+            category: record.category,
+            status: record.status,
+          },
+        },
+      });
+    }
+  }
   if (record?.status === "Declined" && before?.status !== "Declined" && record.unitId) {
     const residents = await tx.resident.findMany({
       where: { unitId: record.unitId, status: "Active" },
@@ -246,6 +293,83 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
     }
   }
   if (record.requestId) await syncRequestStatus(tx, record.requestId);
+  if (
+    record.requestId &&
+    record.category !== "VIP-Visitor" &&
+    !actorStaffId &&
+    before &&
+    record.status !== before.status &&
+    ["Pending", "In Progress", "Completed"].includes(record.status)
+  ) {
+    const reqInfo = await tx.maintenanceRequest.findUnique({
+      where: { id: record.requestId },
+      select: { code: true, status: true, unit: { select: { unitNumber: true } } },
+    });
+    const rawUnit = reqInfo?.unit?.unitNumber?.trim();
+    const unitLabel = rawUnit
+      ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
+      : "";
+    const isPending = record.status === "Pending";
+    const isCompleted = record.status === "Completed";
+    const isDone = isCompleted && reqInfo?.status === "Done";
+    const notifType = isPending
+      ? "TASK_PENDING"
+      : isCompleted
+        ? "TASK_COMPLETED"
+        : "TASK_IN_PROGRESS";
+    const title = isPending
+      ? (unitLabel ? `Task pending in ${unitLabel}` : "Service task pending")
+      : isDone
+        ? (unitLabel ? `Task marked Done in ${unitLabel}` : "Service task marked Done")
+        : isCompleted
+          ? (unitLabel ? `Task completed in ${unitLabel}` : "Service task completed")
+          : (unitLabel ? `Work in progress in ${unitLabel}` : "Service task in progress");
+    const message = isPending
+      ? `${record.code} for ${reqInfo?.code ?? "request"} is now Pending.`
+      : isDone
+        ? `${record.code} for ${reqInfo?.code ?? "request"} is Done and awaiting resident confirmation.`
+        : isCompleted
+          ? `${record.code} for ${reqInfo?.code ?? "request"} has been completed.`
+          : `${record.code} for ${reqInfo?.code ?? "request"} is now In Progress.`;
+    const now = new Date();
+    const managers = await tx.staff.findMany({
+      where: {
+        status: "Active",
+        OR: [
+          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
+          { position: { contains: "manager", mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    });
+    for (const manager of managers) {
+      await tx.notification.create({
+        data: {
+          code: await nextCode(tx, "NOT"),
+          staffId: manager.id,
+          requestId: record.requestId,
+          type: notifType,
+          title,
+          message,
+          createdAt: now,
+        },
+      });
+      await tx.pushDelivery.create({
+        data: {
+          staffId: manager.id,
+          title,
+          body: message,
+          data: {
+            type: notifType,
+            taskId: record.id,
+            taskCode: record.code,
+            requestId: record.requestId,
+            status: isDone ? "Done" : record.status,
+          },
+        },
+      });
+    }
+  }
   if (
     record.requestId &&
     record.category === "VIP-Visitor" &&
