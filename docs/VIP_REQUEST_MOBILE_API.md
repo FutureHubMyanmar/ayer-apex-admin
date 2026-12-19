@@ -89,7 +89,7 @@ Read `token` from the successful response (`{ "token": "...", "staff": {...} }`)
 
 ## Load the list
 
-`GET /api/mobile/staff/vip-requests` returns a JSON array containing up to 100 tasks assigned to the signed-in staff member, newest **capture time** first. Keep the response order when rendering. An empty array means there are no matching assignments. Search and pagination controls operate on the returned array.
+`GET /api/mobile/staff/vip-requests` returns a JSON array containing up to 100 tasks. Parking staff receive their assigned tasks. Managers and Security staff can see the broader VIP list. The server sorts by request date, then task creation date, both newest first. Keep the response order when rendering. An empty array means there are no matching assignments. Search and pagination controls operate on the returned array.
 
 Example response showing the fields needed for the list:
 
@@ -136,13 +136,50 @@ Show `host` and `assignedStaff` only in the detail view.
 {"id":"task_47","status":"In Progress"}
 ```
 
-A successful response contains `{"id":"task_47","status":"In Progress"}`. Refresh the list after saving. Accepted status values are `Pending`, `In Progress` and `Completed`. All assignees share the same task status. A closed task rejects further updates.
+A successful response contains `{"id":"task_47","status":"In Progress"}`. Refresh the list after saving. The endpoint accepts `Pending`, `In Progress`, `Completed`, and `Done`. The server normalizes `Done` to `Completed`. All assignees share the same task status. Closed tasks generally reject further updates. Parking completion retries return the existing bill.
+
+## Complete a Parking task
+
+Use the existing `GET /api/mobile/staff/vip-requests` and `PATCH /api/mobile/staff/vip-requests` endpoints.
+
+1. Sign in with a staff account whose active Staff Type is `Parking`.
+2. Load the list and find an assigned row with `location: "Parking"`. Parking rows also include `plateNumber`, `parkingStatus`, `parkingBillId`, and `parkingAmount`. Before billing, the latter two fields are `null`.
+3. When the user taps **Complete Parking**, send the list row's work-order `id` and `status: "Done"`. Parking tasks do not use `In Progress`. The request body needs only these two fields. The server sets the amount.
+
+```http
+PATCH /api/mobile/staff/vip-requests
+Authorization: Bearer <staff token>
+Content-Type: application/json
+
+{"id":"task_47","status":"Done"}
+```
+
+Example successful response for a vehicle from `LPR\VIP`.
+
+```json
+{
+  "id": "task_47",
+  "status": "Completed",
+  "parkingBillId": "bill_47",
+  "parkingAmount": 0,
+  "parkingStatus": "Done"
+}
+```
+
+| LPR source | Server-assigned parking amount |
+| --- | ---: |
+| `LPR\VIP` or the configured VIP folder | 0 Ks |
+| `LPR\Allowlist` | 2,000 Ks |
+
+Use `parkingStatus` for the Parking UI. Treat `parkingAmount: 0` as a valid saved amount. Refresh the list after success to display the persisted bill ID and amount. Staff can retry the same completion request after a timeout. The server returns the existing bill for that task, including its original amount.
+
+**Billing & Finance ? Parking Bills** displays the saved record. `status: "Completed"` refers to the work order. The billing record starts as `Unpaid`.
 
 ## Receive assignments
 
 When an assignee marks a VIP task completed, the other assignees receive a `VIP_TASK_COMPLETED` inbox entry and push (device registration required for delivery). The completing staff member receives the PATCH response. On this push, refresh the list and match `data.taskId` to the row ID. The payload also includes `requestId`, `taskCode` and `status: "Completed"`.
 
-A new image import creates one shared VIP task for all active staff whose active staff type is Security, Security Guard or Manager. Requests without an assigned task can appear on the dashboard while the staff mobile list is empty. Earlier imports are not automatically reassigned.
+A new VIP image import creates a shared task. Parking imports assign it to active staff with the active Parking staff type. Other imports assign it to active staff with the active Security, Security Guard, or Manager staff type. Requests without an assigned task can appear on the dashboard while the staff mobile list is empty. Earlier imports are not automatically reassigned.
 
 1. Register the device after staff sign-in using `POST /api/mobile/staff/fcm-token` with `{"fcmToken":"<device token>","platform":"android"}`. Register again when the device token changes.
 2. On a push with `data.type` equal to `VIP_REQUEST_ASSIGNED`, refresh the VIP list. Use `data.taskId` to select the row by `id` when the user opens the notification. The push also includes `requestId`, `taskCode` and `status`. Delivery requires configured Firebase credentials and a running push worker.
