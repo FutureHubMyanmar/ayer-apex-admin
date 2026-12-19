@@ -7,6 +7,7 @@ import { ActionIcon, Badge, Box, Group, Indicator, Menu, Portal, Progress, Text 
 import { IconBell, IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
 import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
+import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
 
 const SERVICE_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
@@ -18,6 +19,7 @@ const SERVICE_NOTIFICATION_TYPES = [
   "BOOKING_REQUESTED",
   "BOOKING_UPDATED",
   "FEEDBACK_SUBMITTED",
+  VISITOR_INVITE_CREATED,
   "VIP_REQUEST_ASSIGNED",
   "VIP_ARRIVAL",
   "VIP_IN_PROGRESS",
@@ -159,6 +161,8 @@ export function NotificationBell() {
               ? item.requestId
                 ? `${vipVisitor.href}/${item.requestId}`
                 : vipVisitor.href
+              : item.type === VISITOR_INVITE_CREATED
+                ? "/dashboard/visitors/registration"
               : item.type.startsWith("DELIVERY_")
                 ? "/dashboard/visitors/delivery"
                 : item.type === "FEEDBACK_SUBMITTED"

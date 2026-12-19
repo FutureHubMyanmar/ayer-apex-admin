@@ -212,11 +212,10 @@ WHERE u."unitNumber" = 'A-1001' AND r.status = 'Active'
 ORDER BY r.code;
 ```
 
-လက်ရှိ PC မှာ စစ်ထားတဲ့အခန်းက `A-1001`၊ resident code က `RES-001` ဖြစ်တယ်။ ဒီ database အတွက် root `.env` မှာ အောက်ပါ mapping ထည့်ပြီးသားပါ။ Database အသစ်မှာ SQL ကပေးတဲ့ ID ကိုပဲ သုံးပါ။ လူတစ်ဦးထက်ပိုရင် ဂိတ် call လက်ခံခွင့်ရှိသူကို သေချာရွေးပါ။
+A-1001 အတွက် database မှာ ရှိတဲ့ Unit ID ကိုသာ ထည့်ပါ။ ဖုန်းနံပါတ်နဲ့ App Password ရှိတဲ့ Active Resident တစ်ဦးတည်းရှိရင် အလိုအလျောက် ခေါ်ပေးပါမယ်။ အဲဒီလို Resident မရှိရင် ဒါမှမဟုတ် တစ်ဦးထက်ပိုရင် ခေါ်ဆိုခွင့် ပိတ်ထားပါမယ်။ Resident ပြောင်းရင် server ပြန်စဖို့ မလိုပါဘူး။
 
 ```dotenv
 INTERCOM_PILOT_UNIT_ID=cmx2rmyea005wvqjkc6igdbkt
-INTERCOM_PILOT_RESIDENT_ID=cmxmt0w2u000499n9gx4t7k8m
 INTERCOM_MOBILE_PASSWORD=<same-value-as-.env.mobile-password>
 ```
 
@@ -635,7 +634,7 @@ INTEGRATION_HIKCENTRAL_PILOT_UNIT_ID=
 | `VISITOR_ENABLED=false` | Legacy reservation worker ပိတ်ထားတယ်။ မူလ reservation cleanup ကျန်ရင် သက်ဆိုင်ရာ worker ဆက်လည်ဖို့ စီမံပါ။ |
 | `ACCESS_LEVEL_ID=3` | Legacy Visitor module ရဲ့ ID။ Person department ID နေရာ မထည့်ပါနဲ့။ |
 | `INTEGRATION_HIKCENTRAL_PILOT_UNIT_ID` | လက်ရှိ အလွတ်ဖြစ်လို့ အကျုံးဝင်တဲ့ unit အားလုံးအတွက် QR လုပ်နိုင်တယ်။ A-1001 အတွက်ပဲ စမ်းချင်ရင် `cmx2rmyea005wvqjkc6igdbkt` သတ်မှတ်ပြီး app ပြန်ဖွင့်ပါ။ |
-| `INTERCOM_PILOT_UNIT_ID` / `INTERCOM_PILOT_RESIDENT_ID` | အပိုင်း ၅ မှာ သတ်မှတ်ထားတဲ့ ဖုန်း call ခွင့်။ Visitor QR scope ကို မကန့်သတ်ပေးပါ။ |
+| `INTERCOM_PILOT_UNIT_ID` | အပိုင်း ၅ မှာ သတ်မှတ်ထားတဲ့ ဖုန်း call ခွင့်။ Visitor QR scope ကို မကန့်သတ်ပေးပါ။ |
 
 `INTERCOM_STATION_ORIGIN`၊ `INTERCOM_STATION_USERNAME`၊ `INTERCOM_STATION_PASSWORD` တွေက `.53` ရဲ့ မူလ station status စစ်ဖို့ optional ပါ။ Asterisk SIP password သို့မဟုတ် Central partner secret ကို အဲဒီမှာ မသုံးပါနဲ့။ `INTERCOM_3CX_*` တွေ မလိုပါ။
 

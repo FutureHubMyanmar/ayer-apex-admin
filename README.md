@@ -48,7 +48,7 @@ and an admin must activate them in User Management → Users.
 
 ## Scripts
 
-### FuturePay demo payment portal
+### AYA Pay test portal
 
 Apply migrations (`npm run db:migrate`), run `npx prisma generate`, then start
 `npm run dev:host`. Connect the mobile app to this server's LAN address. On an
@@ -62,8 +62,9 @@ and no money moves. This is a local notification while the checkout is open;
 delivery to a closed app would require a separate push service.
 
 On confirmation the server atomically records a Completed payment with a
-`DEMO-…` transaction ID and marks the bill Paid. Admin's Billing → Payments table
-shows **Paid**, the transaction ID, and a Demo label; billing screens refresh
+UUID transaction ID and marks the bill Paid. Admin's Billing → Payments table
+shows **AYA Pay**, the transaction ID and a test label. Historical portal references
+keep their original values in storage and display without the `DEMO-` prefix. Billing screens refresh
 every five seconds while open. These demo records affect the connected database
 and financial totals, so use a demo database/bills. The manual receipt payment API
 still uses the existing Pending Review flow; its mobile form is temporarily hidden.

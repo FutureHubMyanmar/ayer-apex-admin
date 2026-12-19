@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { vipPhoto } from "@/lib/server/vip-photo";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
@@ -21,11 +21,12 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
   }
   const image = await prisma.visitorImageImport.findFirst({
     where: { requestId: params.id, request: { is: { ...scope, category: "VIP-Visitor" } } },
-    select: { path: true },
+    select: { requestId: true, path: true, imageBase64: true },
   });
   if (!image || image.path.startsWith("demo://")) throw new HttpError(404, "Image not found");
-  const bytes = await readFile(image.path).catch(() => null);
-  if (!bytes) throw new HttpError(404, "Image not found");
+  const photo = await vipPhoto(image);
+  if (!photo) throw new HttpError(404, "Image not found");
+  const bytes = Buffer.from(photo, "base64");
   const contentType = /\.jpe?g$/i.test(image.path) ? "image/jpeg" : "image/png";
   return new NextResponse(new Uint8Array(bytes), { headers: { "Content-Type": contentType, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 });

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
+import { vipPhoto } from "../src/lib/server/vip-photo";
 import { configuredSources, createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
 import { updateStaffTask } from "../src/lib/server/service-workflow";
 import { rolePermissions } from "../src/lib/service-permissions";
@@ -38,7 +39,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       await utimes(path, 1700000000, 1700000000);
     }
     await assert.rejects(prisma.$transaction(async tx => {
-      const db = { $transaction: (run: (client: Prisma.TransactionClient) => Promise<boolean>) => run(tx) } as unknown as typeof prisma;
+      const db = { visitorImageImport: tx.visitorImageImport, $transaction: (run: (client: Prisma.TransactionClient) => Promise<boolean>) => run(tx) } as unknown as typeof prisma;
       for (const [index, type] of (["FACE", "ALPR"] as const).entries()) {
         const id = await tx.vipIdentity.create({ data: { type, code: type + name, identifier: name, displayName: name } });
         const kind = type === "FACE" ? "ztech" : "lpr";
@@ -91,6 +92,12 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         assert.equal(await tx.vipVisitor.count(), before + 1);
         const [link] = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${path.toLowerCase()}`;
         const where = { requestId: link.requestId };
+        const saved = await tx.visitorImageImport.findUniqueOrThrow({ where });
+        assert.equal(saved.imageBase64, Buffer.from([255, 216, 255, 217]).toString("base64"));
+        assert.equal(await vipPhoto({ ...saved, path: path + ".missing.jpg" }, db), saved.imageBase64);
+        const legacy = await tx.visitorImageImport.update({ where, data: { path, imageBase64: null } });
+        assert.equal(await vipPhoto(legacy, db), saved.imageBase64);
+        assert.equal((await tx.visitorImageImport.update({ where, data: { path: saved.path } })).imageBase64, saved.imageBase64);
         const row = await tx.vipVisitor.findUniqueOrThrow({ where });
         assert.equal(row.host, index ? "LPR" : "Face");
         assert.equal(row.vipIdentityId, null);

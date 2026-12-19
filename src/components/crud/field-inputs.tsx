@@ -9,6 +9,7 @@ import { api } from "@/lib/client/api";
 import { staffAssignmentOptions } from "@/lib/client/staff-assignment";
 
 import { emptyLineItem, feeChoices, invoiceLines, selectFee, type LineItem } from "@/lib/client/invoice-items";
+import { chargeName } from "@/lib/invoice-charge";
 
 export function RelationSelect({ resource, ...props }: { resource: string } & Omit<React.ComponentProps<typeof Select>, "data">) {
   const options = useResourceOptions(resource);
@@ -39,7 +40,7 @@ export function LineItemsEditor({
   value,
   monthlyFee,
   notice,
-  prior,
+  blockedCharges,
   retry,
   restore,
   onChange,
@@ -48,7 +49,7 @@ export function LineItemsEditor({
   value: LineItem[];
   monthlyFee?: number;
   notice?: string;
-  prior?: string[];
+  blockedCharges?: string[];
   retry?: () => void;
   restore?: () => void;
   onChange: (v: LineItem[]) => void;
@@ -69,7 +70,6 @@ export function LineItemsEditor({
         {retry && <Button size="compact-xs" variant="light" onClick={retry}>Retry</Button>}
         {restore && <Button size="compact-xs" variant="light" onClick={restore}>Restore bills</Button>}
       </Group>}
-      {!!prior?.length && <Text size="sm" c="orange.9">Check for duplicate charges in this month’s invoices with manual items ({prior.join(", ")}).</Text>}
       {utilities.isError && <Text size="xs" c="red">Utility rates unavailable. Use Other to enter a bill manually.</Text>}
       {items.map((it, i) => {
         if (it.sourceKey) return (
@@ -80,6 +80,11 @@ export function LineItemsEditor({
           </Group>
         );
         const custom = it.custom || (!!it.description && !choices.some(c => c.value === it.description && c.value !== "other"));
+        const taken = new Set(blockedCharges);
+        items.forEach((item, index) => {
+          if (index !== i) taken.add(chargeName(item.description));
+        });
+        const duplicate = !!it.description && taken.has(chargeName(it.description));
         return (
           <Grid key={i} gutter="xs" align="flex-start">
             <Grid.Col span={{ base: 12, xs: 5 }}>
@@ -89,7 +94,8 @@ export function LineItemsEditor({
                   placeholder="Select fee or bill"
                   searchable
                   allowDeselect={false}
-                  data={choices}
+                  data={choices.filter(c => c.value === "other" || !taken.has(chargeName(c.value)))}
+                  error={duplicate ? "Already included. Remove this item or choose another charge." : undefined}
                   value={custom ? "other" : it.description || null}
                   onChange={(value) => {
                     const choice = choices.find(c => c.value === value);

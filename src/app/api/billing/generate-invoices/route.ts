@@ -7,6 +7,7 @@ import { num } from "@/lib/server/format";
 import { clientIp, handle, MANAGER_ROLES, requireSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { notifyResidentBillCreated } from "@/lib/server/resources/billing";
+import { invoicedCharges } from "@/lib/server/invoice-bills";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export const POST = handle(async (req: Request) => {
   for (const unit of units) {
     if (existing.has(unit.id)) continue;
     const invoice = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Unit" WHERE id = ${unit.id} FOR UPDATE`;
+      if ((await invoicedCharges(tx, unit.id, start)).has("maintenance fee")) return null;
       const saved = await tx.invoice.create({
         data: {
           code: await nextCode(tx, "INV-{YEAR}"),
@@ -53,7 +56,7 @@ export const POST = handle(async (req: Request) => {
       await notifyResidentBillCreated(tx, "invoice", saved);
       return saved;
     });
-    created.push(invoice.code);
+    if (invoice) created.push(invoice.code);
   }
 
   await writeAccessLog(session.user.name ?? "Unknown", `Generated ${created.length} invoices for ${label}`, clientIp(req));

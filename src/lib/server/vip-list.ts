@@ -1,6 +1,6 @@
 import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
-import { open } from "node:fs/promises";
+import { vipPhoto } from "./vip-photo";
 import { prisma } from "@/lib/prisma";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { validCalendarDate } from "@/lib/admin-ui/visitor-pass-create";
@@ -125,24 +125,17 @@ export async function vipImages(session: Session, ids: string[]) {
   if (!ids.length || ids.length > 5) throw new HttpError(400, "Invalid image count");
   const images = await prisma.visitorImageImport.findMany({
     where: { requestId: { in: ids }, request: { is: { ...serviceRequestScope(session), category: "VIP-Visitor" } } },
-    select: { requestId: true, path: true },
+    select: { requestId: true, path: true, imageBase64: true },
   });
   const result: Record<string, string> = {};
   await Promise.all(images.map(async image => {
     if (!/\.(png|jpe?g)$/i.test(image.path) || image.path.startsWith("demo://")) return;
-    const file = await open(image.path, "r").catch(() => null);
-    if (!file) return;
-    try {
-      if ((await file.stat()).size > 512 * 1024) {
-        result[image.requestId] = "/api/vip-requests/" + encodeURIComponent(image.requestId) + "/image";
-        return;
-      }
-      const bytes = await file.readFile();
-      const type = /\.png$/i.test(image.path) ? "png" : "jpeg";
-      result[image.requestId] = "data:image/" + type + ";base64," + bytes.toString("base64");
-    } catch {
-      // A camera may move one capture while the rest of the page is still readable.
-    } finally { await file.close(); }
+    const photo = await vipPhoto(image);
+    if (!photo) return;
+    const type = /\.png$/i.test(image.path) ? "png" : "jpeg";
+    result[image.requestId] = Buffer.byteLength(photo, "base64") > 512 * 1024
+      ? "/api/vip-requests/" + encodeURIComponent(image.requestId) + "/image"
+      : "data:image/" + type + ";base64," + photo;
   }));
   return result;
 }

@@ -202,6 +202,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
   const [cooling16SceneId, setCooling16SceneId] = useState<string | null>(null);
   const [deviceUnitId, setDeviceUnitId] = useState<string | null>(null);
   const [deviceEnabled, setDeviceEnabled] = useState(true);
+  const [mobileOverride, setMobileOverride] = useState<boolean | null>(null);
   const data = useQuery({ queryKey: ["matter", "hubs"], queryFn: () => api<SetupData>("/api/aquara"), refetchInterval: 5000 });
   const hubs = data.data?.hubs ?? [];
   const units = [{ value: "", label: "Common area / unassigned" }, ...(data.data?.units ?? [])];
@@ -228,7 +229,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
     setBusy(key);
     try { await work(); }
     catch (error) { notifications.show({ color: "red", title: "Unable to complete", message: error instanceof Error ? error.message : "Request failed" }); }
-    finally { setBusy(null); await refresh(); }
+    finally { await refresh(); setBusy(null); }
   };
   const openHubForm = (current?: MatterHubView) => {
     router.push(current ? `/dashboard/aquara/${encodeURIComponent(current.id)}/edit` : hub ? `/dashboard/aquara/create?hub=${encodeURIComponent(hub.id)}` : "/dashboard/aquara/create");
@@ -250,6 +251,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
     setDeviceType(device.icon === "scene" ? "scene" : "child-device");
     setDeviceUnitId(device.condoUnitId);
     setDeviceEnabled(device.status === "Active");
+    setMobileOverride(null);
     setCoolingTemperature(device.cooling?.setpoint?.celsius ?? "");
     setCooling16SceneId(device.cooling16SceneId ?? null);
   };
@@ -430,7 +432,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         </section>}
         {hub.commissionedAt && <section id="hub-devices" aria-label="Devices and scenes" hidden={!devicesOpen}>
         <Group justify="space-between" mb="md">
-          <Text size="sm" c="dimmed" flex={1}>Mobile shows only available, enabled controls assigned to a room. Leave Rename blank to use the original name.</Text>
+          <Text size="sm" c="dimmed" flex={1}>Turn off Show on Mobile to hide a control from residents. Admin access stays unchanged. Only enabled, available controls assigned to a unit appear in the app.</Text>
           <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
             const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
             notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
@@ -440,9 +442,9 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
           Unassigned devices and scenes are hidden on mobile. Use Edit Hub to assign them all to the default room, or select a device name to assign it individually.
         </Alert>}
         {!hub.devices.length ? <Text c="dimmed" size="sm">No scenes or child devices shared. Check the Matter bridging settings in Aqara Home, then refresh devices.</Text> : (
-          <Table.ScrollContainer minWidth={930}>
+          <Table.ScrollContainer minWidth={1040}>
             <Table verticalSpacing="sm">
-              <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Rename (Mobile)</Table.Th><Table.Th>Endpoint</Table.Th><Table.Th>Assigned Room</Table.Th><Table.Th>Hub Reported State</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead>
+              <Table.Thead><Table.Tr><Table.Th>Name</Table.Th><Table.Th>Rename (Mobile)</Table.Th><Table.Th>Show on Mobile</Table.Th><Table.Th>Endpoint</Table.Th><Table.Th>Assigned Room</Table.Th><Table.Th>Hub Reported State</Table.Th><Table.Th>Status</Table.Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {hub.devices.map(device => (
                   <Table.Tr key={device.id}>
@@ -457,6 +459,20 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
                         save={name => void run(device.id, async () => {
                           await api(`/api/aquara/${device.hubId}/devices/${device.id}`, { method: "PATCH", json: { name } });
                         })} />
+                    </Table.Td>
+                    <Table.Td>
+                      <Switch size="md" onLabel="ON" offLabel="OFF" disabled={!!busy}
+                        aria-label={`Show ${device.name} on mobile (endpoint ${device.endpointId})`}
+                        checked={device.showOnMobile}
+                        onChange={event => {
+                          const showOnMobile = event.currentTarget.checked;
+                          void run(device.id, async () => {
+                            await api(`/api/aquara/${device.hubId}/devices/${device.id}`, {
+                              method: "PATCH", json: { showOnMobile },
+                            });
+                            notifications.show({ color: "teal", message: `${device.name} · Show on Mobile ${showOnMobile ? "on" : "off"}` });
+                          });
+                        }} />
                     </Table.Td>
                     <Table.Td>{device.endpointId}</Table.Td>
                     <Table.Td>{units.find(unit => unit.value === (device.condoUnitId ?? ""))?.label ?? "Unassigned"}</Table.Td>
@@ -535,6 +551,8 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
             setCooling16SceneId(null);
           }} />
           <Switch label="Enabled" checked={deviceEnabled} onChange={event => setDeviceEnabled(event.currentTarget.checked)} />
+          <Switch label="Show on Mobile" description="Allow residents in the assigned unit to see and use this control. This does not change admin access."
+            checked={mobileOverride ?? editingDevice.showOnMobile} onChange={event => setMobileOverride(event.currentTarget.checked)} />
           <Group justify="flex-end"><Button variant="default" onClick={() => router.push(setupUrl(devicePage.hubId))}>Close</Button><Button loading={busy === editingDevice.id} disabled={!!busy} onClick={() => {
             void run(editingDevice.id, async () => {
               const sceneSelected = deviceType === "scene";
@@ -542,6 +560,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
                 method: "PATCH",
                 json: {
                   name: mobileDeviceName(deviceName, editingDevice.sourceName ?? editingDevice.name), condoUnitId: deviceUnitId || null, status: deviceEnabled ? "Active" : "Inactive",
+                  ...(mobileOverride === null ? {} : { showOnMobile: mobileOverride }),
                   ...(editingDevice.cooling && !directCooling16 && cooling16SceneId !== (editingDevice.cooling16SceneId ?? null) ? { cooling16SceneId } : {}),
                   ...(sceneSelected === editingScene ? {} : { icon: sceneSelected ? "scene" : "lightbulb" }),
                 },

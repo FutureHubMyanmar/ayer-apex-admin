@@ -51,7 +51,6 @@ const moduleRoots: Record<string, string[]> = {
 };
 const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
   property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
-  billing: [{ en: "EV Charging", mm: "EV အားသွင်းခ", href: "/dashboard/billing/ev-charging" }],
 };
 
 const visitorPages = (session: Session | null) => [

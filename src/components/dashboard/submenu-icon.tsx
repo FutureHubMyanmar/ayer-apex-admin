@@ -1,7 +1,7 @@
 import {
   IconAddressBook, IconArrowRight, IconArrowsExchange, IconBarbell, IconBell,
   IconBriefcase, IconBroadcast, IconBuilding, IconBuildingCommunity, IconBuildingSkyscraper,
-  IconBulb, IconCalendarCheck, IconCalendarEvent, IconChargingPile, IconChartPie,
+  IconBulb, IconCalendarCheck, IconCalendarEvent, IconChartPie,
   IconClipboardCheck, IconClipboardList, IconClock, IconClockExclamation, IconCoin,
   IconCoins, IconCpu, IconCreditCard, IconCrown, IconCube,
   IconDatabase, IconDeviceTv, IconDoor, IconEdit, IconFileInvoice,
@@ -35,7 +35,6 @@ const icons: Record<string, typeof IconChartPie> = {
   "/dashboard/billing/refunds": IconReceiptRefund,
   "/dashboard/billing/expenses": IconWallet,
   "/dashboard/billing/reports": IconReportAnalytics,
-  "/dashboard/billing/ev-charging": IconChargingPile,
   "/dashboard/maintenance": IconClipboardList,
   "/dashboard/maintenance/orders": IconClipboardCheck,
   "/dashboard/maintenance/preventive": IconCalendarCheck,

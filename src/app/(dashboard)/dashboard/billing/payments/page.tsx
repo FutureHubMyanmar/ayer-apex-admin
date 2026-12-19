@@ -273,7 +273,7 @@ export default function PaymentRecordsPage() {
                 </Table.Td>
                 <Table.Td>
                   <Text size="xs" ff="monospace" style={{ overflowWrap: 'anywhere', maxWidth: 220 }}>{item.reference}</Text>
-                  {String(item.reference).startsWith('DEMO-') && <Badge size="xs" color="orange" variant="light">Demo · no money moved</Badge>}
+                  {item.simulated && <Badge size="xs" color="orange" variant="light">Test · no money moved</Badge>}
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end" wrap="nowrap">

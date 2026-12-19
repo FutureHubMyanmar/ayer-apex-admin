@@ -11,13 +11,14 @@ import { HttpError } from "./session";
 import { requireStandaloneBill } from "./invoice-bills";
 import { billingResources } from "./resources/billing";
 import type { Tx } from "./resources/types";
+import { portalCode, portalMethod, portalReference } from "./portal-payment";
 
 // Enabled by default for local development; production must explicitly opt in.
 export const demoPaymentsEnabled = () => process.env.DEMO_PAYMENT_PORTAL_ENABLED === "true" ||
   (process.env.NODE_ENV !== "production" && process.env.DEMO_PAYMENT_PORTAL_ENABLED !== "false");
 
 export function requireDemoPayments() {
-  if (!demoPaymentsEnabled()) throw new HttpError(404, "FuturePay demo portal is disabled");
+  if (!demoPaymentsEnabled()) throw new HttpError(404, "Test payment portal is disabled");
 }
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -65,7 +66,7 @@ export async function demoSessionResult(session: DemoPaymentSession) {
   return {
     sessionId: session.id, status: session.status, billStatus: bill.status,
     billCode: bill.code, amount: num(session.amount), amountText: money(session.amount, await getFormatCtx()),
-    transactionId: payment?.reference ?? null, paymentId: payment?.id ?? null,
+    transactionId: portalReference(payment?.reference), paymentId: payment?.id ?? null,
     paymentStatus: payment?.status ?? null, expiresAt: session.expiresAt, demo: true,
   };
 }
@@ -118,13 +119,13 @@ export async function actOnDemoSession(token: string, action: "view" | "otp" | "
     const { amount } = await outstanding(tx, session);
     if (!amount.equals(session.amount)) throw new HttpError(409, "The bill amount changed. Please start a new checkout.");
     const method = await tx.paymentMethod.upsert({
-      where: { code: "DEMO-PORTAL" },
-      create: { code: "DEMO-PORTAL", name: "FuturePay (Demo)", type: "Demo", status: "Active" }, update: { name: "FuturePay (Demo)" },
+      where: { code: portalCode },
+      create: { code: portalCode, name: portalMethod, type: "Demo", status: "Active" }, update: { name: portalMethod },
     });
     const payment = await tx.payment.create({ data: {
       code: await nextCode(tx, PAYMENT_CODE_PREFIX), ...linkOf(session.kind, session.billId),
       fromMobile: true, residentId: session.residentId, paymentMethodId: method.id, amount,
-      reference: `DEMO-${randomUUID().toUpperCase()}`, status: "Completed",
+      reference: randomUUID().toUpperCase(), status: "Completed",
       note: "DEMO: simulated payment from mobile app. No money moved.",
     } });
     await billingResources.payments.afterWrite!(tx, payment);

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { Button } from "@mantine/core";
+import { Badge, Button } from "@mantine/core";
 import { IconCalendar, IconFileInvoice, IconReceipt, IconPrinter, IconReportMoney } from "@tabler/icons-react";
 import { useResourceItem, type ResourceRow } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -163,7 +163,8 @@ export function BillingDetailPage({ kind }: { kind: Kind }) {
     {tab === "payments" && paymentKey && <RelatedRecords title={kind === "invoice" ? "Payment Records" : "Direct Payments"}
       resource="payments" filters={{ [paymentKey]: id }} icon={<IconReceipt size={18} />}
       columns={[["code", "Payment", row => <PropertyLink resource="billing/payments" id={row.id} label={row.code} />],
-        ["date", "Date"], ["method", "Method"], ["reference", "Transaction ID"], ["amount", "Amount"], ["status", "Status"]]} />}
+        ["date", "Date"], ["method", "Method"], ["reference", "Transaction ID"], ["amount", "Amount", row =>
+          <>{text(row.amount)}{row.simulated && <Badge ml="xs" size="xs" color="orange" variant="light">Test</Badge>}</>], ["status", "Status"]]} />}
     {tab === "late" && kind === "invoice" && <RelatedRecords title="Late Fees" resource="late-fees" filters={{ invoiceId: id }}
       icon={<IconCalendar size={18} />} columns={[["code", "Late Fee", row => <PropertyLink resource="billing/late-fees" id={row.id} label={row.code} />],
         ["date", "Date"], ["daysLate", "Days Late"], ["amount", "Amount"], ["status", "Status"]]} />}

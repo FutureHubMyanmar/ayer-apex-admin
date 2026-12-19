@@ -29,6 +29,7 @@ export const mobileLayoutEditSchema = z.object({
 export const deviceUpdateSchema = z.object({
   name: text.optional(), icon: z.enum(["lightbulb", "fan", "ac", "curtain", "pump", "lock", "power", "tv", "scene"]).optional(),
   condoUnitId: room, status: z.enum(["Active", "Inactive"]).optional(),
+  showOnMobile: z.boolean().optional(),
   cooling16SceneId: z.string().min(1).nullable().optional(),
 }).strict();
 const commandFields = { deviceId: z.string().min(1), requestId: z.string().trim().min(1).max(128).optional() };
@@ -262,6 +263,12 @@ export async function unpairHub(db: PrismaClient, id: string, adapter: MatterAda
 }
 
 export type CommandActor = { residentId: string; unitId: string; userId?: never } | { userId: string; residentId?: never; unitId?: never };
+
+function checkResidentAccess(actor: CommandActor, device: { condoUnitId: string | null; showOnMobile: boolean }) {
+  if ("residentId" in actor && (!device.showOnMobile || device.condoUnitId !== actor.unitId)) {
+    throw new HttpError(403, "You do not have access to this device");
+  }
+}
 type CommandInput = z.infer<typeof commandSchema>;
 const pendingGraceMs = 120000;
 
@@ -276,7 +283,7 @@ export async function executeMatterCommand(db: PrismaClient, input: CommandInput
   };
   const device = await db.aquaraDevice.findUnique({ where: { id: input.deviceId }, include: { hub: true } });
   if (!device || device.status !== "Active" || device.sourceName === null) throw new HttpError(404, "Device not found");
-  if (actor.residentId && device.condoUnitId !== actor.unitId) throw new HttpError(403, "You do not have access to this device");
+  checkResidentAccess(actor, device);
   if (activeHubActions.has(device.hubId)) throw new HttpError(409, "A hub operation is already running.");
   if (!device.hub.nodeId || !device.hub.commissionedAt || device.hub.status !== "Active") throw new HttpError(409, "Hub is not paired or is inactive.");
   const requestKey = input.requestId ? `${actor.residentId ? "resident" : "user"}:${actor.residentId ?? actor.userId}:${input.requestId}` : null;
@@ -298,7 +305,7 @@ export async function executeMatterCommand(db: PrismaClient, input: CommandInput
       await tx.$queryRaw`SELECT id FROM "AquaraDevice" WHERE id = ${device.id} FOR UPDATE`;
       const current = await tx.aquaraDevice.findUnique({ where: { id: device.id }, include: { hub: true } });
       if (!current || current.status !== "Active" || current.sourceName === null) throw new HttpError(404, "Device not found");
-      if (actor.residentId && current.condoUnitId !== actor.unitId) throw new HttpError(403, "You do not have access to this device");
+      checkResidentAccess(actor, current);
       if (current.hub.status !== "Active" || current.hub.nodeId !== device.hub.nodeId || activeHubActions.has(device.hubId)
         || current.uniqueId !== device.uniqueId || current.sourceName !== device.sourceName) throw new HttpError(409, "Hub setup changed. Refresh devices before trying again.");
       if (!current.available) throw new HttpError(409, "Refresh devices to confirm the current state before sending a new command.");

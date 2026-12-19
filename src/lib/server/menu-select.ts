@@ -10,7 +10,8 @@ const invoice = { select: { code: true, unitId: true, residentId: true, unit, re
 // Keep nested where/order/take clauses (especially assignment and occupancy rules).
 export function menuSelect(model: string, included?: Row) {
   const relations = { ...included };
-  for (const key of ["staffType", "residentType", "documentType", "role", "paymentMethod"]) {
+  if (relations.paymentMethod === true) relations.paymentMethod = { select: { name: true, code: true } };
+  for (const key of ["staffType", "residentType", "documentType", "role"]) {
     if (relations[key] === true) relations[key] = name;
   }
   if (relations.staff === true) relations.staff = { select: { name: true, position: true } };

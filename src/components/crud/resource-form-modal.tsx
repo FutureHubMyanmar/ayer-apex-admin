@@ -21,6 +21,7 @@ import { api, ApiError } from "@/lib/client/api";
 import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
 import { invoiceLines, maintenance, visibleBills, type LineItem, type UnitBills } from "@/lib/client/invoice-items";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
+import { duplicateCharge } from "@/lib/invoice-charge";
 import { useTranslation } from "@/hooks/useTranslation";
 
 /** Pilot-only labelling for Visitor Approvals (design.md): other resources keep their existing labels. */
@@ -133,28 +134,37 @@ export function ResourceFormModal({
 
   const unit = useResourceItem("units", resource === "invoices" && opened ? form.values.unitId : undefined);
   const monthlyFee = unit.data?._raw.monthlyFee;
-  const autoBills = resource === "invoices" && !isEdit && opened && !!form.values.unitId;
+  const loadBills = resource === "invoices" && opened && !!form.values.unitId;
+  const autoBills = loadBills && !isEdit;
+  const issueMonth = loadBills && form.values.issueDate ? appISOString(fromPickerDate(form.values.issueDate)).slice(0, 7) : "";
   const bills = useQuery({
-    queryKey: ["invoice-bills", form.values.unitId],
-    enabled: autoBills,
-    queryFn: () => api<UnitBills>(`/api/billing/invoice-bills?unitId=${encodeURIComponent(form.values.unitId)}`),
-    refetchOnWindowFocus: false,
+    queryKey: ["invoice-bills", form.values.unitId, issueMonth, row?.id],
+    enabled: loadBills,
+    queryFn: () => api<UnitBills>("/api/billing/invoice-bills?" + new URLSearchParams({
+      unitId: form.values.unitId, month: issueMonth, invoiceId: row?.id ?? "",
+    })),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: 1,
   });
-  const snapshot = autoBills ? bills.data : undefined;
+  const snapshot = loadBills && !bills.isError && !bills.isFetching ? bills.data : undefined;
   const residentId = form.values.residentId || snapshot?.residents[0]?.id || null;
-  const imported = visibleBills(snapshot, residentId, form.values.excluded);
+  const imported = visibleBills(autoBills ? snapshot : undefined, residentId, form.values.excluded);
   const shownItems = [...imported, ...(resource === "invoices" ? form.values.items ?? [] : [])];
 
   const submit = async (values: Values) => {
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
     if (resource === "invoices") {
-      if (autoBills && (bills.isFetching || !snapshot)) {
+      if (loadBills && !snapshot) {
         form.setFieldError("items", "Wait for the unit’s bills to load or retry.");
         return;
       }
       if (autoBills) payload.residentId = residentId;
       const lines = invoiceLines(shownItems, monthlyFee);
+      if (duplicateCharge(lines, snapshot?.blockedCharges)) {
+        form.setFieldError("items", "Remove duplicate charges. Pay invoiced bills through their original invoice.");
+        return;
+      }
       if (!lines.length || lines.some(line => !line.description || line.unitPrice === "")) {
         form.setFieldError("items", "Each item needs a fee or description and a unit price.");
         return;
@@ -236,12 +246,12 @@ export function ResourceFormModal({
         return <Switch mt="xl" label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />;
       case "items":
         return <LineItemsEditor monthlyFee={monthlyFee} value={shownItems}
-          notice={isEdit ? undefined : !autoBills ? "Select a unit to load this month’s bills."
-            : bills.isError ? "Could not load bills." : bills.isFetching ? "Loading bills…"
-            : imported.length ? `${snapshot?.month} · ${imported.length} outstanding ${imported.length === 1 ? "bill" : "bills"} included`
-            : `${snapshot?.month} · No bills selected. Use Add item for extra charges.`}
-          prior={snapshot?.prior}
-          retry={autoBills && bills.isError ? () => bills.refetch() : undefined}
+          notice={!loadBills ? "Select a unit to load outstanding bills."
+            : bills.isError ? "Could not load bills." : bills.isFetching ? "Loading bills…" : isEdit ? undefined
+            : imported.length ? `${imported.length} uninvoiced ${imported.length === 1 ? "bill" : "bills"} through ${snapshot?.month} included`
+            : "No outstanding bills selected. Use Add item for extra charges."}
+          blockedCharges={snapshot?.blockedCharges}
+          retry={loadBills && bills.isError ? () => bills.refetch() : undefined}
           restore={form.values.excluded?.length ? () => form.setFieldValue("excluded", []) : undefined}
           onChange={(v) => {
             if (isEdit) return form.setFieldValue(f.name, v);

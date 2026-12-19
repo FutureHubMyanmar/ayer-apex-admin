@@ -286,9 +286,8 @@ JOIN public.&quot;Resident&quot; r ON r.&quot;unitId&quot; = u.id
 WHERE u.&quot;unitNumber&quot; = 'A-1001' AND r.status = 'Active'
 ORDER BY r.code;
 </code></pre>
-<p>လက်ရှိ PC မှာ စစ်ထားတဲ့အခန်းက <code>A-1001</code>၊ resident code က <code>RES-001</code> ဖြစ်တယ်။ ဒီ database အတွက် root <code>.env</code> မှာ အောက်ပါ mapping ထည့်ပြီးသားပါ။ Database အသစ်မှာ SQL ကပေးတဲ့ ID ကိုပဲ သုံးပါ။ လူတစ်ဦးထက်ပိုရင် ဂိတ် call လက်ခံခွင့်ရှိသူကို သေချာရွေးပါ။</p>
+<p>A-1001 အတွက် database မှာ ရှိတဲ့ Unit ID ကိုသာ ထည့်ပါ။ ဖုန်းနံပါတ်နဲ့ App Password ရှိတဲ့ Active Resident တစ်ဦးတည်းရှိရင် အလိုအလျောက် ခေါ်ပေးပါမယ်။ အဲဒီလို Resident မရှိရင် ဒါမှမဟုတ် တစ်ဦးထက်ပိုရင် ခေါ်ဆိုခွင့် ပိတ်ထားပါမယ်။ Resident ပြောင်းရင် server ပြန်စဖို့ မလိုပါဘူး။</p>
 <pre><code class="language-dotenv">INTERCOM_PILOT_UNIT_ID=cmx2rmyea005wvqjkc6igdbkt
-INTERCOM_PILOT_RESIDENT_ID=cmxmt0w2u000499n9gx4t7k8m
 INTERCOM_MOBILE_PASSWORD=&lt;same-value-as-.env.mobile-password&gt;
 </code></pre>
 <p><strong>နံပါတ်တွေ မရောပါနဲ့။</strong> <code>A-1001</code> က Sky Haven unit label၊ <code>201</code> က မူလ Hikvision Monitor room၊ <code>1</code> က Bell button မှာသုံးတဲ့ mapping၊ <code>6200</code> က Asterisk ဆီ dial လုပ်မယ့် number ပါ။ ဒီ trial က gate တစ်လုံးကို resident တစ်ဦးထံ သတ်မှတ်ချိတ်ထားတာဖြစ်ပြီး visitor က အခန်းရွေးခေါ်တဲ့ စနစ် မပါသေးပါ။</p>
@@ -891,7 +890,7 @@ INTEGRATION_HIKCENTRAL_PILOT_UNIT_ID=
 <td>လက်ရှိ အလွတ်ဖြစ်လို့ အကျုံးဝင်တဲ့ unit အားလုံးအတွက် QR လုပ်နိုင်တယ်။ A-1001 အတွက်ပဲ စမ်းချင်ရင် <code>cmx2rmyea005wvqjkc6igdbkt</code> သတ်မှတ်ပြီး app ပြန်ဖွင့်ပါ။</td>
 </tr>
 <tr>
-<td><code>INTERCOM_PILOT_UNIT_ID</code> / <code>INTERCOM_PILOT_RESIDENT_ID</code></td>
+<td><code>INTERCOM_PILOT_UNIT_ID</code></td>
 <td>အပိုင်း ၅ မှာ သတ်မှတ်ထားတဲ့ ဖုန်း call ခွင့်။ Visitor QR scope ကို မကန့်သတ်ပေးပါ။</td>
 </tr>
 </tbody>
