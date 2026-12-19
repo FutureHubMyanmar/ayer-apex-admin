@@ -1,7 +1,7 @@
 "use client";
 
 import { ActionIcon, Menu, Tooltip, UnstyledButton } from "@mantine/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
@@ -15,7 +15,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
-import { menuSummary } from "@/lib/client/menu-summary";
 import { loadMenuData } from "@/lib/client/menu-navigation";
 import { appDayjs } from "@/lib/date-time";
 import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation } from "@/lib/menu-dashboards";
@@ -58,7 +57,6 @@ const visitorPages = (session: Session | null) => [
   { en: "Overview", mm: "အကျဉ်းချုပ်", href: "/dashboard/overview/visitors" },
   { en: "Visitors", mm: "ဧည့်သည်များ", href: "/dashboard/visitors/registration" },
   ...(canReadServices(session) ? [vipVisitor] : []),
-  { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
 ];
 
@@ -99,13 +97,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
-  const approvals = useQuery({
-    queryKey: ["menu-summary", "/api/resources/visitor-approvals/summary"],
-    queryFn: () => menuSummary("/api/resources/visitor-approvals/summary"),
-    staleTime: 60_000,
-    enabled: openModule === "visitors",
-  });
-  const pending = approvals.data?.statuses.find((status) => status.name === "Pending")?.value ?? 0;
   const name = session?.user?.name || "Admin";
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
@@ -174,8 +165,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               }}>
               <SubmenuIcon href={item.href} />
               <span>{localized(item)}</span>
-              {item.href === "/dashboard/visitors/approval" && pending > 0 &&
-                <span className={styles.count}>{pending > 99 ? "99+" : pending}</span>}
             </Link>
           ))}
         </div>}

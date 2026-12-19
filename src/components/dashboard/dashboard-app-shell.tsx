@@ -22,7 +22,6 @@ import {
   IconChevronRight,
   IconCash,
   IconFileText,
-  IconShieldCheck,
   IconHome,
   IconDatabase,
   IconCreditCard,
@@ -212,7 +211,6 @@ export function DashboardAppShell({
       visitorEntry: "Visitor Entry",
       visitorPass: "Visitor Pass",
       deliveryLogs: "Delivery Logs",
-      securityApproval: "Security Approval",
       amenitiesBooking: "Amenities Booking",
       gymBooking: "Gym Booking",
       poolBooking: "Pool Booking",
@@ -302,7 +300,6 @@ export function DashboardAppShell({
       visitorEntry: "ဧည့်သည်အဝင်",
       visitorPass: "ဧည့်သည်ဝင်ခွင့်ကတ်",
       deliveryLogs: "ပို့ဆောင်မှုမှတ်တမ်းများ",
-      securityApproval: "လုံခြုံရေးအတည်ပြုချက်",
       amenitiesBooking: "အသုံးအဆောင်ဘွတ်ကင်လုပ်ခြင်း",
       gymBooking: "ဂျင်မ်ဘွတ်ကင်",
       poolBooking: "ရေကူးကန်ဘွတ်ကင်",
@@ -655,7 +652,6 @@ export function DashboardAppShell({
             {overviewLink("visitors")}
             <NavLink component={Link} href="/dashboard/visitors/registration" label={safeLang === "mm" ? "ဧည့်သည်များ" : "Visitors"} leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
             {canReadServices(session) && <NavLink component={Link} href={vipVisitor.href} label={vipVisitor[safeLang]} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, vipVisitor.href)} />}
-            <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/approval")} />
             <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
           </NavLink>
 

@@ -69,7 +69,16 @@ export function NotificationBell() {
     refetchInterval: 3000,
     retry: false,
   });
-  const completions = (completionQuery.data ?? []).filter((item) => SERVICE_NOTIFICATION_TYPES.includes(item.type) && !item.readAt);
+  const updates = (completionQuery.data ?? []).filter(item => SERVICE_NOTIFICATION_TYPES.includes(item.type));
+  const unreadCount = updates.filter(item => !item.readAt).length;
+  async function markRead(id: string) {
+    try {
+      await api("/api/notifications", { method: "PATCH", json: { id } });
+      await queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] });
+    } catch {
+      notifications.show({ color: "red", message: "Could not mark the notification as read." });
+    }
+  }
   const seenCompletions = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!completionQuery.data) return;
@@ -159,7 +168,7 @@ export function NotificationBell() {
     if (maintenance >= 0 && (items[maintenance].count -= vipCount) === 0) items.splice(maintenance, 1);
     items.push({ resource: "vip-visitor", label: "VIP visitors", href: vipVisitor.href, count: vipCount });
   }
-  const total = items.reduce((s, w) => s + w.count, 0) + completions.length;
+  const total = items.reduce((s, w) => s + w.count, 0) + unreadCount;
 
   return (
     // The count sits outside the button so the button's rounded edge doesn't clip it
@@ -181,9 +190,9 @@ export function NotificationBell() {
           scrollbarWidth: "thin",
         }}
       >
-        {completions.length > 0 && <>
-          <Menu.Label>Service &amp; visitor updates</Menu.Label>
-          {completions.map((item) => {
+        {updates.length > 0 && <>
+          <Menu.Label>Service &amp; visitor updates ({unreadCount} unread)</Menu.Label>
+          {updates.map((item) => {
             const href = item.type.startsWith("VIP_")
               ? item.requestId
                 ? `${vipVisitor.href}/${item.requestId}`
@@ -200,9 +209,17 @@ export function NotificationBell() {
                       ? `/dashboard/maintenance/${item.requestId}`
                       : "/dashboard/maintenance";
             return (
-              <Menu.Item key={item.id} component={Link} href={href} onClick={() => {
-                void api("/api/notifications", { method: "PATCH", json: { id: item.id } }).then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
-              }}><Text size="sm" fw={500}>{webNotificationTitle(item.title)}</Text><Text size="xs">{item.message}</Text></Menu.Item>
+              <Menu.Item key={item.id} component={Link} href={href}
+                bg={item.readAt ? undefined : "pink.0"}
+                onClick={() => { if (!item.readAt) void markRead(item.id); }}>
+                <Group justify="space-between" gap="xs" wrap="nowrap" align="flex-start">
+                  <Text size="sm" fw={item.readAt ? 500 : 700}>{webNotificationTitle(item.title)}</Text>
+                  <Badge size="xs" variant={item.readAt ? "outline" : "light"} color={item.readAt ? "gray" : "pink"} style={{ flexShrink: 0 }}>
+                    {item.readAt ? "Read" : "Unread"}
+                  </Badge>
+                </Group>
+                <Text size="xs" c={item.readAt ? "dimmed" : undefined}>{item.message}</Text>
+              </Menu.Item>
             );
           })}
           <Menu.Divider />
