@@ -66,7 +66,7 @@ export const PATCH = handle(async (req: Request) => {
         const vehicle = vehicles.length === 1 ? vehicles[0] : undefined;
         bill = await tx.parkingFee.create({ data: {
           code: await nextCode(tx, "PKB-{YEAR}"), workOrderId: task.id, type: "Parking Task",
-          amount: isVipParkingImage(task.request?.visitorImage?.path) ? 0 : STANDARD_PARKING_AMOUNT, status: "Unpaid", plateNumber: plateNumber || null,
+          amount: isVipParkingImage(task.request?.visitorImage?.path) ? 0 : STANDARD_PARKING_AMOUNT, status: "Paid", plateNumber: plateNumber || null,
           recordedBy: staff.name, arrivedAt: task.request?.date ?? task.date,
           vehicleId: vehicle?.id, slotId: vehicle?.slotId,
         } });

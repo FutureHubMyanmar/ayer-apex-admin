@@ -173,7 +173,7 @@ Example successful response for a vehicle from `LPR\VIP`.
 
 Use `parkingStatus` for the Parking UI. Treat `parkingAmount: 0` as a valid saved amount. Refresh the list after success to display the persisted bill ID and amount. Staff can retry the same completion request after a timeout. The server returns the existing bill for that task, including its original amount.
 
-**Billing & Finance ? Parking Bills** displays the saved record. `status: "Completed"` refers to the work order. The billing record starts as `Unpaid`.
+**Billing & Finance > Parking Bills** displays the saved record. `status: "Completed"` refers to the work order. Completing a parking task creates its bill as `Paid`. Retrying completion returns the existing bill and preserves its saved payment status.
 
 ## Receive assignments
 
