@@ -1,3 +1,4 @@
+import { invoiceListCharges } from "./invoice-list-charges";
 import { Prisma } from "@prisma/client";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -26,7 +27,7 @@ export async function getElectricitySummary(now = new Date(), requestedScope?: U
   const sampleMonth = latestSample && dayjs(latestSample.month.trim(), monthFormats, "en", true);
   const period = sampleMonth?.isValid() ? appDayjs(`${sampleMonth.format("YYYY-MM")}-01`) : appDayjs(now);
   const billingMonths = monthFormats.map((format) => period.format(format));
-  const [bills, format] = await Promise.all([
+  const [bills, format, charges] = await Promise.all([
     prisma.utilityBill.findMany({
       where: {
         ...electricityBills,
@@ -37,8 +38,17 @@ export async function getElectricitySummary(now = new Date(), requestedScope?: U
       select: { amount: true, reading: true, type: { select: { unit: true } } },
     }),
     getFormatCtx(),
+    scope === "all" ? invoiceListCharges(prisma, "utility-bills", {
+      issueDate: { gte: period.startOf("month").toDate(), lt: period.startOf("month").add(1, "month").toDate() },
+    }) : [],
   ]);
 
+  for (const charge of charges) {
+    // Invoice quantities are not verified meter readings.
+    if (charge.type?.name.toLowerCase() === "electricity") {
+      bills.push({ amount: charge.amount, reading: null, type: null });
+    }
+  }
   let total = new Prisma.Decimal(0);
   let energyKwh = 0;
   let readingCount = 0;

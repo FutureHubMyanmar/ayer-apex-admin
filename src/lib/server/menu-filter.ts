@@ -51,7 +51,7 @@ export function filterMenuRows(rows: RecordRow[], resource: string, params: URLS
   });
   if (!key) return result;
   const field = (row: RecordRow) => {
-    if (key === "amount" && ["utility-bills", "internet-bills", "entertainment-bills"].includes(resource)) return Number(row._raw.amount ?? 0);
+    if (key === "amount" && ["late-fees", "maintenance-fees", "utility-bills", "internet-bills", "entertainment-bills"].includes(resource)) return Number(row._raw.amount ?? 0);
     if (resource === "visitors" && key === "entryTime") return row._raw.checkIn;
     if (["startAt", "validFrom", "validTo"].includes(key)) return row._raw[key] ?? row[key];
     return row[key];

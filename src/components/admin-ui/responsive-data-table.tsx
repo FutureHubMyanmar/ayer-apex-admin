@@ -82,6 +82,7 @@ export type ResponsiveDataTableProps<Row> = {
   rows: Row[];
   columns: DataTableColumn<Row>[];
   rowKey: (row: Row) => Key;
+  onRowClick?: (row: Row) => void;
   /** The second argument is the row index on the current page. */
   renderMobileCard?: (row: Row, index: number, isColumnVisible: (key: string) => boolean) => ReactNode;
   sort?: DataTableSort | null;
@@ -101,7 +102,7 @@ export type ResponsiveDataTableProps<Row> = {
 
 /** Shared desktop table with an optional card layout for narrow screens. */
 export function ResponsiveDataTable<Row>({
-  label, rows, columns, rowKey, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
+  label, rows, columns, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
   const { lang } = useTranslation();
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
@@ -133,7 +134,11 @@ export function ResponsiveDataTable<Row>({
               </UnstyledButton> : column.label}
             </th>;
           })}</tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={rowKey(row)}>
+          <tbody>{rows.map((row, index) => <tr key={rowKey(row)}
+            style={onRowClick ? { cursor: "pointer" } : undefined}
+            onClick={onRowClick ? event => {
+              if (!(event.target as Element).closest("a, button, input, label, [data-export-select]")) onRowClick(row);
+            } : undefined}>
             {selection && <td data-export-select>{selectRow(row)}</td>}
             {showSerial && <td className={styles.serialCell}>{serialStart + index}</td>}
             {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align }}>{column.render(row)}</td>)}

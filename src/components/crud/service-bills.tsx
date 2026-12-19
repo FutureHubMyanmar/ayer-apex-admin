@@ -41,7 +41,7 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
   const current = Math.min(page, totalPages);
   const start = (current - 1) * pageSize;
   const columns: DataTableColumn<ResourceRow>[] = [
-    { key: "code", label: "Bill ID", sortKey: "code", render: row => <Text size="sm" fw={600}>{row.code}</Text> },
+    { key: "code", label: "Bill ID", sortKey: "code", render: row => <Text size="sm" fw={600}>{row.code}{row.invoiceId && <Text component="span" size="xs" c="dimmed" display="block">Invoice</Text>}</Text> },
     { key: "unit", label: "Unit", sortKey: "unit", render: row => row.unit },
     { key: "resident", label: "Resident", sortKey: "resident", render: row => row.resident },
     { key: "month", label: "Billing month", render: row => row.month },
@@ -51,9 +51,9 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
       <ListStatusBadge status={row.status} /> },
     { key: "actions", label: "Actions", align: "right", render: row => (
       <Group gap={4} wrap="nowrap" justify="flex-end">
-        <ActionIcon component={Link} href={`/dashboard/billing/${kind}/${row.id}`} aria-label={`View ${row.code}`} variant="subtle"><IconEye size={16} /></ActionIcon>
-        <ActionIcon onClick={() => crud.openEdit(row)} aria-label={`Edit ${row.code}`} variant="subtle"><IconEdit size={16} /></ActionIcon>
-        <ActionIcon onClick={() => crud.confirmDelete(row)} aria-label={`Delete ${row.code}`} variant="subtle"><IconTrash size={16} /></ActionIcon>
+        <ActionIcon component={Link} href={row.invoiceId ? `/dashboard/billing/invoice/${row.invoiceId}` : `/dashboard/billing/${kind}/${row.id}`} aria-label={`View ${row.code}`} variant="subtle"><IconEye size={16} /></ActionIcon>
+        {!row.invoiceId && <ActionIcon onClick={() => crud.openEdit(row)} aria-label={`Edit ${row.code}`} variant="subtle"><IconEdit size={16} /></ActionIcon>}
+        {!row.invoiceId && <ActionIcon onClick={() => crud.confirmDelete(row)} aria-label={`Delete ${row.code}`} variant="subtle"><IconTrash size={16} /></ActionIcon>}
       </Group>
     ) },
   ];

@@ -5,7 +5,7 @@ import type { Tx } from "./resources/types";
 
 const months = "January February March April May June July August September October November December".split(" ");
 
-function billingMonth(value: string) {
+export function billingMonth(value: string) {
   const parts = value.trim().toLowerCase().split(/[\s,./-]+/);
   if (parts.length !== 2) return;
   const [year, month] = /^\d{4}$/.test(parts[0]) ? parts : [parts[1], parts[0]];

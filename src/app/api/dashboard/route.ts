@@ -1,3 +1,5 @@
+import { billingMonth } from "@/lib/server/invoice-bills";
+import { chargeCategory, chargeMonth, utilityChargeNames } from "@/lib/server/invoice-list-charges";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -15,8 +17,9 @@ function byMonth(rows: Dated[], months: string[]) {
   const totals = Object.fromEntries(months.map((m) => [m, 0]));
   for (const r of rows) {
     const key = dayjs(r.date).format("YYYY-MM");
-    if (key in totals) totals[key] += num(r.amount as any);
+    if (key in totals) totals[key] += Math.round(num(r.amount as any) * 100);
   }
+  for (const month of months) totals[month] /= 100;
   return totals;
 }
 
@@ -38,7 +41,7 @@ export const GET = handle(async () => {
   const [
     activeResidents, newResidentsThisMonth, newResidentsLastMonth,
     openMaintenance, urgentMaintenance,
-    invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
+    types, invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
     pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday, totalVisits, visitorsOnSite,
   ] = await Promise.all([
@@ -47,11 +50,12 @@ export const GET = handle(async () => {
     prisma.resident.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] } } }),
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] }, priority: { in: ["High", "Urgent"] } } }),
-    prisma.invoice.findMany({ where: { issueDate: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, issueDate: true } }),
-    prisma.utilityBill.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
-    prisma.maintenanceFee.findMany({ where: { dueDate: { gte: since12 } }, select: { amount: true, dueDate: true } }),
-    prisma.parkingFee.findMany({ where: { date: { gte: since12 } }, select: { amount: true, date: true } }),
-    prisma.lateFee.findMany({ where: { createdAt: { gte: since12 } }, select: { amount: true, createdAt: true } }),
+    utilityChargeNames(prisma),
+    prisma.invoice.findMany({ where: { OR: [{ issueDate: { gte: since12 } }, { dueDate: { gte: since12 } }, { createdAt: { gte: since12 } }], status: { not: "Cancelled" } }, select: { amount: true, issueDate: true, createdAt: true, items: { select: { sourceKey: true, description: true, unitPrice: true, quantity: true } } } }),
+    prisma.utilityBill.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }),
+    prisma.maintenanceFee.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }),
+    prisma.parkingFee.findMany({ where: { status: { not: "Cancelled" }, date: { gte: since12 } }, select: { amount: true, date: true } }),
+    prisma.lateFee.findMany({ where: { status: { not: "Cancelled" }, createdAt: { gte: since12 } }, select: { amount: true, createdAt: true } }),
     prisma.payment.findMany({ where: { date: { gte: since12 }, status: "Completed" }, select: { amount: true, date: true } }),
     prisma.expense.findMany({ where: { date: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, date: true, category: true } }),
     prisma.invoice.findMany({ select: { status: true, dueDate: true } }),
@@ -75,9 +79,28 @@ export const GET = handle(async () => {
   const overdue = unpaidInvoices.filter((i) => i.dueDate < todayStart).length;
   const occupancy = totalUnits ? Math.round((occupiedUnits / totalUnits) * 100) : 0;
 
-  const inv = byMonth(invoices.map((i) => ({ amount: i.amount, date: i.issueDate })), months12);
-  const utl = byMonth(utilities.map((u) => ({ amount: u.amount, date: u.dueDate })), months12);
-  const mf = byMonth(maintFees.map((m) => ({ amount: m.amount, date: m.dueDate })), months12);
+  // The chart stacks categories. Count linked fees only in their source lists,
+  // and reserve the invoice segment for amounts outside those categories.
+  const inv = byMonth(invoices.map(invoice => {
+    let remainder = invoice.amount;
+    for (const item of invoice.items) {
+      const amount = item.unitPrice.mul(item.quantity);
+      const category = chargeCategory(item.description, types);
+      if (item.sourceKey || category) remainder = remainder.sub(amount);
+      if (item.sourceKey) continue;
+      if (category === "maintenance-fees") maintFees.push({ amount, dueDate: invoice.issueDate, month: chargeMonth(item.description, invoice.issueDate) });
+      if (category === "utility-bills") utilities.push({ amount, dueDate: invoice.issueDate, month: chargeMonth(item.description, invoice.issueDate) });
+      if (category === "parking-fees") parkingFees.push({ amount, date: invoice.issueDate });
+      if (category === "late-fees") lateFees.push({ amount, createdAt: invoice.createdAt });
+    }
+    return { amount: remainder, date: invoice.issueDate };
+  }), months12);
+  const monthlyBill = (bill: { month: string; dueDate: Date; amount: unknown }) => {
+    const month = billingMonth(bill.month)?.key;
+    return { amount: bill.amount, date: month ? dayjs(month + "-01").toDate() : bill.dueDate };
+  };
+  const utl = byMonth(utilities.map(monthlyBill), months12);
+  const mf = byMonth(maintFees.map(monthlyBill), months12);
   const other = byMonth(
     [...parkingFees, ...lateFees.map((l) => ({ amount: l.amount, date: l.createdAt }))],
     months12

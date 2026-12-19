@@ -1,3 +1,4 @@
+import { invoiceListCharges } from "@/lib/server/invoice-list-charges";
 import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { appDayjs } from "@/lib/date-time";
 import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
@@ -50,12 +51,19 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   if (resource === "work-orders" && query.get("request")) where.requestId = query.get("request");
   const delegate = (prisma as any)[def.model];
   const include = def.includeForSession?.(session) ?? def.include;
+  let charges: Row[] = [];
+  if (serviceBill || resource === "maintenance-fees" || resource === "late-fees" ||
+      (resource === "utility-bills" && query.get("scope") !== "sample")) {
+    const invoices = getResource("invoices");
+    assertCan(invoices, session, "read");
+    charges = await invoiceListCharges(prisma, resource, { ...invoices.where, ...invoices.whereForSession?.(session) });
+  }
   const orderBy = metadata || query.has("sort")
     ? [def.orderBy ?? { createdAt: "desc" }].flat().concat({ id: "asc" })
     : newestFirst(def.model);
   if (metadata && !spec.meta.length) return NextResponse.json({ rows: [], total: 0 });
   const projection = metadata && metadataProjection(resource, def.model);
-  if (projection) {
+  if (projection && !charges.length) {
     const data: Row[] = await delegate.findMany({ where, orderBy, select: projection.select });
     return NextResponse.json({ total: data.length, rows: projection.map ? data.map(projection.map) : data });
   }
@@ -74,11 +82,11 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
     }
   }
   const today = appDayjs().startOf("day").toDate();
-  if (!metadata) pushMenuFilters(resource, query, where, today);
+  if (!metadata && !charges.length) pushMenuFilters(resource, query, where, today);
   // Both default creation order and explicit due-date order can paginate in SQL.
   const defaultBillSort = !query.has("sort") ||
     (query.get("sort") === "dueDate" && query.get("direction") === "desc");
-  if (serviceBill && !metadata && defaultBillSort &&
+  if (!charges.length && serviceBill && !metadata && defaultBillSort &&
       ![...query.keys()].some(k => k.startsWith("f.") || ["q", "start", "end", "phone"].includes(k))) {
     const tab = query.get("tab");
     const pageWhere = tab ? { AND: [where, billingStatusWhere(tab, today)] } : where;
@@ -126,7 +134,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
 
   // Ordinary navigation needs only one database page. Derived labels, calculated
   // statuses and formatted searches use the same serializers as detail views.
-  if (!metadata && !filtering && !serviceBill) {
+  if (!charges.length && !metadata && !filtering && !serviceBill) {
     const [records, total, ctx] = await Promise.all([
       delegate.findMany({ ...args, skip, take }), delegate.count({ where }), format(),
     ]);
@@ -135,7 +143,16 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
     return NextResponse.json({ total, rows: pageRows });
   }
   const [records, ctx] = await Promise.all([delegate.findMany(args) as Promise<Row[]>, format()]);
+  // Merge before filtering, counting tabs and paging. Only projected rows link to invoices.
   const rows = records.map(row => serializeRow(def, row, ctx));
+  if (charges.length) {
+    for (const charge of charges) {
+      const row = serializeRow(def, charge, ctx);
+      row.invoiceId = charge.invoiceId;
+      rows.push(row);
+    }
+    rows.sort((a, b) => String(b._raw.createdAt).localeCompare(String(a._raw.createdAt)) || b.id.localeCompare(a.id));
+  }
   if (metadata) {
     return NextResponse.json({ total: rows.length, rows: rows.map(row =>
       Object.fromEntries(spec.meta.map(field => [field, row[field]]))) });

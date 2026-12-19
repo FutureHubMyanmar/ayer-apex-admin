@@ -58,7 +58,6 @@ const visitorPages = (session: Session | null) => [
   { en: "Visitors", mm: "ဧည့်သည်များ", href: "/dashboard/visitors/registration" },
   ...(canReadServices(session) ? [vipVisitor] : []),
   { en: "Approvals", mm: "အတည်ပြုချက်များ", href: "/dashboard/visitors/approval" },
-  { en: "Visitor History", mm: "ဧည့်သည်မှတ်တမ်း", href: "/dashboard/visitors/history" },
   { en: "Delivery Logs", mm: "ပို့ဆောင်မှုများ", href: "/dashboard/visitors/delivery" },
 ];
 
