@@ -28,7 +28,7 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<DataTableSort>({ key: "dueDate", direction: "desc" });
+  const [sort, setSort] = useState<DataTableSort | null>(null);
   const fields = { unit: "Unit", resident: "Resident", month: "Billing month" };
   const filters = useListFilters(metadata.rows, fields, () => setPage(1), () => {
     setSearch("");
@@ -71,7 +71,7 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
       {filters.panel}
       <ResponsiveDataTable label={title} columns={columns} rows={rows} rowKey={row => row.id}
         sort={sort} onSort={key => {
-          setSort({ key, direction: sort.key === key && sort.direction === "asc" ? "desc" : "asc" });
+          setSort({ key, direction: sort?.key === key && sort.direction === "asc" ? "desc" : "asc" });
           setPage(1);
         }}
         message={(pageData.error || metadata.error) ? <Button variant="light" onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>Could not load bills. Retry</Button>

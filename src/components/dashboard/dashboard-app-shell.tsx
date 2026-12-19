@@ -650,9 +650,9 @@ export function DashboardAppShell({
             {overviewLink("visitors")}
             <NavLink component={Link} href="/dashboard/visitors/registration" label={safeLang === "mm" ? "ဧည့်သည်များ" : "Visitors"} leftSection={<IconIdBadge size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/registration")} />
             {canReadServices(session) && <NavLink component={Link} href={vipVisitor.href} label={vipVisitor[safeLang]} leftSection={<IconClipboardList size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, vipVisitor.href)} />}
-            <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
             <NavLink component={Link} href="/dashboard/visitors/approval" label="Approval" leftSection={<IconShieldCheck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/approval")} />
-            <NavLink component={Link} href="/dashboard/visitors/history" label="History" leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/history")} />
+            <NavLink component={Link} href="/dashboard/visitors/history" label="Visitor History" leftSection={<IconDoorEnter size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/history")} />
+            <NavLink component={Link} href="/dashboard/visitors/delivery" label={t.deliveryLogs} leftSection={<IconTruck size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/visitors/delivery")} />
           </NavLink>
 
           <NavLink

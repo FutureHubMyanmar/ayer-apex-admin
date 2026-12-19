@@ -39,6 +39,7 @@
 .storageMessage { padding: 10px 16px; border-bottom: 1px solid #e2e2e2; color: #a03e00; font-size: 12px; }
 .filterPanel, .searchPanel { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .filterPanel { display: grid; grid-template-columns: repeat(var(--filter-count, 5), minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
+.passFilters { --filter-count: 6; }
 .filterPanel > * { min-width: 0; }
 .filterPanel[hidden], .searchPanel[hidden] { display: none; }
 .filterPanel .inputLabel, .searchPanel .inputLabel { display: block; margin-bottom: 4px; color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }

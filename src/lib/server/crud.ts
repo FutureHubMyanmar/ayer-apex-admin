@@ -60,6 +60,12 @@ export async function pendingCount(def: ResourceDef, session: Session): Promise<
   return delegate(prisma, def).count({ where: { status: "Pending", ...def.where, ...def.whereForSession?.(session) } });
 }
 
+// Use a stable tie-breaker when multiple rows are created together.
+export function newestFirst(model: string) {
+  const field = model === "accessLog" ? "timestamp" : "createdAt";
+  return [{ [field]: "desc" }, { id: "desc" }];
+}
+
 export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
   if (def.permission) {
     if (!session) throw new HttpError(401, "Unauthorized");
@@ -73,7 +79,7 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
     include: session && def.includeForSession ? def.includeForSession(session) : def.include,
     orderBy: vipList
       ? [{ vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" }]
-      : def.orderBy ?? { createdAt: "desc" },
+      : params.get("options") ? def.orderBy ?? { createdAt: "desc" } : newestFirst(def.model),
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
   if (params.get("options")) {

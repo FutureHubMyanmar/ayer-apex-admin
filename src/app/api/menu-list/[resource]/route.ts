@@ -4,7 +4,7 @@ import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
 import { metadataProjection } from "@/lib/server/menu-metadata";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getResource, getFormatCtx, assertCan, serializeRow } from "@/lib/server/crud";
+import { getResource, newestFirst, getFormatCtx, assertCan, serializeRow } from "@/lib/server/crud";
 import { handle, requireSession, HttpError } from "@/lib/server/session";
 import { menuSpecs } from "@/lib/menu-list-specs";
 import { DEMO_UTILITY_BILL_PREFIX } from "@/lib/utility-bills";
@@ -50,7 +50,9 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   if (resource === "work-orders" && query.get("request")) where.requestId = query.get("request");
   const delegate = (prisma as any)[def.model];
   const include = def.includeForSession?.(session) ?? def.include;
-  const orderBy = [def.orderBy ?? { createdAt: "desc" }].flat().concat({ id: "asc" });
+  const orderBy = metadata || query.has("sort")
+    ? [def.orderBy ?? { createdAt: "desc" }].flat().concat({ id: "asc" })
+    : newestFirst(def.model);
   if (metadata && !spec.meta.length) return NextResponse.json({ rows: [], total: 0 });
   const projection = metadata && metadataProjection(resource, def.model);
   if (projection) {
@@ -73,8 +75,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   }
   const today = appDayjs().startOf("day").toDate();
   if (!metadata) pushMenuFilters(resource, query, where, today);
-  // A descending calendar day has the same stable order as the original
-  // dueDate DESC, id ASC query. Count tabs before applying the selected tab.
+  // Both default creation order and explicit due-date order can paginate in SQL.
   const defaultBillSort = !query.has("sort") ||
     (query.get("sort") === "dueDate" && query.get("direction") === "desc");
   if (serviceBill && !metadata && defaultBillSort &&
