@@ -72,8 +72,9 @@
 .filters { composes: surface from "../../../components/dashboard/overview-style.module.css"; display: grid; grid-template-columns: 1.24fr 1.22fr 1.1fr 1fr .9fr auto; gap: 10px; }
 .filters label { font-weight: 600; flex: 1 1 auto; white-space: nowrap; font-size: .95em; }
 .filters label:nth-child(2),.filters label:nth-child(4) { border-left: 1px solid var(--line); padding-left: 1.4cqw; }
+.filters { --ayer-control-height: 32px; }
 .filters :is(input,select,button) {
-  font: inherit; font-weight: 500; height: 32px; padding: 0 8px; min-width: 0;
+  font: inherit; font-weight: 500; height: var(--ayer-control-height); padding: 0 8px; min-width: 0;
   border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit;
 }
 .filters :is(input,select) { flex: 1; width: 100%; }

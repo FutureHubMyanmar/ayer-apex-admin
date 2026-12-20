@@ -47,6 +47,7 @@
 .page section { display: flex; flex-direction: column; gap: 10px; }
 .page small { display: block; font: 400 13px/18px var(--ayer-ui-font); color: var(--overview-muted); }
 .filters > div { font: 500 13px/18px var(--ayer-ui-font); display: grid; grid-template-columns: 1.55fr 1.32fr 1.22fr .87fr 1.04fr auto; align-items: center; gap: 1.4cqw; }
+.filters { --ayer-control-height: 34px; }
 .filters label { white-space: nowrap; font-weight: 500; }
 .filters label > * { flex: 1; width: 100%; font-weight: 450; }
 .filters label:nth-child(2),.filters > div > select:first-of-type { margin-left: 0; }

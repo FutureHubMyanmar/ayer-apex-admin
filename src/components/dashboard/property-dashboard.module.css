@@ -36,6 +36,8 @@
   border-radius: 7px;
   cursor: pointer;
 }
+.filters { --ayer-control-height: 30px; }
+.filters :is(input,select) { height: var(--ayer-control-height); }
 .filters select { width: 100%; max-width: 19cqw; }
 .filters input { padding: 4px 2px; border: none; }
 .page button:not([data-export-button]) { color: var(--red); border-color: currentColor; padding-inline: 18px; justify-content: center; }

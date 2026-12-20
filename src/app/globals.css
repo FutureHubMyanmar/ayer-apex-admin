@@ -435,13 +435,21 @@ body:has([data-dashboard-main]) {
     white-space: nowrap;
     cursor: pointer;
   }
+  button[data-export-button="outline"] {
+    background: white !important;
+    color: var(--ayer-accent) !important;
+  }
   button[data-export-button] :is(.mantine-Button-label, .mantine-Button-section, svg) {
-    color: white !important;
+    color: inherit !important;
   }
   button:is([data-export-button], .dashboard-filter-reset-button) .mantine-Button-section { margin-inline-end: 4px; }
   button[data-export-button] svg { width: 16px !important; height: 16px !important; flex: none; }
-  button:is([data-export-button], .dashboard-filter-reset-button):hover:not(:disabled, [data-disabled], [data-loading]) {
+  button:is([data-export-button], .dashboard-filter-reset-button):hover:not(:disabled, [data-disabled], [data-loading], [data-export-button="outline"]) {
     background: #8f1233 !important;
+    border-color: #8f1233 !important;
+  }
+  button[data-export-button="outline"]:hover:not(:disabled, [data-disabled], [data-loading]) {
+    color: #8f1233 !important;
     border-color: #8f1233 !important;
   }
   button[data-export-button]:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 3px; }

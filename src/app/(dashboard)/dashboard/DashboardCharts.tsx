@@ -240,3 +240,29 @@ export function DashboardCharts({
     </Grid>
   );
 }
+
+export function ExpenseChart({ monthlyExpenseData, categories }: {
+  monthlyExpenseData: ChartRow[];
+  categories: Record<"maintenance" | "utilities" | "salary" | "marketing" | "other", string>;
+}) {
+  return (
+  <DashboardChartContainer>
+    <BarChart data={monthlyExpenseData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
+      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
+      <YAxis axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
+      <Tooltip
+        contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+        cursor={false}
+        formatter={(value, name) => [`$${value}`, categories[name as keyof typeof categories] || name]}
+      />
+      <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+      <Bar dataKey="maintenance" name={categories.maintenance} stackId="1" fill="#b0163f" maxBarSize={40} />
+      <Bar dataKey="utilities" name={categories.utilities} stackId="1" fill="#FF6B6B" maxBarSize={40} />
+      <Bar dataKey="salary" name={categories.salary} stackId="1" fill="#607697" maxBarSize={40} />
+      <Bar dataKey="marketing" name={categories.marketing} stackId="1" fill="#FFA94D" maxBarSize={40} />
+      <Bar dataKey="other" name={categories.other} stackId="1" fill="#7048E8" maxBarSize={40} radius={[4, 4, 0, 0]} />
+    </BarChart>
+  </DashboardChartContainer>
+  );
+}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import Details from "./DashboardDetails";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +19,6 @@ import { OverviewCards } from "@/components/dashboard/overview-cards";
 import s from "./executive.module.css";
 
 const Building = dynamic(() => import("@/components/three/building-3d-card").then(m => m.Building3DCard), { ssr: false });
-const Details = dynamic(() => import("./DashboardDetails"), { ssr: false });
 
 function NearViewport({ children, id }: { children: ReactNode; id?: string }) {
   const ref = useRef<HTMLDivElement>(null);

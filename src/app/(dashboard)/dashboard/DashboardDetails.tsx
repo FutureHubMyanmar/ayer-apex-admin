@@ -40,12 +40,18 @@ import {
   IconRotate,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { DashboardCharts } from "./DashboardCharts";
-import { Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
-import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
+
+function ReportFallback({ error, retry }: { error?: Error | null; retry?: () => void }) {
+  const { lang } = useTranslation();
+  return error ? <Button onClick={retry}>{translations[lang].retry}</Button> : null;
+}
+
+const DashboardCharts = dynamic(() => import("./DashboardCharts").then(m => m.DashboardCharts), { ssr: false, loading: ReportFallback });
+const ExpenseChart = dynamic(() => import("./DashboardCharts").then(m => m.ExpenseChart), { ssr: false, loading: ReportFallback });
 
 type DashboardData = {
   generatedAt?: string;
@@ -498,24 +504,7 @@ export default function DashboardDetails() {
                 </Group>
               </Box>
               <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
-                <DashboardChartContainer>
-                  <BarChart data={monthlyExpenseData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9ecef" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#868e96', fontSize: 12 }} />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                      cursor={false}
-                      formatter={(value: any, name: any) => [`$${value}`, t.expenses.categories[name as keyof typeof t.expenses.categories] || name]}
-                    />
-                    <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                    <Bar dataKey="maintenance" name={t.expenses.categories.maintenance} stackId="1" fill="#b0163f" maxBarSize={40} />
-                    <Bar dataKey="utilities" name={t.expenses.categories.utilities} stackId="1" fill="#FF6B6B" maxBarSize={40} />
-                    <Bar dataKey="salary" name={t.expenses.categories.salary} stackId="1" fill="#607697" maxBarSize={40} />
-                    <Bar dataKey="marketing" name={t.expenses.categories.marketing} stackId="1" fill="#FFA94D" maxBarSize={40} />
-                    <Bar dataKey="other" name={t.expenses.categories.other} stackId="1" fill="#7048E8" maxBarSize={40} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </DashboardChartContainer>
+                <ExpenseChart monthlyExpenseData={monthlyExpenseData} categories={t.expenses.categories} />
               </Box>
             </Paper>
           </Stack>
