@@ -46,7 +46,7 @@ export default async function MenuDashboardPage({ params }: { params: { menu: st
     const now = appDayjs();
     const dates = {start: now.startOf("month").format("YYYY-MM-DD"), end: now.format("YYYY-MM-DD")};
     const initial = await operationsOverview(session, params.menu, dates, now);
-    return <OperationsDashboard key={params.menu} dates={dates} initial={initial} sources={sources} />;
+    return <OperationsDashboard key={params.menu} dates={dates} initial={initial} />;
   }
   return <MenuDashboardView key={params.menu} menu={params.menu} config={config} sources={sources} />;
 }

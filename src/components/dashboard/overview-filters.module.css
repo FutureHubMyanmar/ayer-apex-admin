@@ -29,6 +29,19 @@
   font: inherit;
   cursor: pointer;
 }
+.dateField { position: relative; display: flex; flex: 1; min-width: 0; }
+/* Native date inputs ignore placeholder text. Keep the calendar icon clickable. */
+.dateField > span {
+  position: absolute;
+  inset: 2px 28px 2px 2px;
+  display: flex;
+  align-items: center;
+  padding-inline-start: 7px;
+  background: var(--overview-surface);
+  color: var(--overview-muted);
+  pointer-events: none;
+}
+.dateField:focus-within > span { display: none; }
 .filters button { justify-self: end; }
 @container (max-width: 980px) {
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }

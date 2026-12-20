@@ -3,7 +3,6 @@
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconClipboardList, IconCircleCheck, IconFileDescription, IconAlertTriangle, IconClock,
@@ -13,12 +12,10 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import { exportCsv } from "@/lib/client/dashboard-csv";
 import type { OperationsData } from "@/lib/server/operations-overview";
-import { menuDashboards, type DashboardSource } from "@/lib/menu-dashboards";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import s from "./property-dashboard.module.css";
 import o from "./operations-dashboard.module.css";
 
-const Reports = dynamic(()=>import("./menu-dashboard").then(m=>m.MenuDashboardView));
 type Report = OperationsData["report"];
 type Grid = Report["floors"];
 type Counts = Report["distribution"];
@@ -80,12 +77,11 @@ function Distribution({items}:{items:Counts}) {
   </div>;
 }
 
-export function OperationsDashboard({initial,dates,sources}:{initial:OperationsData; dates:{start:string;end:string};sources:DashboardSource[]}) {
+export function OperationsDashboard({initial,dates}:{initial:OperationsData; dates:{start:string;end:string}}) {
   const { lang }=useTranslation();
   const mm=lang==="mm";
   const t=(key:string)=>mm?translations[key]??key:key;
   const [scope,setScope]=useState<OverviewScope>({...dates,tower:"",floor:""});
-  const [expanded,setExpanded]=useState(false);
   const {kind}=initial.report;
   const valid=!!scope.start&&!!scope.end&&scope.start<=scope.end;
   const query=useQuery({
@@ -116,7 +112,7 @@ export function OperationsDashboard({initial,dates,sources}:{initial:OperationsD
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
           ...(service ? { description:card.note } : { note:card.note, tone:"info" }),
         }))} />
-        <div className={o.strip} data-service={service}>
+        <div className={o.strip}>
           {service&&heading("All-period backlog")}
           {r.strip.map(([label,value])=><span key={label}>{t(label)} <b>{value.toLocaleString("en")}</b></span>)}
         </div>
@@ -143,13 +139,7 @@ export function OperationsDashboard({initial,dates,sources}:{initial:OperationsD
             <section>{heading("Visitor log")}<DataTable grid={r.log} log empty={empty}/></section>
           </div>
         </>}
-        {service && <small>{r.notes.join(" ")}</small>}
       </>}
-      {service && <nav>
-        <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Show"} maintenance reports</button>
-        <Link href="/dashboard/maintenance/orders">Work orders</Link>
-      </nav>}
     </div>
-    {service && expanded && <Reports menu="maintenance" config={menuDashboards.maintenance} sources={sources}/>}
   </div>;
 }

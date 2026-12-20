@@ -161,7 +161,7 @@ function Report({ data: d, scope, mm }: { data: ExecutiveData; scope: Scope; mm:
     return <div className={s.heading}><h2>{title}</h2>{path && <Link prefetch={false} href={"/dashboard/"+path} aria-label={"View details · "+title}>{mm ? "အသေးစိတ်" : "View details"}<IconChevronRight size={14}/></Link>}</div>;
   }
   return <>
-    <section>{heading(mm ? "အကျဉ်းချုပ်" : "Top Summary")}
+    <section aria-label={mm ? "အကျဉ်းချုပ်" : "Top Summary"}>
       <OverviewCards cards={stats} />
     </section>
     <div className={s.pair}>

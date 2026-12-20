@@ -1,9 +1,6 @@
 "use client";
 import { RecordViewLink } from "@/components/dashboard/record-view-link";
 
-import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
-
-
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -12,8 +9,6 @@ import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { useState } from "react";
 import {
-  Paper,
-  Title,
   Text,
   Group,
   Badge,
@@ -21,7 +16,6 @@ import {
   ThemeIcon,
   Table,
   Button,
-  Box,
   SimpleGrid,
   TextInput,
   Select,
@@ -40,18 +34,9 @@ import {
   IconRotate,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-
-function ReportFallback({ error, retry }: { error?: Error | null; retry?: () => void }) {
-  const { lang } = useTranslation();
-  return error ? <Button onClick={retry}>{translations[lang].retry}</Button> : null;
-}
-
-const DashboardCharts = dynamic(() => import("./DashboardCharts").then(m => m.DashboardCharts), { ssr: false, loading: ReportFallback });
-const ExpenseChart = dynamic(() => import("./DashboardCharts").then(m => m.ExpenseChart), { ssr: false, loading: ReportFallback });
 
 type DashboardData = {
   generatedAt?: string;
@@ -63,10 +48,6 @@ type DashboardData = {
   queues?: { visitorApprovalsPending: number };
   today?: { visitorApprovalsRequested: number; visitorsCheckedIn: number };
   stats: Record<string, { value: string; diff: number; description: string }>;
-  billingData: Record<string, string | number>[];
-  financeData: Record<string, string | number>[];
-  expenseData: Record<string, string | number>[];
-  invoiceStatus: { name: string; value: number }[];
   unitStatus: Record<string, number>;
 };
 
@@ -143,18 +124,6 @@ const translations = {
       progress: "Progress to Goal",
       remaining: "$12,500 remaining to reach April goal",
     },
-    expenses: {
-      title: "Expense Overview",
-      subtitle: "Departmental spending breakdown",
-      viewReport: "View Detail",
-      categories: {
-        maintenance: "Maintenance",
-        utilities: "Utilities",
-        salary: "Salary",
-        marketing: "Marketing",
-        other: "Other",
-      }
-    }
   },
   mm: {
     pageTitle: "ဒက်ရှ်ဘုတ်အကျဉ်းချုပ်",
@@ -228,23 +197,10 @@ const translations = {
       progress: "ရည်မှန်းချက်သို့ရောက်ရှိမှု",
       remaining: "ဧပြီလရည်မှန်းချက်ပြည့်မီရန် $12,500 လိုအပ်သည်",
     },
-    expenses: {
-      title: "အသုံးစရိတ် အကျဉ်းချုပ်",
-      subtitle: "ဌာနအလိုက် အသုံးစရိတ် ခွဲဝေမှု",
-      viewReport: "အစီရင်ခံစာ ကြည့်ရန်",
-      categories: {
-        maintenance: "ပြုပြင်ထိန်းသိမ်းမှု",
-        utilities: "အသုံးအဆောင်",
-        salary: "လစာ",
-        marketing: "စျေးကွက်ရှာဖွေရေး",
-        other: "အခြား",
-      }
-    }
   }
 };
 
 export default function DashboardDetails() {
-  const [expanded, setExpanded] = useState(false);
   const { lang } = useTranslation();
   const t = translations[lang];
 
@@ -267,7 +223,6 @@ export default function DashboardDetails() {
   };
 
   const { data: dash, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard"), refetchInterval: 60000 });
-  const monthlyExpenseData = dash?.expenseData ?? [];
   const activeVisitors = dash?.visitorActivity?.activeVisitors ?? [];
   
   const visitorNames = Array.from(new Set(activeVisitors.map(v => v.name)));
@@ -487,29 +442,6 @@ export default function DashboardDetails() {
           <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
         </Group>
       </ResourceListPanel>
-      <details onToggle={event => setExpanded(event.currentTarget.open)}>
-        <summary style={{cursor:"pointer",fontWeight:600}}>{lang === "mm" ? "နောက်ထပ် အစီရင်ခံစာများ" : "Additional reports"}</summary>
-        {expanded && <Stack gap="md" mt="md">
-      <DashboardCharts billingData={dash?.billingData} financeData={dash?.financeData} bookingData={dash?.invoiceStatus} />
-          <Stack gap="md">
-            {/* Expense Overview */}
-            <Paper radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden", height: '470px' }}>
-               <Box p="lg">
-                <Group justify="space-between">
-                  <Stack gap={0}>
-                    <Title order={3} className="dashboard-heading">{t.expenses.title}</Title>
-                    <Text size="xs" c="dimmed" fw={500}>{t.expenses.subtitle}</Text>
-                  </Stack>
-                  <Button component={Link} href="/dashboard/billing/expenses" variant="light" size="xs" radius="md">{t.expenses.viewReport}</Button>
-                </Group>
-              </Box>
-              <Box p="md" style={{ height: 'calc(22.75rem * var(--mantine-scale))' }}>
-                <ExpenseChart monthlyExpenseData={monthlyExpenseData} categories={t.expenses.categories} />
-              </Box>
-            </Paper>
-          </Stack>
-        </Stack>}
-      </details>
     </Stack>
   );
 }

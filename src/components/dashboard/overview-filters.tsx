@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { IconBuildingSkyscraper, IconCalendarEvent, IconDownload, IconStack2, IconUsers } from "@tabler/icons-react";
 import s from "./overview-filters.module.css";
 
@@ -8,6 +9,14 @@ type BaseScope = Dates & { tower: string };
 export type OverviewScope = BaseScope & { floor: string };
 type ResidentScope = BaseScope & { type: string };
 type Option = { id: string; name: string };
+
+function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
+  try {
+    event.currentTarget.showPicker?.();
+  } catch {
+    // The native calendar icon may already have consumed the click.
+  }
+}
 
 type Props = {
   mm: boolean;
@@ -27,6 +36,10 @@ type Props = {
 
 export function OverviewFilters(props: Props) {
   const { scope, mm, disabled, onExport } = props;
+  // Keep the server's reporting period separate from the user's selection.
+  const [defaults] = useState({ start: scope.start, end: scope.end });
+  const [dates, setDates] = useState({ start: "", end: "" });
+  const incomplete = Boolean(dates.start) !== Boolean(dates.end);
   const levels = new Map<number, string>();
   if (!props.resident) {
     for (const f of props.d.floors) {
@@ -36,9 +49,12 @@ export function OverviewFilters(props: Props) {
     }
   }
 
-  function changeDates(dates: Partial<Dates>) {
-    if (props.resident) props.setScope({ ...props.scope, ...dates });
-    else props.setScope({ ...props.scope, ...dates });
+  function changeDates(next: Dates) {
+    setDates(next);
+    if (Boolean(next.start) !== Boolean(next.end)) return;
+    const range = next.start ? next : defaults;
+    if (props.resident) props.setScope({ ...props.scope, ...range });
+    else props.setScope({ ...props.scope, ...range });
   }
 
   function changeTower(tower: string) {
@@ -49,11 +65,19 @@ export function OverviewFilters(props: Props) {
   return <div className={s.filters}>
     <div className={s.dates}>
       <IconCalendarEvent aria-hidden />
-      <input aria-label="Start date" type="date" value={scope.start}
-        onChange={e => changeDates({ start: e.target.value })} />
-      <span>–</span>
-      <input aria-label="End date" type="date" value={scope.end}
-        onChange={e => changeDates({ end: e.target.value })} />
+      <span className={s.dateField}>
+        <input aria-label="From Date" title="From Date" type="date" value={dates.start}
+          onClick={openCalendar}
+          onChange={e => changeDates({ ...dates, start: e.target.value })} />
+        {!dates.start && <span aria-hidden>From Date</span>}
+      </span>
+      <span aria-hidden>~</span>
+      <span className={s.dateField}>
+        <input aria-label="To Date" title="To Date" type="date" value={dates.end}
+          onClick={openCalendar}
+          onChange={e => changeDates({ ...dates, end: e.target.value })} />
+        {!dates.end && <span aria-hidden>To Date</span>}
+      </span>
     </div>
     <label className={s.field}><IconBuildingSkyscraper aria-hidden />
       <select aria-label="Tower" value={scope.tower} onChange={e => changeTower(e.target.value)}>
@@ -72,7 +96,7 @@ export function OverviewFilters(props: Props) {
         {Array.from(levels, ([level, name]) => <option key={level} value={level}>{name}</option>)}
       </select>
     </label>}
-    <button type="button" data-export-button disabled={disabled} onClick={onExport}>
+    <button type="button" data-export-button="outline" disabled={disabled || incomplete} onClick={onExport}>
       <IconDownload aria-hidden />{mm ? "ထုတ်ယူရန်" : "Export"}
     </button>
   </div>;
