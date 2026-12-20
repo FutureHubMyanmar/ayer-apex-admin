@@ -11,7 +11,7 @@ const MODELS = [
   "building", "floor", "unit", "facility",
   "resident", "familyMember", "moveRequest",
   "invoice", "invoiceItem", "maintenanceFee", "utilityBill", "lateFee", "payment", "refund", "expense", "financialReport",
-  "staff", "technician", "vipIdentity", "maintenanceRequest", "workOrder", "notification", "preventiveTask", "complaint",
+  "staff", "technician", "vipIdentity", "maintenanceRequest", "vipVisitor", "visitorImageImport", "parkingArrival", "workOrder", "workOrderAssignee", "notification", "preventiveTask", "complaint",
   "parkingSlot", "vehicle", "guestParking", "parkingFee",
   "visitor", "visitorPass", "delivery", "visitorApproval",
   "amenity", "amenityBooking",

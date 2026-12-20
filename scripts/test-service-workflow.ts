@@ -33,6 +33,7 @@ function fixture() {
       notices.push({ staffId: staffId ?? task.staffId, type: event });
       return 1;
     },
+    vipVisitor: { findUnique: async () => null },
     maintenanceRequest: {
       findUnique: async ({ where }: any) => where.id === request.id ? { ...request } : null,
       update: async ({ data }: any) => Object.assign(request, data),
@@ -49,8 +50,9 @@ function fixture() {
       update: async ({ where, data }: any) => applyData(tasks.find(r => r.id === where.id), data),
     },
     workOrderAssignee: { findMany: async ({ where }: any) => tasks.find(r => r.id === where.workOrderId)?.assignees ?? [] },
+    resident: { findMany: async () => [] },
     unit: { findUnique: async () => ({ unitNumber: "A-101" }) },
-    staff: { findMany: async ({ where }: any) => where.id.in.filter((id: string) => id !== "inactive").map((id: string) => ({ id, department: id === "manager" ? "Engineering" : "Housekeeping" })) },
+    staff: { findMany: async ({ where }: any) => (where.id?.in ?? []).filter((id: string) => id !== "inactive").map((id: string) => ({ id, department: id === "manager" ? "Engineering" : "Housekeeping" })) },
     technician: { findUnique: async ({ where }: any) => ({ status: where.id === "off-duty" ? "Off Duty" : "Available" }), updateMany: async (input: any) => { technicianUpdates.push(input); return { count: 1 }; } },
     counter: { upsert: async () => ({ value: ++sequence }) },
     notification: { create: async ({ data }: any) => notices.push(data) },
@@ -71,11 +73,18 @@ function fixture() {
 
 test("VIP completion by A enqueues exactly one push and inbox entry each for B and C", async () => {
   const f = fixture();
-  f.request.category = "VIP-Visitor";
-  f.request.categories = ["VIP-Visitor"];
-  await f.approve();
-  const task = f.tasks[0];
-  await f.update(task, { staffIds: ["B", "A", "C"] });
+  const visit = { id: "vip-1", code: "VIP-001", status: "Pending", description: "VIP: Test", workOrders: f.tasks };
+  f.tx.vipVisitor = {
+    findUniqueOrThrow: async () => ({ ...visit }),
+    update: async ({ data }: any) => Object.assign(visit, data),
+  };
+  f.tx.user = { findMany: async () => [] };
+  f.tx.staff.findMany = async () => ["A", "B", "C"].map(id => ({ id }));
+  f.tx.notification.findFirst = async () => null;
+  const task = await f.tx.workOrder.create({ data: {
+    vipId: visit.id, requestId: null, category: "VIP-Visitor", status: "Pending",
+    staffId: "A", assignees: { createMany: { data: [{ staffId: "B" }, { staffId: "C" }] } },
+  } });
   const recipients: string[] = [];
   f.tx.pushDelivery.create = async ({ data }: any) => {
     assert.equal(data.data.type, "VIP_TASK_COMPLETED");
@@ -83,7 +92,8 @@ test("VIP completion by A enqueues exactly one push and inbox entry each for B a
   };
   await updateStaffTask(f.tx, "A", task.id, "Completed");
   await assert.rejects(() => updateStaffTask(f.tx, "A", task.id, "Completed"), /closed/);
-  assert.equal(f.request.status, "Completed");
+  assert.equal(visit.status, "Completed");
+  assert.equal(f.request.status, "Pending");
   assert.deepEqual(recipients.sort(), ["B", "C"]);
   assert.deepEqual(f.notices.filter(n => n.type === "VIP_TASK_COMPLETED").map(n => n.staffId).sort(), ["B", "C"]);
 });

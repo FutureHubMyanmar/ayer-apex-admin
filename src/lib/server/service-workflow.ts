@@ -4,6 +4,7 @@ import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import { d, dt } from "./format";
 import { getResidentFcmToken, sendPushToResident, sendPushToStaff } from "./push-notification";
+import { lockVip, vipStaffTypes } from "./vip-visit";
 import { notifyVipStatus } from "./vip-notifications";
 import { visitorNameFromImage } from "./vip-recognition";
 
@@ -49,6 +50,9 @@ export function extractDeclineReason(description?: string | null): string | null
 
 export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
   const { approve, declineReason, ...data } = input;
+  if ([input.category, ...(input.categories ?? [])].some(value => value?.toLowerCase() === "vip-visitor")) {
+    throw new HttpError(400, "Create a VIP visit separately from service requests");
+  }
   const before = existing ? await lockRequest(tx, existing.id) : null;
   if (data.status === "Rework Requested" && before?.status !== data.status) {
     throw new HttpError(400, "Rework must be requested by the resident");
@@ -200,6 +204,17 @@ export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row
 }
 
 export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
+  if (existing?.parkingId) throw new HttpError(400, "Complete parking tasks through Parking Bills");
+  const visitRef = input.requestId && !existing
+    ? await tx.vipVisitor.findUnique({ where: { id: input.requestId }, select: { id: true } }) : null;
+  const vipId = existing?.vipId ?? visitRef?.id;
+  if (vipId) {
+    if (input.requestId && input.requestId !== vipId) throw new HttpError(400, "Cannot move a VIP task");
+    await lockVip(tx, vipId);
+    const visit = await tx.vipVisitor.findUniqueOrThrow({ where: { id: vipId } });
+    if (["Completed", "Cancelled"].includes(visit.status)) throw new HttpError(400, "VIP visit is closed");
+    input = { ...input, requestId: null, vipId, category: "VIP-Visitor" };
+  }
   const requestId = existing?.requestId ?? input.requestId;
   const request = requestId ? await lockRequest(tx, requestId) : null;
   if (existing) await tx.$queryRaw`SELECT "id" FROM "WorkOrder" WHERE "id" = ${existing.id} FOR UPDATE`;
@@ -235,7 +250,15 @@ export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
   const fillsDepartment = verifiesDepartment && input.department !== undefined && input.department !== before?.department;
   const checkIds = fillsDepartment ? chosenIds : addedIds;
   if (checkIds.length) {
-    const staff = await tx.staff.findMany({ where: { id: { in: checkIds }, status: "Active" }, select: { id: true, department: true } });
+    const staff = await tx.staff.findMany({
+      where: {
+        id: { in: checkIds }, status: "Active",
+        staffType: vipId ? { is: { status: "Active", name: {
+          in: vipStaffTypes, mode: "insensitive",
+        } } } : undefined,
+      },
+      select: { id: true, department: true },
+    });
     if (staff.length !== checkIds.length) throw new HttpError(400, "Choose an active employee or manager");
     if (verifiesDepartment && staff.some(person => person.department?.trim().toLowerCase() !== merged.department.trim().toLowerCase())) {
       throw new HttpError(400, "Choose staff from the selected department");
@@ -249,7 +272,7 @@ export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
   if (!before && merged.status !== "Pending") throw new HttpError(400, "New tasks start as Pending");
   if (!before && merged.followUpOfId) {
     const source = await tx.workOrder.findUnique({ where: { id: merged.followUpOfId } });
-    if (!source || !requestId || source.requestId !== requestId) throw new HttpError(400, "Follow-up must reference a task from the same request");
+    if (!source || (vipId ? source.vipId !== vipId : !requestId || source.requestId !== requestId)) throw new HttpError(400, "Follow-up must reference a task from the same request");
     if (!merged.complaintReason) throw new HttpError(400, "Enter the complaint or reassignment reason");
   }
   if (!before && request?.status === "Completed" && !merged.followUpOfId) throw new HttpError(400, "Use a follow-up task to reopen completed work");
@@ -277,9 +300,6 @@ export async function syncRequestStatus(tx: Tx, requestId: string) {
     ? (requiresResidentApproval && request.status !== "Completed" ? "Done" : "Completed")
     : active.some(t => t.status === "In Progress" || t.status === "Completed") ? "In Progress" : "Pending";
   await tx.maintenanceRequest.update({ where: { id: requestId }, data: { status } });
-  if (request.category === "VIP-Visitor") {
-    await tx.vipVisitor.updateMany({ where: { requestId }, data: { status } });
-  }
 }
 
 export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | null, push = sendPushToStaff, actorStaffId?: string) {
@@ -291,6 +311,31 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       await tx.workOrder.update({ where: { id: source.id }, data: { status: "Cancelled" } });
       supersededTechnician = source.technicianId;
     }
+  }
+  if (record.vipId) {
+    // The visit is locked before its tasks in prepareTask. Do not fan out service alerts as well.
+    const visit = await tx.vipVisitor.findUniqueOrThrow({
+      where: { id: record.vipId },
+      include: {
+        workOrders: { select: { status: true } },
+        vipIdentity: { select: { displayName: true } },
+        visitorImage: { select: { fileName: true } },
+      },
+    });
+    const active = visit.workOrders.filter(t => t.status !== "Cancelled");
+    const status = !active.length ? "Cancelled" : active.every(t => t.status === "Completed") ? "Completed"
+      : active.some(t => ["In Progress", "Completed"].includes(t.status)) ? "In Progress" : "Pending";
+    if (status !== visit.status) {
+      await tx.vipVisitor.update({ where: { id: visit.id }, data: { status } });
+      await notifyVipStatus(tx, {
+        requestId: visit.id, code: visit.code, host: visit.host, location: record.location,
+        actorStaffId, assignedIds: staffIdsFor(before),
+        taskId: record.id, taskCode: record.code, capturedAt: visit.registeredAt, status,
+        visitorName: visit.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() ||
+          visitorNameFromImage(visit.visitorImage?.fileName, visit.vipIdentity?.displayName),
+      });
+    }
+    return;
   }
   if (record.requestId) await syncRequestStatus(tx, record.requestId);
   if (
@@ -370,32 +415,6 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       });
     }
   }
-  if (
-    record.requestId &&
-    record.category === "VIP-Visitor" &&
-    before &&
-    record.status !== before.status &&
-    ["In Progress", "Completed", "Cancelled"].includes(record.status)
-  ) {
-    const vipReq = await tx.maintenanceRequest.findUnique({
-      where: { id: record.requestId },
-      include: {
-        vipVisitor: { select: { code: true, host: true } },
-        vipIdentity: { select: { displayName: true } },
-        visitorImage: { select: { fileName: true } },
-      },
-    });
-    if (vipReq) {
-      await notifyVipStatus(tx, {
-        requestId: vipReq.id,
-        code: vipReq.vipVisitor?.code ?? vipReq.code,
-        visitorName: visitorNameFromImage(vipReq.visitorImage?.fileName, vipReq.vipIdentity?.displayName),
-        host: vipReq.vipVisitor?.host ?? null,
-        location: record.location,
-        status: record.status,
-      });
-    }
-  }
   const prior = new Set(staffIdsFor(before));
   const assigned = await tx.workOrderAssignee.findMany({ where: { workOrderId: record.id }, select: { staffId: true } });
   for (const staffId of staffIdsFor({ ...record, assignees: assigned })) {
@@ -425,7 +444,7 @@ export function serializeTask(r: Row) {
   for (const assignee of r.assignees ?? []) if (assignee.staff) staff.set(assignee.staffId, assignee.staff);
   const staffNames = [...staff.values()].map(person => person.name);
   const assignees = [...staffNames, r.technician?.name].filter(Boolean);
-  return { id: r.id, code: r.code, requestId: r.requestId, requestCode: r.request?.code,
+  return { id: r.id, code: r.code, requestId: r.vipId ?? r.requestId, requestCode: r.vip?.code ?? r.request?.code,
     task: r.task, category: r.category, location: r.location, priority: r.priority, status: r.status,
     staffId: r.staffId, technicianId: r.technicianId, department: r.department,
     staffIds: staffIdsFor(r), assignedStaffMembers: [...staff.values()],
@@ -442,26 +461,5 @@ export async function updateStaffTask(tx: Tx, staffId: string, id: string, statu
   const data = await prepareTask({ status }, tx, task);
   const updated = await tx.workOrder.update({ where: { id }, data });
   await afterTaskWrite(tx, updated, task, push, staffId);
-  if (updated.status === "Completed" && updated.requestId) {
-    const request = await tx.maintenanceRequest.findUnique({
-      where: { id: updated.requestId }, select: { code: true, category: true },
-    });
-    if (request?.category === "VIP-Visitor") {
-      const assignees = await tx.workOrderAssignee.findMany({ where: { workOrderId: id }, select: { staffId: true } });
-      const peers = staffIdsFor({ ...updated, assignees }).filter(peerId => peerId !== staffId);
-      for (const peerId of peers) {
-        const title = "VIP task completed";
-        const body = `${updated.code} for ${request.code} has been completed.`;
-        await tx.notification.create({ data: {
-          code: await nextCode(tx, "NOT"), staffId: peerId, requestId: updated.requestId,
-          type: "VIP_TASK_COMPLETED", title, message: body,
-        } });
-        await tx.pushDelivery.create({ data: {
-          staffId: peerId, title, body,
-          data: { type: "VIP_TASK_COMPLETED", taskId: id, taskCode: updated.code, requestId: updated.requestId, status: updated.status },
-        } });
-      }
-    }
-  }
   return updated;
 }

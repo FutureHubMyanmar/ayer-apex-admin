@@ -67,7 +67,7 @@ export function menuSelect(model: string, included?: Row) {
     broadcast: "id code title message channel audience sentAt status",
     feedback: "id code residentId unitId subject message date status createdAt",
     maintenanceRequest: "id code unitId technicianId staffId category description priority status date cost createdAt approvedAt categories",
-    workOrder: "id code task location priority date status technicianId requestId category staffId department followUpOfId complaintReason cost createdAt",
+    workOrder: "id code task location priority date status technicianId requestId vipId category staffId department followUpOfId complaintReason cost createdAt",
     preventiveTask: "id code equipment location frequency nextDue lastService assignedTo checklist status notes createdAt",
     complaint: "id code residentId unitId subject description date status response respondedAt createdAt",
     user: "id code name email roleId status lastLogin createdAt",

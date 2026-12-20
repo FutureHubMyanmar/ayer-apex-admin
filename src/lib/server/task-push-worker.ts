@@ -1,3 +1,4 @@
+import { vipStaffTypes } from "./vip-visit";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient, PushDelivery } from "@prisma/client";
 import { sendPushToStaff } from "./push-notification";
@@ -17,6 +18,21 @@ export async function deliverNextTaskPush(db: PrismaClient, send = sendPushToSta
   `;
   const job = jobs[0];
   if (!job) return false;
+  // Recheck the recipient when a queued alert is retried after a staff change.
+  const data = job.data as Record<string, string>;
+  if (data?.type?.startsWith("VIP_")) {
+    const allowed = data.location === "Parking" ? ["Parking"] : vipStaffTypes;
+    const recipient = await db.staff.findFirst({
+      where: { id: job.staffId, status: "Active", staffType: { is: {
+        status: "Active", name: { in: allowed, mode: "insensitive" },
+      } } }, select: { id: true },
+    });
+    if (!recipient) {
+      await db.pushDelivery.updateMany({ where: { id: job.id, leaseToken: lease },
+        data: { status: "FAILED", lockedAt: null, leaseToken: null } });
+      return true;
+    }
+  }
   let delivered = false;
   if (job.attempts <= 5) {
     try { delivered = await send({ staffId: job.staffId, title: job.title, body: job.body, data: { ...job.data as Record<string, string>, deliveryId: job.id } }); }

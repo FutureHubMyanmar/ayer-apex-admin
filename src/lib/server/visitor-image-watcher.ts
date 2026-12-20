@@ -1,3 +1,4 @@
+import { createVipVisit, vipStaffTypes } from "./vip-visit";
 import { readdir, stat, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
@@ -134,7 +135,10 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           identityKey = recognitionKey(kind, event);
           if (!identityKey) continue;
         }
-        const stored = await db.visitorImageImport.findFirst({
+        const parking = kind === "parking";
+        const stored = parking ? await db.parkingArrival.findFirst({
+          where: { path: key, imageBase64: { not: null } }, select: { id: true },
+        }) : await db.visitorImageImport.findFirst({
           where: { path: key, imageBase64: { not: null } }, select: { requestId: true },
         });
         if (stored) {
@@ -146,7 +150,14 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         const imageBase64 = bytes.toString("base64");
         const imported = await db.$transaction(async (tx) => {
           await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))::text`;
-          const existing = await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
+          if (parking) {
+            const arrival = await tx.parkingArrival.findUnique({ where: { path: key }, select: { id: true, imageBase64: true } });
+            if (arrival) {
+              if (!arrival.imageBase64) await tx.parkingArrival.update({ where: { id: arrival.id }, data: { imageBase64 } });
+              return true;
+            }
+          }
+          const existing = parking ? [] : await tx.$queryRaw<{ requestId: string }[]>`SELECT "requestId" FROM "VisitorImageImport" WHERE "path" = ${key}`;
           if (existing.length) {
             await tx.visitorImageImport.updateMany({
               where: { path: key, imageBase64: null }, data: { imageBase64 },
@@ -163,24 +174,23 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           }) : null;
           if (kind !== "lpr-image" && identityKey && !identity?.active) return false;
           const host = kind === "legacy" ? "" : kind === "alpr" || kind === "lpr" || kind === "lpr-image" || kind === "parking" ? "LPR" : "Face";
-          const parking = kind === "parking";
           const plate = parking ? parkingPlate(entry.name) : "";
           const description = parking ? "Parking: " + (plate || "Unknown plate") : "vip visitor";
-          const requestCode = await nextCode(tx, "REQ");
           const staff = await tx.staff.findMany({
             where: { status: "Active", staffType: { is: {
-              status: "Active", name: { in: parking ? ["Parking"] : ["Security", "Security Guard", "Manager"], mode: "insensitive" },
+              status: "Active", name: { in: parking ? ["Parking"] : vipStaffTypes, mode: "insensitive" },
             } } },
             select: { id: true, userId: true }, orderBy: { id: "asc" },
           });
-          const request = await tx.maintenanceRequest.create({ data: { code: requestCode, vipIdentityId: identity?.active ? identity.id : null, unitId: null, category: "VIP-Visitor", categories: ["vip-visitor"], priority: "High", description, status: "Pending", approvedAt: new Date(), cost: null, date: capturedAt } });
-          const { code } = request;
-          // The request trigger cannot infer a camera from an unregistered visitor.
-          if (kind === "face-image" || kind === "lpr-image" || parking) {
-            await tx.vipVisitor.update({ where: { requestId: request.id }, data: { host } });
-          }
+          const visit = parking ? await tx.parkingArrival.create({ data: {
+            code: await nextCode(tx, "PKG"), plateNumber: plate, path: key, fileName: entry.name, imageBase64, arrivedAt: capturedAt,
+          }, select: { id: true, code: true } }) : await createVipVisit(tx, {
+            vipIdentityId: identity?.active ? identity.id : null, description, registeredAt: capturedAt, host: host || null,
+          });
+          const { code } = visit;
+          const source = parking ? { parkingId: visit.id } : { vipId: visit.id };
           const task = await tx.workOrder.create({ data: {
-            code: await nextCode(tx, "WO"), requestId: request.id, task: parking ? description : "VIP visitor", category: "VIP-Visitor",
+            code: await nextCode(tx, "WO"), ...source, task: parking ? description : "VIP visitor", category: parking ? "Parking" : "VIP-Visitor",
             location: parking ? "Parking" : "Condo", date: capturedAt, priority: "High", status: "Pending", staffId: staff[0]?.id,
             assignees: { create: staff.map(({ id }) => ({ staffId: id })) },
           } });
@@ -192,7 +202,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           const pushData = {
             ...(parking ? { plateNumber: plate, parkingStatus: "Pending" } : {}),
             type: "VIP_REQUEST_ASSIGNED", taskId: task.id, taskCode: task.code,
-            requestId: request.id, requestCode: code, visitorName: visitorName ?? "",
+            requestId: visit.id, requestCode: code, visitorName: visitorName ?? "",
             location: task.location, host, capturedAt: capturedAt.toISOString(), status: task.status,
           };
           const now = new Date();
@@ -210,7 +220,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
               data: {
                 code: await nextCode(tx, "NOT"),
                 userId: admin.id,
-                requestId: request.id,
+                ...source,
                 title: webTitle ?? title,
                 message,
                 type: "VIP_REQUEST_ASSIGNED",
@@ -224,7 +234,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
                 code: await nextCode(tx, "NOT"),
                 staffId: person.id,
                 userId: parking ? person.userId : null,
-                requestId: request.id,
+                ...source,
                 title,
                 message,
                 type: "VIP_REQUEST_ASSIGNED",
@@ -233,8 +243,8 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
             });
             await tx.pushDelivery.create({ data: { staffId: person.id, title, body: message, data: pushData } });
           }
-          await tx.visitorImageImport.create({
-            data: { path: key, requestId: request.id, fileName: entry.name, imageBase64 },
+          if (!parking) await tx.visitorImageImport.create({
+            data: { path: key, requestId: visit.id, fileName: entry.name, imageBase64 },
             select: { requestId: true },
           });
           console.info(`[visitor image] Created ${code} for ${entry.name}`);

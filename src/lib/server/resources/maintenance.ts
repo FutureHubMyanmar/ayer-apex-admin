@@ -43,6 +43,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     permission: "maintenance",
     deleteRoles: [],
     model: "maintenanceRequest",
+    where: { category: { not: "VIP-Visitor" } },
     prefix: "REQ",
     schema: z.object({
       unitId: ref,
@@ -57,9 +58,6 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       cost: optMoney,
     }),
     include: {
-      visitorImage: { select: { fileName: true } },
-      vipIdentity: { select: { displayName: true } },
-      vipVisitor: { select: { host: true, registeredAt: true } },
       unit: { include: { residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, name: true, phone: true } } } },
       technician: true,
       staff: { select: { id: true, name: true, department: true, position: true } },
@@ -69,9 +67,6 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     whereForSession: (session) => canManageServices(session) ? {} : { workOrders: { some: taskAssignedToUser(session.user.id) } },
     includeForSession: (session) => ({
       technician: canManageServices(session) ? { select: { name: true, specialty: true } } : false,
-      visitorImage: { select: { fileName: true } },
-      vipIdentity: { select: { displayName: true } },
-      vipVisitor: { select: { host: true, registeredAt: true } },
       unit: { include: { residents: {
         where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1,
         select: canManageServices(session) ? { id: true, name: true, phone: true } : { name: true, phone: true },
@@ -83,7 +78,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     label: (r) => r.code,
     serialize: (r, ctx) => ({
       code: r.code,
-      visitorName: r.category === "VIP-Visitor" ? visitorNameFromImage(r.visitorImage?.fileName, r.vipIdentity?.displayName) : undefined,
+      visitorName: r.category === "VIP-Visitor" ? r.description?.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(r.visitorImage?.fileName, r.vipIdentity?.displayName) : undefined,
       imageFileName: r.visitorImage?.fileName ?? null,
       host: r.vipVisitor?.host ?? null,
       // Work orders are scoped to the viewer and ordered oldest first.
@@ -121,6 +116,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
   "work-orders": {
     permission: "maintenance",
     model: "workOrder",
+    where: { parkingId: null },
     prefix: "WO",
     writeRoles: MANAGER_ROLES,
     deleteRoles: [],
@@ -133,7 +129,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       status: z.enum(["Pending", "In Progress", "Done", "Completed", "Cancelled"]).default("Pending"),
       cost: optMoney,
     }),
-    include: { technician: true, ...taskStaffInclude, request: true, followUpOf: true },
+    include: { technician: true, ...taskStaffInclude, request: true, vip: { select: { code: true } }, followUpOf: true },
     toData: prepareTask,
     orderBy: { date: "desc" },
     label: (r) => r.code + " " + r.task,

@@ -1,3 +1,5 @@
+import { isParkingStaff } from "@/lib/server/parking-arrival";
+import { isVipStaff } from "@/lib/server/vip-visit";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
@@ -29,7 +31,6 @@ export const GET = handle(async (req: Request) => {
             {
               OR: [
                 { staffId: staff.id },
-                { request: { is: { category: "VIP-Visitor" } } },
                 { title: { contains: "VIP", mode: "insensitive" as const } },
                 { title: { contains: "Visitor", mode: "insensitive" as const } },
                 { title: { contains: "Delivery", mode: "insensitive" as const } },
@@ -40,8 +41,14 @@ export const GET = handle(async (req: Request) => {
         }
       : { staffId: staff.id };
   const rows = await prisma.notification.findMany({
-    where,
-    include: { request: { select: { code: true, status: true } } },
+    where: { OR: [
+      { vipId: null, parkingId: null, AND: [where] },
+      ...(isVipStaff(staff) ? [{ vipId: { not: null }, staffId: staff.id }] : []),
+      ...(isParkingStaff(staff) ? [{ parkingId: { not: null }, staffId: staff.id }] : []),
+    ] },
+    include: {
+      parking: { select: { code: true, task: { select: { status: true } } } },
+      vip: { select: { code: true, status: true } }, request: { select: { code: true, status: true } } },
     orderBy: { createdAt: "desc" },
     take: manager || security ? 150 : 50,
   });
@@ -52,7 +59,7 @@ export const GET = handle(async (req: Request) => {
   const deduped: typeof rows = [];
   const lastSeenByKey = new Map<string, { index: number; time: number }>();
   for (const row of rows) {
-    const key = `${row.type}|${row.requestId ?? ""}|${row.title.trim().toLowerCase()}|${row.message.trim().toLowerCase()}`;
+    const key = `${row.type}|${row.parkingId ?? row.vipId ?? row.requestId ?? ""}|${row.title.trim().toLowerCase()}|${row.message.trim().toLowerCase()}`;
     const time = row.createdAt.getTime();
     const prev = lastSeenByKey.get(key);
     if (prev && Math.abs(prev.time - time) <= 60_000) {
@@ -75,9 +82,9 @@ export const GET = handle(async (req: Request) => {
     type: row.type,
     readAt: row.readAt ? appISOString(row.readAt) : null,
     createdAt: appISOString(row.createdAt),
-    requestCode: row.request?.code ?? null,
-    requestId: row.requestId,
-    requestStatus: row.request?.status ?? null,
+    requestCode: row.parking?.code ?? row.vip?.code ?? row.request?.code ?? null,
+    requestId: row.parkingId ?? row.vipId ?? row.requestId,
+    requestStatus: row.parking?.task?.status ?? row.vip?.status ?? row.request?.status ?? null,
   }));
   return NextResponse.json({
     notifications,
@@ -97,12 +104,14 @@ export const PATCH = handle(async (req: Request) => {
   if (body.id && (manager || security)) {
     const target = await prisma.notification.findUnique({
       where: { id: body.id },
-      select: { id: true, type: true, requestId: true, title: true, message: true, createdAt: true },
+      select: { id: true, vipId: true, parkingId: true, type: true, requestId: true, title: true, message: true, createdAt: true },
     });
-    if (target) {
+    if (target?.vipId || target?.parkingId) {
+      await prisma.notification.updateMany({ where: { id: target.id, staffId: staff.id, readAt: null }, data: { readAt: now } });
+    } else if (target) {
       await prisma.notification.updateMany({
         where: {
-          readAt: null,
+          readAt: null, vipId: null, parkingId: null,
           OR: [
             { id: target.id },
             {
@@ -123,22 +132,25 @@ export const PATCH = handle(async (req: Request) => {
     return NextResponse.json({ ok: true });
   }
 
-  await prisma.notification.updateMany({
-    where: manager
+  const nonVip = manager
       ? { readAt: null }
       : security
         ? {
             readAt: null,
             OR: [
               { staffId: staff.id },
-              { request: { is: { category: "VIP-Visitor" } } },
               { title: { contains: "VIP", mode: "insensitive" as const } },
               { title: { contains: "Visitor", mode: "insensitive" as const } },
               { title: { contains: "Delivery", mode: "insensitive" as const } },
               { title: { contains: "Approval", mode: "insensitive" as const } },
             ],
           }
-        : (body.id ? { id: body.id, staffId: staff.id } : { staffId: staff.id, readAt: null }),
+        : (body.id ? { id: body.id, staffId: staff.id } : { staffId: staff.id, readAt: null });
+  await prisma.notification.updateMany({
+    where: { OR: [
+      { staffId: staff.id, OR: [{ vipId: { not: null } }, { parkingId: { not: null } }], readAt: null, ...(body.id ? { id: body.id } : {}) },
+      { vipId: null, parkingId: null, AND: [nonVip] },
+    ] },
     data: { readAt: now },
   });
   return NextResponse.json({ ok: true });

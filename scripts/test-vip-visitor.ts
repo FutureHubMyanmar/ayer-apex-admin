@@ -9,7 +9,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { vipPhoto } from "../src/lib/server/vip-photo";
 import { configuredSources, createVisitorScanner } from "../src/lib/server/visitor-image-watcher";
-import { updateStaffTask } from "../src/lib/server/service-workflow";
+import { updateParkingTask } from "../src/lib/server/parking-arrival";
 import { rolePermissions } from "../src/lib/service-permissions";
 
 test("the local LPR Allowlist is watched as a local drop when configured explicitly", (t) => {
@@ -66,8 +66,8 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
       assert.deepEqual(where.staffType.is.name.in, expectedRoles);
       return staff;
     } },
-    maintenanceRequest: { create: async () => ({ id: "req", code: "VIP-001" }) },
-    vipVisitor: { update: async () => ({}) },
+    parkingArrival: { findUnique: async () => null, create: async ({ data }: any) => { stored = true; return { ...data, id: "parking" }; } },
+    vipVisitor: { create: async ({ data }: any) => ({ ...data, id: "req" }) },
     workOrder: { create: async ({ data }: any) => {
       assert.deepEqual(data.assignees.create, staff.map(({ id }) => ({ staffId: id })));
       return { ...data, id: "task" };
@@ -78,6 +78,7 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
     visitorImageImport: { create: async () => { stored = true; } },
   };
   const db = {
+    parkingArrival: { findFirst: async () => stored ? { id: "parking" } : null },
     visitorImageImport: { findFirst: async () => stored ? { requestId: "req" } : null },
     $transaction: async (run: (client: typeof tx) => Promise<boolean>) => run(tx),
   } as unknown as typeof prisma;
@@ -108,7 +109,7 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
     stored = false;
     jobs.length = alerts.length = 0;
     if (kind !== "parking") {
-      expectedRoles = ["Security", "Security Guard", "Manager"];
+      expectedRoles = ["Manager", "Security"];
       staff.splice(0, staff.length, { id: "security" }, { id: "manager" });
       process.env.VIP_LPR_IMAGE_SINCE = "2023-11-14T22:13:20Z";
       process.env.VIP_FACE_IMAGE_SINCE = "2023-11-14T22:13:20Z";
@@ -140,7 +141,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       await utimes(path, 1700000000, 1700000000);
     }
     await assert.rejects(prisma.$transaction(async tx => {
-      const db = { visitorImageImport: tx.visitorImageImport, $transaction: (run: (client: Prisma.TransactionClient) => Promise<boolean>) => run(tx) } as unknown as typeof prisma;
+      const db = { parkingArrival: tx.parkingArrival, visitorImageImport: tx.visitorImageImport, $transaction: (run: (client: Prisma.TransactionClient) => Promise<boolean>) => run(tx) } as unknown as typeof prisma;
       for (const [index, type] of (["FACE", "ALPR"] as const).entries()) {
         const id = await tx.vipIdentity.create({ data: { type, code: type + name, identifier: name, displayName: name } });
         const kind = type === "FACE" ? "ztech" : "lpr";
@@ -154,12 +155,12 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         assert.match(row.code, /^VIP-\d+$/);
         assert.equal(row.host, index ? "LPR" : "Face");
         assert.equal(row.registeredAt.toISOString(), index ? "2023-11-14T22:13:20.000Z" : "2026-12-15T05:30:00.000Z");
-        const tasks = await tx.workOrder.findMany({ where: { requestId: row.requestId }, include: { assignees: true } });
+        const tasks = await tx.workOrder.findMany({ where: { vipId: row.id }, include: { assignees: true } });
         assert.equal(tasks.length, 1);
-        const notices = await tx.notification.findMany({ where: { requestId: row.requestId } });
+        const notices = await tx.notification.findMany({ where: { vipId: row.id } });
         const staffNotices = notices.filter(n => n.staffId);
         assert.equal(staffNotices.length, tasks[0].assignees.length);
-        const pushes = await tx.pushDelivery.findMany({ where: { data: { path: ["requestId"], equals: row.requestId } } });
+        const pushes = await tx.pushDelivery.findMany({ where: { data: { path: ["requestId"], equals: row.id } } });
         assert.equal(pushes.length, staffNotices.length);
         for (const push of pushes) {
           assert.ok(push.body.startsWith(row.code + ":"));
@@ -174,7 +175,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         console.log(row.host, notices.length, "staff notifications queued in test transaction");
       }
       const expected = await tx.staff.findMany({
-        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager", "Security", "Security Guard"], mode: "insensitive" } } } },
+        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager", "Security"], mode: "insensitive" } } } },
         select: { id: true },
       });
       for (const [index, kind] of (["face-image", "lpr-image"] as const).entries()) {
@@ -199,12 +200,12 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         const legacy = await tx.visitorImageImport.update({ where, data: { path, imageBase64: null } });
         assert.equal(await vipPhoto(legacy, db), saved.imageBase64);
         assert.equal((await tx.visitorImageImport.update({ where, data: { path: saved.path } })).imageBase64, saved.imageBase64);
-        const row = await tx.vipVisitor.findUniqueOrThrow({ where });
+        const row = await tx.vipVisitor.findUniqueOrThrow({ where: { id: link.requestId } });
         assert.equal(row.host, index ? "LPR" : "Face");
         assert.equal(row.vipIdentityId, null);
-        const task = await tx.workOrder.findFirstOrThrow({ where, include: { assignees: true } });
+        const task = await tx.workOrder.findFirstOrThrow({ where: { vipId: row.id }, include: { assignees: true } });
         assert.deepEqual(task.assignees.map(a => a.staffId).sort(), expected.map(s => s.id).sort());
-        assert.equal(await tx.notification.count({ where: { ...where, staffId: { not: null } } }), expected.length);
+        assert.equal(await tx.notification.count({ where: { vipId: row.id, staffId: { not: null } } }), expected.length);
         const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
         assert.equal(jobs.length, expected.length);
         for (const job of jobs) {
@@ -212,8 +213,10 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
           assert.equal((job.data as Prisma.JsonObject).host, row.host);
           assert.ok(job.body.includes(row.code + ": " + name + index + " · "));
         }
-        await tx.maintenanceRequest.update({ where: { id: row.requestId }, data: { status: "Completed" } });
-        assert.equal((await tx.vipVisitor.findUniqueOrThrow({ where })).host, row.host);
+        assert.equal(await tx.maintenanceRequest.count({ where: { id: row.id } }), 0);
+        assert.equal(task.requestId, null);
+        await tx.vipVisitor.update({ where: { id: row.id }, data: { status: "Completed" } });
+        assert.equal((await tx.vipVisitor.findUniqueOrThrow({ where: { id: link.requestId } })).host, row.host);
       }
       const parkingType = await tx.staffType.upsert({
         where: { name: "Parking" }, create: { code: name, name: "Parking" }, update: { status: "Active" },
@@ -238,14 +241,14 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       for (let i = 0; i < 2; i++) {
         assert.equal((await createVisitorScanner([{ folder, kind: "parking", localDrop: true }], db)())?.failures, 0);
       }
-      assert.equal(await tx.vipVisitor.count(), before + 1);
+      assert.equal(await tx.vipVisitor.count(), before);
       const task = await tx.workOrder.findFirstOrThrow({
-        where: { request: { visitorImage: { path: path.toLowerCase() } } }, include: { assignees: true },
+        where: { parking: { path: path.toLowerCase() } }, include: { assignees: true },
       });
       assert.equal(task.status, "Pending");
       const ids = parkingStaff.map(p => p.id).sort();
       assert.deepEqual(task.assignees.map(a => a.staffId).sort(), ids);
-      const notices = await tx.notification.findMany({ where: { requestId: task.requestId } });
+      const notices = await tx.notification.findMany({ where: { parkingId: task.parkingId } });
       assert.deepEqual(notices.filter(n => n.staffId).map(n => n.staffId).sort(), ids);
       const webUsers = await tx.user.findMany({
         where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } },
@@ -259,7 +262,11 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       const jobs = await tx.pushDelivery.findMany({ where: { data: { path: ["taskId"], equals: task.id } } });
       assert.deepEqual(jobs.map(j => j.staffId).sort(), ids);
       assert.match(jobs[0].body, /3I3295 .*2026-12-17 17:10:33 MMT/);
-      assert.equal((await updateStaffTask(tx, person.id, task.id, "Completed")).status, "Completed");
+      assert.equal(task.vipId, null);
+      assert.equal(task.requestId, null);
+      const completed = await updateParkingTask(tx, { ...person, staffType: parkingType }, task.id, "Completed");
+      assert.equal(completed.result.status, "Completed");
+      assert.equal(completed.bill?.amount.toNumber(), 2000);
       throw rollback;
     }, { timeout: 20000 }), error => error === rollback);
   } finally {

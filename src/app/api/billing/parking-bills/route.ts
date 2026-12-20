@@ -39,7 +39,7 @@ export const GET = handle(async (req: Request) => {
       include: {
         vehicle: { select: { ownerName: true, role: true, unit: { select: { unitNumber: true } } } },
         slot: { select: { code: true } },
-        workOrder: { select: { code: true, request: { select: { code: true } } } },
+        workOrder: { select: { code: true, parking: { select: { code: true } } } },
       },
     }),
     prisma.parkingFee.count({ where }),
@@ -54,7 +54,7 @@ export const GET = handle(async (req: Request) => {
       arrivedAt: record.arrivedAt ? appDayjs(record.arrivedAt).format("YYYY-MM-DD HH:mm") : null,
       status: record.status, owner: record.vehicle?.ownerName, vehicleType: record.vehicle?.role,
       unit: record.vehicle?.unit?.unitNumber, slot: record.slot?.code,
-      taskCode: record.workOrder?.code, requestCode: record.workOrder?.request?.code,
+      taskCode: record.workOrder?.code, arrivalCode: record.workOrder?.parking?.code,
     })),
   });
 });

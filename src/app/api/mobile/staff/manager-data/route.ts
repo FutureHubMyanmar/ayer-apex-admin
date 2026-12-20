@@ -1,3 +1,4 @@
+import { isVipStaff, vipMobileInclude } from "@/lib/server/vip-visit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appISOString } from "@/lib/date-time";
@@ -58,17 +59,10 @@ export const GET = handle(async (req: Request) => {
       orderBy: [{ startAt: "desc" }, { createdAt: "desc" }],
       take: 100,
     }),
-    prisma.maintenanceRequest.findMany({
-      where: { category: "VIP-Visitor" },
-      include: {
-        unit: { select: { unitNumber: true, building: { select: { name: true } } } },
-        vipVisitor: { select: { code: true, host: true, status: true, registeredAt: true, description: true } },
-        vipIdentity: { select: { displayName: true } },
-        visitorImage: { select: { fileName: true, path: true } },
-      },
-      orderBy: [{ createdAt: "desc" }, { date: "desc" }],
-      take: 100,
-    }),
+    isVipStaff(staff) ? prisma.vipVisitor.findMany({
+      include: vipMobileInclude,
+      orderBy: [{ createdAt: "desc" }, { registeredAt: "desc" }], take: 100,
+    }) : [],
     prisma.staff.findMany({
       where: {
         status: "Active",
@@ -139,21 +133,21 @@ export const GET = handle(async (req: Request) => {
     const unitNum = r.unit?.unitNumber?.trim();
     const building = r.unit?.building?.name?.trim();
     const unitLabel = building && unitNum ? `${building} · Unit ${unitNum}` : unitNum ? `Unit ${unitNum}` : "Condo";
-    const desc = r.vipVisitor?.description ?? r.description;
+    const desc = r.description;
     const carNoFromDesc = desc?.match(/Car\s*No:\s*([^·\n]+)/i)?.[1]?.trim();
     const nameFromDesc = desc?.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim();
-    const isFaceHost = (r.vipVisitor?.host ?? "").toLowerCase() === "face";
+    const isFaceHost = (r.host ?? "").toLowerCase() === "face";
     return {
       id: r.id,
-      code: r.vipVisitor?.code ?? r.code,
+      code: r.code,
       requestCode: r.code,
       visitorName: nameFromDesc || visitorNameFromImage(r.visitorImage?.fileName, r.vipIdentity?.displayName) || "VIP Visitor",
-      host: r.vipVisitor?.host ?? null,
+      host: desc.match(/Host:\s*([^·\n]+)/i)?.[1]?.trim() || r.host,
       unit: unitLabel,
       description: desc,
-      status: r.vipVisitor?.status ?? r.status,
+      status: r.status,
       plateNumber: carNoFromDesc || (isFaceHost ? null : parkingPlate(r.visitorImage?.fileName) || null),
-      registeredAt: appISOString(r.vipVisitor?.registeredAt ?? r.date),
+      registeredAt: appISOString(r.registeredAt),
       imageUrl: r.visitorImage?.path ? `/api/vip-requests/${r.id}/image` : null,
     };
   });

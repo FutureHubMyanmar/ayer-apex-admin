@@ -44,7 +44,7 @@ export default function ParkingBillDetailPage() {
     <SectionCard title="Billing Summary" variant="detail" iconTone="pink" icon={<IconReceipt size={18} />}>
       <Fields entries={[
         ["Bill No.", bill.code], ["Parking Amount", bill.amount], ["Recorded By", bill.recordedBy],
-        ["Parking Task", bill.taskCode], ["Visitor Request", bill.requestCode],
+        ["Parking Task", bill.taskCode], ["Parking Arrival", bill.arrivalCode],
       ]} />
     </SectionCard>
   </RecordDetail>;

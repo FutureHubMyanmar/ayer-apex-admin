@@ -34,6 +34,8 @@ function showWebPush({ id, title, message, color, autoClose = 5000 }: {
   });
 }
 
+const parkingHref = (billId?: string) => "/dashboard/billing/parking-bills" + (billId ? "/" + encodeURIComponent(billId) : "");
+
 const SERVICE_NOTIFICATION_TYPES = [
   "TASK_COMPLETED",
   "TASK_IN_PROGRESS",
@@ -75,7 +77,7 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const completionQuery = useQuery({
     queryKey: ["dashboard-service-notifications"],
-    queryFn: () => api<{ id: string; userId: string; recentArrival: boolean; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
+    queryFn: () => api<{ id: string; userId: string; recentArrival: boolean; parkingId?: string; parkingBillId?: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
     refetchInterval: 3000,
     retry: false,
   });
@@ -104,7 +106,7 @@ export function NotificationBell() {
           if (shown.includes(id)) continue;
           sessionStorage.setItem(key, JSON.stringify([id, ...shown.slice(0, 99)]));
         } catch { /* Storage may be disabled. Mantine still deduplicates visible IDs. */ }
-        const href = item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
+        const href = item.parkingId ? parkingHref(item.parkingBillId) : item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
         showWebPush({
           id, title: item.title, color: "#b0163f", autoClose: 15000,
           message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
@@ -205,7 +207,7 @@ export function NotificationBell() {
         {updates.length > 0 && <>
           <Menu.Label>Service &amp; visitor updates ({unreadCount} unread)</Menu.Label>
           {updates.map((item) => {
-            const href = item.type.startsWith("VIP_")
+            const href = item.parkingId ? parkingHref(item.parkingBillId) : item.type.startsWith("VIP_")
               ? item.requestId
                 ? `${vipVisitor.href}/${item.requestId}`
                 : vipVisitor.href

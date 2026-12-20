@@ -34,9 +34,9 @@ export const masterResources: Record<string, ResourceDef> = {
       return { ...data, identifier: type === "ALPR" ? identifier.toUpperCase() : identifier };
     },
     orderBy: { displayName: "asc" },
-    include: { _count: { select: { requests: true } } },
+    include: { _count: { select: { vipVisits: true } } },
     label: r => r.displayName,
-    serialize: r => ({ code: r.code, type: r.type, identifier: r.identifier, displayName: r.displayName, active: r.active, count: r._count.requests }),
+    serialize: r => ({ code: r.code, type: r.type, identifier: r.identifier, displayName: r.displayName, active: r.active, count: r._count.vipVisits }),
   },
   "resident-types": simpleLookup("residentType", "RT", "residents"),
   "staff-types": simpleLookup("staffType", "ST", "staff"),

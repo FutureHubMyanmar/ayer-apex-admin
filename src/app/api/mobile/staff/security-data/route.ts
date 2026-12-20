@@ -1,10 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createVipVisit, lockVip, isVipStaff, vipMobileInclude } from "@/lib/server/vip-visit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { nextCode } from "@/lib/server/codes";
 import { notifyDeliveryStatus } from "@/lib/server/delivery-notifications";
 import { notifyVipStatus } from "@/lib/server/vip-notifications";
 import { d, dt } from "@/lib/server/format";
@@ -59,17 +59,10 @@ export const GET = handle(async (req: Request) => {
   }
 
   const [vipRows, passRows, deliveryRows, approvalRows, logRows] = await Promise.all([
-    prisma.maintenanceRequest.findMany({
-      where: { category: "VIP-Visitor" },
-      include: {
-        unit: { select: { unitNumber: true, building: { select: { name: true } } } },
-        vipVisitor: { select: { code: true, host: true, status: true, registeredAt: true, description: true } },
-        vipIdentity: { select: { displayName: true } },
-        visitorImage: { select: { fileName: true, path: true } },
-      },
-      orderBy: [{ createdAt: "desc" }, { date: "desc" }],
-      take: 100,
-    }),
+    isVipStaff(staff) ? prisma.vipVisitor.findMany({
+      include: vipMobileInclude,
+      orderBy: [{ createdAt: "desc" }, { registeredAt: "desc" }], take: 100,
+    }) : [],
     prisma.visitorPass.findMany({
       include: {
         hostUnit: {
@@ -119,19 +112,19 @@ export const GET = handle(async (req: Request) => {
     const unitNum = r.unit?.unitNumber?.trim();
     const building = r.unit?.building?.name?.trim();
     const unitLabel = building && unitNum ? `${building} · Unit ${unitNum}` : unitNum ? `Unit ${unitNum}` : "Condo";
-    const desc = r.vipVisitor?.description ?? r.description;
+    const desc = r.description;
     const hostFromDesc = desc?.match(/Host:\s*([^·\n]+)/i)?.[1]?.trim();
     return {
       id: r.id,
-      code: r.vipVisitor?.code ?? r.code,
+      code: r.code,
       requestCode: r.code,
       visitorName: extractVisitorName(desc, r.visitorImage?.fileName, r.vipIdentity?.displayName),
-      host: hostFromDesc || r.vipVisitor?.host || null,
+      host: hostFromDesc || r.host || null,
       unit: unitLabel,
       description: desc,
-      status: r.vipVisitor?.status ?? r.status,
-      plateNumber: extractCarNo(desc, r.visitorImage?.fileName, r.vipVisitor?.host),
-      registeredAt: appISOString(r.vipVisitor?.registeredAt ?? r.date),
+      status: r.status,
+      plateNumber: extractCarNo(desc, r.visitorImage?.fileName, r.host),
+      registeredAt: appISOString(r.registeredAt),
       imageUrl: r.visitorImage?.path ? `/api/vip-requests/${r.id}/image` : null,
     };
   });
@@ -241,6 +234,7 @@ export const POST = handle(async (req: Request) => {
   if (!isSecurityStaff(staff) && !isManagerStaff(staff)) {
     throw new HttpError(403, "Security permission required");
   }
+  if (!isVipStaff(staff)) throw new HttpError(403, "Manager or Security staff required");
   const input = createVipBody.parse(await req.json());
   const carNo = input.carNo.trim();
   const isWithCar = Boolean(input.withCar || carNo);
@@ -255,35 +249,18 @@ export const POST = handle(async (req: Request) => {
   const description = parts.join(" · ");
 
   const created = await prisma.$transaction(async (tx) => {
-    const reqCode = await nextCode(tx, "REQ");
     const now = new Date();
-    // Creating MaintenanceRequest with category "VIP-Visitor" automatically runs the
-    // Postgres triggers (set_vip_visitor_code -> VIP-XXX and sync_vip_visitor -> inserts vip_visitor).
-    const request = await tx.maintenanceRequest.create({
-      data: {
-        code: reqCode,
-        category: "VIP-Visitor",
-        categories: ["vip-visitor"],
-        description,
-        priority: "High",
-        status: "Pending",
-        approvedAt: now,
-        date: now,
-        staffId: staff.id,
-      },
+    const vip = await createVipVisit(tx, {
+      description, registeredAt: now, staffId: staff.id, host: isWithCar ? "LPR" : "Face",
     });
-    // vip_visitor.host CHECK constraint only allows 'Face' or 'LPR'.
-    const vip = await tx.vipVisitor.update({
-      where: { requestId: request.id },
-      data: {
-        host: isWithCar ? "LPR" : "Face",
-      },
-    });
-
+    if (input.photoBase64?.trim()) {
+      const { filePath, fileName, imageBase64 } = await saveVipPhoto(vip.id, input.photoBase64, carNo || input.visitorName);
+      await tx.visitorImageImport.create({ data: { path: filePath, imageBase64, requestId: vip.id, fileName } });
+    }
     await notifyVipStatus(
       tx,
       {
-        requestId: request.id,
+        requestId: vip.id,
         code: vip.code,
         visitorName: input.visitorName,
         host: input.host || vip.host,
@@ -294,30 +271,10 @@ export const POST = handle(async (req: Request) => {
       },
       staff.name,
     );
-    return { request, vip };
+    return { id: vip.id, code: vip.code, status: vip.status };
   });
-
-  if (input.photoBase64 && input.photoBase64.trim().length > 0) {
-    const { filePath, fileName, imageBase64 } = await saveVipPhoto(
-      created.request.id,
-      input.photoBase64,
-      carNo || input.visitorName,
-    );
-    await prisma.visitorImageImport.create({
-      data: {
-        path: filePath, imageBase64,
-        requestId: created.request.id,
-        fileName,
-      },
-    });
-  }
-
   return NextResponse.json(
-    {
-      id: created.request.id,
-      code: created.vip.code,
-      status: created.vip.status,
-    },
+    created,
     { status: 201 },
   );
 });
@@ -409,45 +366,29 @@ export const PATCH = handle(async (req: Request) => {
   }
 
   // kind === "vip"
-  const existingReq = await prisma.maintenanceRequest.findFirst({
-    where: { id: input.id, category: "VIP-Visitor" },
-    include: { vipVisitor: true, visitorImage: { select: { path: true, fileName: true } }, vipIdentity: { select: { displayName: true } } },
-  });
-  if (!existingReq) throw new HttpError(404, "VIP visitor record not found");
+  if (!isVipStaff(staff)) throw new HttpError(403, "Manager or Security staff required");
+  const result = await prisma.$transaction(async (tx) => {
+    await lockVip(tx, input.id);
+    const visit = await tx.vipVisitor.findUnique({ where: { id: input.id }, include: vipMobileInclude });
+    if (!visit) throw new HttpError(404, "VIP visitor record not found");
 
-  let nextDescription = existingReq.vipVisitor?.description ?? existingReq.description;
-  if (input.carNo !== undefined && input.carNo.trim().length > 0) {
-    const cleanCar = input.carNo.trim();
-    if (/Car\s*No:\s*[^·\n]+/i.test(nextDescription)) {
-      nextDescription = nextDescription.replace(/Car\s*No:\s*[^·\n]+/i, `Car No: ${cleanCar}`);
-    } else {
-      nextDescription = `${nextDescription} · Car No: ${cleanCar}`;
+    let nextDescription = visit.description;
+    if (input.carNo !== undefined && input.carNo.trim().length > 0) {
+      const cleanCar = input.carNo.trim();
+      if (/Car\s*No:\s*[^·\n]+/i.test(nextDescription)) {
+        nextDescription = nextDescription.replace(/Car\s*No:\s*[^·\n]+/i, `Car No: ${cleanCar}`);
+      } else {
+        nextDescription = `${nextDescription} · Car No: ${cleanCar}`;
+      }
     }
-  }
 
-  const prevStatus = existingReq.vipVisitor?.status ?? existingReq.status;
-  const nextStatus = input.status ?? prevStatus;
+    const prevStatus = visit.status;
+    const nextStatus = input.status ?? prevStatus;
 
-  await prisma.$transaction(async (tx) => {
-    await tx.maintenanceRequest.update({
-      where: { id: existingReq.id },
-      data: {
-        status: nextStatus,
-        description: nextDescription,
-      },
-    });
-    if (existingReq.vipVisitor) {
-      await tx.vipVisitor.update({
-        where: { requestId: existingReq.id },
-        data: {
-          status: nextStatus,
-          description: nextDescription,
-        },
-      });
-    }
+    await tx.vipVisitor.update({ where: { id: visit.id }, data: { status: nextStatus, description: nextDescription } });
     if (nextStatus === "Completed" || nextStatus === "Cancelled") {
       await tx.workOrder.updateMany({
-        where: { requestId: existingReq.id, status: { notIn: ["Completed", "Cancelled"] } },
+        where: { vipId: visit.id, status: { notIn: ["Completed", "Cancelled"] } },
         data: { status: nextStatus },
       });
     }
@@ -455,45 +396,47 @@ export const PATCH = handle(async (req: Request) => {
       await notifyVipStatus(
         tx,
         {
-          requestId: existingReq.id,
-          code: existingReq.vipVisitor?.code ?? existingReq.code,
+          requestId: visit.id,
+          code: visit.code,
           visitorName: extractVisitorName(
             nextDescription,
-            existingReq.visitorImage?.fileName,
-            existingReq.vipIdentity?.displayName,
+            visit.visitorImage?.fileName,
+            visit.vipIdentity?.displayName,
           ),
-          host: existingReq.vipVisitor?.host ?? null,
+          host: nextDescription.match(/Host:\s*([^·\n]+)/i)?.[1]?.trim() || visit.host,
           plateNumber: extractCarNo(
             nextDescription,
-            existingReq.visitorImage?.fileName,
-            existingReq.vipVisitor?.host,
+            visit.visitorImage?.fileName,
+            visit.host,
           ),
           location: "Condo",
           status: nextStatus,
+          capturedAt: visit.registeredAt,
         },
         staff.name,
       );
     }
-  });
 
-  if (input.photoBase64 && input.photoBase64.trim().length > 0) {
-    const { filePath, fileName, imageBase64 } = await saveVipPhoto(
-      existingReq.id,
-      input.photoBase64,
-      input.carNo?.trim() || "vip",
-    );
-    const photo = { path: filePath, fileName, imageBase64 };
-    await prisma.visitorImageImport.upsert({
-      where: { requestId: existingReq.id },
-      create: { ...photo, requestId: existingReq.id },
-      update: photo,
-    });
-  }
+    if (input.photoBase64 && input.photoBase64.trim().length > 0) {
+      const { filePath, fileName, imageBase64 } = await saveVipPhoto(
+        visit.id,
+        input.photoBase64,
+        input.carNo?.trim() || "vip",
+      );
+      const photo = { path: filePath, fileName, imageBase64 };
+      await tx.visitorImageImport.upsert({
+        where: { requestId: visit.id },
+        create: { ...photo, requestId: visit.id },
+        update: photo,
+      });
+    }
 
-  return NextResponse.json({
-    id: existingReq.id,
-    status: nextStatus,
-    description: nextDescription,
-    imageUrl: input.photoBase64 || existingReq.visitorImage ? `/api/vip-requests/${existingReq.id}/image` : null,
+    return {
+      id: visit.id,
+      status: nextStatus,
+      description: nextDescription,
+      imageUrl: input.photoBase64 || visit.visitorImage ? `/api/vip-requests/${visit.id}/image` : null,
+    };
   });
+  return NextResponse.json(result);
 });

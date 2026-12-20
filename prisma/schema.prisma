@@ -247,6 +247,7 @@ model Floor {
 }
 
 model Unit {
+  vipVisits VipVisitor[]
   id         String    @id @default(cuid())
   code       String    @unique
   unitNumber String    @unique
@@ -589,6 +590,7 @@ enum VipIdentityType {
 }
 
 model VipIdentity {
+  vipVisits VipVisitor[]
   id          String @id @default(cuid())
   code        String @unique
   type        VipIdentityType
@@ -602,11 +604,18 @@ model VipIdentity {
   @@unique([type, identifier])
 }
 
-/// Maintained by the sync_vip_visitor trigger for manual and camera-created requests.
 model VipVisitor {
-  host          String?
-  requestId     String             @id @map("request_id")
-  request       MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid())
+  host String?
+  createdAt DateTime @default(now())
+  priority String @default("High")
+  staffId String?
+  staff Staff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  unit Unit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  vipIdentity VipIdentity? @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
+  workOrders WorkOrder[]
+  notifications Notification[]
+  visitorImage VisitorImageImport?
   code          String             @unique
   vipIdentityId String?            @map("vip_identity_id")
   unitId        String?            @map("unit_id")
@@ -622,14 +631,12 @@ model VisitorImageImport {
   imageBase64 String?           @db.Text
   path      String             @id
   requestId String             @unique
-  request   MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  vip       VipVisitor @relation(fields: [requestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   fileName  String?
 }
 
 model MaintenanceRequest {
   requestEmails RequestEmailDelivery[]
-  visitorImage  VisitorImageImport?
-  vipVisitor    VipVisitor?
   vipIdentityId String?
   vipIdentity   VipIdentity? @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
   @@index([vipIdentityId])
@@ -657,7 +664,26 @@ model MaintenanceRequest {
   @@index([staffId])
 }
 
+model ParkingArrival {
+  id          String @id @default(cuid())
+  code        String @unique
+  plateNumber String
+  arrivedAt   DateTime
+  createdAt   DateTime @default(now())
+  path        String @unique
+  fileName    String?
+  imageBase64 String? @db.Text
+  legacyVisit Json?
+  task        WorkOrder?
+  notifications Notification[]
+}
+
 model WorkOrder {
+  parkingId String? @unique
+  parking ParkingArrival? @relation(fields: [parkingId], references: [id], onDelete: Restrict)
+  vipId String?
+  vip VipVisitor? @relation(fields: [vipId], references: [id], onDelete: Restrict)
+  @@index([vipId])
   parkingBill ParkingFee?
   // Read the image bytes only from the authorized photo endpoint.
   startPhoto Bytes? @ignore
@@ -1024,6 +1050,7 @@ model Feedback {
 // ---------------------------------------------------------------------------
 
 model Staff {
+  vipVisits VipVisitor[]
   id          String       @id @default(cuid())
   code        String       @unique
   userId      String?      @unique
@@ -1125,6 +1152,12 @@ model PushDelivery {
 }
 
 model Notification {
+  parkingId String?
+  parking ParkingArrival? @relation(fields: [parkingId], references: [id], onDelete: Cascade)
+  @@index([parkingId])
+  vipId String?
+  vip VipVisitor? @relation(fields: [vipId], references: [id], onDelete: Cascade)
+  @@index([vipId])
   id        String    @id @default(cuid())
   code      String    @unique
   userId    String?

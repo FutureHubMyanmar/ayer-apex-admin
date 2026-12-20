@@ -17,7 +17,7 @@ import { api } from "@/lib/client/api";
 export type ParkingBill = {
   id: string; code: string; plateNumber: string | null; recordedBy: string | null;
   amount: string; date: string; arrivedAt: string | null; status: string;
-  owner?: string; vehicleType?: string; unit?: string; slot?: string; taskCode?: string; requestCode?: string;
+  owner?: string; vehicleType?: string; unit?: string; slot?: string; taskCode?: string; arrivalCode?: string;
 };
 
 const href = "/dashboard/billing/parking-bills";

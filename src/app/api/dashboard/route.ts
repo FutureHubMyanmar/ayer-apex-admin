@@ -29,7 +29,7 @@ const pctDiff = (now: number, before: number) => (before === 0 ? (now > 0 ? 100 
 
 export const GET = handle(async () => {
   const session = await requireSession();
-  const serviceScope = serviceRequestScope(session);
+  const serviceScope = { ...serviceRequestScope(session), category: { not: "VIP-Visitor" } };
   const now = dayjs();
   const startOfMonth = now.startOf("month").toDate();
   const startOfLastMonth = now.subtract(1, "month").startOf("month").toDate();

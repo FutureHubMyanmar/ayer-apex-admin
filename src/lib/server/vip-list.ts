@@ -11,8 +11,8 @@ import { visitorNameFromImage } from "./vip-recognition";
 // Temporarily hide parking tasks in the web VIP list only.
 const hideParking = true;
 
-const orderBy: Prisma.MaintenanceRequestOrderByWithRelationInput[] = [
-  { vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" },
+const orderBy: Prisma.VipVisitorOrderByWithRelationInput[] = [
+  { registeredAt: "desc" }, { createdAt: "desc" }, { id: "desc" },
 ];
 
 const sortFields = new Map([
@@ -27,7 +27,7 @@ const sortFields = new Map([
 function projection(session: Session) {
   return {
     id: true, code: true, status: true, description: true,
-    vipVisitor: { select: { registeredAt: true, host: true } },
+    registeredAt: true,
     vipIdentity: { select: { displayName: true } },
     visitorImage: { select: { fileName: true, path: true } },
     workOrders: {
@@ -38,14 +38,14 @@ function projection(session: Session) {
   };
 }
 
-type ListEntry = Prisma.MaintenanceRequestGetPayload<{ select: ReturnType<typeof projection> }>;
+type ListEntry = Prisma.VipVisitorGetPayload<{ select: ReturnType<typeof projection> }>;
 
 function display(row: ListEntry) {
   return {
     id: row.id, code: row.code, status: row.status, description: row.description,
-    visitorName: visitorNameFromImage(row.visitorImage?.fileName, row.vipIdentity?.displayName),
+    visitorName: row.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(row.visitorImage?.fileName, row.vipIdentity?.displayName),
     destination: row.workOrders.at(-1)?.location.trim() || null,
-    requestDateTime: formatAppTime(row.vipVisitor!.registeredAt, "YYYY-MM-DD HH:mm:ss"),
+    requestDateTime: formatAppTime(row.registeredAt, "YYYY-MM-DD HH:mm:ss"),
     hasImage: !!row.visitorImage?.path && !row.visitorImage.path.startsWith("demo://"),
   };
 }
@@ -62,24 +62,24 @@ async function searchPage(session: Session, q: string, start: string | null, end
   )`;
   const [page] = await prisma.$queryRaw<{ total: number; ids: string[] }[]>`
     WITH candidates AS (
-      SELECT r.id, r.code, r.description, r.status, r."createdAt", v.registered_at,
+      SELECT v.id, v.code, v.description, v.status, v."createdAt", v.registered_at,
         coalesce(v.host, '-') AS host,
-        coalesce(nullif(trim(CASE WHEN strpos(i."fileName", '_') > 1 THEN split_part(i."fileName", '_', 1) END), ''),
+        coalesce(nullif(trim(substring(v.description from '(?i)VIP:[[:space:]]*([^·\n]+)')), ''), nullif(trim(CASE WHEN strpos(i."fileName", '_') > 1 THEN split_part(i."fileName", '_', 1) END), ''),
           trim(identity."displayName")) AS visitor
-      FROM "MaintenanceRequest" r JOIN vip_visitor v ON v.request_id = r.id
-      LEFT JOIN "VisitorImageImport" i ON i."requestId" = r.id
-      LEFT JOIN "VipIdentity" identity ON identity.id = r."vipIdentityId"
-      WHERE r.category = 'VIP-Visitor'
+      FROM vip_visitor v
+      LEFT JOIN "VisitorImageImport" i ON i."requestId" = v.id
+      LEFT JOIN "VipIdentity" identity ON identity.id = v.vip_identity_id
+      WHERE TRUE
         ${hideParking ? Prisma.sql`AND NOT EXISTS (
-          SELECT 1 FROM "WorkOrder" p WHERE p."requestId" = r.id AND p.location = 'Parking'
+          SELECT 1 FROM "WorkOrder" p WHERE p."vipId" = v.id AND p.location = 'Parking'
         )` : Prisma.empty}
         ${start ? Prisma.sql`AND v.registered_at >= ${appDayjs(start).toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
         ${end ? Prisma.sql`AND v.registered_at < ${appDayjs(end).add(1,"day").toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
     ), tasks AS (
-      SELECT w."requestId", w.location, w."createdAt",
+      SELECT w."vipId" AS "requestId", w.location, w."createdAt",
         coalesce(nullif(concat_ws(' / ', owner.name,
           string_agg(s.name, ' / ' ORDER BY a."staffId"), t.name), ''), w.department) AS assigned
-      FROM "WorkOrder" w JOIN candidates c ON c.id = w."requestId"
+      FROM "WorkOrder" w JOIN candidates c ON c.id = w."vipId"
       LEFT JOIN "Staff" owner ON owner.id = w."staffId"
       LEFT JOIN "WorkOrderAssignee" a ON a."workOrderId" = w.id AND a."staffId" IS DISTINCT FROM w."staffId"
       LEFT JOIN "Staff" s ON s.id = a."staffId"
@@ -102,19 +102,18 @@ async function searchPage(session: Session, q: string, start: string | null, end
   return page;
 }
 
-export function vipRequestWhere(session: Session): Prisma.MaintenanceRequestWhereInput {
+export function vipRequestWhere(session: Session): Prisma.VipVisitorWhereInput {
   return {
-    ...serviceRequestScope(session), category: "VIP-Visitor",
+    ...serviceRequestScope(session),
     NOT: hideParking ? { workOrders: { some: { location: "Parking" } } } : undefined,
-    vipVisitor: { isNot: null },
   };
 }
 
 export async function activeVipVisitors(session: Session) {
   const where = vipRequestWhere(session);
   const [total, rows] = await Promise.all([
-    prisma.maintenanceRequest.count({ where }),
-    prisma.maintenanceRequest.findMany({
+    prisma.vipVisitor.count({ where }),
+    prisma.vipVisitor.findMany({
       where: { ...where, status: { in: ["Pending", "In Progress"] } },
       orderBy, select: projection(session),
     }),
@@ -131,12 +130,12 @@ export async function vipPage(session: Session, params: URLSearchParams) {
       (start && !validCalendarDate(start)) || (end && !validCalendarDate(end))) {
     throw new HttpError(400, "Invalid page or date");
   }
-  const where: Prisma.MaintenanceRequestWhereInput = {
+  const where: Prisma.VipVisitorWhereInput = {
     ...vipRequestWhere(session),
-    vipVisitor: { is: { registeredAt: {
+    registeredAt: {
       gte: start ? appDayjs(start).toDate() : undefined,
       lt: end ? appDayjs(end).add(1, "day").toDate() : undefined,
-    } } },
+    },
   };
   const key = params.get("sort") ?? "requestDateTime";
   const field = sortFields.get(key);
@@ -146,9 +145,9 @@ export async function vipPage(session: Session, params: URLSearchParams) {
   const search = q || key !== "requestDateTime" || direction === "asc"
     ? await searchPage(session, q, start, end, requested, size, ordering) : null;
   if (search) where.AND = { id: { in: search.ids } };
-  const total = search?.total ?? await prisma.maintenanceRequest.count({ where });
+  const total = search?.total ?? await prisma.vipVisitor.count({ where });
   const page = Math.min(requested, Math.max(1, Math.ceil(total / size)));
-  const rows = total ? await prisma.maintenanceRequest.findMany({
+  const rows = total ? await prisma.vipVisitor.findMany({
     where, orderBy, select: projection(session), skip: search ? 0 : (page - 1) * size, take: size,
   }) : [];
   if (search) {
@@ -163,7 +162,7 @@ export async function vipPage(session: Session, params: URLSearchParams) {
 export async function vipImages(session: Session, ids: string[]) {
   if (!ids.length || ids.length > 5) throw new HttpError(400, "Invalid image count");
   const images = await prisma.visitorImageImport.findMany({
-    where: { requestId: { in: ids }, request: { is: { ...serviceRequestScope(session), category: "VIP-Visitor" } } },
+    where: { requestId: { in: ids }, vip: { is: serviceRequestScope(session) } },
     select: { requestId: true, path: true, imageBase64: true },
   });
   const result: Record<string, string> = {};

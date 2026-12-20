@@ -1,3 +1,4 @@
+import { vipStaffTypes } from "./vip-visit";
 import type { Tx } from "@/lib/server/resources/types";
 import { nextCode } from "@/lib/server/codes";
 
@@ -10,6 +11,10 @@ export type VipNotificationInput = {
   location?: string | null;
   status: string;
   capturedAt?: Date | null;
+  taskId?: string;
+  taskCode?: string;
+  actorStaffId?: string;
+  assignedIds?: string[];
 };
 
 const VIP_STATUS_META: Record<
@@ -56,7 +61,7 @@ const VIP_STATUS_META: Record<
 /**
  * Creates deduplicated VIP visitor notifications for:
  * - Active Admin / Super Admin / Manager users on Web (in-app Notification)
- * - Active Security / Security Guard / Manager staff on Mobile (in-app Notification + PushDelivery)
+ * - Active Security / Manager staff on Mobile (in-app Notification + PushDelivery)
  */
 export async function notifyVipStatus(
   tx: Tx,
@@ -87,7 +92,7 @@ export async function notifyVipStatus(
   const recentDuplicate = await tx.notification.findFirst({
     where: {
       type: meta.type,
-      requestId: vip.requestId,
+      vipId: vip.requestId,
       title,
       message,
       createdAt: { gte: new Date(now.getTime() - 10_000) },
@@ -115,7 +120,7 @@ export async function notifyVipStatus(
         staffType: {
           is: {
             status: "Active",
-            name: { in: ["Security", "Security Guard", "Manager"], mode: "insensitive" },
+            name: { in: vipStaffTypes, mode: "insensitive" },
           },
         },
       },
@@ -129,7 +134,7 @@ export async function notifyVipStatus(
       data: {
         code: await nextCode(tx, "NOT"),
         userId: admin.id,
-        requestId: vip.requestId,
+        vipId: vip.requestId,
         type: meta.type,
         title,
         message,
@@ -140,6 +145,7 @@ export async function notifyVipStatus(
 
   const pushData = {
     type: meta.type,
+    ...(vip.taskId ? { taskId: vip.taskId, taskCode: vip.taskCode ?? "" } : {}),
     requestId: vip.requestId,
     requestCode: vip.code,
     visitorName: visitor,
@@ -151,12 +157,15 @@ export async function notifyVipStatus(
   };
 
   for (const person of staff) {
+    const completedTask = vip.taskId && vip.status === "Completed";
+    if (completedTask && person.id === vip.actorStaffId) continue;
+    const type = completedTask && vip.assignedIds?.includes(person.id) ? "VIP_TASK_COMPLETED" : meta.type;
     await tx.notification.create({
       data: {
         code: await nextCode(tx, "NOT"),
         staffId: person.id,
-        requestId: vip.requestId,
-        type: meta.type,
+        vipId: vip.requestId,
+        type,
         title,
         message,
         createdAt: now,
@@ -167,7 +176,7 @@ export async function notifyVipStatus(
         staffId: person.id,
         title,
         body: message,
-        data: pushData,
+        data: { ...pushData, type },
       },
     });
   }

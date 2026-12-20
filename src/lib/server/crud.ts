@@ -1,5 +1,8 @@
+import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
+import { createVipVisit, lockVip } from "./vip-visit";
+import { notifyVipStatus } from "./vip-notifications";
 import { nextCode } from "@/lib/server/codes";
 import { toRaw, type FormatCtx } from "@/lib/server/format";
 import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
@@ -66,6 +69,20 @@ export function newestFirst(model: string) {
   return [{ [field]: "desc" }, { id: "desc" }];
 }
 
+// Preserve the admin detail/form contract without creating a maintenance record.
+function vipInclude(def: ResourceDef, session?: Session) {
+  const fields = session && def.includeForSession ? def.includeForSession(session) : def.include;
+  return {
+    workOrders: fields?.workOrders, unit: fields?.unit,
+    visitorImage: { select: { fileName: true } }, vipIdentity: { select: { displayName: true } },
+  } as const;
+}
+
+function vipRow(row: Row) {
+  return { ...row, category: "VIP-Visitor", date: row.registeredAt,
+    vipVisitor: { host: row.host, registeredAt: row.registeredAt } };
+}
+
 export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
   if (def.permission) {
     if (!session) throw new HttpError(401, "Unauthorized");
@@ -73,13 +90,25 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
   }
   const filters = filterFromParams(def, params);
   const vipList = def.model === "maintenanceRequest" && filters.category === "VIP-Visitor";
-  if (vipList) filters.vipVisitor = { isNot: null };
+  if (vipList) {
+    const { status, code, unitId, priority, description } = filters;
+    const visits = await prisma.vipVisitor.findMany({
+      where: { status, code, unitId, priority, description, ...(session && def.whereForSession?.(session)) },
+      include: vipInclude(def, session) as Prisma.VipVisitorInclude,
+      orderBy: [{ registeredAt: "desc" }, { id: "desc" }], take: Math.min(Number(params.get("take")) || 5000, 5000),
+    });
+    if (params.get("options")) return visits.map(v => ({ value: v.id, label: v.code }));
+    const ctx = await getFormatCtx();
+    return visits.map(v => serializeRow(def, vipRow(v), ctx));
+  }
+  if (def.model === "workOrder" && filters.requestId) {
+    filters.AND = [{ OR: [{ requestId: filters.requestId }, { vipId: filters.requestId }] }];
+    delete filters.requestId;
+  }
   const recordsQuery = delegate(prisma, def).findMany({
-    where: { ...filters, ...def.where, ...(session && def.whereForSession?.(session)) },
+    where: { AND: [filters, def.where ?? {}, (session && def.whereForSession?.(session)) ?? {}] },
     include: session && def.includeForSession ? def.includeForSession(session) : def.include,
-    orderBy: vipList
-      ? [{ vipVisitor: { registeredAt: "desc" } }, { createdAt: "desc" }, { id: "desc" }]
-      : params.get("options") ? def.orderBy ?? { createdAt: "desc" } : newestFirst(def.model),
+    orderBy: params.get("options") ? def.orderBy ?? { createdAt: "desc" } : newestFirst(def.model),
     take: Math.min(Number(params.get("take")) || 5000, 5000),
   });
   if (params.get("options")) {
@@ -96,6 +125,13 @@ export async function getRecord(def: ResourceDef, id: string, session?: Session)
     assertCan(def, session, "read");
   }
   const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where, ...(session && def.whereForSession?.(session)) }, include: session && def.includeForSession ? def.includeForSession(session) : def.include });
+  if (!record && def.model === "maintenanceRequest") {
+    const visit = await prisma.vipVisitor.findFirst({
+      where: { id, ...session && def.whereForSession?.(session) },
+      include: vipInclude(def, session) as Prisma.VipVisitorInclude,
+    });
+    if (visit) return serializeRow(def, vipRow(visit), await getFormatCtx());
+  }
   if (!record) throw new HttpError(404, "Record not found");
   return serializeRow(def, record, await getFormatCtx());
 }
@@ -105,6 +141,17 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
   const input: Row = def.schema.parse(body);
   if (def.stampUser) input[def.stampUser] = session.user.name ?? "System";
 
+  if (def.model === "maintenanceRequest" && (input.category === "VIP-Visitor" || input.categories?.[0]?.toLowerCase() === "vip-visitor")) {
+    const visit = await prisma.$transaction(async tx => {
+      const vip = await createVipVisit(tx, {
+        description: input.description, registeredAt: input.date ?? new Date(),
+        unitId: input.unitId, priority: input.priority,
+      });
+      await notifyVipStatus(tx, { requestId: vip.id, code: vip.code, status: vip.status, capturedAt: vip.registeredAt }, session.user.name);
+      return vip;
+    });
+    return getRecord(def, visit.id, session);
+  }
   const created = await prisma.$transaction(async (tx) => {
     const data: Row = { ...(def.toData ? await def.toData(input, tx) : input), ...def.defaults };
     if (!def.manualCode) data.code = await nextCode(tx, def.prefix);
@@ -120,6 +167,23 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
   assertCan(def, session, "write");
   const input: Row = def.schema.partial().parse(body);
 
+  if (def.model === "maintenanceRequest" && await prisma.vipVisitor.findFirst({ where: { id, ...def.whereForSession?.(session) } })) {
+    await prisma.$transaction(async tx => {
+      await lockVip(tx, id);
+      const previous = await tx.vipVisitor.findUniqueOrThrow({ where: { id } });
+      const status = input.approve ? "Pending" : input.status === "Done" ? "Completed" : input.status;
+      const vip = await tx.vipVisitor.update({ where: { id }, data: {
+        status, description: input.description, registeredAt: input.date, unitId: input.unitId, priority: input.priority,
+      } });
+      if (vip.status !== previous.status) {
+        if (["Completed", "Cancelled"].includes(vip.status)) {
+          await tx.workOrder.updateMany({ where: { vipId: id, status: { notIn: ["Completed", "Cancelled"] } }, data: { status: vip.status } });
+        }
+        await notifyVipStatus(tx, { requestId: id, code: vip.code, status: vip.status, host: vip.host, capturedAt: vip.registeredAt }, session.user.name);
+      }
+    });
+    return getRecord(def, id, session);
+  }
   const { updated, before } = await prisma.$transaction(async (tx) => {
     const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");

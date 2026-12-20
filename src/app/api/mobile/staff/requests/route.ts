@@ -6,8 +6,9 @@ import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { d, dt } from "@/lib/server/format";
-import { handle } from "@/lib/server/session";
+import { handle, HttpError } from "@/lib/server/session";
 import { completedFollowUpForReview, reworkReviewNotificationId, serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
+import { isVipStaff } from "@/lib/server/vip-visit";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import { nextCode } from "@/lib/server/codes";
@@ -24,8 +25,9 @@ export const GET = handle(async (req: Request) => {
   const dateParam = url.searchParams.get("date"); // "today", "all", or "YYYY-MM-DD"
   const allParam = url.searchParams.get("all");
 
-  const whereClause: Prisma.WorkOrderWhereInput = taskAssignedTo(staff.id);
+  const whereClause: Prisma.WorkOrderWhereInput = { ...taskAssignedTo(staff.id), parkingId: null };
 
+  if (!isVipStaff(staff)) whereClause.vipId = null;
   // Status Filter: "All", "Pending", "In Progress", "Completed"
   if (statusParam && statusParam !== "All") {
     whereClause.status = statusParam;
@@ -52,6 +54,7 @@ export const GET = handle(async (req: Request) => {
   const rows = await prisma.workOrder.findMany({
     where: whereClause,
     include: { 
+      vip: { select: { code: true, description: true } },
       request: { 
         include: { 
           unit: { 
@@ -91,10 +94,10 @@ export const GET = handle(async (req: Request) => {
       location: r.location,
       category: r.category,
       task: r.task,
-      description: r.request?.description || r.task,
-      issue: r.request?.description || r.task,
-      requestId: r.requestId,
-      requestCode: r.request?.code ?? null,
+      description: r.vip?.description ?? (r.request?.description || r.task),
+      issue: r.vip?.description ?? (r.request?.description || r.task),
+      requestId: r.vipId ?? r.requestId,
+      requestCode: r.vip?.code ?? r.request?.code ?? null,
       department: r.department,
       staffIds: assignment.staffIds,
       assignedStaff: assignment.assignedStaff,
@@ -141,6 +144,7 @@ export const PATCH = handle(async (req: Request) => {
   const input = statusBody.parse(body);
   const { task: updated, previousStatus, links } = await prisma.$transaction(async (tx) => {
     const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
+    if (!isVipStaff(staff) && await tx.workOrder.count({ where: { id: input.id, vipId: { not: null } } })) throw new HttpError(403, "VIP access required");
     const task = await updateStaffTask(tx, staff.id, input.id, input.status);
     for (const { stage, data } of photos) {
       if (stage === "before_image") {
