@@ -39,16 +39,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 
 type DashboardData = {
-  generatedAt?: string;
   visitorActivity: {
-    totalVisits: number;
-    activeCount: number;
     activeVisitors: { id: string; passNo: string; name: string; phone: string; host: string; date: string; type: string; href: string }[];
   };
-  queues?: { visitorApprovalsPending: number };
-  today?: { visitorApprovalsRequested: number; visitorsCheckedIn: number };
-  stats: Record<string, { value: string; diff: number; description: string }>;
-  unitStatus: Record<string, number>;
+  queues: { visitorApprovalsPending: number };
 };
 
 const translations = {
@@ -222,7 +216,12 @@ export default function DashboardDetails() {
     setSortConfig({ key, direction });
   };
 
-  const { data: dash, isError: dashError, refetch: refetchDash } = useQuery({ queryKey: ["dashboard"], queryFn: () => api<DashboardData>("/api/dashboard"), refetchInterval: 60000 });
+  const { data: dash, isError: dashError, refetch: refetchDash } = useQuery({
+    queryKey: ["dashboard", "active-visitors"],
+    queryFn: () => api<DashboardData>("/api/dashboard?view=active-visitors"),
+    staleTime: 20_000,
+    refetchInterval: 60_000,
+  });
   const activeVisitors = dash?.visitorActivity?.activeVisitors ?? [];
   
   const visitorNames = Array.from(new Set(activeVisitors.map(v => v.name)));

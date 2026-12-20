@@ -111,16 +111,12 @@ export function vipRequestWhere(session: Session): Prisma.VipVisitorWhereInput {
 
 export const activeVipStatus = { in: ["Pending", "In Progress"] };
 
-export async function activeVipVisitors(session: Session) {
-  const where = vipRequestWhere(session);
-  const [total, rows] = await Promise.all([
-    prisma.vipVisitor.count({ where }),
-    prisma.vipVisitor.findMany({
-      where: { ...where, status: activeVipStatus },
-      orderBy, select: projection(session),
-    }),
-  ]);
-  return { total, rows: rows.map(display) };
+export async function activeVipVisitorRows(session: Session) {
+  const rows = await prisma.vipVisitor.findMany({
+    where: { ...vipRequestWhere(session), status: activeVipStatus },
+    orderBy, select: projection(session),
+  });
+  return rows.map(display);
 }
 
 export async function vipPage(session: Session, params: URLSearchParams) {

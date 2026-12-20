@@ -1,5 +1,5 @@
 import { activeVisitorPassWhere } from "@/lib/visitor-dashboard";
-import { activeVipVisitors } from "@/lib/server/vip-list";
+import { activeVipVisitorRows, vipRequestWhere } from "@/lib/server/vip-list";
 import { billingMonth } from "@/lib/server/invoice-bills";
 import { chargeCategory, chargeMonth, utilityChargeNames } from "@/lib/server/invoice-list-charges";
 import { NextResponse } from "next/server";
@@ -27,10 +27,45 @@ function byMonth(rows: Dated[], months: string[]) {
 
 const pctDiff = (now: number, before: number) => (before === 0 ? (now > 0 ? 100 : 0) : Math.round(((now - before) / before) * 100));
 
-export const GET = handle(async () => {
+async function visitorPanel(session: Awaited<ReturnType<typeof requireSession>>, now: Date) {
+  const [pending, activePasses, vipVisitors] = await Promise.all([
+    prisma.visitorApproval.count({ where: { status: "Pending" } }),
+    session.user.permissions?.includes("visitors") ? prisma.visitorPass.findMany({
+      where: activeVisitorPassWhere(now),
+      select: { id: true, code: true, visitorName: true, phone: true, type: true, validFrom: true,
+        hostUnit: { select: { unitNumber: true } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    }) : [],
+    activeVipVisitorRows(session),
+  ]);
+  return {
+    queues: { visitorApprovalsPending: pending },
+    visitorActivity: {
+      activeCount: activePasses.length + vipVisitors.length,
+      activeVisitors: [
+        ...activePasses.map(pass => ({
+          id: "pass:" + pass.id, passNo: pass.code, name: pass.visitorName,
+          phone: pass.phone ?? "-", host: pass.hostUnit?.unitNumber ?? "-",
+          date: dayjs(pass.validFrom).format("YYYY-MM-DD"), type: pass.type,
+          href: "/dashboard/visitors/registration/" + pass.id,
+        })),
+        ...vipVisitors.map(visit => ({
+          id: "vip:" + visit.id, passNo: visit.code, name: visit.visitorName ?? "-",
+          phone: "-", host: visit.destination ?? "-", date: visit.requestDateTime.slice(0, 10),
+          type: "VIP Visitor", href: "/dashboard/visitors/vip-visitor/" + visit.id,
+        })),
+      ],
+    },
+  };
+}
+
+export const GET = handle(async (req: Request) => {
   const session = await requireSession();
-  const serviceScope = { ...serviceRequestScope(session), category: { not: "VIP-Visitor" } };
   const now = dayjs();
+  if (new URL(req.url).searchParams.get("view") === "active-visitors") {
+    return NextResponse.json(await visitorPanel(session, now.toDate()));
+  }
+  const serviceScope = { ...serviceRequestScope(session), category: { not: "VIP-Visitor" } };
   const startOfMonth = now.startOf("month").toDate();
   const startOfLastMonth = now.subtract(1, "month").startOf("month").toDate();
   const since12 = now.subtract(11, "month").startOf("month").toDate();
@@ -45,7 +80,7 @@ export const GET = handle(async () => {
     openMaintenance, urgentMaintenance,
     types, invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
-    pendingVisitorApprovals, visitorApprovalsRequestedToday, visitorsCheckedInToday, passCount, activePasses, vipVisitors,
+    panel, visitorApprovalsRequestedToday, visitorsCheckedInToday, passCount, vipCount,
   ] = await Promise.all([
     prisma.resident.count({ where: { status: "Active" } }),
     prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }),
@@ -64,19 +99,11 @@ export const GET = handle(async () => {
     prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.maintenanceRequest.findMany({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
     getFormatCtx(),
-    // Pilot queues (Phase 1B): same scope as the visitor-approvals resource
-    // (any active session may read it; no permission/write-role restriction).
-    prisma.visitorApproval.count({ where: { status: "Pending" } }),
+    visitorPanel(session, now.toDate()),
     prisma.visitorApproval.count({ where: { requestedAt: { gte: todayStart, lt: tomorrowStart } } }),
     prisma.visitor.count({ where: { checkIn: { gte: todayStart, lte: now.toDate() } } }),
     session.user.permissions?.includes("visitors") ? prisma.visitorPass.count() : 0,
-    session.user.permissions?.includes("visitors") ? prisma.visitorPass.findMany({
-      where: activeVisitorPassWhere(now.toDate()),
-      select: { id: true, code: true, visitorName: true, phone: true, type: true, validFrom: true,
-        hostUnit: { select: { unitNumber: true } } },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    }) : [],
-    activeVipVisitors(session),
+    prisma.vipVisitor.count({ where: vipRequestWhere(session) }),
   ]);
 
   const totalUnits = unitStatuses.reduce((sum, group) => sum + group._count._all, 0);
@@ -149,26 +176,8 @@ export const GET = handle(async () => {
 
   return NextResponse.json({
     generatedAt: now.toISOString(),
-    visitorActivity: {
-      totalVisits: passCount + vipVisitors.total,
-      activeCount: activePasses.length + vipVisitors.rows.length,
-      activeVisitors: [
-        ...activePasses.map(pass => ({
-          id: "pass:" + pass.id, passNo: pass.code, name: pass.visitorName,
-          phone: pass.phone ?? "-", host: pass.hostUnit?.unitNumber ?? "-",
-          date: dayjs(pass.validFrom).format("YYYY-MM-DD"), type: pass.type,
-          href: "/dashboard/visitors/registration/" + pass.id,
-        })),
-        ...vipVisitors.rows.map(visit => ({
-          id: "vip:" + visit.id, passNo: visit.code, name: visit.visitorName ?? "-",
-          phone: "-", host: visit.destination ?? "-", date: visit.requestDateTime.slice(0, 10),
-          type: "VIP Visitor", href: "/dashboard/visitors/vip-visitor/" + visit.id,
-        })),
-      ],
-    },
-    queues: {
-      visitorApprovalsPending: pendingVisitorApprovals,
-    },
+    visitorActivity: { ...panel.visitorActivity, totalVisits: passCount + vipCount },
+    queues: panel.queues,
     today: {
       visitorApprovalsRequested: visitorApprovalsRequestedToday,
       visitorsCheckedIn: visitorsCheckedInToday,

@@ -11,6 +11,24 @@ import { loadMenuData } from "../src/lib/client/menu-navigation";
 import { menuQueries } from "../src/lib/client/menu-page";
 import { menuDashboards, vipVisitor, visibleDashboardNavigation, visibleDashboardSources } from "../src/lib/menu-dashboards";
 
+test("executive navigation prefetches only the active visitor panel and keeps report data separate", async t => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+  t.after(() => client.clear());
+  const calls: string[] = [];
+  const panel = { visitorActivity: { activeVisitors: [] }, queues: { visitorApprovalsPending: 0 } };
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    calls.push(url);
+    return Response.json(panel);
+  });
+  const admin = session("Admin", ["visitors"]);
+  loadMenuData(client, admin, "/dashboard");
+  await new Promise(resolve => setImmediate(resolve));
+  loadMenuData(client, admin, "/dashboard");
+  assert.deepEqual(calls, ["/api/dashboard?view=active-visitors"]);
+  assert.deepEqual(client.getQueryData(["dashboard", "active-visitors"]), panel);
+  assert.equal(client.getQueryData(["dashboard"]), undefined);
+});
+
 test("dashboard navigation reuses cached reads across all listed modules", async t => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
   t.after(() => client.clear());
@@ -33,7 +51,13 @@ test("dashboard navigation reuses cached reads across all listed modules", async
   for (const href of links) loadMenuData(client, admin, href, "mm");
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, count);
-  assert.ok(calls.includes("/api/menu-list/staff?page=1&sort=name&direction=asc&lang=my"));
+  assert.ok(calls.includes("/api/menu-list/staff?page=1&lang=my"));
+  for (const resource of ["staff", "visitors"]) {
+    await client.fetchQuery(menuQueries(resource).metadata);
+    assert.deepEqual(calls.filter(url => url.startsWith("/api/menu-list/" + resource + "?metadata=")),
+      ["/api/menu-list/" + resource + "?metadata=1"]);
+  }
+  assert.equal(calls.length, count);
   assert.ok(calls.includes("/api/menu-list/visitors?page=1&lang=my"));
   assert.ok(calls.includes("/api/menu-list/visitor-approvals?page=1&f.status=All"));
   assert.ok(calls.includes("/api/reports/occupancy?page=1"));
@@ -83,11 +107,11 @@ test("navigation reuses in-flight list reads, for assigned tasks and More withou
   await Promise.all([client.fetchQuery(tasks.metadata), client.fetchQuery(tasks.page)]);
   loadMenuData(client, staff, "/dashboard/maintenance/orders");
   loadMenuData(client, staff, "/dashboard/billing/entertainment");
-  const bills = menuQueries("entertainment-bills", { page: 1, size: 10, sort: { key: "dueDate", direction: "desc" } });
+  const bills = menuQueries("entertainment-bills", { page: 1, size: 10, sort: null });
   await Promise.all([client.fetchQuery(bills.metadata), client.fetchQuery(bills.page)]);
   assert.deepEqual(calls, [
     "/api/menu-list/work-orders?metadata=1", "/api/menu-list/work-orders?page=1&f.status=Pending",
-    "/api/menu-list/entertainment-bills?metadata=1", "/api/menu-list/entertainment-bills?page=1&size=10&sort=dueDate&direction=desc",
+    "/api/menu-list/entertainment-bills?metadata=1", "/api/menu-list/entertainment-bills?page=1&size=10",
   ]);
 });
 
@@ -115,12 +139,12 @@ test("dashboard aggregates retain fixed booking filters and assigned-staff visib
   const assigned = { OR: [{ staff }, { assignees: { some: { staff } } }] };
   assert.deepEqual(dashboardScope(resources["gym-bookings"], session()), { AND: [{ kind: "GYM" }, {}] });
   assert.deepEqual(dashboardScope(resources["maintenance-requests"], session()), {
-    AND: [{}, { workOrders: { some: assigned } }],
+    AND: [{ category: { not: "VIP-Visitor" } }, { workOrders: { some: assigned } }],
   });
   assert.deepEqual(dashboardScope(resources["work-orders"], session()), {
-    AND: [{}, assigned],
+    AND: [{ parkingId: null }, assigned],
   });
-  assert.deepEqual(dashboardScope(resources["work-orders"], session("Manager")), { AND: [{}, {}] });
+  assert.deepEqual(dashboardScope(resources["work-orders"], session("Manager")), { AND: [{ parkingId: null }, {}] });
 });
 
 test("summary permission checks cannot bypass maintenance or staff restrictions", () => {

@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { appDayjs } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
-import { exportCsv } from "@/lib/client/dashboard-csv";
+import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { BillingData } from "@/lib/server/billing-overview";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import { ElectricityGauges } from "./electricity-gauges";
@@ -28,17 +28,17 @@ const attention = [
   {label:"Pending refunds",key:"refunds",icon:IconArrowBackUp,href:"refunds"},
 ] as const;
 const recentHeaders=["Unit","Resident","Type","Amount","Method","Date","Status"];
-function download(d:BillingData,scope:OverviewScope) {
-  exportCsv([
-    ["Billing & Finance Dashboard",d.name,d.currency],["Start",scope.start,"End",scope.end],
+function download(d:BillingData,scope:OverviewScope, format: ExportFormat) {
+  return exportDashboard(format, [
+    ["Billing & Finance Dashboard",d.currency],["Start",scope.start,"End",scope.end],
     ["Tower",d.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
     ["Invoices",d.count],["Billed",d.billed],["Collected",d.collected],
     ["Outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
     ["All-period outstanding",d.allOutstanding],["All-period overdue",d.allOverdue],
-    [],["Invoice month","Billed","Collected by "+scope.end],...d.trend.map(m=>[m.month,m.billed,m.collected]),
-    [],["Category","Billed"],...d.categories.map(c=>[c.label,c.value]),
-    [],["Requires attention","Count"],...attention.map(a=>[a.label,d[a.key]]),
-    [],recentHeaders,...d.recent.map(p=>[p.unit,p.resident,p.type,p.amount,p.method,p.date,p.status]),
+    [],header("Invoice month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
+    [],header("Category","Billed"),...d.categories.map(c=>[c.label,c.value]),
+    [],header("Requires attention","Count"),...attention.map(a=>[a.label,d[a.key]]),
+    [],header(...recentHeaders),...d.recent.map(p=>[p.unit,p.resident,p.type,p.amount,p.method,p.date,p.status]),
   ],scope.end,"billing");
 }
 
@@ -119,7 +119,7 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
         <header><h1>{mm?"ငွေတောင်းခံမှုနှင့် ဘဏ္ဍာရေး":"Billing & Finance Dashboard"}</h1></header>
         <p className={b.subtitle}>{mm?"အခန်းအားလုံး၏ ဘေလ်၊ ကောက်ခံရရှိငွေနှင့် ကျန်ငွေများ":"Monitor billing, collections and outstanding amounts for all units."}</p>
       </div>
-      <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid||query.isError||query.isPlaceholderData} onExport={()=>download(d,scope)}/>
+      <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh billing data. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
         <OverviewCards cards={cards.map(({icon,label,value,note,href})=>({
           icon,label,value:money(value),description:note,href:path+href,title:d.currency+" "+number.format(value),

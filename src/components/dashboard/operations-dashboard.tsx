@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
+
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
-import { exportCsv } from "@/lib/client/dashboard-csv";
+import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { OperationsData } from "@/lib/server/operations-overview";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import s from "./property-dashboard.module.css";
@@ -32,35 +34,39 @@ const translations: Record<string,string> = {
   "Invited arrivals by floor":"အထပ်အလိုက် ဖိတ်ကြားဧည့်သည်များ","Visitor activity by unit":"အခန်းအလိုက် ဧည့်သည်များ",
   "All arrivals":"လာရောက်သူအားလုံး","Visitor log":"ဧည့်သည်မှတ်တမ်း","No records for this period.":"ဤကာလအတွင်း မှတ်တမ်းမရှိပါ။",
 };
-function download(data: OperationsData,scope: OverviewScope) {
+function download(data: OperationsData,scope: OverviewScope, format: ExportFormat) {
   const r=data.report;
-  const table=(label:string,g:Grid)=>[[],[label],g.headers,...g.rows,...(g.totals?[g.totals]:[])];
-  exportCsv([
-    [data.name,r.kind,scope.start,scope.end],["Tower",data.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
-    ...r.cards.map(c=>[c.label,c.value,c.note??""]),...r.strip,[],[r.kind==="maintenance"?"Request status":"All arrivals"],...r.distribution,
+  const table=(label:string,g:Grid)=>[[],[label],header(...g.headers),...g.rows,...(g.totals?[g.totals]:[])];
+  return exportDashboard(format, [
+    [r.kind==="maintenance"?"Maintenance Dashboard":"Visitor Dashboard",scope.start,scope.end],["Tower",data.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
+    ...r.cards.map(c=>[c.label,c.value,c.note??""]),...r.strip,[],header(r.kind==="maintenance"?"Request status":"All arrivals"),...r.distribution,
     ...table(r.kind==="maintenance"?"Residential service requests":"Invited arrivals by floor",r.floors),
     ...(r.kind==="maintenance"?[...table("Service requests by location",r.locations),
-      ...(r.preventive?[[],["Preventive maintenance"],...r.preventive]:[]),[],["Recurring issues"],...r.recurring]:
+      ...(r.preventive?[[],header("Preventive maintenance"),...r.preventive]:[]),[],header("Recurring issues"),...r.recurring]:
       [...table("Visitor activity by unit",r.activity),...table("Visitor log",r.log)]),
     [],...r.notes.map(note=>[note]),
   ],scope.end,r.kind);
 }
 
-function DataTable({grid,heat=false,empty,log=false}:{grid:Grid;heat?:boolean;empty:string;log?:boolean}) {
+function DataTable({label,grid,heat=false,empty,log=false}:{label:string;grid:Grid;heat?:boolean;empty:string;log?:boolean}) {
   const peak=Math.max(1,...grid.rows.flatMap(row=>row.slice(1,grid.totals && grid.headers.at(-1)==="Total"?-1:undefined).map(Number).filter(Number.isFinite)));
-  return <div className={s.scroll}>
-    <table className={o.table}>
-      <thead><tr>{grid.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead>
-      <tbody>{grid.rows.map((row,i)=><tr key={i}>{row.map((v,j)=>{
-        const shade=heat && typeof v==="number" && v>0 && grid.headers[j]!=="Total";
-        return j===0?<th scope="row" key={j}>{v}</th>:<td key={j} style={shade?{background:"rgb(210 23 69 / "+(.05+.38*v/peak)+")"}:undefined}>
-          {log && (j===1||j===4)?<span className={o.badge} data-muted={j===4&&v!=="Inside"}>{v}</span>:v}
-        </td>;
-      })}</tr>)}
-      {!grid.rows.length && <tr><td colSpan={grid.headers.length} className={o.empty}>{empty}</td></tr>}</tbody>
-      {grid.totals && <tfoot><tr>{grid.totals.map((v,i)=><td key={i}>{v}</td>)}</tr></tfoot>}
-    </table>
-  </div>;
+  return <ResponsiveDataTable<{ cells: Grid["rows"][number]; index: number }> fitContainer label={label}
+    rows={grid.rows.map((cells,index)=>({cells,index}))} rowKey={row=>row.index}
+    message={!grid.rows.length ? empty : undefined}
+    columns={grid.headers.map((header,i)=>({
+      key: String(i), label: header, footer: grid.totals?.[i],
+      cellStyle: ({cells}) => {
+        const value = cells[i];
+        return heat && i > 0 && header !== "Total" && typeof value === "number" && value > 0
+          ? {background: "rgb(210 23 69 / "+(.05+.38*value/peak)+")"} : undefined;
+      },
+      render: ({cells}) => {
+        const value = cells[i];
+        return log && (i===1 || i===4)
+          ? <span className={o.badge} data-muted={i===4 && value!=="Inside"}>{value}</span> : value;
+      },
+    }))}
+  />;
 }
 
 function Distribution({items}:{items:Counts}) {
@@ -106,7 +112,7 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
         {!service && <p>{mm?"ဧည့်သည်ဝင်ရောက်မှု၊ လက်ရှိအတွင်းရှိ ဧည့်သည်များနှင့် အခန်းအလိုက် လာရောက်မှုများကို ကြည့်ရှုပါ။":"Track arrivals, see who’s inside and review visits by unit."}</p>}
       </header>
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
-        disabled={!valid||query.isError||query.isPlaceholderData} onExport={()=>download(data,scope)}/>
+        disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(data,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh the report. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
         <OverviewCards cards={summaryCards.map((card,i)=>({
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
@@ -118,8 +124,8 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
         </div>
         {r.kind==="maintenance"?<>
           <div className={o.location}>
-            <section>{heading("Service requests by location")}<DataTable grid={r.locations} heat empty={empty}/></section>
-            <section>{heading("Residential service requests")}<DataTable grid={r.floors} heat empty={empty}/></section>
+            <section>{heading("Service requests by location")}<DataTable label={t("Service requests by location")} grid={r.locations} heat empty={empty}/></section>
+            <section>{heading("Residential service requests")}<DataTable label={t("Residential service requests")} grid={r.floors} heat empty={empty}/></section>
           </div>
           <div className={o.bottom}>
             <section>{heading("Request status")}<Distribution items={r.distribution.length?r.distribution:[["Pending",0],["In Progress",0],["Completed",0],["Cancelled",0]]}/></section>
@@ -131,12 +137,12 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
           </div>
         </>:<>
           <div className={o.activity}>
-            <section>{heading("Invited arrivals by floor")}<DataTable grid={r.floors} heat empty={empty}/></section>
-            <section>{heading("Visitor activity by unit")}<DataTable grid={r.activity} empty={empty}/>{r.highlight&&<p className={o.highlight}>{r.highlight}</p>}</section>
+            <section>{heading("Invited arrivals by floor")}<DataTable label={t("Invited arrivals by floor")} grid={r.floors} heat empty={empty}/></section>
+            <section>{heading("Visitor activity by unit")}<DataTable label={t("Visitor activity by unit")} grid={r.activity} empty={empty}/>{r.highlight&&<p className={o.highlight}>{r.highlight}</p>}</section>
           </div>
           <div className={o.visits}>
             <section>{heading("All arrivals")}<Distribution items={r.distribution}/></section>
-            <section>{heading("Visitor log")}<DataTable grid={r.log} log empty={empty}/></section>
+            <section>{heading("Visitor log")}<DataTable label={t("Visitor log")} grid={r.log} log empty={empty}/></section>
           </div>
         </>}
       </>}

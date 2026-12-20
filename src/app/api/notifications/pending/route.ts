@@ -16,17 +16,19 @@ export const GET = handle(async (req: Request) => {
   if (new URL(req.url).searchParams.has("requests")) {
     if (!canReadServices(session)) return NextResponse.json([], { headers });
     // The bell needs only identifiers and the fields used in new-request alerts.
-    const rows = await prisma.maintenanceRequest.findMany({
-      where: { status: "Pending", category: { not: "VIP-Visitor" }, ...serviceRequestScope(session) },
-      select: { id: true, code: true, category: true, categories: true, date: true,
-        unit: { select: { unitNumber: true } } },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 5000,
-    });
-    const visits = await prisma.vipVisitor.findMany({
-      where: { ...serviceRequestScope(session), status: "Pending" },
-      select: { id: true, code: true, host: true, registeredAt: true, unit: { select: { unitNumber: true } } },
-      orderBy: { registeredAt: "desc" }, take: 5000,
-    });
+    const [rows, visits] = await Promise.all([
+      prisma.maintenanceRequest.findMany({
+        where: { status: "Pending", category: { not: "VIP-Visitor" }, ...serviceRequestScope(session) },
+        select: { id: true, code: true, category: true, categories: true,
+          unit: { select: { unitNumber: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }], take: 5000,
+      }),
+      prisma.vipVisitor.findMany({
+        where: { ...serviceRequestScope(session), status: "Pending" },
+        select: { id: true, code: true, host: true, registeredAt: true, unit: { select: { unitNumber: true } } },
+        orderBy: { registeredAt: "desc" }, take: 5000,
+      }),
+    ]);
     return NextResponse.json([...visits.map(row => ({
       id: row.id, code: row.code, host: row.host, unit: row.unit?.unitNumber ?? "-", category: "VIP-Visitor",
       requestDateTime: formatAppTime(row.registeredAt, "YYYY-MM-DD HH:mm:ss"),

@@ -11,7 +11,7 @@ import {
   IconCalendarEvent, IconChevronRight, IconCar, IconBolt, IconSmartHome, IconRouter,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { exportCsv } from "@/lib/client/dashboard-csv";
+import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import type { ExecutiveData } from "@/lib/server/executive-overview";
@@ -71,7 +71,7 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
       <OverviewFilters scope={scope} setScope={setScope} mm={mm}
         d={data ?? { buildings: [], floors: [] }}
         disabled={!valid || !data || query.isPlaceholderData || query.isError}
-        onExport={() => data && download(data, scope)} />
+        onExport={format => data && download(data, scope, format)} />
       {!valid ? <p role="alert">Choose a valid date range. Start date must be on or before end date.</p> :
         query.isError ? <p role="alert">Could not refresh the overview. <button onClick={() => query.refetch()}>Retry</button></p> :
         data && <Report data={data} scope={scope} mm={mm} />}
@@ -102,8 +102,8 @@ function indicators(d: ExecutiveData): { label: string; value: (t: Tower) => num
   return rows;
 }
 
-function download(d: ExecutiveData, scope: Scope) {
-  exportCsv([
+function download(d: ExecutiveData, scope: Scope, format: ExportFormat) {
+  return exportDashboard(format, [
     ["Executive Dashboard", d.generatedAt, d.currency],
     ["Start", scope.start, "End", scope.end],
     ["Tower", d.buildings.find(b => b.id === scope.tower)?.name ?? "All", "Floor", scope.floor || "All"],
@@ -115,10 +115,10 @@ function download(d: ExecutiveData, scope: Scope) {
       ["Visitor history",d.visitorHistory],["Active visitors",d.activeVisitors],
       ["Check-ins today",d.checkInsToday],["Requests today",d.requestsToday],
     ] : []),
-    [], ["Indicator", ...d.towers.map(t => t.name)],
+    [], header("Indicator", ...d.towers.map(t => t.name)),
     ...indicators(d).map(row => [row.label, ...d.towers.map(row.value)]),
-    [], ["Month","Billed","Collected"], ...d.trend.map(p => [p.month,p.billed,p.collected]),
-    [], ["Site-wide","Count","Total"], ["Parking occupied",d.parking.occupied,d.parking.total],
+    [], header("Month","Billed","Collected"), ...d.trend.map(p => [p.month,p.billed,p.collected]),
+    [], header("Site-wide","Count","Total"), ["Parking occupied",d.parking.occupied,d.parking.total],
     ["Active EV sessions",d.charging],["Devices online",d.devices.online,d.devices.total],
     ["Bookings today",d.bookings],["Paired hubs",d.hubs.paired,d.hubs.total],
   ],scope.end);

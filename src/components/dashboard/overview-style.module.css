@@ -32,11 +32,11 @@
   border-radius: 12px;
   box-shadow: var(--overview-shadow);
 }
-.panels table {
+.panels table:where(:not([data-fit])) {
   font: 400 14px/20px var(--ayer-ui-font);
   font-variant-numeric: tabular-nums;
 }
-.panels table thead th {
+.panels table:where(:not([data-fit])) thead th {
   background: light-dark(#f9fafb,#343437);
   color: var(--overview-muted);
   font: 600 12px/16px var(--ayer-ui-font);
@@ -44,9 +44,9 @@
   letter-spacing: .4px;
   padding-block: 9px;
 }
-.panels table tbody :is(th,td) { padding-block: 7px; }
-.panels table tbody th { font-weight: 500; }
-.panels table tfoot { font-weight: 600; }
+.panels table:where(:not([data-fit])) tbody :is(th,td) { padding-block: 7px; }
+.panels table:where(:not([data-fit])) tbody th { font-weight: 500; }
+.panels table:where(:not([data-fit])) tfoot { font-weight: 600; }
 @container (max-width: 700px) {
   .overview { --overview-padding: 10px 12px; --overview-gap: 10px; }
   .overview h1 { font-size: 24px; line-height: 32px; }

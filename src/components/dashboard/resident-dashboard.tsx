@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
+
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
 import Link from "next/link";
@@ -11,7 +13,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { OverviewFilters } from "./overview-filters";
 import { api } from "@/lib/client/api";
-import { exportCsv } from "@/lib/client/dashboard-csv";
+import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { ResidentData } from "@/lib/server/resident-overview";
 import s from "./resident-dashboard.module.css";
 
@@ -101,13 +103,13 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
     {icon:IconFilePlus,label:mm?"နေထိုင်သူအသစ်":"New resident records",value:d.created,note:period,href:directory},
     {icon:IconArrowsLeftRight,label:mm?"အပြောင်းအရွှေ့ တောင်းဆိုမှုများ":"Move requests created",value:d.moves,note:period,href:movePath},
   ];
-  function download() {
-    exportCsv([
+  function download(format: ExportFormat) {
+    return exportDashboard(format, [
       ["Resident Dashboard",start,end],["Tower",d.buildings.find(b=>b.id===tower)?.name??"All","Resident type",d.types.find(t=>t.id===type)?.name??"All"],
       ...stats.map(c=>[c.label,c.value,c.note]),["Completed moves (all time)",d.completed],...d.moveTypes,
-      [],["Tower","Primary residents","Owners","Tenants","Other","Linked family members"],
+      [],header("Tower","Primary residents","Owners","Tenants","Other","Linked family members"),
       ...d.towers.map(t=>[t.name,total(t),t.owners,t.tenants,t.other,t.family]),["Total",count,owners,tenants,other,family],
-      [],["Resident","Tower","Floor","Unit","Type","Status"],
+      [],header("Resident","Tower","Floor","Unit","Type","Status"),
       ...matches.map(r=>[r.name,r.tower,r.floor,r.unit,r.type,r.status]),
     ],end,"residents");
   }
@@ -130,11 +132,12 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
         <div className={s.details}>
           <section>
             <h2>{mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"}</h2>
-            <div className={s.scroll}><table className={s.households}>
-              <thead><tr><th>Tower</th><th>Primary residents</th><th>Linked family members</th></tr></thead>
-              <tbody>{d.towers.map(t=><tr key={t.name}><td>{t.name}</td><td>{total(t)}</td><td>{t.family}</td></tr>)}</tbody>
-              <tfoot><tr><th>Total</th><td>{count}</td><td>{family}</td></tr></tfoot>
-            </table></div>
+            <ResponsiveDataTable fitContainer label={mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"}
+              rows={d.towers} rowKey={tower=>tower.name} columns={[
+                {key:"tower",label:"Tower",render:t=>t.name,footer:"Total"},
+                {key:"primary",label:"Primary residents",render:total,footer:count},
+                {key:"family",label:"Linked family members",render:t=>t.family,footer:family},
+              ]} />
             <small>Registered records, not actual occupancy.</small>
           </section>
           <section><h2>{mm?"အဝင် / အထွက် တောင်းဆိုချက်များ":"Move-in / Move-out requests"}</h2>
@@ -156,14 +159,17 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
               <Link href={directory} prefetch={false}>View resident directory <IconArrowRight/></Link>
             </div>
           </div>
-          <div className={s.scroll}><table>
-            <thead><tr>{["Resident","Tower","Floor","Unit","Type","Status"].map(label=><th key={label}>{label}</th>)}</tr></thead>
-            <tbody>{matches.slice(0,4).map(r=><tr key={r.id}>
-              <td><Link className={s.person} href={directory+"/"+encodeURIComponent(r.id)} prefetch={false}><span>{initials(r.name)}</span>{r.name}</Link></td>
-              <td>{r.tower}</td><td>{r.floor}</td><td>{r.unit}</td><td>{r.type}</td><td><b className={s.status}>{r.status}</b></td>
-            </tr>)}
-            {!matches.length&&<tr><td colSpan={6}>No matching resident records.</td></tr>}</tbody>
-          </table></div>
+          <ResponsiveDataTable fitContainer label={mm?"နေထိုင်သူစာရင်း အကျဉ်း":"Resident directory (preview)"}
+            rows={matches.slice(0,4)} rowKey={r=>r.id}
+            message={!matches.length ? "No matching resident records." : undefined}
+            columns={[
+              {key:"resident",label:"Resident",render:r=><Link className={s.person} href={directory+"/"+encodeURIComponent(r.id)} prefetch={false}><span>{initials(r.name)}</span>{r.name}</Link>},
+              {key:"tower",label:"Tower",render:r=>r.tower},
+              {key:"floor",label:"Floor",render:r=>r.floor},
+              {key:"unit",label:"Unit",render:r=>r.unit},
+              {key:"type",label:"Type",render:r=>r.type},
+              {key:"status",label:"Status",render:r=><b className={s.status}>{r.status}</b>},
+            ]} />
         </section>
       </>}
     </div>

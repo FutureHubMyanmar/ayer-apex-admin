@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
+
 import { OverviewFilters } from "./overview-filters";
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
@@ -7,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { IconArmchair, IconBuildingSkyscraper, IconCirclePercentage, IconStack2, IconUsers } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
-import { exportCsv } from "@/lib/client/dashboard-csv";
+import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { appDayjs } from "@/lib/date-time";
 import type { PropertyOverviewData as Data } from "@/lib/server/property-overview";
 import s from "./property-dashboard.module.css";
@@ -16,19 +18,19 @@ type Dates = { start: string; end: string };
 type Scope = Dates & {tower: string; floor: string};
 const rate = (count: number, total: number) => total ? (count*100/total).toFixed(1)+"%" : "—";
 
-function download(d: Data, scope: Scope) {
+function download(d: Data, scope: Scope, format: ExportFormat) {
   const r = d.residential;
-  exportCsv([
-    [d.name, "Property Dashboard"], ["Request period",scope.start,scope.end],
+  return exportDashboard(format, [
+    ["Property Dashboard"], ["Request period",scope.start,scope.end],
     ["Tower",d.buildings.find(b => b.id === scope.tower)?.name ?? "All","Floor",scope.floor || "All"],
     ["Facilities (site-wide)",d.facilities], [],
-    ["Current occupancy","Units","Occupied","Vacant","Other","Occupancy"],
+    header("Current occupancy","Units","Occupied","Vacant","Other","Occupancy"),
     ...[...d.towers,{...d,name:"Total"}].map(t => [t.name,t.total,t.occupied,t.vacant,t.total-t.occupied-t.vacant,rate(t.occupied,t.total)]),
-    ...(r ? [[],["Residential service requests",...d.towers.map(t => t.name)],
+    ...(r ? [[],header("Residential service requests",...d.towers.map(t => t.name)),
       ...r.bands.map(b => [b.label,...b.counts]),
       ["Total",...d.towers.map((_,i) => r.bands.reduce((n,b) => n+b.counts[i],0))],
       ["Commercial excluded",r.commercial],["Unassigned excluded",r.unassigned],
-      [],["Tower","Floor","Issue","Reports","Units","Open"],
+      [],header("Tower","Floor","Issue","Reports","Units","Open"),
       ...r.top.map(t => [t.tower,t.level,t.category,t.reports,t.units,t.open])] : []),
   ],scope.end,"property");
 }
@@ -86,7 +88,7 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
         <h1>{mm?"အိမ်ခြံမြေ ဒက်ရှ်ဘုတ်":"Property Dashboard"}</h1>
         <p>{mm?"တာဝါအလိုက် နေထိုင်မှုနှုန်း၊ အခန်းလွတ်များနှင့် ပြုပြင်ရန် တောင်းဆိုမှုများကို ကြည့်ရှုပါ။":"Compare occupancy, vacant units and service requests across towers."}</p>
       </header>
-      <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={()=>download(d,scope)}/>
+      <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid && <p role="alert">Select a start date on or before the end date.</p>}
       {query.isError && <p role="alert">Could not refresh property data. <button onClick={()=>query.refetch()}>Retry</button></p>}
       <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} />
@@ -112,21 +114,28 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
       </div>
       {r && <div className={s.lower}>
         <section><h2>{mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}</h2>
-          <div className={s.scroll}><table>
-            <thead><tr><th>Floors</th>{d.towers.map(t=><th key={t.id}>{t.name}</th>)}</tr></thead>
-            <tbody>{r.bands.map(b=><tr key={b.label}><th scope="row">{b.label}</th>{b.counts.map((n,i)=>
-              <td key={d.towers[i].id} style={n ? {background:"rgb(217 32 76 / "+(0.04+0.34*n/peak)+")"} : undefined}>{n}</td>)}</tr>)}</tbody>
-            <tfoot><tr><th>Total</th>{d.towers.map((t,i)=><td key={t.id}>{r.bands.reduce((sum,b)=>sum+b.counts[i],0)}</td>)}</tr></tfoot>
-          </table></div>
+          <ResponsiveDataTable fitContainer label={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}
+            rows={r.bands} rowKey={band=>band.label} columns={[
+              {key:"floors",label:"Floors",render:band=>band.label,footer:"Total"},
+              ...d.towers.map((tower,i)=>({
+                key:tower.id, label:tower.name,
+                render:(band:typeof r.bands[number])=>band.counts[i],
+                cellStyle:(band:typeof r.bands[number])=>band.counts[i]
+                  ? {background:"rgb(217 32 76 / "+(0.04+0.34*band.counts[i]/peak)+")"} : undefined,
+                footer:r.bands.reduce((sum,band)=>sum+band.counts[i],0),
+              })),
+            ]} />
           <small>{r.commercial} commercial requests on floors 1–3 excluded.{r.unassigned>0 && " "+r.unassigned+" without a residential location excluded."}</small>
         </section>
         <section><h2>{mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}</h2>
-          <div className={s.scroll}><table className={s.issues}>
-            <thead><tr>{["Location","Issue","Reports","Units","Open"].map(text=><th key={text}>{text}</th>)}</tr></thead>
-            <tbody>{r.top.map(t=><tr key={JSON.stringify([t.tower,t.level,t.category])}>
-              <th scope="row">{t.tower} / F{t.level}</th><td>{t.category}</td><td>{t.reports}</td><td>{t.units}</td><td>{t.open}</td>
-            </tr>)}</tbody>
-          </table></div>
+          <ResponsiveDataTable fitContainer label={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}
+            rows={r.top} rowKey={t=>JSON.stringify([t.tower,t.level,t.category])} columns={[
+              {key:"location",label:"Location",render:t=><>{t.tower} / F{t.level}</>},
+              {key:"issue",label:"Issue",render:t=>t.category},
+              {key:"reports",label:"Reports",render:t=>t.reports},
+              {key:"units",label:"Units",render:t=>t.units},
+              {key:"open",label:"Open",render:t=>t.open},
+            ]} />
           {leading ? <p className={s.callout}>{leading.tower} · Floor {leading.level} · {leading.category} · {leading.reports} {leading.reports===1?"report":"reports"} from {leading.units} {leading.units===1?"unit":"units"}.</p> :
             <p className={s.empty}>{mm?"ဤကာလအတွင်း ပြုပြင်ရန် တောင်းဆိုမှု မရှိပါ။":"No residential service requests for this period."}</p>}
         </section>

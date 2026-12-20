@@ -44,21 +44,27 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
   const unit = {buildingId:tower || undefined,floor:floor?{level:Number(floor)}:undefined};
   const byUnit = tower || floor ? {unit:{is:unit}} : {};
   const byHost = tower || floor ? {hostUnit:{is:unit}} : {};
-  const [buildings,floors,info] = await Promise.all([
-    prisma.building.findMany({select:{id:true,name:true},orderBy:{name:"asc"}}),
-    prisma.floor.findMany({select:{level:true,buildingId:true},orderBy:{level:"asc"}}),
-    prisma.setting.findUnique({where:{key:"condo-info"},select:{value:true}}),
-  ]);
-  const towers=buildings.filter(b=>!tower||b.id===tower);
-  const names=towers.map(t=>t.name);
-  const bands=floorBands(towers,floors.filter(f=>(!tower||tower===f.buildingId)&&(!floor||f.level===Number(floor))).map(f=>f.level));
-  const base={buildings,floors,name:String((info?.value as {condoName?:string}|null)?.condoName || "Ayer Apex"),asOf:now.format("DD MMM YYYY")};
-  const index=new Map(towers.map((t,i)=>[t.id,i]));
-  const floorTable=()=>matrix("Floors",names,bands.rows());
+  // Fetch location metadata alongside the selected report's independent queries.
+  async function loadLayout() {
+    const [buildings,floors,info] = await Promise.all([
+      prisma.building.findMany({select:{id:true,name:true},orderBy:{name:"asc"}}),
+      prisma.floor.findMany({select:{level:true,buildingId:true},orderBy:{level:"asc"}}),
+      prisma.setting.findUnique({where:{key:"condo-info"},select:{value:true}}),
+    ]);
+    const towers=buildings.filter(b=>!tower||b.id===tower);
+    const names=towers.map(t=>t.name);
+    const bands=floorBands(towers,floors.filter(f=>(!tower||tower===f.buildingId)&&(!floor||f.level===Number(floor))).map(f=>f.level));
+    const base={buildings,floors,name:String((info?.value as {condoName?:string}|null)?.condoName || "Ayer Apex"),asOf:now.format("DD MMM YYYY")};
+    const index=new Map(towers.map((t,i)=>[t.id,i]));
+    const floorTable=()=>matrix("Floors",names,bands.rows());
+    return { base, towers, names, bands, index, floorTable };
+  }
+  const layout = loadLayout();
 
   async function maintenance():Promise<Report> {
     const where={...serviceRequestScope(session),...byUnit,category:{not:"VIP-Visitor"}};
-    const [requests,backlog,tasks]=await Promise.all([
+    const [{towers,names,bands,index,floorTable},requests,backlog,tasks]=await Promise.all([
+      layout,
       prisma.maintenanceRequest.findMany({where:{...where,date:period},select:{
         category:true,status:true,createdAt:true,unit:{select:unitSelect},
         notifications:{where:{type:{in:["TASK_COMPLETED","REQUEST_COMPLETED_BY_RESIDENT"]}},orderBy:{createdAt:"desc"},take:1,select:{createdAt:true}},
@@ -119,7 +125,8 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
 
   async function visitors():Promise<Report> {
     const current={...byUnit,checkIn:{lte:now.toDate()},checkOut:null,status:{notIn:closed}};
-    const [visits,vips,inside,invitations,pending,received,collected,waiting]=await Promise.all([
+    const [{names,bands,index,floorTable},visits,vips,inside,invitations,pending,received,collected,waiting]=await Promise.all([
+      layout,
       prisma.visitor.findMany({where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:{notIn:["Cancelled","Rejected","Declined"]}},
         select:{name:true,type:true,phone:true,unitId:true,unit:{select:unitSelect},checkIn:true,checkOut:true,status:true},orderBy:{checkIn:"desc"}}),
       prisma.vipVisitor.findMany({where:{...vipRequestWhere(session),...byUnit,registeredAt:{...period,lte:now.toDate()},status:{notIn:["Cancelled","Declined","Rejected"]}},
@@ -191,6 +198,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         "Inside, pending approval and awaiting collection are live. Unique visitors are estimated by phone, name or VIP identity. Unrecorded access methods appear as —."],
     };
   }
-  return {...base,report:kind==="maintenance"?await maintenance():await visitors()};
+  const report = await (kind === "maintenance" ? maintenance() : visitors());
+  return { ...(await layout).base, report };
 }
 export type OperationsData = Awaited<ReturnType<typeof operationsOverview>>;

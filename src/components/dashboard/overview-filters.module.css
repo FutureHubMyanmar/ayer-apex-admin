@@ -42,7 +42,18 @@
   pointer-events: none;
 }
 .dateField:focus-within > span { display: none; }
+.filters :is(input,select):focus {
+  outline: 1px solid var(--ayer-accent);
+  outline-offset: -1px;
+}
 .filters button { justify-self: end; }
+@layer dashboard-controls {
+  .filters button[data-export-button] { font-weight: 500 !important; }
+  .filters button[data-export-button]:hover:not(:disabled) {
+    color: var(--ayer-accent) !important;
+    border-color: var(--ayer-accent) !important;
+  }
+}
 @container (max-width: 980px) {
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
   .filters .dates { grid-column: 1 / -1; }

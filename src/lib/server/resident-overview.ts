@@ -21,7 +21,7 @@ export async function residentOverview(session: Session, input: Record<string,st
   const location = tower ? {unit:{is:{buildingId:tower}}} : {};
   const period = {gte:from,lt:until};
   const scope = {...location,residentTypeId:type||undefined};
-  const [buildings,types,records,created,moves] = await Promise.all([
+  const [buildings,types,records,created,moves,people] = await Promise.all([
     prisma.building.findMany({select:{id:true,name:true},orderBy:{name:"asc"}}),
     prisma.residentType.findMany({select:{id:true,name:true},orderBy:{name:"asc"}}),
     prisma.resident.findMany({
@@ -38,11 +38,11 @@ export async function residentOverview(session: Session, input: Record<string,st
       where:{...location,OR:[{status:"Completed"},{createdAt:period}]},
       select:{type:true,status:true,createdAt:true,...(type?{unitId:true,residentName:true}:{})},
     }),
+    type ? prisma.resident.findMany({where:location,select:{name:true,unitId:true,residentTypeId:true}}) : [],
   ]);
   // A move has no resident foreign key. Only apply name/unit matching for a type filter.
   let matched = moves;
   if (type) {
-    const people = await prisma.resident.findMany({where:location,select:{name:true,unitId:true,residentTypeId:true}});
     const keys = new Map<string,Set<string|null>>();
     for (const person of people) {
       if (!person.unitId) continue;

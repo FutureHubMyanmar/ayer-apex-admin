@@ -50,3 +50,7 @@
 .pageSize { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .pageSize select { padding: 5px 8px; font: inherit; background: white; color: #344054; border: 1px solid #d0d5dd; border-radius: 6px; }
 .skeleton { display: grid; gap: 28px; padding: 20px 16px; }
+.table[data-fit] { min-width: 0; }
+.table[data-fit] th { white-space: normal; }
+.table[data-fit] td { overflow-wrap: break-word; }
+.table tfoot td { background: light-dark(#fff1f3,#492830); font-weight: 600; border-top: 1px solid #eaecf0; }

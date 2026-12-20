@@ -55,14 +55,13 @@
 .breakdown p:nth-child(2) i { background: #dedede; }
 .breakdown p:nth-child(3) i { background: #d6a154; }
 .scroll { overflow-x: auto; }
-.page table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-.page :is(th,td) { padding: 5px 10px; text-align: center; }
-.page thead { background: light-dark(#f1f0ef,#353336); }
-.page th:first-child, .issues :is(td,th):nth-child(2) { text-align: left; }
-.page tbody th { font-weight: 500; }
-.page tbody tr { border-bottom: 1px solid var(--line); }
-.page tbody td + td { border-left: 1px solid var(--surface); }
-.page tfoot { background: var(--tint); font-weight: 700; }
+.scroll table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.scroll :is(th,td) { padding: 5px 10px; text-align: center; }
+.scroll thead { background: light-dark(#f1f0ef,#353336); }
+.scroll tbody th { font-weight: 500; }
+.scroll tbody tr { border-bottom: 1px solid var(--line); }
+.scroll tbody td + td { border-left: 1px solid var(--surface); }
+.scroll tfoot { background: var(--tint); font-weight: 700; }
 .page small { color: var(--overview-muted); font: 400 13px/18px var(--ayer-ui-font); }
 .page section small { margin-top: 7px; }
 .callout { background: var(--tint); border-radius: 8px; padding: 9px 12px; color: var(--red); margin-top: auto; font-weight: 650; }
@@ -77,6 +76,6 @@
 @container (max-width: 620px) {
   .towers article { gap: 24px; }
   .towers article + article { border-left: 0; }
-  .page :is(th,td) { padding-inline: 7px; }
+  .scroll :is(th,td) { padding-inline: 7px; }
   .page nav { gap: 10px; }
 }

@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Menu } from "@mantine/core";
+import type { ExportFormat } from "@/lib/client/dashboard-export";
+import { notifications } from "@mantine/notifications";
 import { IconBuildingSkyscraper, IconCalendarEvent, IconDownload, IconStack2, IconUsers } from "@tabler/icons-react";
 import s from "./overview-filters.module.css";
 
@@ -21,7 +24,7 @@ function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
 type Props = {
   mm: boolean;
   disabled: boolean;
-  onExport: () => void;
+  onExport: (format: ExportFormat) => Promise<void> | undefined;
 } & ({
   resident?: false;
   scope: OverviewScope;
@@ -35,11 +38,10 @@ type Props = {
 });
 
 export function OverviewFilters(props: Props) {
-  const { scope, mm, disabled, onExport } = props;
+  const { scope, mm, disabled: reportUnavailable, onExport } = props;
   // Keep the server's reporting period separate from the user's selection.
   const [defaults] = useState({ start: scope.start, end: scope.end });
   const [dates, setDates] = useState({ start: "", end: "" });
-  const incomplete = Boolean(dates.start) !== Boolean(dates.end);
   const levels = new Map<number, string>();
   if (!props.resident) {
     for (const f of props.d.floors) {
@@ -60,6 +62,23 @@ export function OverviewFilters(props: Props) {
   function changeTower(tower: string) {
     if (props.resident) props.setScope({ ...props.scope, tower });
     else props.setScope({ ...props.scope, tower, floor: "" });
+  }
+
+  async function exportReport(format: ExportFormat) {
+    if (!reportUnavailable) {
+      try {
+        await onExport(format);
+      } catch {
+        notifications.show({ color: "red", message: "Export failed. Please try again." });
+      }
+      return;
+    }
+    notifications.show({
+      color: "orange",
+      message: scope.start > scope.end
+        ? (mm ? "စတင်ရက်သည် ပြီးဆုံးရက်ထက် နောက်မကျရပါ။" : "From Date must be on or before To Date.")
+        : (mm ? "အစီရင်ခံစာ ရယူပြီးမှ ထပ်မံကြိုးစားပါ။" : "Report unavailable. Try exporting again once the report has loaded."),
+    });
   }
 
   return <div className={s.filters}>
@@ -96,8 +115,16 @@ export function OverviewFilters(props: Props) {
         {Array.from(levels, ([level, name]) => <option key={level} value={level}>{name}</option>)}
       </select>
     </label>}
-    <button type="button" data-export-button="outline" disabled={disabled || incomplete} onClick={onExport}>
-      <IconDownload aria-hidden />{mm ? "ထုတ်ယူရန်" : "Export"}
-    </button>
+    <Menu position="bottom-end" shadow="sm" withinPortal>
+      <Menu.Target>
+        <button type="button" data-export-button="outline">
+          <IconDownload aria-hidden />{mm ? "ထုတ်ယူရန်" : "Export"}
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item onClick={() => exportReport("xlsx")}>Excel (.xlsx)</Menu.Item>
+        <Menu.Item onClick={() => exportReport("csv")}>CSV (.csv)</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   </div>;
 }

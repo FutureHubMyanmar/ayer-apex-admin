@@ -2,13 +2,14 @@
 
 import { notifications } from "@mantine/notifications";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ActionIcon, Badge, Group, Indicator, Menu, Text } from "@mantine/core";
 import { IconBell, IconCheck, IconInfoCircle } from "@tabler/icons-react";
 import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
+import { SERVICE_NOTIFICATION_TYPES } from "@/lib/dashboard-notification-types";
 
 function webNotificationTitle(title: string) {
   return title === "VIP task completed" ? "Payment Completed" : title;
@@ -36,27 +37,8 @@ function showWebPush({ id, title, message, color, autoClose = 5000 }: {
 
 const parkingHref = (billId?: string) => "/dashboard/billing/parking-bills" + (billId ? "/" + encodeURIComponent(billId) : "");
 
-const SERVICE_NOTIFICATION_TYPES = [
-  "TASK_COMPLETED",
-  "TASK_IN_PROGRESS",
-  "REQUEST_COMPLETED_BY_RESIDENT",
-  "REQUEST_REWORK_REQUESTED",
-  "REQUEST_CANCELLED_BY_RESIDENT",
-  "REQUEST_SUBMITTED",
-  "BOOKING_REQUESTED",
-  "BOOKING_UPDATED",
-  "FEEDBACK_SUBMITTED",
-  VISITOR_INVITE_CREATED,
-  "VIP_REQUEST_ASSIGNED",
-  "VIP_ARRIVAL",
-  "VIP_IN_PROGRESS",
-  "VIP_TASK_COMPLETED",
-  "VIP_COMPLETED",
-  "VIP_CANCELLED",
-  "DELIVERY_ARRIVED",
-  "DELIVERY_DELIVERED",
-  "DELIVERY_RETURNED",
-];
+const notificationKey = ["dashboard-service-notifications"] as const;
+type BellUpdate = { id: string; userId: string; recentArrival: boolean; parkingId?: string; parkingBillId?: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string };
 
 /** Things waiting for the office, each linking to the page where it is handled */
 const WAITING = [
@@ -72,30 +54,34 @@ const WAITING = [
   { resource: "event-bookings", label: "Event hall bookings", href: "/dashboard/amenities/event" },
 ];
 
-/** Header bell: counts of Pending items across the system, refreshed every minute. */
 export function NotificationBell() {
   const queryClient = useQueryClient();
+  const [markingAll, setMarkingAll] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const completionQuery = useQuery({
-    queryKey: ["dashboard-service-notifications"],
-    queryFn: () => api<{ id: string; userId: string; recentArrival: boolean; parkingId?: string; parkingBillId?: string; title: string; message: string; requestId: string | null; readAt: string | null; type: string }[]>("/api/notifications"),
+    queryKey: notificationKey,
+    queryFn: () => api<{ updates: BellUpdate[]; unreadCount: number }>("/api/notifications?bell=1"),
     refetchInterval: 3000,
     retry: false,
   });
-  const updates = (completionQuery.data ?? []).filter(item => SERVICE_NOTIFICATION_TYPES.includes(item.type));
-  const unreadCount = updates.filter(item => !item.readAt).length;
-  async function markRead(id: string) {
+  const updates = completionQuery.data?.updates ?? [];
+  const unreadCount = completionQuery.data?.unreadCount ?? 0;
+  const markRead = useCallback(async (id?: string) => {
+    if (!id) setMarkingAll(true);
     try {
-      await api("/api/notifications", { method: "PATCH", json: { id } });
-      await queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] });
+      await api("/api/notifications", { method: "PATCH", json: id ? { id } : { all: true } });
+      await queryClient.invalidateQueries({ queryKey: notificationKey });
     } catch {
-      notifications.show({ color: "red", message: "Could not mark the notification as read." });
+      notifications.show({ color: "red", message: id ? "Could not mark the notification as read." : "Could not mark all notifications as read." });
+    } finally {
+      if (!id) setMarkingAll(false);
     }
-  }
+  }, [queryClient]);
   const seenCompletions = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (!completionQuery.data) return;
-    const current = new Set(completionQuery.data.map((item) => item.id));
-    for (const item of completionQuery.data) {
+    const current = new Set(completionQuery.data.updates.map((item) => item.id));
+    for (const item of completionQuery.data.updates) {
       if (item.type === "VIP_ARRIVAL" || item.type === "VIP_REQUEST_ASSIGNED") {
         if (item.readAt || seenCompletions.current?.has(item.id)) continue;
         if (!seenCompletions.current && !item.recentArrival) continue;
@@ -112,8 +98,7 @@ export function NotificationBell() {
           message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
             onClick={() => {
               notifications.hide(id);
-              void api("/api/notifications", { method: "PATCH", json: { id: item.id } })
-                .then(() => queryClient.invalidateQueries({ queryKey: ["dashboard-service-notifications"] }));
+              void markRead(item.id);
             }}>{item.message}</Link>,
         });
         continue;
@@ -144,9 +129,11 @@ export function NotificationBell() {
       }
     }
     seenCompletions.current = current;
-  }, [completionQuery.data, queryClient]);
-  const { data: counts } = useQuery({
+  }, [completionQuery.data, markRead]);
+  const { data: counts, isError: countsError } = useQuery({
     queryKey: ["pending-counts"],
+    enabled: menuOpen,
+    staleTime: 5_000,
     queryFn: () => api<Record<string, number>>("/api/notifications/pending"),
     refetchInterval: 5_000,
   });
@@ -183,14 +170,13 @@ export function NotificationBell() {
     if (maintenance >= 0 && (items[maintenance].count -= vipCount) === 0) items.splice(maintenance, 1);
     items.push({ resource: "vip-visitor", label: "VIP visitors", href: vipVisitor.href, count: vipCount });
   }
-  const total = items.reduce((s, w) => s + w.count, 0) + unreadCount;
 
   return (
     // The count sits outside the button so the button's rounded edge doesn't clip it
-    <Indicator disabled={total === 0} label={total > 99 ? "99+" : total} size={18} color="red" offset={6} fw={700} zIndex={2}>
-    <Menu shadow="md" width={280} position="bottom-end">
+    <Indicator disabled={unreadCount === 0} label={unreadCount > 99 ? "99+" : unreadCount} size={18} color="red" offset={6} fw={700} zIndex={2}>
+    <Menu shadow="md" width={280} position="bottom-end" opened={menuOpen} onChange={setMenuOpen}>
       <Menu.Target>
-        <ActionIcon variant="subtle" color="dark" size="lg" radius="md" aria-label={`Notifications (${total})`}>
+        <ActionIcon variant="subtle" color="dark" size="lg" radius="md" aria-label={`Notifications (${unreadCount} unread)`}>
           <IconBell size={20} stroke={1.7} />
         </ActionIcon>
       </Menu.Target>
@@ -206,6 +192,10 @@ export function NotificationBell() {
       >
         {updates.length > 0 && <>
           <Menu.Label>Service &amp; visitor updates ({unreadCount} unread)</Menu.Label>
+          <Menu.Item leftSection={<IconCheck size={16} />} color="#b0163f" closeMenuOnClick={false}
+            disabled={!unreadCount || markingAll} onClick={() => void markRead()}>
+            {markingAll ? "Marking as read…" : "Mark all as read"}
+          </Menu.Item>
           {updates.map((item) => {
             const href = item.parkingId ? parkingHref(item.parkingBillId) : item.type.startsWith("VIP_")
               ? item.requestId
@@ -238,8 +228,9 @@ export function NotificationBell() {
           })}
           <Menu.Divider />
         </>}
-        <Menu.Label>Waiting for action</Menu.Label>
-        {items.length === 0 ? (
+        <Menu.Label>Pending Actions</Menu.Label>
+        {countsError && <Text size="sm" c="dimmed" px="sm">Could not refresh pending counts.</Text>}
+        {items.length === 0 && counts ? (
           <Text size="sm" c="dimmed" px="sm" py="xs">Nothing pending. All caught up!</Text>
         ) : (
           items.map((w) => (

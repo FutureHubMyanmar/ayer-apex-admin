@@ -1,6 +1,6 @@
 import { formatAppTime } from "@/lib/date-time";
 
-export const exportBrand = "Ayar Apex";
+export const exportBrand = "Ayer Apex";
 
 export function exportSummary(count: number, date = new Date()) {
   return `${count.toLocaleString("en-US")} ${count === 1 ? "record" : "records"}   |   ${formatAppTime(date, "DD MMM YYYY, hh:mm A")} MMT`;

@@ -28,12 +28,13 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
       : resource === "internet-bills" || resource === "entertainment-bills"
         ? { page: 1, size: 10 }
         : { page: 1 });
-    if (menuSpecs[resource].meta.length) void client.prefetchQuery({ ...queries.metadata, retry: false });
+    // useMenuMetadata shares one cache entry across languages, unlike the page rows.
+    if (menuSpecs[resource].meta.length) void client.prefetchQuery({ ...menuQueries(resource).metadata, retry: false });
     if (!["utility-bills", "preventive-tasks"].includes(resource)) {
       void client.prefetchQuery({ ...queries.page, retry: false });
     }
   }
-  if (href === "/dashboard") return read(["dashboard"], "/api/dashboard");
+  if (href === "/dashboard") return read(["dashboard", "active-visitors"], "/api/dashboard?view=active-visitors");
   const [, , section, page] = href.split("/");
   if (section === "overview") {
     if (!Object.hasOwn(menuDashboards, page)) return;

@@ -1,4 +1,4 @@
-import { exportFilename } from "./export-brand";
+import { exportBrand, exportFilename } from "./export-brand";
 
 /** Downloads rows as a CSV file, skipping internal fields. */
 export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
@@ -7,7 +7,8 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
     const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const csv = [keys.join(","), ...rows.map((r) => keys.map((k) => cell(r[k])).join(","))].join("\n");
+  const title = filename.replace(/\.csv$/i, "").replace(/-(?=[a-z])/gi, " ").replace(/\b[a-z]/g, c => c.toUpperCase());
+  const csv = [cell(exportBrand + " - " + title), keys.map(cell).join(","), ...rows.map((r) => keys.map((k) => cell(r[k])).join(","))].join("\r\n");
   // BOM so Excel opens Myanmar text correctly
   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

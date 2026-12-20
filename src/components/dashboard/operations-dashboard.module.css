@@ -23,10 +23,6 @@
 .activity { grid-template-columns: 1fr 1.18fr; }
 .visits { grid-template-columns: 1fr 1.7fr; }
 .bottom { grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); }
-.table { font-size: .95em; }
-.page .table :is(td,th) { padding: 6px 9px; }
-.table tfoot td:first-child { text-align: left; }
-.table tbody th { max-width: 16em; white-space: normal; overflow-wrap: anywhere; }
 .page .empty { text-align: center; padding: 20px 4px; color: var(--muted); margin: auto; }
 .distribution { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-evenly; gap: 14px; flex: 1; }
 .distribution > div:last-child { flex: 1 1 120px; }
@@ -50,5 +46,4 @@ a.row:hover { color: var(--red); }
   .strip h2 { width: 100%; }
   .strip span { flex: 1 1 50%; padding-inline: 6px; }
   .strip span:nth-of-type(odd) { border-left: 0; }
-  .page .table :is(td,th) { padding-inline: 6px; }
 }

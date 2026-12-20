@@ -3,7 +3,7 @@
 import { useTranslation } from "@/hooks/useTranslation";
 import { Skeleton, ActionIcon, Button, Checkbox, Pagination, Popover, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconColumns3, IconSelector } from "@tabler/icons-react";
-import type { Key, ReactNode } from "react";
+import type { CSSProperties, Key, ReactNode } from "react";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import type { TableColumnVisibility } from "./use-table-column-visibility";
 import styles from "./responsive-data-table.module.css";
@@ -15,6 +15,8 @@ export type DataTableColumn<Row> = {
   key: string;
   label: ReactNode;
   render: (row: Row) => ReactNode;
+  cellStyle?: (row: Row) => CSSProperties | undefined;
+  footer?: ReactNode;
   sortKey?: string;
   align?: "left" | "right";
 };
@@ -80,6 +82,8 @@ export type ResponsiveDataTableProps<Row> = {
   label: string;
   /** Rows to display on the current page; filtering and pagination remain with the caller. */
   rows: Row[];
+  /** Allow small dashboard tables to fit their card instead of the list minimum width. */
+  fitContainer?: boolean;
   columns: DataTableColumn<Row>[];
   rowKey: (row: Row) => Key;
   onRowClick?: (row: Row) => void;
@@ -102,7 +106,7 @@ export type ResponsiveDataTableProps<Row> = {
 
 /** Shared desktop table with an optional card layout for narrow screens. */
 export function ResponsiveDataTable<Row>({
-  label, rows, columns, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
+  label, rows, columns, fitContainer, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
   const { lang } = useTranslation();
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
@@ -122,7 +126,7 @@ export function ResponsiveDataTable<Row>({
       </div>}
       <div hidden={!!visibility && !visibility.ready}>
       <div className={styles.tableScroll}>
-        <table className={styles.table} aria-label={label} style={{ minWidth }}>
+        <table data-fit={fitContainer || undefined} className={styles.table} aria-label={label} style={{ minWidth }}>
           <thead><tr>{selection && <th scope="col" data-export-select>{selectAll}</th>}{showSerial && <th scope="col" className={styles.serialHeader}>{serialNumber?.label}</th>}{shownColumns.map((column) => {
             const active = !!column.sortKey && sort?.key === column.sortKey;
             return <th key={column.key} scope="col" data-actions-column={column.key === "actions" || undefined} style={{ textAlign: column.align }}
@@ -141,8 +145,12 @@ export function ResponsiveDataTable<Row>({
             } : undefined}>
             {selection && <td data-export-select>{selectRow(row)}</td>}
             {showSerial && <td className={styles.serialCell}>{serialStart + index}</td>}
-            {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align }}>{column.render(row)}</td>)}
+            {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align, ...column.cellStyle?.(row) }}>{column.render(row)}</td>)}
           </tr>)}</tbody>
+          {shownColumns.some(column => column.footer != null) && <tfoot><tr>
+            {selection && <td />}{showSerial && <td />}
+            {shownColumns.map(column => <td key={column.key} style={{ textAlign: column.align }}>{column.footer}</td>)}
+          </tr></tfoot>}
         </table>
       </div>
       {renderMobileCard && <div className={styles.mobileList} role="list" aria-label={label}>
