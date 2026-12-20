@@ -13,7 +13,7 @@ import { api } from "@/lib/client/api";
 import { downloadCsv } from "@/lib/client/csv";
 import { useState } from "react";
 import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center } from "@mantine/core";
-import {  IconLock, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
+import {  IconDownload, IconLock, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 import { appDayjs } from "@/lib/date-time";
@@ -89,9 +89,8 @@ export default function AccessLogsPage() {
         {filters.panel}
         <Group justify="flex-end" p="md">
           <Button
-            variant="outline"
-            color="#b0163f"
-            radius="md"
+            data-export-button
+            leftSection={<IconDownload size={16} />}
             disabled={mockData.length === 0}
             onClick={async () => downloadCsv(`access-logs-${appDayjs().format("YYYY-MM-DD")}.csv`, await api("/api/resources/access-logs"))}
           >

@@ -285,7 +285,7 @@ h3 {
 }
 
 /* Include dashboard portals while preserving each label's size and semantics. */
-body:has([data-dashboard-main]) :is(h1, strong) {
+body:has([data-dashboard-main]) :is(h1, strong:not([data-statistic-value])) {
   font-weight: 600 !important;
 }
 
@@ -315,7 +315,7 @@ body:has([data-dashboard-main]) :is(h1, strong) {
 
 /* Visitor list styling for dashboard lists that use the shared filter panel. */
 .mantine-AppShell-main .visitor-list-filter {
-  --dashboard-filter-height: 34px;
+  --dashboard-filter-height: 38px;
   --dashboard-filter-border: #e2e2e2;
   background: #fff;
   padding: 12px 16px;
@@ -328,10 +328,10 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   text-transform: uppercase;
 }
 .mantine-AppShell-main .visitor-list-filter :is(.mantine-Input-input, .mantine-InputBase-input) {
-  min-height: 34px;
+  min-height: 38px;
   background: #f6f6f6 !important;
   border-color: #e2e2e2 !important;
-  font: 400 12px/16px var(--ayer-ui-font);
+  font: 400 14px/20px var(--ayer-ui-font);
 }
 .mantine-Button-root.ayer-primary:not([data-disabled]):not(:disabled),
 .mantine-Button-root.ayer-primary[data-loading] {
@@ -407,6 +407,71 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   }
 }
 
+/* Select menus, date fields and modal forms can render outside the app shell. */
+body:has([data-dashboard-main]) {
+  --mantine-font-family: var(--ayer-ui-font);
+  --mantine-font-family-headings: var(--ayer-ui-font);
+  --ayer-control-height: 38px;
+  font-family: var(--ayer-ui-font);
+}
+
+@layer dashboard-controls {
+  /* Export and Reset share the same compact toolbar dimensions. */
+  button:is([data-export-button], .dashboard-filter-reset-button) {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 4px !important;
+    min-width: 0;
+    height: var(--ayer-control-height, 38px) !important;
+    padding: 6px 10px !important;
+    border: 1px solid var(--ayer-accent) !important;
+    border-radius: 8px !important;
+    background: var(--ayer-accent) !important;
+    color: white !important;
+    font: 600 13px/18px var(--ayer-ui-font) !important;
+    letter-spacing: normal !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  button[data-export-button] :is(.mantine-Button-label, .mantine-Button-section, svg) {
+    color: white !important;
+  }
+  button:is([data-export-button], .dashboard-filter-reset-button) .mantine-Button-section { margin-inline-end: 4px; }
+  button[data-export-button] svg { width: 16px !important; height: 16px !important; flex: none; }
+  button:is([data-export-button], .dashboard-filter-reset-button):hover:not(:disabled, [data-disabled], [data-loading]) {
+    background: #8f1233 !important;
+    border-color: #8f1233 !important;
+  }
+  button[data-export-button]:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 3px; }
+  button[data-export-button]:is(:disabled, [data-disabled], [data-loading]) {
+    opacity: .6 !important;
+    cursor: not-allowed !important;
+  }
+  body:has([data-dashboard-main]) :is(input, select, textarea, button, label, option,
+    .mantine-Input-input, .mantine-Combobox-option, .mantine-Button-label, .mantine-Menu-itemLabel) {
+    font-family: var(--ayer-ui-font) !important;
+  }
+  body:has([data-dashboard-main]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+    select, textarea, .mantine-Input-input, .mantine-Combobox-option, .mantine-Menu-itemLabel) {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+  }
+  [data-dashboard-main] :is(.dashboard-filter-panel, .visitor-list-filter) {
+    --dashboard-filter-height: var(--ayer-control-height) !important;
+  }
+  [data-dashboard-main] :is(.dashboard-filter-panel, .visitor-list-filter) :is(.mantine-Input-input, .mantine-InputBase-input, .dashboard-filter-reset-button) {
+    min-height: var(--ayer-control-height) !important;
+    border-radius: 8px !important;
+  }
+  [data-list-tables] :is(.dashboard-resource-list, .mantine-Paper-root:has(> .dashboard-filter-panel), .mantine-Card-root:has(> .dashboard-filter-panel)) {
+    border: 1px solid light-dark(#e2e2e2,#444448) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 2px #0000000d !important;
+  }
+}
+
 /* Dashboard forms can render inside a portal outside the main element. */
 :is([data-dashboard-main], body:has([data-dashboard-main]) :is(.mantine-Modal-content, .mantine-Drawer-content)) :is(
   .mantine-InputWrapper-label, .mantine-Checkbox-label, .mantine-Radio-label,
@@ -418,12 +483,63 @@ body:has([data-dashboard-main]) :is(h1, strong) {
   line-height: 20px;
 }
 
-/* Layered !important wins over page-specific font shorthands and inline Mantine styles.
-   Only the family is shared so badges, names and dates keep their own emphasis. */
+/* Keep table typography consistent across page-specific font shorthands and Mantine styles. */
 @layer dashboard-table-values {
-  body:has([data-dashboard-main]) :is(tbody td, [data-mobile-cards="true"] [role="listitem"]),
-  body:has([data-dashboard-main]) :is(tbody td, [data-mobile-cards="true"] [role="listitem"]) * {
+  body:has([data-dashboard-main]) :is(th, td, [role="cell"], [role="gridcell"], [data-mobile-cards="true"] [role="listitem"]),
+  body:has([data-dashboard-main]) :is(th, td, [role="cell"], [role="gridcell"], [data-mobile-cards="true"] [role="listitem"]) * {
     font-family: var(--ayer-table-value-font) !important;
+  }
+
+  /* Leave compact badges, secondary lines and action controls at their own sizes. */
+  body:has([data-dashboard-main]) :is(tbody, tfoot) > tr > :is(td, th),
+  body:has([data-dashboard-main]) :is(tbody, tfoot) > tr > :is(td, th) .mantine-Text-root:not([data-size="xs"], .mantine-Badge-root *, button *) {
+    font-size: 14px !important;
+    line-height: 20px !important;
+    font-style: normal !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body:has([data-dashboard-main]) tbody > tr > :is(td, th) {
+    font-weight: 400 !important;
+  }
+
+  body:has([data-dashboard-main]) tfoot > tr > :is(td, th) {
+    font-weight: 600 !important;
+  }
+
+  /* Native, Mantine and responsive lists share the same column layout. */
+  [data-list-tables] table:not([role="grid"], [data-timeline]) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    text-align: left !important;
+    vertical-align: middle !important;
+    padding-inline: 16px !important;
+  }
+
+  [data-list-tables] table:not([role="grid"], [data-timeline]) thead > tr > :is(th, td),
+  [data-list-tables] table:not([role="grid"], [data-timeline]) thead :is(th, td) :is(button, span, div, p) {
+    font-size: 12px !important;
+    line-height: 16px !important;
+    font-weight: 600 !important;
+    letter-spacing: .4px !important;
+    text-transform: uppercase !important;
+    text-align: left !important;
+  }
+
+  [data-list-tables] :is(table:not([role="grid"], [data-timeline]) :is(tbody, tfoot) :is(td, th), [data-mobile-cards] [role="listitem"])
+    :is(a, span, div, p, strong, b, small, time, code, em, dd, dt, .mantine-Text-root):not(
+      :is(button, .mantine-ActionIcon-root, .mantine-Avatar-root, .mantine-Checkbox-root, svg),
+      :is(button, .mantine-ActionIcon-root, .mantine-Avatar-root, .mantine-Checkbox-root, svg) *
+    ) {
+    font-size: 14px !important;
+    line-height: 20px !important;
+    letter-spacing: normal !important;
+    text-align: left !important;
+  }
+
+  /* Flex wrappers can push sort labels and row actions right independently of the cell. */
+  [data-list-tables] table:not([role="grid"], [data-timeline]) :is(th, td) > :is(div, .mantine-Group-root),
+  [data-list-tables] table:not([role="grid"], [data-timeline]) thead th button:not(.mantine-ActionIcon-root) {
+    justify-content: flex-start !important;
+    margin-inline-start: 0 !important;
   }
 }
 

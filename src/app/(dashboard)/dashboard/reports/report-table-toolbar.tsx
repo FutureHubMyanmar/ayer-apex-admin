@@ -72,12 +72,8 @@ export function ReportTableToolbar({
         </Group>
         <ListExportButtons title={title} source={source} disabled={dates.invalid} />
         <Button
+          data-export-button
           leftSection={<IconDownload size={16} />}
-          color="#b0163f"
-          size="xs"
-          radius="md"
-          h="var(--dashboard-filter-height)"
-          fw={500}
           disabled={dates.invalid}
           onClick={onExport}
         >

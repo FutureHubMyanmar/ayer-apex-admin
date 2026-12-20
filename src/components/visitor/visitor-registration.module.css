@@ -43,7 +43,7 @@
 .filterPanel > * { min-width: 0; }
 .filterPanel[hidden], .searchPanel[hidden] { display: none; }
 .filterPanel .inputLabel, .searchPanel .inputLabel { display: block; margin-bottom: 4px; color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; }
-.filterPanel .filterInput, .searchPanel .filterInput { width: 100%; min-height: 34px; height: 34px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 12px/16px var(--ayer-ui-font); }
+.filterPanel .filterInput, .searchPanel .filterInput { width: 100%; min-height: var(--ayer-control-height); height: var(--ayer-control-height); border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
 .filterPanel:lang(my) .filterInput, .searchPanel:lang(my) .filterInput { height: 38px; min-height: 38px; line-height: 22px; }
 .filterPanel .datePlaceholder, .filterInput::placeholder { color: #5d5f5f; opacity: 1; }
 .filterInput:focus { border-color: #b0163f; outline: 1px solid #b0163f; }
@@ -52,7 +52,7 @@
 .dropdown { border: 1px solid #e2e2e2; border-radius: 8px; background: white; color: #1a1c1c; font: 400 12px/16px var(--ayer-ui-font); box-shadow: 0 4px 14px #00000014; }
 .option { border-radius: 4px; font: 400 12px/16px var(--ayer-ui-font); }
 .option[data-combobox-selected], .option[data-combobox-active] { background: #ffeced; color: #b0163f; }
-.filterPanel .resetButton { height: 34px; min-height: 34px; padding: 6px 10px; border-radius: 8px; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; }
+.filterPanel .resetButton { height: var(--ayer-control-height); min-height: var(--ayer-control-height); padding: 6px 10px; border-radius: 8px; font: 600 13px/18px var(--ayer-ui-font); }
 .filterPanel .resetButton:not(:disabled) { border: 1px solid #b0163f; background: #b0163f; color: #fff; }
 .filterPanel:lang(my) .resetButton { height: 38px; min-height: 38px; line-height: 22px; }
 .filterPanel .resetButton:not(:disabled):hover { border-color: #8f1233; background: #8f1233; color: #fff; }

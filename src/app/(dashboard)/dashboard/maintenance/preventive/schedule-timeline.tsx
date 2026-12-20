@@ -103,7 +103,7 @@ export function ScheduleTimeline({ tasks, today, selectedDay, onSelectDay, local
       </Group>
 
       <div className={styles.timelineScroll} role="region" aria-label={labels.title} tabIndex={0}>
-        <Table layout="fixed" withColumnBorders className={styles.timeline}>
+        <Table data-timeline="" layout="fixed" withColumnBorders className={styles.timeline}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th scope="col" className={styles.timelineResource}>{labels.equipment}</Table.Th>

@@ -103,6 +103,7 @@ export default function InvoiceGenerationPage() {
           }
         />
         <StatisticCards cards={invoiceTabs.map(({ value, label, count, tone }) => ({
+          metric: value,
           label: value === "All" ? (mm ? "စုစုပေါင်း" : "Total Invoices") : label,
           value: unavailable ? "—" : count,
           tone,

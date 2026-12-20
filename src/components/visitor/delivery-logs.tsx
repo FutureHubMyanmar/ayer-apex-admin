@@ -164,9 +164,9 @@ export function DeliveryLogs() {
         <Button component={Link} href="/dashboard/visitors/delivery/create" className={styles.createButton} leftSection={<IconTruck size={18} />}><span className={styles.desktopCreate}>{t.log}</span><span className={styles.mobileCreate}>{t.logMobile}</span></Button>
       </div>
       <StatisticCards cards={[
-        { label: t.total, value: summary.data?.total.toLocaleString() ?? "—", note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },
-        { label: t.arrived, value: summary.data ? countStatus("Arrived").toLocaleString() : "—", note: t.arrived, tone: "info" },
-        { label: t.delivered, value: summary.data ? countStatus("Delivered").toLocaleString() : "—", note: summary.data ? `${summary.data.total ? Math.round(countStatus("Delivered") / summary.data.total * 100) : 0}% ${t.done}` : "—", tone: "success" },
+        { metric: "deliveries", label: t.total, value: summary.data?.total.toLocaleString() ?? "—", note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },
+        { metric: "arrived", label: t.arrived, value: summary.data ? countStatus("Arrived").toLocaleString() : "—", note: t.arrived, tone: "info" },
+        { metric: "delivered", label: t.delivered, value: summary.data ? countStatus("Delivered").toLocaleString() : "—", note: summary.data ? `${summary.data.total ? Math.round(countStatus("Delivered") / summary.data.total * 100) : 0}% ${t.done}` : "—", tone: "success" },
       ]} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>

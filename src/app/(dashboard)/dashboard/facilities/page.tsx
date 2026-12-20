@@ -139,7 +139,7 @@ export default function FacilitiesPage() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
         action={<Button component={Link} href="/dashboard/facilities/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Open", "Closed", "Under Maintenance"]} />
+      <ResourceListSummary resource="facilities" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Open", "Closed", "Under Maintenance"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, ["name", "code"], "location", "openingTime", "closeTime", "capacity", "remark", "status"] }}

@@ -77,6 +77,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const segments = contextPath.split("/").filter(Boolean);
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
+  const standardListTables = Boolean(segments[1]) && segments[1] !== "overview";
   const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
@@ -245,7 +246,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
           {[...visibleModules, settings].map(item => moduleLink(item, true))}
         </nav>}
         <BreadcrumbContext.Provider value={breadcrumb}>
-        <main data-dashboard-main="" className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
+        <main data-dashboard-main="" data-list-tables={standardListTables || undefined} className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
         </BreadcrumbContext.Provider>
       </div>
     </div>

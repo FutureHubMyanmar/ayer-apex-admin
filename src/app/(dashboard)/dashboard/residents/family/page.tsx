@@ -112,7 +112,7 @@ export default function FamilyMembersPage() {
           Create Family Member
         </Button>} />
 
-      <ResourceListSummary rows={mockData} loading={(metadata.isLoading || pageData.isLoading)} error={(metadata.error || pageData.error)} statuses={["Active", "Inactive"]} />
+      <ResourceListSummary resource="residents" rows={mockData} loading={(metadata.isLoading || pageData.isLoading)} error={(metadata.error || pageData.error)} statuses={["Active", "Inactive"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "name", "relation", "primaryResident", "unit", "status"] }}

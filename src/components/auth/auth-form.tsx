@@ -7,7 +7,7 @@ import { signIn } from "next-auth/react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import Link from "next/link";
 
-export function AuthForm({ passwordSignInHref, defaultEmail = "admin@skyhaven.com", savedDemoLogin, destination = "/dashboard" }: {
+export function AuthForm({ passwordSignInHref, defaultEmail = "admin@ayerapex.com", savedDemoLogin, destination = "/dashboard" }: {
   passwordSignInHref?: string;
   defaultEmail?: string;
   savedDemoLogin?: boolean;

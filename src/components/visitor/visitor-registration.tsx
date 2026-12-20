@@ -220,10 +220,10 @@ export function VisitorRegistration() {
     ? { button: "ကော်လံများ", title: "ပြသမည့် ကော်လံများ", showAll: "အားလုံးပြရန်", storageError: "ကော်လံရွေးချယ်မှုကို ဤ browser တွင် မသိမ်းနိုင်ပါ။", minimumOne: "အချက်အလက် ကော်လံ အနည်းဆုံးတစ်ခု ပြထားရပါမည်။" }
     : { button: "Columns", title: "Show columns", showAll: "Show all", storageError: "Column preferences could not be saved in this browser.", minimumOne: "Keep at least one data column visible." };
   const cards = [
-    { label: t.total, count: summary.data?.total, note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },
-    { label: t.active, count: summary.data?.active, note: t.validQr, tone: "success" },
-    { label: t.singleEntry, count: summary.data?.singleEntry, note: summary.data ? `${summary.data.total ? Math.round(summary.data.singleEntry / summary.data.total * 100) : 0}%` : "—", tone: "info" },
-    { label: t.expired, count: summary.data?.expired, note: summary.data ? `${summary.data.expired} ${t.expired.toLowerCase()}` : "—", tone: "error" },
+    { metric: "passes", label: t.total, count: summary.data?.total, note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },
+    { metric: "Active", label: t.active, count: summary.data?.active, note: t.validQr, tone: "success" },
+    { metric: "entry", label: t.singleEntry, count: summary.data?.singleEntry, note: summary.data ? `${summary.data.total ? Math.round(summary.data.singleEntry / summary.data.total * 100) : 0}%` : "—", tone: "info" },
+    { metric: "Expired", label: t.expired, count: summary.data?.expired, note: summary.data ? `${summary.data.expired} ${t.expired.toLowerCase()}` : "—", tone: "error" },
   ];
   const message = (pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.error || metadata.error) ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</UnstyledButton></> : !pageData.total ? hasFilters ? t.noMatch : t.empty : undefined;
 
@@ -234,7 +234,7 @@ export function VisitorRegistration() {
         <div><h1 id="registration-title">{t.title}</h1><p>{t.subtitle}</p></div>
         <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
       </div>
-      <StatisticCards cards={cards.map(card => ({ label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.note, tone: card.tone }))} />
+      <StatisticCards cards={cards.map(card => ({ metric: card.metric, label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.note, tone: card.tone }))} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 

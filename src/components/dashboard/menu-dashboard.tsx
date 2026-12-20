@@ -85,8 +85,8 @@ const statusLabels: Record<string, string> = {
   Failed: "မအောင်မြင်", Expired: "သက်တမ်းကုန်", Confirmed: "အတည်ပြုပြီး",
 };
 
-export function MenuDashboardView({ menu, config, sources }: {
-  menu: string; config: MenuDashboard; sources: DashboardSource[];
+export function MenuDashboardView({ menu, config, sources, includeElectricity = true }: {
+  menu: string; config: MenuDashboard; sources: DashboardSource[]; includeElectricity?: boolean;
 }) {
   const { lang, mounted } = useTranslation();
   const t = words[lang];
@@ -121,7 +121,7 @@ export function MenuDashboardView({ menu, config, sources }: {
   const summary = detail.data ?? summaries[focusIndex]?.data;
   const busy = summaries.some(query => query.isFetching) || detail.isFetching;
   const lastFetched = summaries.reduce((latest, query) => Math.max(latest, query.dataUpdatedAt), 0);
-  const showElectricity = menu === "billing" && sources.some(source => source.id === "utility-bills");
+  const showElectricity = includeElectricity && menu === "billing" && sources.some(source => source.id === "utility-bills");
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ["menu-summary"] }),
     ...(showElectricity ? [client.invalidateQueries({ queryKey: electricitySummaryQueryKey })] : []),
@@ -252,7 +252,7 @@ export function MenuDashboardView({ menu, config, sources }: {
 
         <Grid gutter="lg">
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <Paper withBorder radius="lg" p="lg" h="100%">
+            <Paper className={classes.reportPanel} withBorder radius={12} h="100%">
               <Group justify="space-between" mb="xs">
                 <Title order={3} size="h4">{t.activity}</Title>
                 <Badge variant="light">{activityLabel}</Badge>
@@ -278,7 +278,7 @@ export function MenuDashboardView({ menu, config, sources }: {
             </Paper>
           </Grid.Col>
           <Grid.Col span={{ base: 12, lg: 5 }}>
-            <Paper withBorder radius="lg" p="lg" h="100%">
+            <Paper className={classes.reportPanel} withBorder radius={12} h="100%">
               <Group justify="space-between" mb="xs"><Title order={3} size="h4">{t.status}</Title><IconChartPie size={20} /></Group>
               <Text size="sm" c="dimmed">{t.stored}</Text>
               {!mounted || (!summary && detail.isPending) ? <Skeleton h={285} mt="md" /> : summary?.statuses.length ? <>

@@ -5,15 +5,16 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  IconBuildingSkyscraper, IconCoins, IconTool, IconUsers,
+  IconHistory, IconAlertTriangle, IconUserCheck, IconBuildingSkyscraper, IconCoins, IconTool, IconUsers,
   IconCalendarEvent, IconChevronRight, IconDownload, IconCar, IconBolt, IconSmartHome, IconRouter,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { exportCsv } from "@/lib/client/dashboard-csv";
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import type { ExecutiveData } from "@/lib/server/executive-overview";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
-import { StatisticCards } from "@/components/admin-ui/statistic-cards";
+import { OverviewCards } from "@/components/dashboard/overview-cards";
 import s from "./executive.module.css";
 
 const Building = dynamic(() => import("@/components/three/building-3d-card").then(m => m.Building3DCard), { ssr: false });
@@ -39,18 +40,6 @@ const dateFormat = "YYYY-MM-DD";
 const percent = (n: number, total: number) => total ? (100 * n / total).toFixed(1) + "%" : "—";
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-
-function exportCsv(rows: (string | number)[][], end: string) {
-  const csv = rows.map(row => row.map(value => {
-    const safe = typeof value === "string" && /^\s*[=+@-]/.test(value) ? "'" + value : String(value);
-    return '"' + safe.replaceAll('"', '""') + '"';
-  }).join(",")).join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-  link.download = "dashboard-" + end + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
 
 export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; initial?: ExecutiveData }) {
   const { lang } = useTranslation();
@@ -103,7 +92,7 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
         <label>{mm ? "အထပ်" : "Floor"}<select value={floor} onChange={e => setScope({ ...scope, floor: e.target.value })}>
           <option value="">All floors</option>{Array.from(levels, ([level,name]) => <option key={level} value={level}>{name || "Floor " + level}</option>)}
         </select></label>
-        <button disabled={!valid || !data || query.isPlaceholderData || query.isError} onClick={() => data && download(data, scope)}><IconDownload size={16}/>{mm ? "ထုတ်ယူရန်" : "Export"}</button>
+        <button type="button" data-export-button disabled={!valid || !data || query.isPlaceholderData || query.isError} onClick={() => data && download(data, scope)}><IconDownload size={16}/>{mm ? "ထုတ်ယူရန်" : "Export"}</button>
       </div>
       {!valid ? <p role="alert">Choose a valid date range. Start date must be on or before end date.</p> :
         query.isError ? <p role="alert">Could not refresh the overview. <button onClick={() => query.refetch()}>Retry</button></p> :
@@ -161,16 +150,14 @@ function Report({ data: d, scope, mm }: { data: ExecutiveData; scope: Scope; mm:
   const money = (value: number) => d.currency + " " + compact.format(value);
   const occupancy = percent(d.occupied,d.total);
   const stats = [
-    { tone: "neutral", label: mm ? "နေထိုင်မှု" : "Occupancy", value: occupancy, note: d.occupied+" / "+d.total+" units", href: "/dashboard/units" },
-    { tone: "rose", label: mm ? "ကောက်ခံရရှိငွေ" : "Invoice Collections", value: money(d.collected), note: d.billed ? percent(d.collected,d.billed)+" of billed" : "No invoices", href: "/dashboard/billing/payments" },
-    { tone: d.overdue ? "error" : "neutral", label: mm ? "ရက်လွန်ငွေ" : "Overdue Balance", value: money(d.overdue), note: "All periods", href: "/dashboard/billing/invoice" },
-    ...(d.services ? [{ tone: "warning", label: mm ? "ပြုပြင်ရန်ကျန်" : "Open Maintenance", value: d.open, note: d.urgent+" high / urgent", href: "/dashboard/maintenance" }] : []),
+    { icon: IconBuildingSkyscraper, tone: "neutral", label: mm ? "နေထိုင်မှု" : "Occupancy", value: occupancy, note: d.occupied+" / "+d.total+" units", href: "/dashboard/units" },
+    { icon: IconCoins, tone: "rose", label: mm ? "ကောက်ခံရရှိငွေ" : "Invoice Collections", value: money(d.collected), note: d.billed ? percent(d.collected,d.billed)+" of billed" : "No invoices", href: "/dashboard/billing/payments" },
+    { icon: IconAlertTriangle, tone: d.overdue ? "error" : "neutral", label: mm ? "ရက်လွန်ငွေ" : "Overdue Balance", value: money(d.overdue), note: "All periods", href: "/dashboard/billing/invoice" },
+    ...(d.services ? [{ icon: IconTool, tone: "warning", label: mm ? "ပြုပြင်ရန်ကျန်" : "Open Maintenance", value: d.open, note: d.urgent+" high / urgent", href: "/dashboard/maintenance" }] : []),
     ...(d.visitors ? [
-      { tone: "info", label: mm ? "အတွင်းရှိ ဧည့်သည်များ" : "Visitors Inside", value: d.inside, note: "Checked in now", href: "/dashboard/visitors/history" },
-      { tone: "neutral", label: mm ? "ဧည့်သည်မှတ်တမ်း" : "Visitor History", value: d.visitorHistory, note: "All time", href: "/dashboard/visitors/history" },
-      { tone: "info", label: mm ? "လက်ရှိ ဧည့်သည်များ" : "Active Visitors", value: d.activeVisitors, note: "Passes & VIP", href: "#active-visitors" },
-      { tone: "rose", label: mm ? "ယနေ့ဝင်ရောက်သူ" : "Check-ins Today", value: d.checkInsToday, note: "Today · MMT", href: "/dashboard/visitors/history" },
-      { tone: "neutral", label: mm ? "ယနေ့ တောင်းဆိုချက်များ" : "Requests Today", value: d.requestsToday, note: "Approvals", href: "/dashboard/visitors/approval" },
+      { icon: IconUsers, tone: "info", label: mm ? "အတွင်းရှိ ဧည့်သည်များ" : "Visitors Inside", value: d.inside, note: "Checked in now", href: "/dashboard/visitors/history" },
+      { icon: IconHistory, tone: "neutral", label: mm ? "ဧည့်သည်မှတ်တမ်း" : "Visitor History", value: d.visitorHistory, note: "All time", href: "/dashboard/visitors/history" },
+      { icon: IconUserCheck, tone: "info", label: mm ? "လက်ရှိ ဧည့်သည်များ" : "Active Visitors", value: d.activeVisitors, note: "Passes & VIP", href: "#active-visitors" },
     ] : []),
   ];
   const ranked = d.towers.filter(t => t.billed > 0).sort((a,b) => a.collected/a.billed - b.collected/b.billed);
@@ -197,7 +184,7 @@ function Report({ data: d, scope, mm }: { data: ExecutiveData; scope: Scope; mm:
   }
   return <>
     <section>{heading(mm ? "အကျဉ်းချုပ်" : "Top Summary")}
-      <div className={s.stats}><StatisticCards cards={stats} /></div>
+      <OverviewCards cards={stats} />
     </section>
     <div className={s.pair}>
       <section className={s.panel}>{heading(mm ? "တာဝါအလိုက် အခြေအနေ" : "Property Performance by Tower","reports/occupancy")}

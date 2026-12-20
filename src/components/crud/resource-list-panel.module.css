@@ -21,7 +21,7 @@
 .search { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .content { min-width: 0; }
 .content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { container: listFilters / inline-size; padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
-.panel .content :global(.dashboard-filter-panel) { --dashboard-filter-height: 34px; margin: 0 !important; background: #fff; padding: 0; }
+.panel .content :global(.dashboard-filter-panel) { --dashboard-filter-height: var(--ayer-control-height); margin: 0 !important; background: #fff; padding: 0; }
 :is(.panel .content, .compactFilters) :global(.dashboard-filter-panel:has(> .mantine-SimpleGrid-root + .dashboard-filter-reset)) { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-items: end; gap: 10px; }
 :is(.panel .content, .compactFilters) :global(.dashboard-filter-panel > .mantine-SimpleGrid-root:has(+ .dashboard-filter-reset)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; align-items: end; gap: 10px; }
 /* Reserve the last two slots for the date range. */
@@ -54,8 +54,8 @@
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label),
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font) !important; letter-spacing: .4px; text-transform: uppercase; }
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label) { margin-bottom: 4px !important; }
-.panel .content :global(.dashboard-filter-panel .mantine-Input-input) { min-height: 34px; background: #f6f6f6 !important; border-color: #e2e2e2 !important; font: 400 12px/16px var(--ayer-ui-font); }
-:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: 34px; height: 34px; padding: 6px 10px; border: 1px solid #b0163f; border-radius: 8px; background: #b0163f; color: #fff; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; }
+.panel .content :global(.dashboard-filter-panel .mantine-Input-input) { min-height: var(--ayer-control-height); background: #f6f6f6 !important; border-color: #e2e2e2 !important; font: 400 14px/20px var(--ayer-ui-font); }
+:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: var(--ayer-control-height); height: var(--ayer-control-height); padding: 6px 10px; border: 1px solid #b0163f; border-radius: 8px; background: #b0163f; color: #fff; font: 600 13px/18px var(--ayer-ui-font); }
 :is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button .mantine-Button-section) { margin-inline-end: 4px; }
 :is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) { border-color: #8f1233; background: #8f1233; color: #fff; }
 .panel .content :global(.mantine-Table-scrollContainer),
@@ -75,7 +75,7 @@
 .panel .content :global(thead > tr > th button svg) { width: 14px !important; height: 14px !important; }
 .panel .content :global(tbody > tr > td) { height: var(--list-row-height, 48px); padding: var(--list-cell-padding, 10px) 16px !important; border-bottom: 1px solid #eaecf0; vertical-align: middle; }
 .panel .content :global(tbody > tr:last-child > td) { border-bottom: 0; }
-.panel .content :global(tbody > tr > td:first-child) { width: 64px; min-width: 56px; font: 500 12px/16px var(--ayer-code-font) !important; }
+.panel .content :global(tbody > tr > td:first-child) { width: 64px; min-width: 56px; font: 400 14px/20px var(--ayer-ui-font) !important; }
 .panel .content :global(table tr > [data-export-select]:first-child) { width: 44px; min-width: 44px; padding-inline: 14px !important; }
 .panel .content :global(tbody > tr > td:has(> .mantine-Group-root > .mantine-ThemeIcon-root)) { min-width: 205px; }
 .panel .content :global(tbody > tr > td > .mantine-Group-root:has(> .mantine-ThemeIcon-root)) { flex-wrap: nowrap; }

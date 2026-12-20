@@ -1,7 +1,7 @@
 import { menuSpecs } from "@/lib/menu-list-specs";
 import { menuQueries } from "./menu-page";
 import { reportQuery } from "./report-page";
-import { propertyQueries, unitDirectoryQuery } from "./property-page";
+import { propertyQueries } from "./property-page";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import { appDayjs } from "@/lib/date-time";
@@ -40,6 +40,7 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
     const target = menuDashboards[page];
     const sources = visibleDashboardSources(target, session);
     if (!sources.length) return;
+    if (["property", "maintenance", "visitors", "residents", "billing"].includes(page)) return;
     if (page === "amenities") {
       const month = appDayjs().format("YYYY-MM");
       return read(["amenity-calendar", month], "/api/amenity-calendar?month=" + month);
@@ -54,17 +55,6 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
       queryKey: ["menu-summary", focus.url, "trend"], queryFn: () => menuSummary(focus.url, true),
       staleTime: 60_000, retry: false,
     });
-    if (page === "property" || page === "residents") {
-      const resource = page === "property" ? "units" : "residents";
-      if (sources.some(source => source.id === resource)) {
-        if (resource === "units") void client.prefetchQuery({ ...unitDirectoryQuery, retry: false });
-        else void client.prefetchQuery({ ...menuQueries("residents", { page: 1, size: 100, scope: "directory" }).page, retry: false });
-      }
-    }
-    if (page === "visitors") {
-      read(["visitor-dashboard", "active-passes"], "/api/visitor-dashboard");
-      list("visitor-approvals", { status: "Pending", take: "1" });
-    }
     return;
   }
 

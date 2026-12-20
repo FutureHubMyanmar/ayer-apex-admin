@@ -128,7 +128,7 @@ export default function FloorsPage() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
         action={<Button component={Link} href="/dashboard/floors/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Empty"]} />
+      <ResourceListSummary resource="floors" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Empty"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, ["floor", "code"], "building", "units", "type"] }}

@@ -156,10 +156,10 @@ export default function ResidentDirectoryPage() {
         </Button>} />
 
       <StatisticCards cards={[
-        { label: lang === "mm" ? "စုစုပေါင်း" : "Total Residents", value: mockData.length, tone: "neutral" },
-        { label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length, tone: "success" },
-        { label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length, tone: "info" },
-        { label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length, tone: "warning" },
+        { metric: "residents", label: lang === "mm" ? "စုစုပေါင်း" : "Total Residents", value: mockData.length, tone: "neutral" },
+        { metric: "Active", label: lang === "mm" ? "အသုံးပြုဆဲ" : "Active", value: mockData.filter((row) => row.status === "Active").length, tone: "success" },
+        { metric: "owners", label: lang === "mm" ? "အိမ်ရှင်" : "Owners", value: mockData.filter((row) => row.residentType === "Owner").length, tone: "info" },
+        { metric: "tenants", label: lang === "mm" ? "အိမ်ငှား" : "Tenants", value: mockData.filter((row) => row.residentType === "Tenant").length, tone: "warning" },
       ].map((card, index) => ({ ...card, value: (metadata.isLoading || pageData.isLoading) || (metadata.error || pageData.error) ? "—" : card.value,
         note: (metadata.isLoading || pageData.isLoading) || (metadata.error || pageData.error) ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />

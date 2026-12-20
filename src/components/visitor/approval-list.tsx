@@ -131,10 +131,12 @@ export function ApprovalList() {
   const filtered = pageData.rows;
   const totalPages = Math.max(1, Math.ceil(pageData.total / pageSize));
   const currentPage = Math.min(page, totalPages);
+  const listLoading = pageData.isLoading || metadata.isLoading;
+  const listError = pageData.isError || metadata.isError;
   useEffect(() => {
-    if (contextReady && !(pageData.isLoading || metadata.isLoading) && !(pageData.isError || metadata.isError) && page > totalPages) setPage(totalPages);
-  }, [contextReady, (pageData.isLoading || metadata.isLoading), (pageData.isError || metadata.isError), page, totalPages]);
-  const visible = contextReady && !(pageData.isError || metadata.isError) ? filtered : [];
+    if (contextReady && !listLoading && !listError && page > totalPages) setPage(totalPages);
+  }, [contextReady, listLoading, listError, page, totalPages]);
+  const visible = contextReady && !listError ? filtered : [];
   const first = pageData.total ? (currentPage - 1) * pageSize + 1 : 0;
   const last = Math.min(currentPage * pageSize, pageData.total);
   const hasSelectFilters = dateRange.active || Boolean(unit) || status !== "All";
@@ -188,10 +190,10 @@ export function ApprovalList() {
     : { button: "Columns", title: "Show columns", showAll: "Show all", storageError: "Column preferences could not be saved in this browser.", minimumOne: "Keep at least one data column visible." };
   const countStatus = (name: string) => summary.data?.statuses.find((entry) => entry.name === name)?.value ?? 0;
   const cards = [
-    { label: t.total, count: summary.data?.total, tone: "neutral" },
-    { label: t.pending, count: summary.data ? countStatus("Pending") : undefined, tone: "warning" },
-    { label: t.approved, count: summary.data ? countStatus("Approved") : undefined, tone: "success" },
-    { label: t.rejected, count: summary.data ? countStatus("Rejected") : undefined, tone: "error" },
+    { metric: "records", label: t.total, count: summary.data?.total, tone: "neutral" },
+    { metric: "Pending", label: t.pending, count: summary.data ? countStatus("Pending") : undefined, tone: "warning" },
+    { metric: "Approved", label: t.approved, count: summary.data ? countStatus("Approved") : undefined, tone: "success" },
+    { metric: "Rejected", label: t.rejected, count: summary.data ? countStatus("Rejected") : undefined, tone: "error" },
   ];
   const message = !contextReady || (pageData.isLoading || metadata.isLoading) ? t.loading : (pageData.isError || metadata.isError) ? <>{t.failed} <UnstyledButton className={styles.retry} onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</UnstyledButton></> : !pageData.total ? hasFilters ? t.noMatch : t.empty : undefined;
 
@@ -201,7 +203,7 @@ export function ApprovalList() {
       <div className={`${styles.heading} ${approvalStyles.heading}`}>
         <div><h1 id="approval-list-title">{t.title}</h1><p>{t.subtitle}</p></div>
       </div>
-      <StatisticCards cards={cards.map(card => ({ label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.count === undefined ? "—" : `${card.count} ${t.entries}`, tone: card.tone }))} />
+      <StatisticCards cards={cards.map(card => ({ metric: card.metric, label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.count === undefined ? "—" : `${card.count} ${t.entries}`, tone: card.tone }))} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}
     </section>
 

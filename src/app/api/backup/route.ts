@@ -37,7 +37,7 @@ export const GET = handle(async (req: Request) => {
   return new Response(body, {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="sky-haven-backup-${dayjs().format("YYYYMMDD-HHmm")}.json"`,
+      "Content-Disposition": `attachment; filename="ayer-apex-backup-${dayjs().format("YYYYMMDD-HHmm")}.json"`,
     },
   });
 });

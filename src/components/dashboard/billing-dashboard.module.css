@@ -1,0 +1,70 @@
+.root {
+  --received: light-dark(#526d87,#9db6d4);
+  --surface: light-dark(#fff,#252426);
+  --line: light-dark(#e6e1df,#494348);
+  --gauge-low: #eed3da;
+  --gauge-mid: #de9cae;
+  --gauge-high: #c96784;
+  border-radius: 14px;
+}
+.subtitle { color: var(--overview-muted); margin: 3px 2px 0; }
+.strip,.chartHeader,.legend,.item,.collection { display: flex; align-items: center; gap: 10px; }
+.strip { justify-content: center; flex-wrap: wrap; background: var(--tint); color: var(--red); font-size: 1.06em; border-radius: 8px; padding: 7px 14px; font-weight: 650; }
+.strip span + span { border-left: 1px solid var(--red); padding-left: 10px; }
+.charts,.split { display: grid; gap: 12px; }
+.charts { grid-template-columns: 1.5fr 1fr; }
+.split { grid-template-columns: 1.15fr 1fr; }
+.chartHeader { justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.page .chartHeader h2 { margin: 0; }
+.legend { font-size: .9em; }
+.legend span::before,.collection i {
+  content: ""; display: inline-block; width: 1em; height: 1em; border-radius: 3px; vertical-align: middle; flex: none;
+}
+.legend span::before { margin-right: 6px; background: var(--red); }
+.legend span + span::before { background: var(--received); }
+.monthly { display: flex; position: relative; flex: 1; min-height: 116px; margin: 12px 2px 24px 34px; border-left: 1px solid var(--line); font-size: .84em; }
+.gridline { position: absolute; width: 100%; border-bottom: 1px solid var(--line); }
+.gridline span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); }
+.month { display: flex; align-items: flex-end; justify-content: center; flex: 1; position: relative; gap: 3%; }
+.month > div { position: relative; background: var(--red); width: 39%; border-radius: 2px 2px 0 0; }
+.month > div + div { background: var(--received); }
+.month span,.month b { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; bottom: calc(100% + 2px); white-space: nowrap; }
+.month b { bottom: -22px; }
+.collection { justify-content: space-evenly; flex: 1; flex-wrap: wrap; gap: 1.4cqw; }
+.ring { display: grid; aspect-ratio: 1; width: clamp(126px,12.5cqw,180px); border-radius: 50%; padding: clamp(19px,2.15cqw,32px); }
+.ring strong { display: grid; place-content: center; border-radius: 50%; background: var(--surface); font-size: clamp(20px,2cqw,28px); }
+.collection > div:last-child { flex: 1 1 155px; max-width: 270px; }
+.item { padding: 7px 4px; }
+.item + .item { border-top: 1px solid var(--line); }
+.item b { margin-left: auto; }
+.page a.item:hover { color: var(--red); }
+.item svg { flex: none; color: var(--red); }
+a.item b { border-radius: 14px; background: var(--tint); color: var(--red); min-width: 4.5em; text-align: center; padding: 1px 8px; }
+.category { display: grid; align-content: center; flex: 1; gap: 10px; }
+.category > div { display: grid; align-items: center; grid-template-columns: minmax(95px,26%) 1fr; gap: 10px; }
+.category > div > div { margin-right: 4.7em; }
+.category > div > div > div { position: relative; height: 1em; background: var(--red); border-radius: 0 3px 3px 0; }
+.category b { position: absolute; top: 50%; left: calc(100% + 7px); transform: translateY(-50%); }
+.page .payments :is(th,td) { text-align: left; }
+.page .payments :is(th,td):nth-child(4) { text-align: right; font-weight: 650; }
+.page .payments tbody th { font-weight: 600; }
+.payments span { display: inline-block; background: var(--tint); color: var(--red); min-width: 6em; border-radius: 12px; padding: 2px 8px; text-align: center; font-weight: 600; }
+.payments [data-paid=true] { color: var(--received); background: light-dark(#eaf0f6,#323c49); }
+.electricity { composes: overview from "./overview-style.module.css"; }
+.electricity > section { padding: var(--overview-padding); border: 1px solid var(--overview-line); border-radius: 12px; box-shadow: var(--overview-shadow); }
+.root .links { margin-top: 12px; }
+@container (max-width: 960px) {
+  .charts,.split { grid-template-columns: minmax(0,1fr); }
+  .collection { justify-content: center; gap: 5cqw; }
+}
+@container (max-width: 740px) {
+  .strip { justify-content: flex-start; gap: 5px; }
+  .strip span + span { border: 0; padding-left: 0; }
+  .strip span { width: 100%; }
+}
+@container (max-width: 540px) {
+  .month span { display: none; }
+  .month b { font-size: 9px; }
+  .monthly { margin-left: 25px; }
+  .collection > div:last-child { flex-basis: 140px; }
+}

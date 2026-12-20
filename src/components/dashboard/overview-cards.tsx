@@ -4,9 +4,10 @@ import {
   IconWifi, IconDeviceTv,
   IconRouter, IconCalendar, IconMessage, IconSpeakerphone, IconBell, IconBroadcast, IconTruck, IconQrcode, IconUserCheck,
   IconArrowBackUp, IconBolt, IconChartBar, IconClock, IconTools,
-  IconHistory, IconKey, IconArrowRight, IconBriefcase, IconBuilding, IconClipboardList, IconCreditCard,
+  IconHistory, IconKey, IconBriefcase, IconBuilding, IconClipboardList, IconCreditCard,
   IconArrowsExchange, IconUser, IconBuildingEstate, IconDoor, IconFileText, IconFolder, IconReceipt, IconSettings, IconStack, IconUsers, IconWallet,
 } from "@tabler/icons-react";
+import stats from "@/components/admin-ui/statistic-cards.module.css";
 import styles from "./overview-cards.module.css";
 
 const icons: Record<string, typeof IconSettings> = {
@@ -59,33 +60,33 @@ const icons: Record<string, typeof IconSettings> = {
 };
 
 type Card = {
-  id: string;
+  id?: string;
+  title?: string;
   href: string;
   label: string;
-  value: string;
+  value: ReactNode;
   note?: ReactNode;
   icon?: typeof IconSettings;
-  active: boolean;
+  active?: boolean;
   description?: string;
-  tone?: "warning" | "info" | "rose";
+  tone?: string;
 };
 
-export function OverviewCards({ cards, view }: { cards: Card[]; view: string }) {
+export function OverviewCards({ cards, view }: { cards: Card[]; view?: string }) {
   return <div className={styles.container}>
     <div className={styles.grid} data-count={cards.length}>
       {cards.map(card => {
-        const Icon = card.icon ?? icons[card.id] ?? IconSettings;
-        return <Link key={card.id} href={card.href} className={styles.card} title={view}>
-          <span className={styles.title}>
-            <span className={styles.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
+        const Icon = card.icon ?? icons[card.id ?? ""] ?? IconSettings;
+        return <Link key={card.id ?? card.label} href={card.href} prefetch={false} data-overview-card className={styles.card} title={card.title ?? view}>
+          <span className={[stats.label, styles.title].join(" ")}>
+            <span className={stats.icon}><Icon size={18} stroke={1.8} aria-hidden /></span>
             {card.label}
-            <IconArrowRight className={styles.arrow} size={16} aria-hidden />
           </span>
-          <span className={styles.metrics}>
-            <strong>{card.value}</strong>
-            {card.note != null && <span className={card.tone ? styles[card.tone] : card.active ? styles.active : styles.note}>{card.note}</span>}
+          <span className={[stats.valueRow, styles.metrics].join(" ")}>
+            <strong data-statistic-value>{card.value}</strong>
+            {card.note != null && <span className={[stats.badge, stats[card.tone ?? (card.active ? "info" : "neutral")]].join(" ")}>{card.note}</span>}
           </span>
-          {card.description && <span className={styles.description}>{card.description}</span>}
+          {card.description && <span className={[stats.description, styles.description].join(" ")}>{card.description}</span>}
         </Link>;
       })}
     </div>

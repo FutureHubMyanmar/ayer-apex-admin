@@ -12,6 +12,7 @@ import { appDayjs } from "@/lib/date-time";
 import type { DashboardSource } from "@/lib/menu-dashboards";
 import { MonthCalendar } from "./month-calendar";
 import styles from "./schedule.module.css";
+import overview from "./overview-style.module.css";
 
 const statusColors = { Pending: "orange", Approved: "grape", Confirmed: "teal", Completed: "green", Cancelled: "gray", Rejected: "red" };
 const statusNames = { Pending: "စောင့်ဆိုင်းဆဲ", Approved: "ခွင့်ပြုပြီး", Confirmed: "အတည်ပြုပြီး", Completed: "ပြီးဆုံး", Cancelled: "ပယ်ဖျက်ပြီး", Rejected: "ငြင်းပယ်ပြီး" };
@@ -55,13 +56,13 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
   }), [month, query.data]);
 
   return (
-    <Stack gap="md" className={`${styles.schedulePage} ${styles.booking}`}>
+    <Stack gap="md" className={`${styles.schedulePage} ${overview.overview} ${styles.booking}`}>
       <VisitorBreadcrumb />
       <Group justify="space-between" gap="xs">
         <Title order={1} size="h2">{t.title}</Title>
         <Group gap={6} c="dimmed"><IconClock size={16} aria-hidden /><Text size="sm">{t.time}</Text></Group>
       </Group>
-      <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={styles.schedulePanel}>
+      <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={[styles.schedulePanel,overview.surface].join(" ")}>
         {query.isError && <Alert mb="sm" color="red" title={t.unavailable}><Button size="compact-xs" onClick={() => void query.refetch()}>{t.retry}</Button></Alert>}
         <MonthCalendar events={events} today={today} selectedDay={selectedDay} onSelectDay={setSelectedDay}
           legend={Object.entries(statusColors).filter(([status]) => events.some(event => event.status === status)).map(([status, color]) =>

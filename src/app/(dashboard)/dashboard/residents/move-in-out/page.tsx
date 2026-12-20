@@ -110,7 +110,7 @@ export default function MoveInOutPage() {
           Create Move In / Move Out
         </Button>} />
 
-      <ResourceListSummary rows={mockData} loading={(metadata.isLoading || pageData.isLoading)} error={(metadata.error || pageData.error)} statuses={["Pending", "Approved", "Completed"]} />
+      <ResourceListSummary resource="records" rows={mockData} loading={(metadata.isLoading || pageData.isLoading)} error={(metadata.error || pageData.error)} statuses={["Pending", "Approved", "Completed"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "type", "residentName", "unit", "date", "status"] }}

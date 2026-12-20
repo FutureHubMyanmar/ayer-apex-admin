@@ -121,7 +121,7 @@ export default function BuildingsPage() {
         breadcrumb={<VisitorBreadcrumb />}
         action={<Button component={Link} href="/dashboard/buildings/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Under Maintenance"]} />
+      <ResourceListSummary resource="buildings" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Under Maintenance"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, ["code", "name"], "floors", "units", "status"] }}

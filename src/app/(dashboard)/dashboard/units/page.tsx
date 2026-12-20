@@ -134,7 +134,7 @@ export default function UnitsPage() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
         action={<Button component={Link} href="/dashboard/units/create" leftSection={<IconPlus size={16} />} className={styles.createButton}>{t.addBtn}</Button>} />
 
-      <ResourceListSummary rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Occupied", "Available", "Maintenance"]} />
+      <ResourceListSummary resource="units" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>
 
       <ResourceListPanel exportSource={{ rows: list.exportRows, columns: [null, "code", "floor", "type", "status", "resident"] }}

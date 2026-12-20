@@ -92,9 +92,9 @@ export default function ReportsPage() {
       </Stack>
 
       <StatisticCards cards={[
-        { label: t.stats.occupancy.label, value: r ? `${r.occupancy.rate}%` : "?", description: r ? t.stats.occupancy.detail(r.occupancy.occupied, r.occupancy.total) : undefined },
-        { label: t.stats.revenue.label, value: r?.revenue.value ?? "?", description: r ? <Trend diff={r.revenue.diff} unit="%" label={t.vsLastMonth} /> : undefined },
-        { label: t.stats.efficiency.label, value: !r ? "?" : r.efficiency.rate == null ? "?" : `${r.efficiency.rate}%`, description: !r ? undefined : r.efficiency.rate == null ? t.stats.efficiency.none : r.efficiency.diff == null ? t.stats.efficiency.detail : <Trend diff={r.efficiency.diff} unit=" pts" label={t.vsLastMonth} /> },
+        { metric: "occupancy", label: t.stats.occupancy.label, value: r ? `${r.occupancy.rate}%` : "?", description: r ? t.stats.occupancy.detail(r.occupancy.occupied, r.occupancy.total) : undefined },
+        { metric: "revenue", label: t.stats.revenue.label, value: r?.revenue.value ?? "?", description: r ? <Trend diff={r.revenue.diff} unit="%" label={t.vsLastMonth} /> : undefined },
+        { metric: "efficiency", label: t.stats.efficiency.label, value: !r ? "?" : r.efficiency.rate == null ? "?" : `${r.efficiency.rate}%`, description: !r ? undefined : r.efficiency.rate == null ? t.stats.efficiency.none : r.efficiency.diff == null ? t.stats.efficiency.detail : <Trend diff={r.efficiency.diff} unit=" pts" label={t.vsLastMonth} /> },
       ]} />
 
       <Stack gap="sm">
