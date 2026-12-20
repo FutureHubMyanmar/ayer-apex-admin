@@ -18,7 +18,6 @@ import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import s from "./property-dashboard.module.css";
 import o from "./operations-dashboard.module.css";
 
-const VisitorTools = dynamic(()=>import("@/components/visitor/visitor-dashboard").then(m=>m.VisitorDashboard));
 const Reports = dynamic(()=>import("./menu-dashboard").then(m=>m.MenuDashboardView));
 type Report = OperationsData["report"];
 type Grid = Report["floors"];
@@ -107,6 +106,7 @@ export function OperationsDashboard({initial,dates,sources}:{initial:OperationsD
     <div className={s.page+" "+o.page} aria-busy={query.isFetching}>
       <header>
         <h1>{t(service?"Maintenance Dashboard":"Visitor Dashboard")}</h1>
+        {service && <p>{mm?"ပြုပြင်ရန် တောင်းဆိုမှုများ၊ ရက်လွန်နေသော အလုပ်များနှင့် ကြိုတင်ထိန်းသိမ်းရေး အစီအစဉ်များကို ကြည့်ရှုပါ။":"Track service requests, overdue tasks and preventive maintenance."}</p>}
         {!service && <p>{mm?"ဧည့်သည်ဝင်ရောက်မှု၊ လက်ရှိအတွင်းရှိ ဧည့်သည်များနှင့် အခန်းအလိုက် လာရောက်မှုများကို ကြည့်ရှုပါ။":"Track arrivals, see who’s inside and review visits by unit."}</p>}
       </header>
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
@@ -143,14 +143,13 @@ export function OperationsDashboard({initial,dates,sources}:{initial:OperationsD
             <section>{heading("Visitor log")}<DataTable grid={r.log} log empty={empty}/></section>
           </div>
         </>}
-        <small>{r.notes.join(" ")}</small>
+        {service && <small>{r.notes.join(" ")}</small>}
       </>}
-      <nav><button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Show"} {service?"maintenance reports":"visitor search & reports"}</button>
-        {service?<Link href="/dashboard/maintenance/orders">Work orders</Link>:<>
-          <Link href="/dashboard/visitors/registration">Register visitor</Link><Link href="/dashboard/visitors/approval">Approvals</Link><Link href="/dashboard/visitors/delivery">Deliveries</Link>
-        </>}
-      </nav>
+      {service && <nav>
+        <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Show"} maintenance reports</button>
+        <Link href="/dashboard/maintenance/orders">Work orders</Link>
+      </nav>}
     </div>
-    {expanded&&(service?<Reports menu="maintenance" config={menuDashboards.maintenance} sources={sources}/>:<VisitorTools/>)}
+    {service && expanded && <Reports menu="maintenance" config={menuDashboards.maintenance} sources={sources}/>}
   </div>;
 }

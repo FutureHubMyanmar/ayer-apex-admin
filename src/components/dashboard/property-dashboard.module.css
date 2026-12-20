@@ -13,18 +13,13 @@
   gap: var(--overview-gap);
   margin-bottom: 12px;
 }
-.page :is(header, nav, h2, button, label), .filters, .breakdown, .breakdown p {
+.page :is(header, nav, h2, button), .breakdown, .breakdown p {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 .page header { flex-direction: column; align-items: flex-start; gap: 3px; margin: 0 2px 3px; }
 .page a { color: inherit; text-decoration: none; }
-.filters { composes: surface from "./overview-style.module.css"; flex-wrap: wrap; font: 500 13px/18px var(--ayer-ui-font); }
-.filters label { flex: 1 1 auto; min-width: 0; }
-.filters label:first-child { gap: 5px; }
-.filters label + label { padding-left: 2cqw; border-left: 1px solid var(--line); }
-.filters svg { width: 20px; height: 20px; flex: none; stroke-width: 1.65; }
 .page :is(input,select,button) {
   font: inherit;
   font-weight: 600;
@@ -35,40 +30,6 @@
   min-width: 0;
   border-radius: 7px;
   cursor: pointer;
-}
-.filters { --ayer-control-height: 30px; }
-.filters :is(input,select) { height: var(--ayer-control-height); }
-.filters select { width: 100%; max-width: 19cqw; }
-.filters input { padding: 4px 2px; border: none; }
-.property .filters {
-  --ayer-control-height: 32px;
-  display: grid;
-  grid-template-columns: minmax(340px, 1.45fr) repeat(2, minmax(0, 1fr)) auto;
-  gap: 10px;
-}
-.property .filters label { gap: 8px; }
-.property .filters label + label { padding-left: 1.4cqw; }
-.property .filters :is(input,select) {
-  flex: 1;
-  width: 100%;
-  max-width: none;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.property .filters button { justify-self: end; }
-@container (max-width: 980px) {
-  .property .filters { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
-  .property .filters label:first-child { grid-column: 1 / -1; }
-  .property .filters label + label { padding: 0; border: none; }
-  .property .filters button { grid-column: auto; }
-}
-@container (max-width: 560px) {
-  .property .filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
-  .property .filters label { gap: 4px; }
-  .property .filters :is(input,select) { padding-inline: 4px; }
-  .property .filters label:first-child svg { display: none; }
-  .property .filters button { grid-column: 1 / -1; }
 }
 .page button:not([data-export-button]) { color: var(--red); border-color: currentColor; padding-inline: 18px; justify-content: center; }
 .page button:not([data-export-button]):hover { background: var(--tint); border-color: var(--red); }
@@ -112,16 +73,8 @@
   .upper,.lower { grid-template-columns: minmax(0,1fr); }
   .drawing { width: min(46%,140px); }
   .ring { padding: 18px; }
-  .filters { display: grid; grid-template-columns: 1fr 1fr; }
-  .filters label:first-child { grid-column: 1 / -1; }
-  .filters select { max-width: none; }
-  .filters label + label { padding-left: 0; border: none; }
-  .filters button { grid-column: 1 / -1; }
 }
 @container (max-width: 620px) {
-  .filters label { gap: 4px; }
-  .filters input { flex: 1; width: 100%; font-size: 12px; }
-  .filters select { padding-inline: 4px; }
   .towers article { gap: 24px; }
   .towers article + article { border-left: 0; }
   .page :is(th,td) { padding-inline: 7px; }

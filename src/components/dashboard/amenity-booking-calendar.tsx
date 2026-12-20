@@ -1,6 +1,5 @@
 "use client";
 
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useMemo, useState } from "react";
 import { IconClock } from "@tabler/icons-react";
 import { Alert, Button, Group, Paper, Stack, Text, Title } from "@mantine/core";
@@ -57,7 +56,6 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
 
   return (
     <Stack gap="md" className={`${styles.schedulePage} ${overview.overview} ${styles.booking}`}>
-      <VisitorBreadcrumb />
       <Group justify="space-between" gap="xs">
         <Title order={1} size="h2">{t.title}</Title>
         <Group gap={6} c="dimmed"><IconClock size={16} aria-hidden /><Text size="sm">{t.time}</Text></Group>

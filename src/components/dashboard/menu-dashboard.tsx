@@ -12,7 +12,7 @@ import {
   Alert, Badge, Box, Button, Center, Grid, Group, Paper, Progress, Select,
   Skeleton, Stack, Text, Title,
 } from "@mantine/core";
-import { IconChartBar, IconChartPie, IconLayoutDashboard, IconRefresh, IconPlus } from "@tabler/icons-react";
+import { IconChartBar, IconChartPie } from "@tabler/icons-react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { DashboardChartContainer } from "./dashboard-chart-container";
@@ -24,7 +24,6 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { ApiError } from "@/lib/client/api";
 import type { DashboardLabel, DashboardSource, MenuDashboard } from "@/lib/menu-dashboards";
 import classes from "./menu-dashboard.module.css";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { unitDirectoryQuery } from "@/lib/client/property-page";
 import { menuQueries } from "@/lib/client/menu-page";
 import { type ResourceRow } from "@/lib/client/use-resource";
@@ -37,7 +36,7 @@ const retry = (attempt: number, error: Error) =>
 
 const words = {
   en: {
-    dashboard: "MODULE OVERVIEW", refresh: "Refresh", records: "records", view: "View records",
+    records: "records", view: "View records",
     analyze: "Analyze", status: "Status breakdown", stored: "Current stored statuses",
     activity: "Monthly record activity", months: "Last 6 months · Myanmar time",
     created: "New records", updated: "Updated sections", logged: "Access events",
@@ -55,7 +54,7 @@ const words = {
     storedNote: "Statuses are saved values; expiry and overdue rules may be shown separately on the detail pages.",
   },
   mm: {
-    dashboard: "ကဏ္ဍအကျဉ်းချုပ်", refresh: "ပြန်လည်ရယူရန်", records: "မှတ်တမ်း", view: "စာရင်းကြည့်ရန်",
+    records: "မှတ်တမ်း", view: "စာရင်းကြည့်ရန်",
     analyze: "ခွဲခြမ်းကြည့်ရန်", status: "အခြေအနေအလိုက်", stored: "လက်ရှိသိမ်းထားသော အခြေအနေများ",
     activity: "လစဉ်မှတ်တမ်းအရေအတွက်", months: "နောက်ဆုံး ၆ လ · မြန်မာစံတော်ချိန်",
     created: "မှတ်တမ်းအသစ်များ", updated: "ပြင်ဆင်ထားသောကဏ္ဍများ", logged: "ဝင်ရောက်မှုမှတ်တမ်းများ",
@@ -145,11 +144,6 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
   const trend = detail.data?.trend.map(item => ({
     ...item, name: dayjs(`${item.month}-01`).format("MMM YY"),
   })) ?? [];
-  const create = menu === "property" && sources.some(source => source.id === "buildings")
-    ? { href: "/dashboard/buildings/create", label: lang === "mm" ? "အဆောက်အအုံ အသစ်ထည့်ရန်" : "Create Building" }
-    : menu === "residents" && sources.some(source => source.id === "residents")
-      ? { href: "/dashboard/residents/directory/create", label: lang === "mm" ? "နေထိုင်သူ အသစ်ထည့်ရန်" : "Create Resident" }
-      : null;
   const directory = menu === "property" ? units : menu === "residents" ? residents : null;
   const directoryEnabled = menu === "property" ? sources.some(source => source.id === "units") : menu === "residents" && sources.some(source => source.id === "residents");
   const [directoryTab, setDirectoryTab] = useState("");
@@ -186,27 +180,12 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
   ];
 
   return (
-    <Stack gap="md" className={classes.page}>
-      <VisitorBreadcrumb />
+    <Stack gap="md" className={classes.page} aria-busy={busy}>
       <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
-        <Group justify="space-between" align="flex-start" gap="lg">
-          <Box maw={820}>
-            <Group gap="xs" mb="sm">
-              <IconLayoutDashboard size={18} />
-              <Text size="xs" fw={700} style={{ letterSpacing: 1.5 }}>{t.dashboard}</Text>
-            </Group>
-            <Title order={1} size="h2" mb="xs">{label(config.title)}</Title>
-            <Text size="md" className={classes.heroDescription}>{label(config.description)}</Text>
-          </Box>
-          <Group gap="xs">
-            <Button variant="default" leftSection={<IconRefresh size={16} />} loading={busy} onClick={() => void refresh()}>
-              {t.refresh}
-            </Button>
-            {create && <Button component={Link} href={create.href} color="#b0163f" leftSection={<IconPlus size={16} />}>
-              {create.label}
-            </Button>}
-          </Group>
-        </Group>
+        <Box maw={820}>
+          <Title order={1} size="h2" mb="xs">{label(config.title)}</Title>
+          <Text size="md" className={classes.heroDescription}>{label(config.description)}</Text>
+        </Box>
         {lastFetched > 0 && <Text size="xs" mt="lg" className={classes.heroDescription}>
           {t.updatedAt}: {dayjs(lastFetched).format("DD MMM YYYY, HH:mm")} MMT
         </Text>}

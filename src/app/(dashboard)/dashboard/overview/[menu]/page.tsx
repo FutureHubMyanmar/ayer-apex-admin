@@ -26,7 +26,7 @@ export default async function MenuDashboardPage({ params }: { params: { menu: st
     const now = appDayjs();
     const dates = { start: now.startOf("month").format("YYYY-MM-DD"), end: now.format("YYYY-MM-DD") };
     const initial = await billingOverview(session, dates);
-    return <BillingDashboard initial={initial} dates={dates} sources={sources} />;
+    return <BillingDashboard initial={initial} dates={dates} />;
   }
   if (params.menu === "residents") {
     const now = appDayjs();
@@ -38,7 +38,7 @@ export default async function MenuDashboardPage({ params }: { params: { menu: st
     const now = appDayjs();
     const dates = { start: now.startOf("month").format("YYYY-MM-DD"), end: now.format("YYYY-MM-DD") };
     const initial = await propertyOverview(session, dates);
-    return <PropertyDashboard initial={initial} dates={dates} sources={sources} />;
+    return <PropertyDashboard initial={initial} dates={dates} />;
   }
   if (params.menu === "amenities") return <AmenityBookingCalendar sources={sources} />;
   if (params.menu === "visitors" && !session.user.permissions?.includes("visitors")) return <VisitorDashboard />;

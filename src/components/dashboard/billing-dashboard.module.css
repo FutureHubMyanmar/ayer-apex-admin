@@ -52,7 +52,6 @@ a.item b { border-radius: 14px; background: var(--tint); color: var(--red); min-
 .payments [data-paid=true] { color: var(--received); background: light-dark(#eaf0f6,#323c49); }
 .electricity { composes: overview from "./overview-style.module.css"; }
 .electricity > section { padding: var(--overview-padding); border: 1px solid var(--overview-line); border-radius: 12px; box-shadow: var(--overview-shadow); }
-.root .links { margin-top: 12px; }
 @container (max-width: 960px) {
   .charts,.split { grid-template-columns: minmax(0,1fr); }
   .collection { justify-content: center; gap: 5cqw; }

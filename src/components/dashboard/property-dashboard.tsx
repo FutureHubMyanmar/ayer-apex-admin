@@ -3,19 +3,15 @@
 import { OverviewFilters } from "./overview-filters";
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { IconArmchair, IconBuildingSkyscraper, IconCirclePercentage, IconStack2, IconUsers } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
 import { exportCsv } from "@/lib/client/dashboard-csv";
 import { appDayjs } from "@/lib/date-time";
-import { menuDashboards, type DashboardSource } from "@/lib/menu-dashboards";
 import type { PropertyOverviewData as Data } from "@/lib/server/property-overview";
 import s from "./property-dashboard.module.css";
 
-const Directory = dynamic(() => import("./menu-dashboard").then(m => m.MenuDashboardView));
 type Dates = { start: string; end: string };
 type Scope = Dates & {tower: string; floor: string};
 const rate = (count: number, total: number) => total ? (count*100/total).toFixed(1)+"%" : "—";
@@ -58,11 +54,10 @@ function TowerDrawing({ occupied, total }: { occupied: number; total: number }) 
   </svg>;
 }
 
-export function PropertyDashboard({ initial, dates, sources }: { initial: Data; dates: Dates; sources: DashboardSource[] }) {
+export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Dates }) {
   const { lang } = useTranslation();
   const mm = lang === "mm";
   const [scope,setScope] = useState<Scope>({...dates,tower:"",floor:""});
-  const [expanded,setExpanded] = useState(false);
   const {start,end,tower,floor}=scope;
   const valid = !!start && !!end && start <= end;
   const query = useQuery({
@@ -86,7 +81,7 @@ export function PropertyDashboard({ initial, dates, sources }: { initial: Data; 
   const peak = Math.max(1,...(r?.bands.flatMap(b => b.counts) ?? []));
   const leading = r?.top[0];
   return <div className={s.container}>
-    <div className={`${s.page} ${s.property}`} aria-busy={query.isFetching}>
+    <div className={s.page} aria-busy={query.isFetching}>
       <header>
         <h1>{mm?"အိမ်ခြံမြေ ဒက်ရှ်ဘုတ်":"Property Dashboard"}</h1>
         <p>{mm?"တာဝါအလိုက် နေထိုင်မှုနှုန်း၊ အခန်းလွတ်များနှင့် ပြုပြင်ရန် တောင်းဆိုမှုများကို ကြည့်ရှုပါ။":"Compare occupancy, vacant units and service requests across towers."}</p>
@@ -136,14 +131,6 @@ export function PropertyDashboard({ initial, dates, sources }: { initial: Data; 
             <p className={s.empty}>{mm?"ဤကာလအတွင်း ပြုပြင်ရန် တောင်းဆိုမှု မရှိပါ။":"No residential service requests for this period."}</p>}
         </section>
       </div>}
-      <small>Occupancy is current. Facilities are site-wide. Dates apply to service requests in Myanmar time.</small>
-      <nav>
-        <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Show"} unit directory &amp; reports</button>
-        <Link href="/dashboard/buildings/create">Create Building</Link>
-        <Link href="/dashboard/3d-view">3D property view</Link>
-        <Link href="/dashboard/3d-view/tours">360° tours</Link>
-      </nav>
     </div>
-    {expanded && <Directory menu="property" config={menuDashboards.property} sources={sources}/>}
   </div>;
 }

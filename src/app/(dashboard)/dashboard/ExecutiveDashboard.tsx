@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { OverviewFilters } from "@/components/dashboard/overview-filters";
 import Details from "./DashboardDetails";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconHistory, IconAlertTriangle, IconUserCheck, IconBuildingSkyscraper, IconCoins, IconTool, IconUsers,
-  IconCalendarEvent, IconChevronRight, IconDownload, IconCar, IconBolt, IconSmartHome, IconRouter,
+  IconCalendarEvent, IconChevronRight, IconCar, IconBolt, IconSmartHome, IconRouter,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { exportCsv } from "@/lib/client/dashboard-csv";
@@ -36,7 +37,7 @@ function NearViewport({ children, id }: { children: ReactNode; id?: string }) {
 
 type Dates = { start: string; end: string };
 type Scope = Dates & { tower: string; floor: string };
-const dateFormat = "YYYY-MM-DD";
+
 const percent = (n: number, total: number) => total ? (100 * n / total).toFixed(1) + "%" : "—";
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -44,7 +45,6 @@ const number = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits:
 export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; initial?: ExecutiveData }) {
   const { lang } = useTranslation();
   const mm = lang === "mm";
-  const [preset, setPreset] = useState("month");
   const [scope, setScope] = useState<Scope>({ ...dates, tower: "", floor: "" });
   const { start, end, tower, floor } = scope;
   const valid = Boolean(start && end && start <= end);
@@ -60,15 +60,6 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
     retry: 1,
   });
   const data = query.data ?? initial;
-  const levels = new Map(data?.floors.filter(f => !tower || f.buildingId === tower).map(f => [f.level, f.name]));
-  function choose(value: string) {
-    setPreset(value);
-    if (value === "custom") return;
-    const now = appDayjs();
-    const last = now.subtract(1, "month");
-    const first = value === "last" ? last.startOf("month") : value === "year" ? now.startOf("year") : value === "today" ? now : now.startOf("month");
-    setScope({ ...scope, start: first.format(dateFormat), end: (value === "last" ? last.endOf("month") : now).format(dateFormat) });
-  }
   return <div data-dashboard-overview className={s.root}>
     <div className={s.frame}>
     <div className={s.layout} aria-busy={query.isFetching}>
@@ -76,24 +67,11 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
         <div><h1>{mm ? "စီမံခန့်ခွဲမှု အကျဉ်းချုပ်" : "Executive Dashboard"}</h1>
           <p>{mm ? "အဆောက်အအုံ၊ လုပ်ငန်းအခြေအနေနှင့် စီမံခန့်ခွဲမှုဆိုင်ရာ အချက်အလက်များ" : "Property performance, operational status and management insights."}</p>
         </div>
-        {data && <em>{mm ? "နောက်ဆုံးပြင်ဆင်ချိန်" : "Updated"} · {appDayjs(data.generatedAt).format("DD MMM YYYY, HH:mm")} MMT</em>}
       </header>
-      <div className={s.filters}>
-        <label>{mm ? "ကာလ" : "Reporting period"}<select value={preset} onChange={e => choose(e.target.value)}>
-          <option value="month">This Month</option><option value="last">Last Month</option>
-          <option value="today">Today</option><option value="year">This Year</option><option value="custom">Custom</option>
-        </select></label>
-        {(["start","end"] as const).map(k => <label key={k}>{k === "start" ? (mm ? "စတင်ရက်" : "Start Date") : (mm ? "ပြီးဆုံးရက်" : "End Date")}
-          <input type="date" value={scope[k]} required onChange={e => { setPreset("custom"); setScope({ ...scope, [k]: e.target.value }); }} />
-        </label>)}
-        <label>{mm ? "တာဝါ" : "Tower"}<select value={tower} onChange={e => setScope({ ...scope, tower: e.target.value, floor: "" })}>
-          <option value="">All towers</option>{data?.buildings.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select></label>
-        <label>{mm ? "အထပ်" : "Floor"}<select value={floor} onChange={e => setScope({ ...scope, floor: e.target.value })}>
-          <option value="">All floors</option>{Array.from(levels, ([level,name]) => <option key={level} value={level}>{name || "Floor " + level}</option>)}
-        </select></label>
-        <button type="button" data-export-button disabled={!valid || !data || query.isPlaceholderData || query.isError} onClick={() => data && download(data, scope)}><IconDownload size={16}/>{mm ? "ထုတ်ယူရန်" : "Export"}</button>
-      </div>
+      <OverviewFilters scope={scope} setScope={setScope} mm={mm}
+        d={data ?? { buildings: [], floors: [] }}
+        disabled={!valid || !data || query.isPlaceholderData || query.isError}
+        onExport={() => data && download(data, scope)} />
       {!valid ? <p role="alert">Choose a valid date range. Start date must be on or before end date.</p> :
         query.isError ? <p role="alert">Could not refresh the overview. <button onClick={() => query.refetch()}>Retry</button></p> :
         data && <Report data={data} scope={scope} mm={mm} />}

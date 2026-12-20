@@ -5,11 +5,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  IconArrowRight, IconArrowsLeftRight, IconCircleCheck, IconDownload, IconFileDescription,
-  IconFilePlus, IconPlus, IconRefresh, IconSearch, IconSend, IconUsers, IconUsersGroup,
+  IconArrowRight, IconArrowsLeftRight, IconCircleCheck, IconFileDescription,
+  IconFilePlus, IconSearch, IconSend, IconUsers, IconUsersGroup,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { appDayjs } from "@/lib/date-time";
+import { OverviewFilters } from "./overview-filters";
 import { api } from "@/lib/client/api";
 import { exportCsv } from "@/lib/client/dashboard-csv";
 import type { ResidentData } from "@/lib/server/resident-overview";
@@ -76,7 +76,6 @@ function initials(name:string) {
 export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Dates}) {
   const {lang}=useTranslation();
   const mm=lang==="mm";
-  const [preset,setPreset]=useState("month");
   const [scope,setScope]=useState<Scope>({...dates,tower:"",type:""});
   const [search,setSearch]=useState("");
   const {start,end,tower,type}=scope;
@@ -102,13 +101,6 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
     {icon:IconFilePlus,label:mm?"နေထိုင်သူအသစ်":"New resident records",value:d.created,note:period,href:directory},
     {icon:IconArrowsLeftRight,label:mm?"အပြောင်းအရွှေ့ တောင်းဆိုမှုများ":"Move requests created",value:d.moves,note:period,href:movePath},
   ];
-  function choose(value:string) {
-    setPreset(value);
-    if(value==="custom") return;
-    const now=appDayjs();
-    const first=value==="today"?now:value==="last"?now.subtract(1,"month").startOf("month"):now.startOf(value==="year"?"year":"month");
-    setScope({...scope,start:first.format("YYYY-MM-DD"),end:(value==="last"?first.endOf("month"):now).format("YYYY-MM-DD")});
-  }
   function download() {
     exportCsv([
       ["Resident Dashboard",start,end],["Tower",d.buildings.find(b=>b.id===tower)?.name??"All","Resident type",d.types.find(t=>t.id===type)?.name??"All"],
@@ -124,30 +116,14 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
       <header className={s.line}>
         <div><h1>{mm?"နေထိုင်သူ ဒက်ရှ်ဘုတ်":"Resident Dashboard"}</h1>
           <p>{mm?"နေထိုင်သူ၊ မိသားစုနှင့် အပြောင်းအရွှေ့မှတ်တမ်းများ":"Resident demographics, household records and move activity."}</p></div>
-        <div className={s.actions}>
-          <button onClick={()=>query.refetch()} disabled={!valid||query.isFetching}><IconRefresh/>{mm?"ပြန်ဖွင့်ရန်":"Refresh"}</button>
-          <Link className={s.create} prefetch={false} href={directory+"/create"}><IconPlus/>{mm?"နေထိုင်သူ ထည့်ရန်":"Create Resident"}</Link>
-        </div>
       </header>
-      <section className={s.filters}>
-        <div>
-          <label>Reporting period<select value={preset} onChange={e=>choose(e.target.value)}>
-            <option value="month">This Month</option><option value="last">Last Month</option>
-            <option value="today">Today</option><option value="year">This Year</option><option value="custom">Custom</option>
-          </select></label>
-          {(["start","end"] as const).map(key=><label key={key}>{key==="start"?"Start date":"End date"}
-            <input type="date" value={scope[key]} onChange={e=>{setPreset("custom");setScope({...scope,[key]:e.target.value});}}/></label>)}
-          <select aria-label="Tower" value={tower} onChange={e=>setScope({...scope,tower:e.target.value})}>
-            <option value="">All towers</option>{d.buildings.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          <select aria-label="Resident type" value={type} onChange={e=>setScope({...scope,type:e.target.value})}>
-            <option value="">All resident types</option>{d.types.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-          <button type="button" data-export-button disabled={!valid||query.isPlaceholderData||query.isError} onClick={download}><IconDownload/>Export</button>
-        </div>
-        {!valid && <p role="alert">Choose a start date on or before the end date.</p>}
-        {valid && query.isError && <p role="alert">Could not refresh resident records. Please retry.</p>}
-      </section>
+      <OverviewFilters resident scope={scope} setScope={setScope} d={d} mm={mm}
+        disabled={!valid || query.isPlaceholderData || query.isError} onExport={download} />
+      {!valid && <p role="alert">Choose a start date on or before the end date.</p>}
+      {valid && query.isError && <p role="alert">
+        {mm?"နေထိုင်သူမှတ်တမ်းများကို ရယူ၍မရပါ။":"Could not refresh resident records."}{" "}
+        <button type="button" onClick={()=>query.refetch()} disabled={query.isFetching}>{mm?"ပြန်ကြိုးစားရန်":"Retry"}</button>
+      </p>}
       {valid && !query.isError && <>
         <OverviewCards cards={stats.map(({note,...card})=>({...card,description:note}))} />
         <Charts towers={d.towers} mm={mm}/>

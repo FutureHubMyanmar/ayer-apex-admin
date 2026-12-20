@@ -3,7 +3,6 @@
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconFileInvoice, IconCoins, IconWallet, IconAlertTriangle,
@@ -13,14 +12,12 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { appDayjs } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
 import { exportCsv } from "@/lib/client/dashboard-csv";
-import { menuDashboards, type DashboardSource } from "@/lib/menu-dashboards";
 import type { BillingData } from "@/lib/server/billing-overview";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import { ElectricityGauges } from "./electricity-gauges";
 import s from "./property-dashboard.module.css";
 import b from "./billing-dashboard.module.css";
 
-const Reports = dynamic(()=>import("./menu-dashboard").then(m=>m.MenuDashboardView));
 const compact = new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
 const number = new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const path = "/dashboard/billing/";
@@ -95,10 +92,9 @@ function Collection({d}:{d:BillingData}) {
   </section>;
 }
 
-export function BillingDashboard({initial,dates,sources}:{initial:BillingData;dates:{start:string;end:string};sources:DashboardSource[]}) {
+export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{start:string;end:string}}) {
   const {lang}=useTranslation();
   const mm=lang==="mm";
-  const [expanded,setExpanded]=useState(false);
   const [scope,setScope]=useState<OverviewScope>({...dates,tower:"",floor:""});
   const {start,end,tower,floor}=scope;
   const valid=!!start&&!!end&&start<=end;
@@ -155,18 +151,10 @@ export function BillingDashboard({initial,dates,sources}:{initial:BillingData;da
             {!d.recent.length&&<tr><td colSpan={7}>No payments through this date.</td></tr>}</tbody>
           </table></div>
         </section>
-        <small>Collections are grouped by invoice month through the end date. Recent payments and review counts include earlier periods. Unmatched payments have no linked bill.</small>
       </>}
     </div>
     <div className={b.electricity}>
-        <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />
-      </div>
-    <div className={s.page+" "+b.links}>
-      <nav>
-        <button aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?"Hide":"Show"} additional billing reports</button>
-        <Link href={path+"invoice"}>Invoices</Link><Link href={path+"payments"}>Payments</Link><Link href={path+"reports"}>Financial reports</Link>
-      </nav>
+      <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />
     </div>
-    {expanded&&<Reports menu="billing" config={menuDashboards.billing} sources={sources} includeElectricity={false}/>}
   </div>;
 }

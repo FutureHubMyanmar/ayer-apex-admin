@@ -187,7 +187,9 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
     : billing ? t.noReadings(month) : emptyDescription;
 
   return (
-    <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined} p={compact ? 0 : { base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
+    <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined}
+      p={compact ? (showHeader ? undefined : 0) : { base: "sm", sm: "md" }}
+      radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
       <Stack gap={compact ? 2 : "md"}>
         {showHeader && <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>

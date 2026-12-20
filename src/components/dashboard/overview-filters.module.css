@@ -1,0 +1,44 @@
+.filters {
+  composes: surface from "./overview-style.module.css";
+  --ayer-control-height: 32px;
+  --field-line: light-dark(#e6e1df,#494348);
+  display: grid;
+  grid-template-columns: minmax(340px,1.45fr) repeat(2,minmax(0,1fr)) auto;
+  align-items: center;
+  gap: 10px;
+  font: 500 13px/18px var(--ayer-ui-font);
+}
+.filters .field, .filters .dates {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.filters .field { padding-left: 1.4cqw; border-left: 1px solid var(--field-line); }
+.filters svg { width: 20px; height: 20px; flex: none; stroke-width: 1.65; }
+.filters :is(.field,.dates) :is(input,select) {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: var(--ayer-control-height);
+  padding: 0 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  color: var(--overview-ink);
+  background: var(--overview-surface);
+  font: inherit;
+  cursor: pointer;
+}
+.filters button { justify-self: end; }
+@container (max-width: 980px) {
+  .filters { grid-template-columns: repeat(2,minmax(0,1fr)) auto; }
+  .filters .dates { grid-column: 1 / -1; }
+  .filters .field { padding: 0; border: none; }
+}
+@container (max-width: 560px) {
+  .filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .filters .field, .filters .dates { gap: 4px; }
+  .filters :is(.field,.dates) :is(input,select) { padding-inline: 4px; }
+  .filters .dates svg { display: none; }
+  .filters button { grid-column: 1 / -1; }
+}

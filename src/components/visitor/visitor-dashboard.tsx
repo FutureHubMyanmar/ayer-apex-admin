@@ -7,24 +7,22 @@ import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selec
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useListFilters } from "@/components/crud/use-list-filters";
 
-import { Button, Select, TextInput, UnstyledButton } from "@mantine/core";
+import { Button, Select, UnstyledButton } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useDebouncedValue } from "@mantine/hooks";
 import type { visitorLog } from "@/lib/server/visitor-log";
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  IconQrcode, IconRefresh, IconTruck,
-  IconUserPlus,
+  IconTruck,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
 import { api } from "@/lib/client/api";
 import { menuSummary } from "@/lib/client/menu-summary";
-import { useResourceList, useResourceMutations, type Option } from "@/lib/client/use-resource";
+import { useResourceList, useResourceMutations } from "@/lib/client/use-resource";
 import type { DashboardSummary } from "@/lib/dashboard-summary";
 import { appDayjs, appISOString } from "@/lib/date-time";
 import styles from "./visitor-dashboard.module.css";
@@ -38,36 +36,32 @@ type LogRow = LogPage["rows"][number];
 const copy = {
   en: {
     title: "Visitor Operations", description: "Live building presence, gate approvals, active QR passes, and parcel deliveries.",
-    synced: "Synced", refresh: "Refresh", create: "Create Visitor", visitors: "Visitors", approvals: "Approvals",
+    synced: "Synced", visitors: "Visitors", approvals: "Approvals",
     deliveries: "Deliveries", passes: "Active Passes", inside: "in", pending: "pending", arrived: "arrived", active: "active",
     all: "All", checkedIn: "Checked In", checkedOut: "Checked Out", search: "Filter by name or unit...", log: "Live Log",
     person: "Person / Courier", destination: "Destination", passTime: "Pass / Time", status: "Status", action: "Action",
     checkout: "Check out", view: "View", more: "Show more", empty: "No matching visitors or deliveries.", loading: "Loading records…",
     activity: "6-Month Activity & Status", activityDescription: "Myanmar time · Record creation volume and current stored statuses",
     analyze: "Analyze", distribution: "Status Distribution", total: "Total", noStatus: "No statuses recorded yet.",
-    createDescription: "Register a walk-in visitor or manage QR passes.", name: "Visitor full name", host: "Select host unit...", qr: "QR Passes",
     needsApproval: "Needs Approval", noApprovals: "No requests need approval.", approve: "Approve", decline: "Decline",
     declineConfirm: "Decline this visitor access request?", cancel: "Cancel", confirm: "Decline request",
-    failed: "Some visitor data could not be loaded.", retry: "Try again", saved: "Visitor checked in.", error: "Unable to save", approvalSaved: "Approval updated.",
-    nameRequired: "Enter a visitor name and select a host unit.", noUnits: "Host units could not be loaded.", noUnitsFound: "No host units found.",
+    failed: "Some visitor data could not be loaded.", retry: "Try again", error: "Unable to save", approvalSaved: "Approval updated.",
     chartUnavailable: "Activity data is unavailable.", liveUnavailable: "The live log could not be loaded.",
     statusUnavailable: "Status data is unavailable.", recorded: "Showing recent records", pendingError: "Approval requests could not be loaded.",
     metricLabels: ["Visitors", "Approvals", "Deliveries", "Passes"],
   },
   mm: {
     title: "ဧည့်သည် စီမံခန့်ခွဲမှု", description: "ဧည့်သည်ဝင်ထွက်မှု၊ ဝင်ပေါက်အတည်ပြုချက်၊ QR ဝင်ခွင့်နှင့် ပို့ဆောင်မှုများကို ကြည့်ရှုပါ။",
-    synced: "နောက်ဆုံးရယူချိန်", refresh: "ပြန်လည်ရယူရန်", create: "ဧည့်သည်ထည့်ရန်", visitors: "ဧည့်သည်များ", approvals: "အတည်ပြုချက်များ",
+    synced: "နောက်ဆုံးရယူချိန်", visitors: "ဧည့်သည်များ", approvals: "အတည်ပြုချက်များ",
     deliveries: "ပို့ဆောင်မှုများ", passes: "အသုံးပြုဆဲကတ်များ", inside: "ဦး ဝင်ရောက်ထား", pending: "ခု စောင့်ဆိုင်း", arrived: "ခု ရောက်ရှိ", active: "ခု အသုံးပြုဆဲ",
     all: "အားလုံး", checkedIn: "ဝင်ရောက်ထား", checkedOut: "ထွက်ခွာပြီး", search: "အမည် သို့မဟုတ် အခန်းဖြင့် ရှာရန်...", log: "လက်ရှိမှတ်တမ်း",
     person: "ဧည့်သည် / ပို့ဆောင်သူ", destination: "သွားမည့်အခန်း", passTime: "ကတ် / အချိန်", status: "အခြေအနေ", action: "လုပ်ဆောင်ချက်",
     checkout: "ထွက်ခွာရန်", view: "ကြည့်ရန်", more: "ပိုမိုကြည့်ရန်", empty: "ကိုက်ညီသော ဧည့်သည် သို့မဟုတ် ပို့ဆောင်မှု မရှိပါ။", loading: "မှတ်တမ်းများ ရယူနေသည်…",
     activity: "၆ လစာ လှုပ်ရှားမှုနှင့် အခြေအနေ", activityDescription: "မြန်မာစံတော်ချိန် · မှတ်တမ်းအသစ်နှင့် သိမ်းထားသောအခြေအနေများ",
     analyze: "ခွဲခြမ်းရန်", distribution: "အခြေအနေအလိုက်", total: "စုစုပေါင်း", noStatus: "အခြေအနေမှတ်တမ်း မရှိသေးပါ။",
-    createDescription: "ဧည့်သည်အသစ် မှတ်ပုံတင်ပါ သို့မဟုတ် QR ဝင်ခွင့်များကို စီမံပါ။", name: "ဧည့်သည်အမည်အပြည့်အစုံ", host: "အိမ်ရှင်အခန်း ရွေးပါ...", qr: "QR ဝင်ခွင့်များ",
     needsApproval: "အတည်ပြုရန်လိုအပ်သည်", noApprovals: "အတည်ပြုရန် တောင်းဆိုချက် မရှိပါ။", approve: "အတည်ပြုရန်", decline: "ပယ်ချရန်",
     declineConfirm: "ဤဧည့်သည်ဝင်ခွင့်တောင်းဆိုချက်ကို ပယ်ချပါမည်လား။", cancel: "မလုပ်တော့ပါ", confirm: "ပယ်ချရန်",
-    failed: "ဧည့်သည်အချက်အလက်အချို့ကို ရယူ၍မရပါ။", retry: "ထပ်မံကြိုးစားရန်", saved: "ဧည့်သည်ဝင်ရောက်မှု မှတ်တမ်းတင်ပြီးပါပြီ။", error: "သိမ်းဆည်း၍မရပါ", approvalSaved: "အတည်ပြုချက် ပြောင်းလဲပြီးပါပြီ။",
-    nameRequired: "ဧည့်သည်အမည်နှင့် အိမ်ရှင်အခန်းကို ဖြည့်ပါ။", noUnits: "အခန်းစာရင်း ရယူ၍မရပါ။", noUnitsFound: "အခန်းမတွေ့ပါ။",
+    failed: "ဧည့်သည်အချက်အလက်အချို့ကို ရယူ၍မရပါ။", retry: "ထပ်မံကြိုးစားရန်", error: "သိမ်းဆည်း၍မရပါ", approvalSaved: "အတည်ပြုချက် ပြောင်းလဲပြီးပါပြီ။",
     chartUnavailable: "လှုပ်ရှားမှုအချက်အလက် ရယူ၍မရပါ။", liveUnavailable: "လက်ရှိမှတ်တမ်း ရယူ၍မရပါ။",
     statusUnavailable: "အခြေအနေအချက်အလက် ရယူ၍မရပါ။", recorded: "နောက်ဆုံးမှတ်တမ်းများ", pendingError: "အတည်ပြုချက်များ ရယူ၍မရပါ။",
     metricLabels: ["ဧည့်သည်များ", "အတည်ပြုချက်များ", "ပို့ဆောင်မှုများ", "ဝင်ခွင့်များ"],
@@ -101,10 +95,6 @@ export function VisitorDashboard() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [visitorName, setVisitorName] = useState("");
-  const [hostUnit, setHostUnit] = useState("");
-  const [formError, setFormError] = useState("");
-  const [creating, setCreating] = useState(false);
 
   const summaries = useQueries({ queries: resources.map((resource) => ({
     queryKey: ["menu-summary", `/api/resources/${resource}/summary`],
@@ -149,7 +139,6 @@ export function VisitorDashboard() {
     return rows;
   }
   const pendingApprovals = useResourceList("visitor-approvals", { status: "Pending", take: "1" });
-  const units = useQuery({ queryKey: ["units", "options"], queryFn: () => api<Option[]>("/api/resources/units?options=1"), enabled: creating, staleTime: 60_000 });
   const visitorMutation = useResourceMutations("visitors");
   const approvalMutation = useResourceMutations("visitor-approvals");
   const [visitorSummary, approvalSummary, deliverySummary] = summaries.map((query) => query.data);
@@ -184,16 +173,6 @@ export function VisitorDashboard() {
   const maxTrend = Math.max(1, ...(trend.data?.trend.map((item) => item.value) ?? []));
   const spotlight = pendingApprovals.rows[0];
 
-  const createVisitor = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!visitorName.trim() || !hostUnit) { setFormError(t.nameRequired); return; }
-    setFormError("");
-    try {
-      await visitorMutation.create.mutateAsync({ name: visitorName.trim(), unitId: hostUnit, type: "Guest", status: "Checked In", checkIn: appISOString(new Date()) });
-      setVisitorName(""); setHostUnit(""); setCreating(false);
-      notifications.show({ color: "green", message: t.saved });
-    } catch (error) { setFormError((error as Error).message || t.error); }
-  };
   const checkout = async (row: LogRow) => {
     try {
       await visitorMutation.update.mutateAsync({ id: row.id, values: { status: "Checked Out", checkOut: appISOString(new Date()) } });
@@ -217,18 +196,14 @@ export function VisitorDashboard() {
   ] as const;
 
   return (
-    <div className={styles.content}>
+    <div className={styles.content} aria-busy={busy}>
       {hasError && <div className={styles.errorBanner} role="alert">{t.failed} <UnstyledButton type="button" onClick={() => void refresh()}>{t.retry}</UnstyledButton></div>}
       <div className={styles.primary}>
         <section className={styles.hero} aria-labelledby="visitor-dashboard-title">
-          <VisitorBreadcrumb />
           <div className={styles.headingRow}>
             <div><h1 id="visitor-dashboard-title">{t.title}</h1><p className={styles.description}>{t.description}</p><p className={styles.mobileSync}>{syncedAt ? `${t.synced} ${appDayjs(syncedAt).format("HH:mm")} MMT` : " "}</p></div>
             <div className={styles.headingActions}>
               <span className={styles.sync}>{syncedAt ? `${t.synced} ${appDayjs(syncedAt).format("HH:mm")} MMT` : " "}</span>
-              <Button type="button" variant="default" className={styles.refresh} leftSection={<IconRefresh size={16} />}
-                onClick={() => void refresh()} disabled={busy}>{t.refresh}</Button>
-              <Button type="button" className={styles.headingCreate} leftSection={<IconUserPlus size={18} />} aria-expanded={creating} onClick={() => setCreating(open => !open)}>{creating ? t.cancel : t.create}</Button>
             </div>
           </div>
           <OverviewCards view={t.view} cards={summaryCards.map(card => ({
@@ -238,24 +213,6 @@ export function VisitorDashboard() {
           }))} />
         </section>
 
-        {creating && (
-          <section className={styles.createCard} aria-labelledby="create-visitor-title">
-            <div className={styles.createHeading}><div><h2 id="create-visitor-title">{t.create}</h2><p>{t.createDescription}</p></div><span><IconQrcode size={20} /></span></div>
-            <form onSubmit={(event) => void createVisitor(event)}>
-              <TextInput autoFocus classNames={{ input: styles.createInput }} aria-label={t.name} placeholder={t.name}
-                value={visitorName} onChange={(event) => setVisitorName(event.currentTarget.value)} />
-              <Select aria-label={t.host} placeholder={units.isError ? t.noUnits : t.host}
-                classNames={{ input: styles.createInput, dropdown: styles.selectDropdown, option: styles.selectOption }}
-                value={hostUnit || null} onChange={(value) => setHostUnit(value ?? "")} data={units.data ?? []}
-                searchable allowDeselect={false} nothingFoundMessage={t.noUnitsFound} disabled={units.isLoading || units.isError} />
-              <div className={styles.createActions}>
-                <Button type="submit" className={styles.createSubmit} leftSection={<IconUserPlus size={18} />} disabled={visitorMutation.create.isPending}>{t.create}</Button>
-                <Button component={Link} href="/dashboard/visitors/registration" className={styles.createSecondary}>{t.qr}</Button>
-              </div>
-              {formError && <p className={styles.formError} role="alert">{formError}</p>}
-            </form>
-          </section>
-        )}
         <section className={`${styles.card} ${styles.approval}`} aria-labelledby="needs-approval-title">
           <div className={styles.sectionHeading}><h2 id="needs-approval-title">{t.needsApproval}</h2><ListStatusBadge status="Pending">{approvalSummary ? `${pending} ${t.pending}` : "—"}</ListStatusBadge></div>
           {pendingApprovals.isLoading ? <p className={styles.muted}>{t.loading}</p> : pendingApprovals.isError ? <p className={styles.muted}>{t.pendingError}</p> : spotlight ? <div className={styles.approvalItem}>
