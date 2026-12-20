@@ -86,7 +86,7 @@ export function PropertyDashboard({ initial, dates, sources }: { initial: Data; 
   const peak = Math.max(1,...(r?.bands.flatMap(b => b.counts) ?? []));
   const leading = r?.top[0];
   return <div className={s.container}>
-    <div className={s.page} aria-busy={query.isFetching}>
+    <div className={`${s.page} ${s.property}`} aria-busy={query.isFetching}>
       <header><h1>{mm?"အိမ်ခြံမြေ ဒက်ရှ်ဘုတ်":"Property Dashboard"}</h1></header>
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={()=>download(d,scope)}/>
       {!valid && <p role="alert">Select a start date on or before the end date.</p>}
