@@ -62,9 +62,9 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: conic-gradient(from 270deg,
-    #349668 0deg 20deg, transparent 20deg 22.5deg,
-    #5ba65f 22.5deg 42.5deg, transparent 42.5deg 45deg,
-    #93ad51 45deg 65deg, transparent 65deg 67.5deg,
+    var(--gauge-low, #349668) 0deg 20deg, transparent 20deg 22.5deg,
+    var(--gauge-mid, #5ba65f) 22.5deg 42.5deg, transparent 42.5deg 45deg,
+    var(--gauge-high, #93ad51) 45deg 65deg, transparent 65deg 67.5deg,
     #c4aa49 67.5deg 87.5deg, transparent 87.5deg 90deg,
     #e0a440 90deg 110deg, transparent 110deg 112.5deg,
     #ea9441 112.5deg 132.5deg, transparent 132.5deg 135deg,
@@ -216,4 +216,48 @@
 
 .panel[data-compact] .description {
   min-height: 0;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact],
+:global([data-dashboard-overview]) .panel[data-compact] .card {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .card {
+  min-height: 170px;
+  padding-block: 14px;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .instrument[data-numbered] {
+  width: min(94%, 170px);
+  padding-top: 20px;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .cardHeading p {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .value {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .scale {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+:global([data-dashboard-overview]) .panel[data-compact] .description {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@container (min-width: 190px) {
+  :global([data-dashboard-overview]) .panel[data-compact] .card > :global(.mantine-Stack-root) {
+    grid-template-columns: min(44%, 181px) minmax(0, 260px);
+    row-gap: 6px;
+  }
 }

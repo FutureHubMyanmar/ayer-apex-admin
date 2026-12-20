@@ -145,15 +145,17 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
-export function ElectricityGauges({ language, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, compact = false }: {
+export function ElectricityGauges({ language, initialScope, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, compact = false, showHeader = !compact }: {
   compact?: boolean;
+  showHeader?: boolean;
   solidScope?: boolean;
   liveMeter?: boolean;
   language: string;
+  initialScope?: UtilityBillScope;
   fixedScope?: UtilityBillScope;
   linkToRecords?: boolean;
 }) {
-  const [preferredScope, setPreferredScope] = useState<UtilityBillScope>();
+  const [preferredScope, setPreferredScope] = useState<UtilityBillScope | undefined>(initialScope);
   const [live, setLive] = useState(liveMeter);
   const requestedScope = fixedScope ?? preferredScope;
   const locale = language === "mm" ? "my" : "en";
@@ -187,7 +189,7 @@ export function ElectricityGauges({ language, fixedScope, linkToRecords = false,
   return (
     <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined} p={compact ? 0 : { base: "sm", sm: "md" }} radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
       <Stack gap={compact ? 2 : "md"}>
-        {!compact && <Group justify="space-between" gap="xs">
+        {showHeader && <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
             <SegmentedControl
@@ -207,7 +209,7 @@ export function ElectricityGauges({ language, fixedScope, linkToRecords = false,
             {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
           </Group>
         </Group>}
-        {compact && current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
+        {!showHeader && current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
         {live ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
             label={t.livePower}

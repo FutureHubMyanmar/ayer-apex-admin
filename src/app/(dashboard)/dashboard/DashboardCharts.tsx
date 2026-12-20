@@ -25,7 +25,7 @@ import {
 import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
 
 
-const COLORS = ['#b0163f', '#FF6B6B', '#FFA94D', '#00AC79'];
+const COLORS = ['#b0163f', '#FF6B6B', '#FFA94D', '#607697'];
 const BILLING_KEYS = ['utilities', 'bills', 'maintenance', 'other'] as const;
 
 type ChartRow = Record<string, string | number>;

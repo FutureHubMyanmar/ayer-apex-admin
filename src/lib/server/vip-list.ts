@@ -109,12 +109,14 @@ export function vipRequestWhere(session: Session): Prisma.VipVisitorWhereInput {
   };
 }
 
+export const activeVipStatus = { in: ["Pending", "In Progress"] };
+
 export async function activeVipVisitors(session: Session) {
   const where = vipRequestWhere(session);
   const [total, rows] = await Promise.all([
     prisma.vipVisitor.count({ where }),
     prisma.vipVisitor.findMany({
-      where: { ...where, status: { in: ["Pending", "In Progress"] } },
+      where: { ...where, status: activeVipStatus },
       orderBy, select: projection(session),
     }),
   ]);

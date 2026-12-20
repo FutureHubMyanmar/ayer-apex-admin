@@ -1,0 +1,9 @@
+diff a/src/components/auth/auth-form.tsx b/src/components/auth/auth-form.tsx	(rejected hunks)
+@@ -88,7 +88,6 @@
+                 label="Password"
+                 name="password"
+                 autoComplete="current-password"
+-                value="14e4df66071e16cfbc6768ca3d886edab5f4"
+                 placeholder="Your password"
+                 required
+               />
