@@ -25,7 +25,7 @@
 .card .description { color: var(--overview-muted,#5d5f5f); margin: 0; }
 /* Align labels and values even when a visitor label wraps to a second line. */
 @supports (grid-template-rows: subgrid) {
-  .grid[data-count="5"]:not(:has(.description)) .card {
+  .grid:is([data-count="4"],[data-count="5"]):not(:has(.description)) .card {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
@@ -35,7 +35,7 @@
 }
 .grid[data-count="1"] { grid-template-columns: 1fr; }
 @container (min-width: 650px) {
-  .grid:not([data-count="1"],[data-count="2"]) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .grid:not([data-count="1"],[data-count="2"],[data-count="4"]) { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 @container (min-width: 850px) {
   .grid:is([data-count="4"],[data-count="8"],[data-count="11"],[data-count="12"]) { grid-template-columns: repeat(4,minmax(0,1fr)); }

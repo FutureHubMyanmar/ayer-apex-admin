@@ -145,8 +145,8 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
           </select>
           <button type="button" data-export-button disabled={!valid||query.isPlaceholderData||query.isError} onClick={download}><IconDownload/>Export</button>
         </div>
-        {!valid?<p role="alert">Choose a start date on or before the end date.</p>:query.isError?<p role="alert">Could not refresh resident records. Please retry.</p>:
-          <small>Active records created by {appDayjs(end).format("DD MMM YYYY")} · Activity follows the selected period</small>}
+        {!valid && <p role="alert">Choose a start date on or before the end date.</p>}
+        {valid && query.isError && <p role="alert">Could not refresh resident records. Please retry.</p>}
       </section>
       {valid && !query.isError && <>
         <OverviewCards cards={stats.map(({note,...card})=>({...card,description:note}))} />

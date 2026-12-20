@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconClipboardList, IconCircleCheck, IconFileDescription, IconAlertTriangle, IconClock,
-  IconIdBadge2, IconWalk, IconCrown, IconUsers, IconPackage, IconCalendarEvent, IconTool,
+  IconIdBadge2, IconWalk, IconCrown, IconUsers, IconCalendarEvent, IconTool,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
@@ -25,13 +25,13 @@ type Grid = Report["floors"];
 type Counts = Report["distribution"];
 const colors = ["#b0163f","#ef9daf","#f1bd73","#a8a7ad","#748bad","#8e68a1"];
 const translations: Record<string,string> = {
-  "Maintenance Dashboard":"ပြုပြင်ထိန်းသိမ်းမှု ဒက်ရှ်ဘုတ်","Visitor Operations Dashboard":"ဧည့်သည် စီမံခန့်ခွဲမှု",
+  "Maintenance Dashboard":"ပြုပြင်ထိန်းသိမ်းမှု ဒက်ရှ်ဘုတ်","Visitor Dashboard":"ဧည့်သည် ဒက်ရှ်ဘုတ်",
   "Service requests":"ဝန်ဆောင်မှု တောင်းဆိုချက်များ","Completed":"ပြီးစီး","Open":"ဆောင်ရွက်ရန်","Overdue":"ရက်လွန်",
   "Avg resolution":"ပျမ်းမျှကြာချိန်","All-period backlog":"ဆောင်ရွက်ရန်ကျန်ရှိမှု","Unassigned":"တာဝန်မပေးရသေး",
   "Service requests by location":"နေရာအလိုက် တောင်းဆိုမှုများ","Residential service requests":"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ",
   "Request status":"တောင်းဆိုမှုအခြေအနေ","Preventive maintenance":"ကြိုတင်ပြုပြင်ထိန်းသိမ်းမှု","Recurring issues":"ထပ်တလဲလဲဖြစ်သော ပြဿနာများ",
   "Invited arrivals":"ဖိတ်ကြားထားသူများ","Walk-in arrivals":"တိုက်ရိုက်လာသူများ","VIP arrivals":"VIP ဧည့်သည်များ",
-  "Currently inside":"အတွင်းရှိ ဧည့်သည်များ","Deliveries received":"လက်ခံရရှိသော ပါဆယ်များ","Invitations":"ဖိတ်ကြားမှုများ",
+  "Currently inside":"အတွင်းရှိ ဧည့်သည်များ","Invitations":"ဖိတ်ကြားမှုများ",
   "Pending approval":"အတည်ပြုရန်ကျန်","Parcels collected":"ယူပြီးပါဆယ်များ","Awaiting collection":"လာယူရန်ကျန်",
   "Invited arrivals by floor":"အထပ်အလိုက် ဖိတ်ကြားဧည့်သည်များ","Visitor activity by unit":"အခန်းအလိုက် ဧည့်သည်များ",
   "All arrivals":"လာရောက်သူအားလုံး","Visitor log":"ဧည့်သည်မှတ်တမ်း","No records for this period.":"ဤကာလအတွင်း မှတ်တမ်းမရှိပါ။",
@@ -99,16 +99,20 @@ export function OperationsDashboard({initial,dates,sources}:{initial:OperationsD
   const data=query.data??initial;
   const r=data.report;
   const service=r.kind==="maintenance";
-  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCrown,IconUsers,IconPackage];
+  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCrown,IconUsers];
+  const summaryCards=service?r.cards:r.cards.filter(card=>card.label!=="Deliveries received");
   const empty=t("No records for this period.");
   const heading=(text:string)=><h2>{t(text)}</h2>;
   return <div className={s.container}>
     <div className={s.page+" "+o.page} aria-busy={query.isFetching}>
-      <header><h1>{t(service?"Maintenance Dashboard":"Visitor Operations Dashboard")}</h1></header>
+      <header>
+        <h1>{t(service?"Maintenance Dashboard":"Visitor Dashboard")}</h1>
+        {!service && <p>{mm?"ဧည့်သည်ဝင်ရောက်မှု၊ လက်ရှိအတွင်းရှိ ဧည့်သည်များနှင့် အခန်းအလိုက် လာရောက်မှုများကို ကြည့်ရှုပါ။":"Track arrivals, see who’s inside and review visits by unit."}</p>}
+      </header>
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
         disabled={!valid||query.isError||query.isPlaceholderData} onExport={()=>download(data,scope)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh the report. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
-        <OverviewCards cards={r.cards.map((card,i)=>({
+        <OverviewCards cards={summaryCards.map((card,i)=>({
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
           ...(service ? { description:card.note } : { note:card.note, tone:"info" }),
         }))} />

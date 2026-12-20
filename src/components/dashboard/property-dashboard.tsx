@@ -87,7 +87,10 @@ export function PropertyDashboard({ initial, dates, sources }: { initial: Data; 
   const leading = r?.top[0];
   return <div className={s.container}>
     <div className={`${s.page} ${s.property}`} aria-busy={query.isFetching}>
-      <header><h1>{mm?"အိမ်ခြံမြေ ဒက်ရှ်ဘုတ်":"Property Dashboard"}</h1></header>
+      <header>
+        <h1>{mm?"အိမ်ခြံမြေ ဒက်ရှ်ဘုတ်":"Property Dashboard"}</h1>
+        <p>{mm?"တာဝါအလိုက် နေထိုင်မှုနှုန်း၊ အခန်းလွတ်များနှင့် ပြုပြင်ရန် တောင်းဆိုမှုများကို ကြည့်ရှုပါ။":"Compare occupancy, vacant units and service requests across towers."}</p>
+      </header>
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={()=>download(d,scope)}/>
       {!valid && <p role="alert">Select a start date on or before the end date.</p>}
       {query.isError && <p role="alert">Could not refresh property data. <button onClick={()=>query.refetch()}>Retry</button></p>}

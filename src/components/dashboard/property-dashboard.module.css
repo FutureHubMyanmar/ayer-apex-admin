@@ -18,7 +18,7 @@
   align-items: center;
   gap: 12px;
 }
-.page header { flex-wrap: wrap; gap: 16px; margin: 0 2px 3px; }
+.page header { flex-direction: column; align-items: flex-start; gap: 3px; margin: 0 2px 3px; }
 .page a { color: inherit; text-decoration: none; }
 .filters { composes: surface from "./overview-style.module.css"; flex-wrap: wrap; font: 500 13px/18px var(--ayer-ui-font); }
 .filters label { flex: 1 1 auto; min-width: 0; }
@@ -119,7 +119,6 @@
   .filters button { grid-column: 1 / -1; }
 }
 @container (max-width: 620px) {
-  .page header { gap: 5px; flex-direction: column; align-items: flex-start; }
   .filters label { gap: 4px; }
   .filters input { flex: 1; width: 100%; font-size: 12px; }
   .filters select { padding-inline: 4px; }
