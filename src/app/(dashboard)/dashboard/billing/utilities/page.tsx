@@ -53,14 +53,14 @@ export default function UtilityBillsPage() {
       title: "Utility Bills",
       subtitle: "Manage water, electricity, and other utility billings.",
       type: "Type",
-      unit: "Unit",
+      measurement: "Unit",
       comingSoon: "Utility billing management is coming soon.",
     },
     mm: {
       title: "ယူတီလီတီဘေလ်များ",
       subtitle: "ရေ၊ မီးနှင့် အခြားယူတီလီတီဘေလ်များကို စီမံခန့်ခွဲပါ။",
       type: "အမျိုးအစား",
-      unit: "အခန်း",
+      measurement: "တိုင်းတာမှုယူနစ်",
       comingSoon: "ယူတီလီတီဘေလ်စီမံခန့်ခွဲမှုအား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
     },
   }[lang === "mm" ? "mm" : "en"];
@@ -75,7 +75,7 @@ export default function UtilityBillsPage() {
           Add New
         </Button>}
       />
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", "type", "unit", "amount", ["month", "dueDate"], "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", "type", "reading", "amount", ["month", "dueDate"], "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
@@ -170,7 +170,7 @@ export default function UtilityBillsPage() {
                   </Group>
                 </UnstyledButton>
               </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">{t.unit}</Table.Th>
+              <Table.Th fw={700} fz="sm" c="white">{t.measurement}</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('amount')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -219,7 +219,7 @@ export default function UtilityBillsPage() {
                     <Text size="sm" fw={500}>{item.type}</Text>
                   </Group>
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.unit ?? "-"}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.reading ?? "-"}</Text></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="cyan.7">{item.amount}</Text>
                 </Table.Td>
