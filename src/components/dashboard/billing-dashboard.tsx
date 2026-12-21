@@ -124,6 +124,11 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
         <OverviewCards cards={cards.map(({icon,label,value,note,href})=>({
           icon,label,value:money(value),description:note,href:path+href,title:d.currency+" "+number.format(value),
         }))} />
+      </>}
+      <div className={b.electricity}>
+        <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />
+      </div>
+      {valid&&!query.isError&&<>
         <div className={b.strip}><span>All periods · Outstanding {money(d.allOutstanding)}</span>
           <span>Overdue {money(d.allOverdue)}</span><span>As of {appDayjs(end).format("DD MMM YYYY")}</span></div>
         <div className={b.charts}><Monthly data={d} end={end}/><Collection d={d}/></div>
@@ -152,9 +157,6 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
           </table></div>
         </section>
       </>}
-    </div>
-    <div className={b.electricity}>
-      <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />
     </div>
   </div>;
 }

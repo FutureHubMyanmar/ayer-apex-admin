@@ -29,6 +29,13 @@ const nextConfig = (phase) => ({
   eslint: {
     ignoreDuringBuilds: true,
   },
+  webpack(config, { isServer, nextRuntime }) {
+    if (isServer && nextRuntime === 'nodejs') {
+      // Matter only loads this optional SQLite driver when running under Bun.
+      config.externals.push({ 'bun:sqlite': 'commonjs bun:sqlite' });
+    }
+    return config;
+  },
   experimental: {
     instrumentationHook: true, // Start the local Windows visitor request watcher.
     // Matter chooses the SQLite implementation at runtime for Node.js or Bun.
