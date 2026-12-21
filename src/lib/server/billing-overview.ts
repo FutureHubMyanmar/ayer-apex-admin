@@ -12,6 +12,7 @@ import { propertyFilters } from "./property-overview";
 type Bucket = {
   category: string | null; month: string; selected: boolean; count: number; billed: number; collected: number;
   outstanding: number; overdue: number; units: string[] | null; review: number;
+  paidInvoices: number;
 };
 
 function category(description: string, types: Map<string,string>) {
@@ -52,7 +53,8 @@ export async function billingOverview(session: Session, input: Record<string,str
       sum(amount-remaining)::float8 AS collected, sum(remaining)::float8 AS outstanding,
       coalesce(sum(remaining) FILTER (WHERE "dueDate"<${cutoff.toDate()}),0)::float8 AS overdue,
       array_agg(DISTINCT "unitId") FILTER (WHERE "dueDate"<${cutoff.toDate()} AND remaining>0 AND "unitId" IS NOT NULL) AS units,
-      count(*) FILTER (WHERE review)::int AS review
+      count(*) FILTER (WHERE review)::int AS review,
+      coalesce(sum(amount) FILTER (WHERE status='Paid' AND key LIKE 'invoice:%'),0)::float8 AS "paidInvoices"
     FROM balances GROUP BY 1,2,3`;
 
   const [buildings,floors,info,currency,rows,items,types,unmatched,refunds,payments] = await Promise.all([
@@ -79,7 +81,7 @@ export async function billingOverview(session: Session, input: Record<string,str
   ]);
   const trend = Array.from({length:6},(_,i)=>({month:first.add(i,"month").format("YYYY-MM"),billed:0,collected:0}));
   const cents = (n:number)=>Math.round(n*100);
-  let billed=0,collected=0,outstanding=0,overdue=0,allOutstanding=0,allOverdue=0,review=0,count=0;
+  let billed=0,collected=0,paidInvoices=0,outstanding=0,overdue=0,allOutstanding=0,allOverdue=0,review=0,count=0;
   const units=new Set<string>(), allUnits=new Set<string>();
   for (const row of rows) {
     const bar=trend.find(t=>t.month===row.month);
@@ -95,6 +97,7 @@ export async function billingOverview(session: Session, input: Record<string,str
     count+=row.count;
     billed+=cents(row.billed);
     collected+=cents(row.collected);
+    paidInvoices+=cents(row.paidInvoices);
     outstanding+=cents(row.outstanding);
     overdue+=cents(row.overdue);
     for (const id of row.units??[]) units.add(id);
@@ -120,6 +123,8 @@ export async function billingOverview(session: Session, input: Record<string,str
     buildings,floors,name:String((info?.value as {condoName?:string}|null)?.condoName||"Ayer Apex"),
     currency:String((currency?.value as {currencyCode?:string}|null)?.currencyCode||"MMK"),
     count,billed:billed/100,collected:collected/100,outstanding:outstanding/100,overdue:overdue/100,
+    paidInvoices:paidInvoices/100,
+    totalBilled:(paidInvoices+allOutstanding)/100,
     allOutstanding:allOutstanding/100,allOverdue:allOverdue/100,units:units.size,allUnits:allUnits.size,
     review,unmatched,refunds,
     trend:trend.map(t=>({...t,billed:t.billed/100,collected:t.collected/100})),

@@ -35,7 +35,8 @@ function download(d:BillingData,scope:OverviewScope, format: ExportFormat) {
   return exportDashboard(format, [
     ["Billing & Finance Dashboard",d.currency],["Start",scope.start,"End",scope.end],
     ["Tower",d.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
-    ["Bills",d.count],["Billed",d.billed],["Collected",d.collected],
+    ["Total billed",d.totalBilled],["Collected from paid invoices",d.paidInvoices],
+    ["Bills issued in the selected period",d.count],["Billed in the selected period",d.billed],
     ["Selected-period outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
     ["All-period outstanding",d.allOutstanding],["All-period overdue",d.allOverdue],
     [],header("Bill month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
@@ -109,8 +110,8 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
   const peak=Math.max(1,...d.categories.map(c=>Math.abs(c.value)));
   const recentPayments=d.recent.map((payment,index)=>({...payment, rowId:index}));
   const cards=[
-    {icon:IconFileInvoice,iconColor:"blue" as const,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
-    {icon:IconCoins,iconColor:"green" as const,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
+    {icon:IconFileInvoice,iconColor:"blue" as const,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.totalBilled,note:mm?"ရရှိငွေ + ကျန်ငွေ":"Collected + outstanding",href:"invoice"},
+    {icon:IconCoins,iconColor:"green" as const,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.paidInvoices,note:mm?"ပေးချေပြီး ဘေလ်များ":"Paid invoices",href:"invoice"},
     {icon:IconWallet,iconColor:"amber" as const,label:mm?"ကျန်ငွေ":"Outstanding",value:d.allOutstanding,note:mm?"??????????":"All periods",href:"invoice"},
     {icon:IconAlertTriangle,iconColor:"red" as const,label:mm?"ရက်လွန်ငွေ":"Overdue",value:d.overdue,note:d.units+" "+(d.units===1?"unit":"units"),href:"invoice"},
   ];
