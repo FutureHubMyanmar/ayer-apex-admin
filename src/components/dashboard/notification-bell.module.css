@@ -1,0 +1,6 @@
+.alerts[data-position="top-right"] {
+  position: absolute;
+  top: calc(100% + var(--mantine-spacing-sm));
+  right: 0;
+  width: min(var(--notifications-container-width), 75vw);
+}
