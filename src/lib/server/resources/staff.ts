@@ -49,6 +49,7 @@ export const staffResources: Record<string, ResourceDef> = {
   },
 
   attendance: {
+    permission: "staff",
     model: "attendance",
     prefix: "AT",
     schema: z.object({
@@ -74,6 +75,7 @@ export const staffResources: Record<string, ResourceDef> = {
   },
 
   shifts: {
+    permission: "staff",
     model: "shift",
     prefix: "SH",
     schema: z.object({
@@ -97,6 +99,7 @@ export const staffResources: Record<string, ResourceDef> = {
   },
 
   documents: {
+    permission: "documents",
     model: "document",
     prefix: "DOC",
     schema: z.object({
@@ -133,6 +136,7 @@ export const staffResources: Record<string, ResourceDef> = {
   // -------------------------------------------------------------------------
 
   users: {
+    permission: "users",
     model: "user",
     prefix: "USR",
     writeRoles: ADMIN_ROLES,
@@ -165,6 +169,7 @@ export const staffResources: Record<string, ResourceDef> = {
   },
 
   roles: {
+    permission: "users",
     model: "role",
     prefix: "ROL",
     writeRoles: ADMIN_ROLES,
@@ -189,6 +194,7 @@ export const staffResources: Record<string, ResourceDef> = {
   },
 
   "access-logs": {
+    permission: "users",
     model: "accessLog",
     prefix: "LOG",
     readOnly: true,
