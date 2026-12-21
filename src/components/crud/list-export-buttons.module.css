@@ -2,3 +2,22 @@
   min-width: 0;
   flex-wrap: wrap;
 }
+.tool:global(.mantine-ActionIcon-root) {
+  width: 32px;
+  height: 32px;
+  color: #5d5f5f;
+  border-radius: 8px;
+}
+.excel:global(.mantine-ActionIcon-root) { color: light-dark(#21833a, #80d69a); }
+.pdf:global(.mantine-ActionIcon-root) { color: light-dark(#c5222b, #ff9a9a); }
+.tool:global(.mantine-ActionIcon-root):hover:not(:disabled) {
+  background: light-dark(#f1f1f1, #3c3c3f);
+}
+.fileIcon { position: relative; display: inline-flex; }
+.downloadIcon {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  background: var(--mantine-color-body);
+  border-radius: 2px;
+}

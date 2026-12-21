@@ -18,6 +18,7 @@
 .root[data-serial='true'] .table { min-width: 820px; }
 .table th { height: 40px; padding: 10px 16px; border-bottom: 1px solid #eaecf0; background: #f9fafb; color: #475467; font: 600 12px/16px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
 .table td { height: 48px; padding: 10px 16px; color: #344054; border-bottom: 1px solid #eaecf0; vertical-align: middle; }
+.table td.emptyCell { padding: 24px 16px; color: #5d5f5f; text-align: center; }
 .table .serialHeader, .table .serialCell { width: 64px; min-width: 56px; }
 .table .serialCell { font: 500 12px/16px var(--ayer-code-font); font-variant-numeric: tabular-nums; }
 .table tbody tr:last-child td { border-bottom: 0; }

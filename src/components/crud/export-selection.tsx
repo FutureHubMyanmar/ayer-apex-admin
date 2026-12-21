@@ -12,7 +12,7 @@ type Selection = {
 };
 const SelectionContext = createContext<Selection | null>(null);
 
-export function ExportSelectionProvider({ children }: { children: ReactNode }) {
+export function ExportSelectionProvider({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const [ids, setIds] = useState(() => new Set<string>());
   const { lang } = useTranslation();
   function update(keys: string[], checked: boolean) {
@@ -25,7 +25,7 @@ export function ExportSelectionProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }
-  return <SelectionContext.Provider value={{ ids, update, clear: () => setIds(new Set()), mm: lang === "mm" }}>
+  return <SelectionContext.Provider value={enabled ? { ids, update, clear: () => setIds(new Set()), mm: lang === "mm" } : null}>
     {children}
   </SelectionContext.Provider>;
 }

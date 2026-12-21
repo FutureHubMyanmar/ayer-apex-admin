@@ -19,7 +19,7 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, filtersActive = false, onFiltersOpenChange }: {
+export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, showExport = true, showSearch = true, showColumns = true, filtersActive = false, onFiltersOpenChange }: {
   exportSource: ListSource;
   title: string;
   subtitle?: string;
@@ -28,6 +28,9 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   onSearchChange: (value: string) => void;
   filterTabs?: StatusTabsProps;
   showFilters?: boolean;
+  showExport?: boolean;
+  showSearch?: boolean;
+  showColumns?: boolean;
   filtersActive?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
   children: ReactNode;
@@ -55,22 +58,21 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
     }));
   };
 
-  return <ExportSelectionProvider><ResourceListFilterContext.Provider value={filtersOpen}>
+  return <ExportSelectionProvider enabled={showExport}><ResourceListFilterContext.Provider value={filtersOpen}>
     <Paper data-density={comfortable ? "comfortable" : "compact"} ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
       <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
         <div className={`${styles.title} dashboard-heading`}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
         <Group className={styles.toolbarActions} gap={8} data-extra-action={toolbarAction ? true : undefined}>
-          {toolbarAction}
-          <ListExportButtons title={title} source={exportSource} hidden={hidden} />
+          {showExport && <ListExportButtons title={title} source={exportSource} hidden={hidden} />}
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || filtersActive || undefined}
             aria-label="Filters" aria-expanded={filtersOpen} onClick={() => {
               setFiltersOpen(!filtersOpen);
               onFiltersOpenChange?.(!filtersOpen);
             }}><IconFilter size={19} /></ActionIcon>}
-          <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={searchOpen || Boolean(search) || undefined}
-            aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen((value) => !value)}><IconSearch size={19} /></ActionIcon>
-          <Popover position="bottom-end" withinPortal shadow="md" onOpen={readColumns}>
+          {showSearch && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={searchOpen || Boolean(search) || undefined}
+            aria-label="Search" aria-expanded={searchOpen} onClick={() => setSearchOpen((value) => !value)}><IconSearch size={19} /></ActionIcon>}
+          {showColumns && <Popover position="bottom-end" withinPortal shadow="md" onOpen={readColumns}>
             <Popover.Target><ActionIcon type="button" variant="subtle" className={styles.tool} aria-label="Show columns" data-active={hidden.length > 0 || undefined}><IconColumns3 size={19} /></ActionIcon></Popover.Target>
             <Popover.Dropdown>
               <Text fw={600} size="sm" mb="xs">Show columns</Text>
@@ -82,7 +84,8 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
                 label={lang === "mm" ? "အတန်းအကွာအဝေး ချဲ့ရန်" : "Comfortable rows"}
                 onChange={event => setComfortable(event.currentTarget.checked)} />
             </Popover.Dropdown>
-          </Popover>
+          </Popover>}
+          {toolbarAction}
         </Group>
       </Group>
       {searchOpen && <div className={styles.search}><TextInput aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}...`} value={search}

@@ -18,7 +18,7 @@ export type DataTableColumn<Row> = {
   cellStyle?: (row: Row) => CSSProperties | undefined;
   footer?: ReactNode;
   sortKey?: string;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
 };
 
 export type DataTablePagination = {
@@ -93,6 +93,8 @@ export type ResponsiveDataTableProps<Row> = {
   onSort?: (key: string) => void;
   loading?: boolean;
   message?: ReactNode;
+  /** Render the empty message in the table body, before any totals. */
+  emptyInTable?: boolean;
   footer?: ReactNode;
   pagination?: DataTablePagination;
   serialNumber?: DataTableSerialNumber;
@@ -106,7 +108,7 @@ export type ResponsiveDataTableProps<Row> = {
 
 /** Shared desktop table with an optional card layout for narrow screens. */
 export function ResponsiveDataTable<Row>({
-  label, rows, columns, fitContainer, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
+  label, rows, columns, fitContainer, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, emptyInTable = false, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
   const { lang } = useTranslation();
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
@@ -146,7 +148,9 @@ export function ResponsiveDataTable<Row>({
             {selection && <td data-export-select>{selectRow(row)}</td>}
             {showSerial && <td className={styles.serialCell}>{serialStart + index}</td>}
             {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align, ...column.cellStyle?.(row) }}>{column.render(row)}</td>)}
-          </tr>)}</tbody>
+          </tr>)}{emptyInTable && !rows.length && message && <tr>
+            <td colSpan={Math.max(1, shownColumns.length + (selection ? 1 : 0) + (showSerial ? 1 : 0))} className={styles.emptyCell} role="status">{message}</td>
+          </tr>}</tbody>
           {shownColumns.some(column => column.footer != null) && <tfoot><tr>
             {selection && <td />}{showSerial && <td />}
             {shownColumns.map(column => <td key={column.key} style={{ textAlign: column.align }}>{column.footer}</td>)}
@@ -163,7 +167,7 @@ export function ResponsiveDataTable<Row>({
       {loading && !rows.length && <div className={styles.skeleton} aria-hidden="true">
         {[90, 75, 85].map(width => <Skeleton key={width} height={16} width={width + "%"} />)}
       </div>}
-      {message && <div className={styles.message} role="status">{message}</div>}
+      {message && !(emptyInTable && !rows.length) && <div className={styles.message} role="status">{message}</div>}
       </div>
       {(footer || pagination) && <div className={`${styles.footer} ${footerClassName ?? ""}`}>
         {footer}

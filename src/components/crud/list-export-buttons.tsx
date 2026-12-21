@@ -1,8 +1,8 @@
 "use client";
 
-import { Button, Group } from "@mantine/core";
+import { ActionIcon, Group } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconDownload } from "@tabler/icons-react";
+import { IconDownload, IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
 import { useState } from "react";
 import styles from "./list-export-buttons.module.css";
 import type { ListSource } from "@/lib/client/list-export";
@@ -41,9 +41,13 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
   return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />
-    <Button type="button" h={32} px="sm" radius="md" color="green.9" variant="filled" aria-label="Export Excel"
-      leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>Excel</Button>
-    <Button type="button" h={32} px="sm" radius="md" color="red.9" variant="filled" aria-label="Export PDF"
-      leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>PDF</Button>
+    <ActionIcon type="button" variant="subtle" className={`${styles.tool} ${styles.excel}`} aria-label="Export Excel" title="Download Excel"
+      disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>
+      <span className={styles.fileIcon}><IconFileTypeXls size={19} aria-hidden /><IconDownload className={styles.downloadIcon} size={10} aria-hidden /></span>
+    </ActionIcon>
+    <ActionIcon type="button" variant="subtle" className={`${styles.tool} ${styles.pdf}`} aria-label="Export PDF" title="Download PDF"
+      disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>
+      <span className={styles.fileIcon}><IconFileTypePdf size={19} aria-hidden /><IconDownload className={styles.downloadIcon} size={10} aria-hidden /></span>
+    </ActionIcon>
   </Group>;
 }
