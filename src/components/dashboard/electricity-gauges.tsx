@@ -143,7 +143,8 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
-export function ElectricityGauges({ language, initialScope, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, compact = false, showHeader = !compact }: {
+export function ElectricityGauges({ language, initialScope, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, dense = false, compact = false, showHeader = !compact }: {
+  dense?: boolean;
   compact?: boolean;
   showHeader?: boolean;
   solidScope?: boolean;
@@ -185,9 +186,9 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
 
   return (
     <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined}
-      p={compact ? (showHeader ? undefined : 0) : { base: "sm", sm: "md" }}
+      p={compact ? (showHeader ? undefined : 0) : dense ? "xs" : { base: "sm", sm: "md" }}
       radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
-      <Stack gap={compact ? 2 : "md"}>
+      <Stack gap={compact ? 2 : dense ? "xs" : "md"}>
         {showHeader && <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
