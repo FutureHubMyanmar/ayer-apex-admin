@@ -98,10 +98,10 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
   const matches=d.directory.filter(row=>[row.name,row.unit,row.tower,row.floor,row.type].some(v=>v.toLowerCase().includes(term)));
   const period=mm?"ရွေးချယ်ထားသောကာလ":"Selected period";
   const stats=[
-    {icon:IconUsers,label:mm?"လက်ရှိနေထိုင်သူများ":"Active resident records",value:count,note:owners+" owners · "+tenants+" tenants"+(other?" · "+other+" other":""),href:directory},
-    {icon:IconUsersGroup,label:mm?"မိသားစုဝင်များ":"Linked family members",value:family,note:"Active: "+d.activeFamily,href:path+"/family"},
-    {icon:IconFilePlus,label:mm?"နေထိုင်သူအသစ်":"New resident records",value:d.created,note:period,href:directory},
-    {icon:IconArrowsLeftRight,label:mm?"အပြောင်းအရွှေ့ တောင်းဆိုမှုများ":"Move requests created",value:d.moves,note:period,href:movePath},
+    {icon:IconUsers,iconColor:"blue" as const,label:mm?"လက်ရှိနေထိုင်သူများ":"Active resident records",value:count,note:owners+" owners · "+tenants+" tenants"+(other?" · "+other+" other":""),href:directory},
+    {icon:IconUsersGroup,iconColor:"green" as const,label:mm?"မိသားစုဝင်များ":"Linked family members",value:family,note:"Active: "+d.activeFamily,href:path+"/family"},
+    {icon:IconFilePlus,iconColor:"purple" as const,label:mm?"နေထိုင်သူအသစ်":"New resident records",value:d.created,note:period,href:directory},
+    {icon:IconArrowsLeftRight,iconColor:"amber" as const,label:mm?"အပြောင်းအရွှေ့ တောင်းဆိုမှုများ":"Move requests created",value:d.moves,note:period,href:movePath},
   ];
   function download(format: ExportFormat) {
     return exportDashboard(format, [
@@ -127,7 +127,7 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
         <button type="button" onClick={()=>query.refetch()} disabled={query.isFetching}>{mm?"ပြန်ကြိုးစားရန်":"Retry"}</button>
       </p>}
       {valid && !query.isError && <>
-        <OverviewCards cards={stats.map(({note,...card})=>({...card,description:note}))} />
+        <OverviewCards cards={stats} showChevron />
         <Charts towers={d.towers} mm={mm}/>
         <div className={s.details}>
           <section>

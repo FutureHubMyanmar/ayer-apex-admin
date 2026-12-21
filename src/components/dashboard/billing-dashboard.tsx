@@ -108,10 +108,10 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
   const money=(amount:number)=>d.currency+" "+compact.format(amount);
   const peak=Math.max(1,...d.categories.map(c=>Math.abs(c.value)));
   const cards=[
-    {icon:IconFileInvoice,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
-    {icon:IconCoins,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
-    {icon:IconWallet,label:mm?"ကျန်ငွေ":"Outstanding",value:d.outstanding,note:"Includes overdue",href:"invoice"},
-    {icon:IconAlertTriangle,label:mm?"ရက်လွန်ငွေ":"Overdue",value:d.overdue,note:d.units+" "+(d.units===1?"unit":"units"),href:"invoice"},
+    {icon:IconFileInvoice,iconColor:"blue" as const,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
+    {icon:IconCoins,iconColor:"green" as const,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
+    {icon:IconWallet,iconColor:"amber" as const,label:mm?"ကျန်ငွေ":"Outstanding",value:d.outstanding,note:"Includes overdue",href:"invoice"},
+    {icon:IconAlertTriangle,iconColor:"red" as const,label:mm?"ရက်လွန်ငွေ":"Overdue",value:d.overdue,note:d.units+" "+(d.units===1?"unit":"units"),href:"invoice"},
   ];
   return <div className={s.container+" "+b.root} data-dashboard-overview>
     <div className={s.page+" "+b.page} aria-busy={query.isFetching}>
@@ -121,9 +121,9 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
       </div>
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh billing data. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
-        <OverviewCards cards={cards.map(({icon,label,value,note,href})=>({
-          icon,label,value:money(value),description:note,href:path+href,title:d.currency+" "+number.format(value),
-        }))} />
+        <OverviewCards cards={cards.map(({value,href,...card})=>({
+          ...card,value:money(value),href:path+href,title:d.currency+" "+number.format(value),
+        }))} showChevron />
       </>}
       <div className={b.electricity}>
         <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />

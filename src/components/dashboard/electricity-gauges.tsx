@@ -198,7 +198,7 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
         {showHeader && <Group justify="space-between" gap="xs">
           <Title order={3} className="dashboard-heading">{t.title}</Title>
           <Group gap="xs">
-            <SegmentedControl
+            {!fixedScope && <SegmentedControl
               size="xs"
               color={solidScope ? "#b0163f" : undefined}
               classNames={solidScope ? undefined : { indicator: styles.scopeIndicator, label: styles.scopeLabel }}
@@ -213,7 +213,7 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
                 liveMeter ? { value: "live", label: t.live } : { value: "sample", label: t.sample },
                 { value: "all", label: t.all },
               ]}
-            />
+            />}
             {linkToRecords && <Button component={Link} href="/dashboard/billing/utilities" size="xs" variant="light">{t.records}</Button>}
             {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
           </Group>

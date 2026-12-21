@@ -180,6 +180,15 @@ export const GET = handle(async (_req: Request, { params }: { params: { type: st
   const report = REPORTS[params.type];
   if (!report) throw new HttpError(404, `Unknown report "${params.type}"`);
   const paramsList = new URL(_req.url).searchParams;
+  if (params.type === "occupancy" && paramsList.get("summary") === "1") {
+    const [buildings, units, occupied, available] = await Promise.all([
+      prisma.building.count(),
+      prisma.unit.count({ where: { buildingId: { not: null } } }),
+      prisma.unit.count({ where: { buildingId: { not: null }, status: "Occupied" } }),
+      prisma.unit.count({ where: { buildingId: { not: null }, status: "Available" } }),
+    ]);
+    return NextResponse.json({ buildings, units, occupied, available });
+  }
   const page = Math.max(1, parseInt(paramsList.get("page") ?? "", 10) || 1);
   if (params.type === "occupancy" && paramsList.has("page") && page <= 10000000 &&
       !["from", "to", "q", "sort"].some(key => paramsList.get(key))) {

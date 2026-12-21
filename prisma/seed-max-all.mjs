@@ -510,6 +510,15 @@ async function seedMaxResidence() {
   const allModels = Prisma.dmmf.datamodel.models.map(m => m.name[0].toLowerCase() + m.name.slice(1));
   const models = allModels.filter(key => key !== "residentDoorCredential");
   const expected = Object.fromEntries(models.map(key => [key, count]));
+  expected.parkingArrival = Math.floor(count / 4);
+  expected.vipVisitor = expected.visitorImageImport = count - expected.parkingArrival;
+  async function assertEmpty(db) {
+    for (const key of allModels) {
+      // The independent VIP migration initializes this counter even on an empty database.
+      const filter = key === "counter" ? { where: { NOT: { key: "VIP_VISIT", value: 0 } } } : {};
+      assert.equal(await db[key].count(filter), 0, "Existing non-demo data in " + key);
+    }
+  }
   if (full) Object.assign(expected, { building: 2, floor: 44, unit: 434, unitType: 32 });
 
   async function verify(tx, existing = false) {
@@ -534,9 +543,10 @@ async function seedMaxResidence() {
       assert.equal(inv.residentId, inv.payments[0].residentId);
       for (const amount of [fee.amount, inv.items[0].unitPrice, inv.payments[0].amount]) assert(inv.amount.equals(amount));
     }
-    for (const task of await tx.workOrder.findMany({ include: { assignees: true, request: { include: { vipVisitor: true } } } })) {
-      assert.equal(task.request.staffId, task.assignees[0].staffId);
-      assert.equal(task.request.vipVisitor.vipIdentityId, task.request.vipIdentityId);
+    for (const task of await tx.workOrder.findMany({ include: { assignees: true, vip: true, parking: true } })) {
+      assert.equal(task.staffId, task.assignees[0].staffId);
+      if (task.category === "Parking") assert(task.parking?.plateNumber);
+      else assert.equal(task.vip.staffId, task.staffId);
     }
     for (const vehicle of await tx.vehicle.findMany({ include: { slot: true } })) assert.equal(vehicle.unitId, vehicle.slot.unitId);
     return counts;
@@ -547,8 +557,10 @@ async function seedMaxResidence() {
       console.log("Already seeded. Checking counts and relationships without writing.");
       return verify(tx, true);
     }
-    for (const key of allModels) assert.equal(await tx[key].count(), 0, "Refusing to mix with existing rows in " + key);
-    const batches = new Map();
+    await assertEmpty(tx);
+    await tx.counter.deleteMany({ where: { key: "VIP_VISIT", value: 0 } });
+    // Parking arrivals first appear after the first work order, but must be inserted before it.
+    const batches = new Map([["parkingArrival", []]]);
     function push(table, row) {
       if (!batches.has(table)) batches.set(table, []);
       batches.get(table).push(row);
@@ -741,8 +753,12 @@ async function seedMaxResidence() {
       const requestId = add("maintenanceRequest","REQ",{ unitId, staffId, vipIdentityId, category: "VIP-Visitor",
         categories: ["vip-visitor"], description, priority, status, date: arrival, createdAt: arrival, approvedAt: arrival });
       const fileName = (face ? visitorName : vehicleNo) + "_DEMO_" + n + "_1.jpg";
-      push("visitorImageImport",{ requestId, path: "demo://max/visits/" + n + "_1.jpg", fileName });
-      const workOrderId = add("workOrder","WO",{ requestId, staffId, category: "VIP-Visitor",
+      const image = { path: "demo://max/visits/" + n + "_1.jpg", fileName };
+      const source = parking
+        ? { parkingId: add("parkingArrival", "PARK", { plateNumber: vehicleNo, arrivedAt: arrival, createdAt: arrival, ...image }) }
+        : { vipId: add("vipVisitor", "VIP", { unitId, staffId, vipIdentityId, description, priority, status, registeredAt: arrival, createdAt: arrival }) };
+      if (!parking) push("visitorImageImport", { requestId: source.vipId, ...image });
+      const workOrderId = add("workOrder","WO",{ ...source, staffId, category: parking ? "Parking" : "VIP-Visitor",
         task: description, location: parking ? "Parking" : "Condo", department: departments[staffIndex],
         priority, status, createdAt: arrival, date: arrival });
       push("workOrderAssignee",{ workOrderId, staffId });
@@ -768,9 +784,9 @@ async function seedMaxResidence() {
       push("invoiceEmailDelivery",{ invoiceId, paymentId, userId: userIds[10], ...sent, createdAt: date, sentAt: date });
       const heading = parking ? "Parking arrival" : "New VIP Visitor";
       const body = visitorName + " visiting " + unitNumber + " - " + purpose;
-      add("notification","NOT",{ requestId, userId, staffId, title: heading, message: body, createdAt: arrival,
+      add("notification","NOT",{ ...source, userId, staffId, title: heading, message: body, createdAt: arrival,
         type: "VIP_REQUEST_ASSIGNED", readAt: at(visit,10,10) });
-      push("pushDelivery",{ staffId, title: heading, body, data: { requestId, taskId: workOrderId, type: "VIP_REQUEST_ASSIGNED" }, ...sent });
+      push("pushDelivery",{ staffId, title: heading, body, data: { ...source, taskId: workOrderId, type: "VIP_REQUEST_ASSIGNED" }, ...sent });
 
       const hubId = add("aquaraHub","HUB",{ name: unitNumber + " hub", condoUnitId: unitId, status: "Unpaired" });
       const deviceName = unitNumber + " entrance light";
@@ -790,12 +806,14 @@ async function seedMaxResidence() {
   // Never provision databases or apply migrations during demo seeding.
   const db = new PrismaClient({ datasourceUrl: url.href });
   try {
-    const email = adminEmail;
     const seeded = await db.setting.findUnique({ where: { key: marker } });
+    const email = seeded
+      ? (await db.user.findUniqueOrThrow({ where: { code: "MAX-USR-01" }, select: { email: true } })).email
+      : adminEmail;
     if (seeded) {
       assert.equal(seeded.value?.full, full, "Existing seed uses a different floor plan. Use the original seed mode.");
     } else {
-      for (const key of allModels) assert.equal(await db[key].count(), 0, "Existing non-demo data in " + key);
+      await assertEmpty(db);
       await mkdir(".local", { recursive: true });
       try {
         await writeFile(credentials, email + "\n" + randomBytes(18).toString("hex") + "\n", { flag: "wx", mode: 0o600 });

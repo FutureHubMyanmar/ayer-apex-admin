@@ -1,6 +1,6 @@
 .container { container-type: inline-size; min-width: 0; }
 .grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.grid .card {
+.card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -18,14 +18,63 @@
   font-family: var(--ayer-ui-font);
   overflow-wrap: anywhere;
 }
-.grid .card:hover { border-color: var(--ayer-accent); text-decoration: none; }
-.grid .card:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 2px; }
+.card:hover { border-color: var(--ayer-accent); text-decoration: none; }
+.card:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 2px; }
+.card[data-chevron] {
+  position: relative;
+  display: flex;
+  grid-row: auto;
+  min-height: 120px;
+  justify-content: space-between;
+  gap: 14px;
+}
+.card[data-chevron] .title {
+  min-height: 28px;
+  padding-inline-end: 24px;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: .03em;
+}
+.card [data-icon-color="blue"] { color: light-dark(#1d4ed8, #a5c5ff); background: light-dark(#eaf1ff, #243756); }
+.card [data-icon-color="green"] { color: light-dark(#087443, #89dfb1); background: light-dark(#e5f7ed, #1d4331); }
+.card [data-icon-color="red"] { color: light-dark(#b0163f, #ffa7ba); background: light-dark(#ffedf1, #522832); }
+.card [data-icon-color="amber"] { color: light-dark(#935500, #ffd18b); background: light-dark(#fff3dc, #50391e); }
+.card [data-icon-color="purple"] { color: light-dark(#703bb0, #d5b6ff); background: light-dark(#f3ecff, #3b2c50); }
+.card [data-icon-color="slate"] { color: light-dark(#425a70, #b9d1e8); background: light-dark(#eaf0f5, #303f4d); }
+.card [data-icon-color="teal"] { color: light-dark(#08766f, #8ce3d8); background: light-dark(#e1f7f3, #204743); }
+.card[data-chevron] .metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+.card[data-chevron] .metrics strong {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.card[data-chevron] .metrics > span {
+  max-width: 100%;
+  letter-spacing: 0;
+}
+.chevron { position: absolute; top: 12px; right: 12px; color: var(--overview-muted, #5d5f5f); transition: color .15s ease, transform .15s ease; }
+.card:hover .chevron, .card:focus-visible .chevron { color: var(--ayer-accent); transform: translateX(2px); }
 .card .title { display: flex; align-items: center; gap: 9px; color: var(--overview-muted, #5d5f5f); }
+.card .title[data-title-color="blue"] { color: light-dark(#1d4ed8, #a5c5ff); }
+.card .title[data-title-color="green"] { color: light-dark(#087443, #89dfb1); }
+.card .title[data-title-color="red"] { color: light-dark(#b0163f, #ffa7ba); }
+.card .title[data-title-color="amber"] { color: light-dark(#935500, #ffd18b); }
+.card .title[data-title-color="purple"] { color: light-dark(#703bb0, #d5b6ff); }
+.card .title[data-title-color="slate"] { color: light-dark(#425a70, #b9d1e8); }
+.card .title[data-title-color="teal"] { color: light-dark(#08766f, #8ce3d8); }
 .card .metrics { margin: 0; flex-flow: row wrap; align-items: center; gap: 4px 8px; }
 .card .description { color: var(--overview-muted,#5d5f5f); margin: 0; }
+.card[data-chevron]:has(.description) { justify-content: flex-start; gap: 4px; }
+.card[data-chevron]:has(.description) .metrics { margin-top: auto; }
 /* Align labels and values even when a visitor label wraps to a second line. */
 @supports (grid-template-rows: subgrid) {
-  .grid:is([data-count="4"],[data-count="5"]):not(:has(.description)) .card {
+  .grid:is([data-count="4"],[data-count="5"]):not(:has(.description)) .card:not([data-chevron]) {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
@@ -64,5 +113,8 @@
 @container (max-width: 460px) {
   .card .title { flex-direction: column; align-items: flex-start; gap: 6px; }
   .grid .card { justify-content: flex-start; }
+  .grid .card[data-chevron] { justify-content: space-between; }
+  .card[data-chevron] .title { flex-direction: row; align-items: center; }
+  .card[data-chevron] .metrics { align-items: flex-start; flex-direction: column; }
 }
 @container (max-width: 340px) { .grid { grid-template-columns: 1fr; } }

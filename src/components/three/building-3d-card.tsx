@@ -88,6 +88,7 @@ export function Building3DCard() {
         <Group gap="xs">
           <Select
             size="xs"
+            styles={{ input: { height: 38 } }}
             placeholder={t.allBuildings}
             w={200}
             leftSection={<IconBuildingSkyscraper size={14} />}
@@ -101,7 +102,7 @@ export function Building3DCard() {
             }}
             allowDeselect={false}
           />
-          <Button component={Link} href={href} variant="light" size="xs" color="#b0163f" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
+          <Button component={Link} href={href} variant="light" size="xs" h={38} color="#b0163f" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
             <span style={{ color: "var(--mantine-color-apex-light-color, #b0163f)" }}>{t.open}</span>
           </Button>
         </Group>

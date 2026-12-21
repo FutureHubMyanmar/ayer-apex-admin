@@ -11,6 +11,7 @@ export type CalendarBooking = {
   endAt: string | null;
   resident: string | null;
   unit: string | null;
+  tower: string | null;
   guests: number;
   trainer: boolean;
   note: string | null;

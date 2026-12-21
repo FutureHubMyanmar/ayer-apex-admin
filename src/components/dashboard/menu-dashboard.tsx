@@ -129,12 +129,15 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
   const monthText = (data: DashboardSummary) =>
     data.activity === "updated" ? t.updatedMonth : data.activity === "logged" ? t.loggedMonth : t.createdMonth;
   const errorText = (error: Error | null) => error instanceof ApiError && error.status === 403 ? t.denied : t.unavailable;
+  const useDetailedCards = ["staff", "communication", "documents", "reports", "master-setting", "user-management"].includes(menu);
+  const cardColors = ["blue", "green", "purple", "amber"] as const;
   const cards = sources.map((source, index) => {
     const query = summaries[index];
     const data = query.data;
     const status = data?.statuses[0];
     return {
       id: source.id, href: source.href, label: label(source.label),
+      iconColor: useDetailedCards ? cardColors[index % cardColors.length] : undefined,
       value: query.isPending ? "…" : data ? format(data.total) : "—",
       note: status ? `${statusLabel(status.name)} · ${format(status.value)}` : t.records,
       active: status?.name === "Active" || status?.name === "Success",
@@ -198,7 +201,7 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
           <Button size="xs" variant="light" color="orange" mt="xs" onClick={() => void refresh()}>{t.retry}</Button>
         </Alert>}
 
-        <OverviewCards cards={cards} view={t.view} />
+        <OverviewCards cards={cards} view={t.view} showChevron={useDetailedCards} />
 
         {directory && directoryEnabled && <ResourceListPanel
           title={directoryTitle} search={search} onSearchChange={setSearch} filtersActive={filters.active}
