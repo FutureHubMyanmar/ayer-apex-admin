@@ -48,6 +48,18 @@ function Copy-AyerApexBuild($sourcePath, $destinationPath) {
     if ($LASTEXITCODE -ge 8) { throw "Build copy failed (robocopy $LASTEXITCODE)." }
 }
 
+function Remove-AyerApexOldEngines($engine) {
+    # Windows may let us rename a loaded DLL but deny deletion until later.
+    # Retry only backups created by this updater, once a replacement exists.
+    Get-ChildItem -LiteralPath (Split-Path $engine) -File -Filter 'query_engine-windows.dll.node.update-*' |
+        Where-Object { $_.Name -match '^query_engine-windows\.dll\.node\.update-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' } |
+        ForEach-Object {
+            $file = $_.FullName
+            try { Remove-Item -LiteralPath $file -Force -ErrorAction Stop }
+            catch { Write-Warning "Could not remove $file. Cleanup will retry on the next update." }
+        }
+}
+
 function Build-AyerApex {
     $engine = Join-Path $root 'node_modules\.prisma\client\query_engine-windows.dll.node'
     $previous = "$engine.update-$([guid]::NewGuid())"
@@ -71,12 +83,10 @@ function Build-AyerApex {
         & npm.cmd run build
         if ($LASTEXITCODE -ne 0 -or !(Test-Path '.next\BUILD_ID')) { throw 'Build failed.' }
     } finally {
-        if (Test-Path -LiteralPath $previous) {
-            if (!(Test-Path -LiteralPath $engine)) {
-                [IO.File]::Move($previous, $engine)
-            } else {
-                Remove-Item -LiteralPath $previous -Force -ErrorAction Continue
-            }
+        if (Test-Path -LiteralPath $engine) {
+            Remove-AyerApexOldEngines $engine
+        } elseif (Test-Path -LiteralPath $previous) {
+            [IO.File]::Move($previous, $engine)
         }
     }
 }
