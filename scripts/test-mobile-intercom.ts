@@ -34,18 +34,29 @@ test("mobile gate credentials and WSS upgrades are scoped to the designated pilo
     INTERCOM_3CX_RECEIVER_EXTENSION:"640", INTERCOM_3CX_GATE_EXTENSION:"620",
     INTERCOM_3CX_ADDITIONAL_GATE_EXTENSIONS:"610,101", INTERCOM_3CX_SIP_IP:"192.0.2.1",
     INTERCOM_3CX_SIP_PORT:"5060", INTERCOM_3CX_SIP_DOMAIN:"pbx.example",
-    INTERCOM_3CX_MEDIA_IP:"", INTERCOM_3CX_SIP_PASSWORD:"never-return",
+    INTERCOM_3CX_MEDIA_IP:"", INTERCOM_3CX_SIP_PASSWORD:"test-password",
+    INTERCOM_3CX_SIP_AUTH_ID:"test-user", INTERCOM_3CX_TLS_LISTENER:"1",
   });
   const config = (bearer?:string) => threeCx(request(bearer, "GET"));
   assert.equal((await config()).status,401);
   assert.equal((await config(issueStaffToken("pilot","hash"))).status,401);
   assert.equal((await config(issueToken("other","hash"))).status,403);
+  const insecure = new Request("http://pilot.example/api/mobile/intercom/3cx", {
+    headers: { Authorization: `Bearer ${token}`, "X-Forwarded-Proto": "https" },
+  });
+  assert.equal((await threeCx(insecure)).status,403);
+  delete process.env.INTERCOM_3CX_TLS_LISTENER;
+  assert.equal((await config(token)).status,403);
+  process.env.INTERCOM_3CX_TLS_LISTENER = "1";
+  delete process.env.INTERCOM_3CX_SIP_PASSWORD;
+  assert.equal((await config(token)).status,503);
+  process.env.INTERCOM_3CX_SIP_PASSWORD = "test-password";
   const mobile = await config(token);
   assert.equal(mobile.status,200);
   assert.match(mobile.headers.get("cache-control")!, /no-store/);
   assert.deepEqual(await mobile.json(), {
     mode:"foreground", gateNumber:"620", allowedCallers:["620","610","101"],
-    sip:{extension:"640", uri:"sip:640@pbx.example", host:"192.0.2.1", port:5060, transport:"udp"},
+    sip:{extension:"640", authId:"test-user", password:"test-password", uri:"sip:640@pbx.example", host:"192.0.2.1", port:5060, transport:"udp"},
     media:{audio:"sendrecv", video:"recvonly", videoCodec:"H264"},
   });
   assert.equal((await POST(request())).status, 401);

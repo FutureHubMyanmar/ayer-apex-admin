@@ -7,6 +7,7 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
+    "dev:3cx": "node --env-file=.env scripts/3cx-https.cjs",
     "3cx:receiver": "node scripts/threecx-receiver.mjs",
     "3cx:watch": "node --env-file=.env --import tsx scripts/check-3cx-intercom.ts --watch",
     "test:3cx": "tsx --test scripts/test-threecx.ts scripts/test-gate-phone.ts",

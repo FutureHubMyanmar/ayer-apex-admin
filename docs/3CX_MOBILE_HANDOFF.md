@@ -6,12 +6,12 @@ The Admin receiver is retired. The backend supplies routing settings for one pil
 
 - Ask the PBX administrator to confirm the gate button on **620** dials **640**. Extensions **610**, **101** and **115** are additional test callers. Verify the 3CX routing and caller restrictions separately.
 - Stop any previous receiver for 640. Restart the updated Admin server to release the previous Web registration. Confirm 640 is available on the PBX.
-- Provision the authentication ID for 640 and its password privately on the designated phone. Use the app's protected credential storage. Keep credentials out of source, build assets, logs and screenshots. Rotate previously shared test passwords before deployment. Revoke the old phone's PBX access when reassigning the receiver.
+- Use the returned `sip.authId` and `sip.password` in memory. Disable HTTP body and SIP logging. Clear the credentials on logout or account change. Rotate the PBX password when reassigning the receiver.
 - Use a native SIP stack supporting UDP, incoming INVITE and re-INVITE, G.711 audio and H.264 receive. The existing 6400 WebSocket client requires a separate adapter. The pilot uses unencrypted SIP and RTP. Use a controlled test network and test data.
 
 ## 2. Fetch the mobile configuration
 
-Use the authenticated Sky Haven HTTPS origin. Sign in with the assigned active resident via `POST /api/mobile/login` using the existing phone and password flow. Use the returned resident token for this request.
+Use `https://192.168.16.145:3001` for both login and configuration on the pilot LAN. Trust only the public `sky-haven-lan-ca.pem` for this pilot connection and keep hostname checks enabled. Sign in with the assigned active resident via `POST /api/mobile/login` using the existing phone and password flow. Use the returned resident token for this request.
 
 ```http
 GET /api/mobile/intercom/3cx HTTP/1.1
@@ -28,6 +28,8 @@ Expected HTTP 200 with the current pilot settings
   "allowedCallers": ["620", "610", "101", "115"],
   "sip": {
     "extension": "640",
+    "authId": "<SIP Authentication ID>",
+    "password": "<SIP Password>",
     "uri": "sip:640@sm-myanmar.3cx.asia",
     "host": "42.156.32.8",
     "port": 5060,
@@ -41,13 +43,13 @@ Expected HTTP 200 with the current pilot settings
 }
 ```
 
-Read the response at runtime. The resident token authenticates the HTTP request only. Register the SIP account using the separately provisioned credentials. The endpoint returns configuration only. It never answers a call or returns a SIP password. The existing GET and POST at `/api/mobile/intercom` serve the legacy pilot. Do not use their 6400 credentials or WSS ticket with this flow.
+Read the response at runtime. The resident token authenticates the HTTPS request only. Register with the returned SIP credentials. The authentication ID may differ from the extension. The existing GET and POST at `/api/mobile/intercom` serve the legacy pilot. Do not use their 6400 credentials or WSS ticket with this flow.
 
 | HTTP result | Action |
 |---|---|
 | 400 | Check the resident's assigned unit. |
 | 401 | Renew the resident login. Staff tokens are unsupported. |
-| 403 | Confirm the resident and unit match the designated pilot. |
+| 403 | Check the HTTPS listener, designated resident and unit. |
 | 503 | Check server settings and confirm exactly one active resident with a phone and app password in the pilot unit. |
 
 ## 3. Implement foreground calls
@@ -66,6 +68,8 @@ INTERCOM_PILOT_UNIT_ID=<assigned-unit-id>
 INTERCOM_3CX_GATE_EXTENSION=620
 INTERCOM_3CX_ADDITIONAL_GATE_EXTENSIONS=610,101,115
 INTERCOM_3CX_RECEIVER_EXTENSION=640
+INTERCOM_3CX_SIP_AUTH_ID=<receiver-auth-id>
+INTERCOM_3CX_SIP_PASSWORD=<receiver-password>
 INTERCOM_3CX_SIP_DOMAIN=sm-myanmar.3cx.asia
 INTERCOM_3CX_SIP_IP=42.156.32.8
 INTERCOM_3CX_SIP_PORT=5060
@@ -74,7 +78,9 @@ INTERCOM_3CX_BROWSER_ENABLED=0
 INTERCOM_3CX_SIP_ENABLED=0
 ```
 
-The standard Admin server exposes the route. The optional LAN pilot script also forwards it when its own HTTPS pilot prerequisites are met. Old Admin bookmarks redirect to Visitor Overview. The retired Web phone POST returns HTTP 410.
+Run `npm run dev:3cx` with `INTERCOM_LAN_IP` and `INTERCOM_TLS_DIR` set in the private .env. The directory must contain server.pem, server.key and sky-haven-lan-ca.pem. Share only the public CA with the phone. The launcher enables credential delivery on its TLS listener only. Keep INTERCOM_3CX_TLS_LISTENER out of shared environment files. The separate port 3000 server can stay up.
+
+For a separate HTTPS instance, run `npm run dev:3cx -- 3002` and set the mobile base URL to `https://192.168.16.145:3002` for both requests. The LAN certificate covers the same IP on either port.
 
 ## 5. Device acceptance
 

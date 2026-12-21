@@ -39,7 +39,6 @@ async function main() {
   const login = await import("../src/app/api/mobile/login/route");
   const intercom = await import("../src/app/api/mobile/intercom/route");
   const threeCx = await import("../src/app/api/mobile/intercom/3cx/route");
-  const door = await import("../src/app/api/mobile/access-control/door/route");
   const me = await import("../src/app/api/mobile/me/route");
   const residentQr = await import("../src/app/api/mobile/me/qr/route");
   const home = await import("../src/app/api/mobile/home/route");
@@ -58,7 +57,6 @@ async function main() {
   if (!maxResidence) {
     routes["GET /api/mobile/me/qr"] = residentQr.GET;
   }
-  routes["POST /api/mobile/access-control/door"] = door.POST;
   const server = createServer({
     cert: readFileSync(tls + "server.pem"), key: readFileSync(tls + "server.key"),
     minVersion: "TLSv1.2", requestTimeout: 15000, headersTimeout: 10000,
@@ -91,9 +89,8 @@ async function main() {
         data += chunk;
         if (data.length > 8192) return send(413, { error: "Body too large" });
       }
-      const input = new Request(origin + path, { method: req.method, headers, body: isLogin || handler === door.POST ? data : undefined });
-      // Keep the independent door permission check in the door handler.
-      const pilot = handler === door.POST ? undefined : await intercomReceiver();
+      const input = new Request(origin + path, { method: req.method, headers, body: isLogin ? data : undefined });
+      const pilot = await intercomReceiver();
       if (isLogin) {
         const payload = JSON.parse(data);
         const phone = typeof payload?.phone === "string" ? normalizePhone(payload.phone) : "";
@@ -107,7 +104,7 @@ async function main() {
         if (!receiverLogin && !doorLogin) {
           return send(401, { error: "Wrong phone number or password" });
         }
-      } else if (handler !== door.POST) {
+      } else {
         const resident = await requireResident(input);
         if (!pilot || resident.id !== pilot.id || resident.unitId !== pilot.unitId) return send(403, { error: "Outside pilot" });
       }

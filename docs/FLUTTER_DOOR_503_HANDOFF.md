@@ -7,22 +7,22 @@
 ## ၁။ လက်ရှိသိထားသမျှ
 
 - Android မှာ Open / Close နှိပ်ချိန် HTTP 503 ပြတယ်လို့ အသုံးပြုသူက ပြောထားပါတယ်။ ပေးထားတဲ့ log မှာ `GatePilot GET HTTP 200`, `GatePilot POST HTTP 200`, `Intercom status: Ready` တွေပဲ အတည်ပြုနိုင်ပါတယ်။ Door URL နဲ့ 503 response body မပါသေးပါ။ Intercom အောင်မြင်တာနဲ့ Door Control အောင်မြင်ကြောင်း မဆုံးဖြတ်ပါနဲ့။
-- 2026-12-19 စစ်ဆေးချိန်မှာ port 8443 process က 15:45 မှာ စတင်ခဲ့ပြီး backend unit permission ပြင်ချိန် 16:09၊ admin build ပြီးချိန် 16:16 ဖြစ်ပါတယ်။ 8443 မှာ code အဟောင်း run နေနိုင်ပါတယ်။ ဒါကို 503 ရဲ့ အကြောင်းရင်းအတိအကျလို့ မယူဆပါနဲ့။
+- Door API ကို Admin server ရဲ့ port 3000 မှာပဲ ခေါ်ပါ။ Intercom က 8443 မှာ ဆက်သုံးနိုင်ပါတယ်။
 - လက်ရှိ project မှာ `GatePilot`, `access-control/door`, `8443`, `doorControl`, `DioException` နဲ့ UI ခလုတ်စာသားကို ရှာပါ။ Tap handler → service → interceptor → final URI အထိ စစ်ပါ။ Door feature မပါတဲ့ checkout ဖြစ်ရင် မှန်တဲ့ branch ကို အရင်ရှာပါ။
 
 ## ၂။ Mobile request
 
 | အချက် | သတ်မှတ်ချက် |
 | --- | --- |
-| Method / URL | `POST https://192.168.16.145:8443/api/mobile/access-control/door` |
+| Method / URL | `POST http://192.168.16.145:3000/api/mobile/access-control/door` |
 | Authorization | `Bearer <resident-token>` ကို header မှာ တစ်ကြိမ်ပဲ ထည့်ပါ။ |
 | Content-Type | `application/json` |
 | Open body | `{"action":"open"}` |
 | Close body | `{"action":"close"}` |
 | အောင်မြင်မှု | HTTP 200၊ `accepted == true` နဲ့ ပြန်လာတဲ့ `action` က ပို့ထားတာနဲ့ တူရပါမယ်။ |
 
-- ဒီလိပ်စာက A-1001 pilot အတွက်ပါ။ Trusted HTTPS pilot client နဲ့ သတ်မှတ်ထားတဲ့ CA ကိုသုံးပါ။ Certificate validation မပိတ်ပါနဲ့။ HTTP 3000 ကို fallback မလုပ်ပါနဲ့။ Main API base URL ကို မပြောင်းပါနဲ့။ `/api/mobile` နှစ်ခါမပါစေပါနဲ့။
-- အဲဒီ HTTPS origin ရဲ့ `POST /api/mobile/login` မှ ရတဲ့ လက်ရှိ resident token ကို သုံးပါ။ SIP ticket၊ admin token၊ resident ID၊ unit ID၊ door code နဲ့ HikCentral credentials မပို့ပါနဲ့။
+- ဒီ HTTP လိပ်စာမှာ token နဲ့ command ကို ကြားဖြတ်ဖတ်နိုင်လို့ သီးသန့်ယုံကြည်ရတဲ့ LAN မှာပဲ သုံးပါ။ 8443 ကို fallback မလုပ်ပါနဲ့။
+- အဲဒီ port 3000 origin ရဲ့ `POST /api/mobile/login` မှ ရတဲ့ လက်ရှိ resident token ကို သုံးပါ။ SIP ticket၊ admin token၊ resident ID၊ unit ID၊ door code နဲ့ HikCentral credentials မပို့ပါနဲ့။
 - Backend အသစ်က request တိုင်းမှာ လက်ရှိ Active resident ရဲ့ unit ကို စစ်ပါတယ်။ A-1001 မှာ Active mobile account နှစ်ယောက်ရှိရင် နှစ်ယောက်လုံး ကိုယ့် token နဲ့ သုံးနိုင်ရပါမယ်။ Intercom receiver က သီးခြားဖြစ်လို့ `Ready`၊ SIP registration သို့မဟုတ် call state နဲ့ Door ခလုတ်ကို မကန့်သတ်ပါနဲ့။
 - User အတည်ပြုပြီးမှ တစ်ကြိမ်ပဲပို့ပါ။ Open / Close နှစ်ခုလုံးအတွက် shared in-flight guard သုံးပါ။ Redirect၊ automatic retry၊ refresh-token replay၊ offline queue နဲ့ double tap ကို တားပါ။ Command ပြီးရင် အနည်းဆုံး ၅ စက္ကန့် စောင့်ပါ။ UI မှာ “Command accepted” လို့သာ ပြပါ။ တံခါးရဲ့ ရုပ်ပိုင်းအခြေအနေကို API က မအတည်ပြုပါ။
 
@@ -40,8 +40,8 @@ void logDoorResult(RequestOptions request, Response<dynamic>? response) {
   final details = data is Map ? data['details'] : null;
   final code = details is Map ? details['code'] : null;
   final error = data is Map ? data['error'] : null;
-  final reason = code == 'DOOR_HTTPS_REQUIRED'
-      ? 'https_required'
+  final reason = code == 'DOOR_ORIGIN_REQUIRED'
+      ? 'origin_required'
       : error == 'Door control unavailable'
           ? 'door_unavailable'
           : error == 'Pilot unavailable'
@@ -59,8 +59,8 @@ Response ရရင် `logDoorResult(response.requestOptions, response)` ခေ�
 
 | ရလဒ် | စစ်ရမယ့်အချက် |
 | --- | --- |
-| 503 / https_required | Final URI မှာ HTTPS နဲ့ 8443 ဖြစ်ကြောင်းစစ်ပါ။ မှန်ပြီးသားဆိုရင် backend ရဲ့ NEXTAUTH_URL ကို server တာဝန်ရှိသူ စစ်ပါ။ |
-| 503 / door_unavailable | Backend မှာ door enable flag၊ unit mapping၊ door index code နဲ့ လက်ရှိ 8443 version ကို စစ်ပါ။ Code အဟောင်းမှာ resident ID မကိုက်ရင်လည်း ဒီစာပြနိုင်ပါတယ်။ |
+| 503 / origin_required | Final URI နဲ့ server port 3000 ဖြစ်ကြောင်းစစ်ပါ။ HTTP သုံးရင် NEXTAUTH_URL ကို http://localhost:3000 ထားပါ။ |
+| 503 / door_unavailable | Backend မှာ door enable flag၊ unit mapping၊ door index code နဲ့ လက်ရှိ 3000 version ကို စစ်ပါ။ Code အဟောင်းမှာ resident ID မကိုက်ရင်လည်း ဒီစာပြနိုင်ပါတယ်။ |
 | 503 / pilot_unavailable | LAN gateway log နဲ့ database ချိတ်ဆက်မှုကို အချိန်တိုက်စစ်ပါ။ |
 | 503 / other | Response ကို အတည်မပြုနိုင်သေးပါ။ အချိန်၊ final origin/path၊ status ကို server log နဲ့ တိုက်စစ်ပါ။ |
 | 401 / 403 | 401 မှာ ပြန်ဝင်ပါ။ 403 မှာ network နဲ့ လက်ရှိ unit assignment စစ်ပါ။ အရင် command ကို ပြန်မပို့ပါနဲ့။ |
@@ -76,4 +76,4 @@ Response ရရင် `logDoorResult(response.requestOptions, response)` ခေ�
 
 ## ၅။ Backend တာဝန်ရှိသူအတွက်
 
-Admin build နဲ့ 8443 LAN service ဟာ သီးခြားဖြစ်ပါတယ်။ လက်ရှိ process မှာ ပြင်ထားတဲ့ `scripts/intercom-lan.ts` နဲ့ `src/app/api/mobile/access-control/door/route.ts` ကို အသုံးပြုထားကြောင်း စစ်ပါ။ Unit-based version မှာ `HIKCENTRAL_PILOT_DOOR_UNIT_ID` ကို သုံးပါတယ်။ Resident ID အဟောင်း ပြန်မထည့်ပါနဲ့။ Code အဟောင်းဖြစ်ရင် server တာဝန်ရှိသူက call မရှိချိန်မှာ 8443 service ကို သီးခြား restart လုပ်ပြီး ပြန်စစ်ပါ။ Mobile app မှာ server permission စစ်ဆေးချက်ကို ကျော်ဖို့ မကြိုးစားပါနဲ့။
+Admin server ရဲ့ port 3000 မှာ HIKCENTRAL_PILOT_DOOR_UNIT_ID နဲ့ door configuration ကို စစ်ပါ။ 8443 service အဟောင်း run နေရင် call မရှိချိန်မှာ restart လုပ်ပြီး Door route အဟောင်းကို ဖယ်ပါ။

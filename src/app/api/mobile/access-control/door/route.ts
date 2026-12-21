@@ -22,9 +22,14 @@ export const POST = handle(async (req: Request) => {
     throw new HttpError(403, "Outside pilot");
   }
   const door = process.env.HIKCENTRAL_PILOT_DOOR_INDEX_CODE?.trim();
-  if (!process.env.NEXTAUTH_URL?.startsWith("https://") || new URL(req.url).protocol !== "https:") {
-    console.warn("[access-control] Door command blocked before dispatch. Check HTTPS and NEXTAUTH_URL. Local pilot uses port 8443.");
-    throw new HttpError(503, "Use the HTTPS access control server", { code: "DOOR_HTTPS_REQUIRED" });
+  const url = new URL(req.url);
+  // Allow cleartext only for an explicitly configured HTTP pilot on port 3000.
+  const origin = process.env.NEXTAUTH_URL;
+  const localHttp = url.protocol === "http:" && origin && URL.canParse(origin) &&
+    new URL(origin).protocol === "http:" && new URL(origin).port === "3000";
+  if (url.port !== "3000" || (process.env.PORT && process.env.PORT !== "3000") ||
+      (url.protocol !== "https:" && !localHttp)) {
+    throw new HttpError(503, "Use the door server on port 3000", { code: "DOOR_ORIGIN_REQUIRED" });
   }
   if (process.env.HIKCENTRAL_PILOT_DOOR_ENABLED !== "true" || !door || !/^[\w.-]{1,64}$/.test(door)) {
     throw new HttpError(503, "Door control unavailable");

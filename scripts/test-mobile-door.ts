@@ -13,7 +13,7 @@ test("pilot door requires a scoped session and a confirmed single-door result", 
     prisma.resident.findUnique = find;
     prisma.$transaction = transaction;
   });
-  process.env = { ...env, NEXTAUTH_URL: "https://pilot.example", NEXTAUTH_SECRET: "test-key",
+  process.env = { ...env, PORT: "3000", NEXTAUTH_URL: "http://localhost:3000", NEXTAUTH_SECRET: "test-key",
     HIKCENTRAL_PILOT_DOOR_UNIT_ID: "u1", INTERCOM_MOBILE_PASSWORD: "",
     HIKCENTRAL_PILOT_DOOR_ENABLED: "false", HIKCENTRAL_PILOT_DOOR_INDEX_CODE: "door1",
     INTEGRATION_HIKCENTRAL_ORIGIN: "https://central.example", INTEGRATION_HIKCENTRAL_USER_ID: "test",
@@ -28,7 +28,7 @@ test("pilot door requires a scoped session and a confirmed single-door result", 
     sent.push([url.pathname, JSON.parse(String(init.body))]);
     return Response.json({ code: "0", data: [[{ doorIndexCode: "door1", controlResultCode: sent.length === 3 ? 1 : 0 }]] });
   });
-  const send = async (body: object, id = "pilot") => (await POST(new Request("https://pilot.example/api/mobile/access-control/door", {
+  const send = async (body: object, id = "pilot") => (await POST(new Request("http://192.168.16.145:3000/api/mobile/access-control/door", {
     method: "POST", headers: id ? { Authorization: "Bearer " + issueToken(id, "hash") } : {}, body: JSON.stringify(body),
   }))).status;
   const open = { action: "open" };
@@ -38,14 +38,20 @@ test("pilot door requires a scoped session and a confirmed single-door result", 
   assert.equal(await send(open, "unassigned"), 400);
   assert.equal(await send(open), 503);
   process.env.HIKCENTRAL_PILOT_DOOR_ENABLED = "true";
+  for (const origin of ["https://pilot.example:8443", "http://localhost:3001", "https://pilot.example"]) {
+    const blocked = await POST(new Request(origin + "/api/mobile/access-control/door", {
+      method: "POST", headers: { Authorization: "Bearer " + issueToken("pilot", "hash") }, body: JSON.stringify(open),
+    }));
+    assert.equal(blocked.status, 503);
+    assert.equal((await blocked.json()).details.code, "DOOR_ORIGIN_REQUIRED");
+  }
+  process.env.PORT = "3001";
+  assert.equal(await send(open), 503);
+  process.env.PORT = "3000";
+  process.env.NEXTAUTH_URL = "https://pilot.example:3000";
+  assert.equal(await send(open), 503);
   process.env.NEXTAUTH_URL = "http://localhost:3000";
-  const blocked = await POST(new Request("http://localhost:3000/api/mobile/access-control/door", {
-    method: "POST", headers: { Authorization: "Bearer " + issueToken("pilot", "hash") }, body: JSON.stringify(open),
-  }));
-  assert.equal(blocked.status, 503);
-  assert.equal((await blocked.json()).details.code, "DOOR_HTTPS_REQUIRED");
   assert.equal(sent.length, 0);
-  process.env.NEXTAUTH_URL = "https://pilot.example:8443";
   process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID = " ";
   assert.equal(await send(open), 503);
   process.env.HIKCENTRAL_PILOT_DOOR_UNIT_ID = "u1";
