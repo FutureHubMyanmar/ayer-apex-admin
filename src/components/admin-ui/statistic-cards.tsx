@@ -5,7 +5,7 @@ import {
   IconDoorExit, IconFileInvoice, IconHome, IconKey, IconPackage, IconPackageExport,
   IconQrcode, IconReceipt, IconStack, IconTools, IconTruck, IconUserCheck, IconUsers, IconWallet,
   IconBriefcase, IconCalendar, IconCalendarEvent, IconCash, IconDeviceFloppy,
-  IconFileText, IconFlag, IconMapPin, IconSpeakerphone, IconTag,
+  IconFileText, IconFlag, IconMapPin, IconScale, IconSpeakerphone, IconTag,
 } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./statistic-cards.module.css";
@@ -26,7 +26,7 @@ const metricIcons: Record<string, typeof IconStack> = {
   documentType: IconFileText, size: IconDeviceFloppy, audience: IconUsers, expiresAt: IconCalendarEvent,
   channel: IconSpeakerphone, unit: IconDoor, totalUnits: IconBuilding, occupied: IconHome,
   rate: IconChartBar, requests: IconClipboardList, orders: IconTools, cost: IconCash,
-  totalAmount: IconWallet, collected: IconReceipt, totalVisitors: IconUsers, mostVisited: IconMapPin,
+  totalAmount: IconWallet, balance: IconScale, collected: IconReceipt, totalVisitors: IconUsers, mostVisited: IconMapPin,
 };
 
 export type StatisticCard = { metric?: string; icon?: ReactNode; href?: string; label: string; value: ReactNode; note?: ReactNode; tone?: string; description?: ReactNode; footer?: ReactNode };

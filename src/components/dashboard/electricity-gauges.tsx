@@ -24,7 +24,6 @@ const messages = {
     liveCost: "Electricity Bill",
     totalPower: "Total Power Consumption",
     totalBill: "Total Electricity Bill",
-    kyat: "Kyat",
     title: "Electricity usage and bills",
     power: "Average power for the billing month",
     bill: "Electricity bill total",
@@ -46,7 +45,6 @@ const messages = {
     liveCost: "မီတာခ",
     totalPower: "စုစုပေါင်း လျှပ်စစ်သုံးစွဲမှု",
     totalBill: "စုစုပေါင်း မီတာခ",
-    kyat: "ကျပ်",
     title: "အဆောက်အအုံ လျှပ်စစ်သုံးစွဲမှုနှင့် မီတာခ",
     power: "လစဉ် ပျမ်းမျှ လျှပ်စစ်သုံးအား",
     bill: "မီတာခ စုစုပေါင်း",
@@ -233,7 +231,7 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
             locale={locale}
             capacity={costCapacity}
             value={liveAmount}
-            valueLabel={`${liveNumber.format(liveAmount)} ${t.kyat}`}
+            valueLabel={`${liveNumber.format(liveAmount)} Ks`}
           />
         </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={compact ? 0 : "sm"}>
           <GaugeCard

@@ -19,7 +19,7 @@ type Config = {
   resource: string;
   section: string;
   name: string;
-  highlights: [string, string][];
+  highlights: [label: string, key: string, metric?: string][];
   fields: [string, string][];
 };
 
@@ -34,7 +34,7 @@ function service(kind: string, name: string): Config {
 const configs = {
   invoice: {
     resource: "invoices", section: "Invoices", name: "Invoice",
-    highlights: [["Total Amount", "amount"], ["Paid", "paid"], ["Balance", "balance"]],
+    highlights: [["Total Amount", "amount", "totalAmount"], ["Paid", "paid", "Paid"], ["Balance", "balance", "balance"]],
     fields: [["Unit", "unit"], ["Resident", "resident"], ["Issue Date", "date"], ["Due Date", "dueDate"], ["Note", "note"]],
   },
   payments: {
@@ -140,7 +140,10 @@ export function BillingDetailPage({ kind }: { kind: Kind }) {
       {parent ? <Button component={Link} href={`/dashboard/billing/invoice/${encodeURIComponent(parent.id)}`}>View Invoice</Button>
         : <BillingActions resource={config.resource} id={id} item={item} onViewPayments={() => setTab("payments")} />}
     </>}
-    cards={[...config.highlights.map(([label, key]) => ({ label, value: field(item, key) })), { label: "Status", value: text(item.status) }]}
+    cards={[
+      ...config.highlights.map(([label, key, metric]) => ({ label, metric, value: field(item, key) })),
+      { label: "Status", metric: kind === "invoice" ? "status" : undefined, value: text(item.status) },
+    ]}
     tabs={tabs} tab={tab} onChange={setTab}>
     {tab === "overview" && <>
       <SectionCard title={config.name + " Information"} variant="detail" iconTone="pink" icon={<IconFileInvoice size={18} />}>
