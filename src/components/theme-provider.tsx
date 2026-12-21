@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Loader, MantineProvider, Modal, createTheme, localStorageColorSchemeManager } from "@mantine/core";
+import { Button, Loader, MantineProvider, Modal, Notification, createTheme, localStorageColorSchemeManager } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
+import { IconBell } from "@tabler/icons-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useThemeStore } from "@/lib/theme-store";
 import { COLOR_SCHEME_STORAGE_KEY, DEFAULT_COLOR_SCHEME } from "@/lib/color-scheme";
@@ -13,6 +14,19 @@ import dialogStyles from "./dialogs.module.css";
 
 const colorSchemeManager = localStorageColorSchemeManager({ key: COLOR_SCHEME_STORAGE_KEY });
 const primaryButtonColors = new Set(["apex", "blue", "#014f86", "#b0163f", "#ce214b", "var(--ayer-accent)"]);
+const notificationTheme = Notification.extend({
+  defaultProps: {
+    color: "#b0163f",
+    icon: <IconBell size={18} aria-hidden="true" />,
+    withCloseButton: true,
+    closeButtonProps: { "aria-label": "Dismiss notification" },
+  },
+  styles: {
+    root: { borderRadius: 10, boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)" },
+    title: { fontWeight: 700, overflowWrap: "anywhere" },
+    description: { overflowWrap: "anywhere" },
+  },
+});
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useModalDrag();
@@ -53,6 +67,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       },
     }),
     components: {
+      Notification: notificationTheme,
       Button: Button.extend({
         classNames: (_, { variant = "filled", color }) => {
           const primary = variant === "gradient" || (variant === "filled" && (!color || primaryButtonColors.has(color.toLowerCase())));

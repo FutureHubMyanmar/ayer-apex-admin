@@ -25,14 +25,8 @@ function showWebPush(store: NotificationsStore, { id, title, message, color, aut
 }) {
   notifications.show({
     id, title: webNotificationTitle(title), message, color, autoClose,
-    withCloseButton: true,
-    icon: color === "green" ? <IconCheck size={18} /> :
-      color === "blue" ? <IconInfoCircle size={18} /> : <IconBell size={18} />,
-    styles: {
-      root: { borderRadius: 10, boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)" },
-      title: { fontWeight: 700, overflowWrap: "anywhere" },
-      description: { overflowWrap: "anywhere" },
-    },
+    icon: color === "green" ? <IconCheck size={18} aria-hidden="true" /> :
+      color === "blue" ? <IconInfoCircle size={18} aria-hidden="true" /> : undefined,
   }, store);
 }
 
