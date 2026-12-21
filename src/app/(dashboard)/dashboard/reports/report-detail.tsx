@@ -45,13 +45,17 @@ export function ReportDetail({ type, id }: { type: keyof typeof metrics; id: str
       </div>
     </section>
   </div></VisitorDetailLayout>;
-  const fields = type === "visitor" && id.startsWith("deliveries-") ? { totalVisitors: "Deliveries" } : metrics[type];
+  const isDeliveryReport = type === "visitor" && row.id.startsWith("deliveries-");
+  const fields = isDeliveryReport ? { totalVisitors: "Deliveries" } : metrics[type];
   const name = type.charAt(0).toUpperCase() + type.slice(1) + " Reports";
   return <VisitorDetailLayout>
     <RecordDetail title={row.title} subtitle={row.period || row.periodStart}
       breadcrumbs={[{ label: "Reports", href: "/dashboard/reports" }, { label: name, href: list }, { label: row.code }]}
       actions={type === "occupancy" && <Button component={Link} href={`/dashboard/buildings/${encodeURIComponent(row.id)}`} variant="light">View building</Button>}
-      cards={[...Object.entries(fields).map(([key, label]) => ({ label, value: row[key] })), { label: "Status", value: row.status }]}>
+      cards={[
+        ...Object.entries(fields).map(([key, label]) => ({ metric: isDeliveryReport ? "deliveries" : key, label, value: row[key] })),
+        { metric: "status", label: "Status", value: row.status },
+      ]}>
       <SectionCard title="Report Information" variant="detail" iconTone="pink" icon={<IconReport size={18} />}>
         <Fields entries={[["Report code", row.code], ["Report", row.title], ["From", row.periodStart], ["Through", row.periodEnd]]} />
       </SectionCard>

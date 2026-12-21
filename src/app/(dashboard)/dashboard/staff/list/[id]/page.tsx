@@ -84,9 +84,10 @@ export default function EmployeeProfilePage() {
       breadcrumbs={[{ label: mm ? "ဝန်ထမ်းစာရင်း" : "Employee List", href: "/dashboard/staff/list" }, { label: employee.code || employee.name }]}
       actions={canManage && <Button component={Link} href={`/dashboard/resource-form/staff/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(`/dashboard/staff/list/${id}`)}`} variant="light" leftSection={<IconEdit size={16} />}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
       cards={[
-        { label: details[1][0], value: employee.dept }, { label: details[2][0], value: employee.role },
-        { label: details[4][0], value: employee.joinDate },
-        { label: mm ? "အခြေအနေ" : "Status", value: mm ? statusLabels[employee.status] ?? employee.status : employee.status },
+        { metric: "department", label: details[1][0], value: employee.dept },
+        { metric: "position", label: details[2][0], value: employee.role },
+        { metric: "joinDate", label: details[4][0], value: employee.joinDate },
+        { metric: "status", label: mm ? "အခြေအနေ" : "Status", value: mm ? statusLabels[employee.status] ?? employee.status : employee.status },
       ]}
       panels={[
         { id: "attendance", label: mm ? "တက်ရောက်မှုမှတ်တမ်း" : "Attendance", content: <EmployeeHistory key="attendance" staffId={id} resource="attendance" /> },
