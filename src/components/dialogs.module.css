@@ -5,7 +5,7 @@
 
 :global(.mantine-Modal-header).header {
   min-height: 52px;
-  background: var(--sidebar-blue);
+  background: var(--ayer-primary-gradient);
   color: white;
 }
 
