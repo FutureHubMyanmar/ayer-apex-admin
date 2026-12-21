@@ -203,7 +203,6 @@ export function visibleDashboardSources(config: MenuDashboard, session: Session 
 }
 
 export const vipVisitor = { href: "/dashboard/visitors/vip-visitor", en: "VIP Visitor", mm: "VIP ဧည့်သည်" };
-
 /** Navigation-only links do not create duplicate dashboard summary cards. */
 export function visibleDashboardNavigation(config: MenuDashboard, session: Session | null): { href: string; label: DashboardLabel }[] {
   return visibleDashboardSources(config, session).flatMap((source) => {

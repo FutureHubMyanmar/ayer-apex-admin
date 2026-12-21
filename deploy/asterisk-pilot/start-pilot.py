@@ -3,7 +3,6 @@
 from ipaddress import IPv4Address, IPv4Network
 import os
 from pathlib import Path
-from pwd import getpwnam
 import re
 import sys
 
@@ -40,7 +39,13 @@ def read_3cx_config():
         raise ValueError("Set SIP_3CX_AUTH_ID to the gateway extension's authentication ID.")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,252}", registrar):
         raise ValueError("Set SIP_3CX_REGISTRAR to the SIP server hostname or IPv4 address without its port.")
-    if not any(peer_ip in network for network in PRIVATE_NETWORKS):
+    if os.environ.get("SIP_3CX_DIRECT") == "1":
+        # Keep the SIP domain in the registration URI. The outbound proxy below
+        # routes the packet to this PBX directly, without a site SBC.
+        if (peer_ip != IPv4Address("42.156.32.8") or peer_port != 5060 or registrar_port != 5060
+                or registrar.lower() not in ("sm-myanmar.3cx.asia", str(peer_ip))):
+            raise ValueError("Direct 3CX pilot requires sm-myanmar.3cx.asia at 42.156.32.8:5060.")
+    elif not any(peer_ip in network for network in PRIVATE_NETWORKS):
         raise ValueError("Use the private LAN/VPN registrar or the private address of the 3CX SBC/router phone.")
     if not all(1 <= port <= 65535 for port in (registrar_port, peer_port)):
         raise ValueError("3CX SIP ports must be between 1 and 65535.")
@@ -216,6 +221,8 @@ bind={CONTAINER_IP}
 
 
 def main():
+    from pwd import getpwnam
+
     try:
         lan_ip = IPv4Address(os.environ.get("SIP_LAN_IP", ""))
         if not any(lan_ip in network for network in PRIVATE_NETWORKS):

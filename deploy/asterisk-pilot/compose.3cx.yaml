@@ -2,12 +2,13 @@ services:
   pbx:
     environment:
       SIP_3CX_ENABLED: "1"
+      SIP_3CX_DIRECT: ${SIP_3CX_DIRECT:-0}
       SIP_3CX_EXTENSION: ${SIP_3CX_EXTENSION:?Set the dedicated Sky Haven extension}
       SIP_3CX_GATE_EXTENSION: ${SIP_3CX_GATE_EXTENSION:?Set the gate extension}
       SIP_3CX_AUTH_ID: ${SIP_3CX_AUTH_ID:?Set the Sky Haven extension authentication ID}
       SIP_3CX_REGISTRAR: ${SIP_3CX_REGISTRAR:?Set the 3CX registrar hostname or IP}
       SIP_3CX_REGISTRAR_PORT: ${SIP_3CX_REGISTRAR_PORT:-5060}
-      SIP_3CX_PEER_IP: ${SIP_3CX_PEER_IP:?Set the private registrar or SBC IP}
+      SIP_3CX_PEER_IP: ${SIP_3CX_PEER_IP:?Set the 3CX SIP peer IP}
       SIP_3CX_PEER_PORT: ${SIP_3CX_PEER_PORT:-5060}
     secrets:
       - threecx_password

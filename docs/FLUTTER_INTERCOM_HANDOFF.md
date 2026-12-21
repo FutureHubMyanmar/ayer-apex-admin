@@ -1,5 +1,7 @@
 # Sky Haven gate calls for Flutter
 
+For Gate 620 → Mobile 640, use the [3CX mobile handoff](3CX_MOBILE_HANDOFF.md). The instructions below cover the separate Asterisk 6400 pilot.
+
 ## Local Wi-Fi test on the pilot PC
 
 - Use Wi-Fi on 192.168.16.0/24 or a routed phone explicitly allowed by INTERCOM_EXTRA_CLIENTS. Use `https://192.168.16.137:8443` as the base URL. The pilot serves health, mobile login, me, home, intercom and the SIP socket only.

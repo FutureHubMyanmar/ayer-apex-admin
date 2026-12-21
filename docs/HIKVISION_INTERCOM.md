@@ -1,7 +1,7 @@
 # Hikvision intercom integration in sky-haven-admin
 
 This document is an integration plan, not a claim that video or calling works.
-The existing Sky Haven admin and resident mobile video-call screens are placeholders.
+The Admin intercom screen has been retired. See the [3CX mobile handoff](3CX_MOBILE_HANDOFF.md).
 The readiness endpoints below always report unavailable until a separately implemented,
 authorized media and call service is installed and verified. No terminal is contacted.
 
@@ -150,8 +150,7 @@ in the [mobile handoff](HIKCENTRAL_MOBILE_INTERCOM.md).
 ## PC-only test
 
 1. Sign in to `sky-haven-admin` as Super Admin, Admin, or Manager. Open `/api/intercom/status` on the same origin. Check for HTTP 200 and the unavailable JSON shown above. This confirms the project server's current authenticated readiness route.
-2. Open `/dashboard/video-call` on the same origin. Use the camera button and grant browser permissions to test the PC's camera and microphone access.
-3. To test the actual gate media on PC, keep the signed-in HikCentral Control Client open, press the `DS-KV6113-WPE1(C)` bell, and click **Answer** in the Control Client. Check that the gate video displays and that each side can hear the other. End the call there. The pilot already confirmed the station's `ring → onCall → idle` transitions in the Control Client.
+2. To test the actual gate media on PC, keep the signed-in HikCentral Control Client open, press the `DS-KV6113-WPE1(C)` bell, and click **Answer** in the Control Client. Check that the gate video displays and that each side can hear the other. End the call there. The pilot already confirmed the station's `ring → onCall → idle` transitions in the Control Client.
 
 ## Addresses and configuration to obtain
 

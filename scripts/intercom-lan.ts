@@ -38,6 +38,7 @@ async function main() {
   const { intercomConfigured, intercomReceiver, intercomTicketOwner } = await import("../src/lib/server/mobile-intercom");
   const login = await import("../src/app/api/mobile/login/route");
   const intercom = await import("../src/app/api/mobile/intercom/route");
+  const threeCx = await import("../src/app/api/mobile/intercom/3cx/route");
   const door = await import("../src/app/api/mobile/access-control/door/route");
   const me = await import("../src/app/api/mobile/me/route");
   const residentQr = await import("../src/app/api/mobile/me/qr/route");
@@ -51,6 +52,7 @@ async function main() {
     "GET /api/mobile/me": me.GET,
     "GET /api/mobile/home": home.GET,
     "GET /api/mobile/intercom": intercom.GET,
+    "GET /api/mobile/intercom/3cx": threeCx.GET,
     "POST /api/mobile/intercom": intercom.POST,
   };
   if (!maxResidence) {
