@@ -15,7 +15,7 @@ export const taskStaffInclude = {
 } as const;
 
 export function taskAssignedTo(staffId: string): Prisma.WorkOrderWhereInput {
-  return { OR: [{ staffId }, { assignees: { some: { staffId } } }] };
+  return { OR: [{ staffId }, { assignees: { some: { staffId } } }, { technician: { mobileStaffId: staffId } }] };
 }
 
 export const completedFollowUpForReview = {
@@ -415,9 +415,20 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       });
     }
   }
+  const technicianIds = [...new Set([before?.technicianId, record.technicianId].filter(Boolean))];
+  const technicians = technicianIds.length ? await tx.technician.findMany({
+    where: { id: { in: technicianIds }, mobileStaff: { is: { status: "Active", mobilePassword: { not: null } } } },
+    select: { id: true, mobileStaffId: true },
+  }) : [];
+  const technicianStaff = technicians.find(technician => technician.id === record.technicianId)?.mobileStaffId;
+  const previousTechnicianStaff = technicians.find(technician => technician.id === before?.technicianId)?.mobileStaffId;
   const prior = new Set(staffIdsFor(before));
+  if (previousTechnicianStaff) prior.add(previousTechnicianStaff);
   const assigned = await tx.workOrderAssignee.findMany({ where: { workOrderId: record.id }, select: { staffId: true } });
-  for (const staffId of staffIdsFor({ ...record, assignees: assigned })) {
+  const directRecipients = new Set(staffIdsFor({ ...record, assignees: assigned }));
+  const recipients = new Set(directRecipients);
+  if (technicianStaff) recipients.add(technicianStaff);
+  for (const staffId of recipients) {
     const newlyAssigned = !prior.has(staffId);
     if (!newlyAssigned && actorStaffId && staffId === actorStaffId) continue;
     if (!newlyAssigned && !(before && record.status !== before.status && ["Pending", "In Progress"].includes(record.status))) continue;
@@ -429,7 +440,8 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
       title: newlyAssigned ? "New service task assigned" : title, message, type,
     } });
     await tx.pushDelivery.create({ data: { staffId, title, body: message,
-      data: { type, taskId: record.id, taskCode: record.code, status: record.status },
+      data: { type, taskId: record.id, taskCode: record.code, status: record.status,
+        ...(!directRecipients.has(staffId) ? { technicianId: record.technicianId } : {}) },
     } });
   }
   for (const technicianId of new Set([record.technicianId, before?.technicianId, supersededTechnician].filter(Boolean))) {

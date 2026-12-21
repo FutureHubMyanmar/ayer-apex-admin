@@ -39,7 +39,7 @@ test("staff and custom roles only read requests/tasks assigned to their active p
   for (const role of ["Staff", "Custom"]) {
     const current = session(role);
     const profile = { userId: "user-1", status: "Active" };
-    const assigned = { OR: [{ staff: profile }, { assignees: { some: { staff: profile } } }] };
+    const assigned = { OR: [{ staff: profile }, { assignees: { some: { staff: profile } } }, { technician: { mobileStaff: profile } }] };
     assert.deepEqual(task.whereForSession!(current), assigned);
     assert.deepEqual(request.whereForSession!(current), { workOrders: { some: assigned } });
     const include: any = request.includeForSession!(current);

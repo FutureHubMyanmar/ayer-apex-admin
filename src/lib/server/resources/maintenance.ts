@@ -7,7 +7,7 @@ import type { ResourceDef, Row } from "@/lib/server/resources/types";
 import { statusTimeline } from "@/lib/server/resources/timeline";
 import { nextCode } from "@/lib/server/codes";
 import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
-import { MANAGER_ROLES } from "@/lib/server/session";
+import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
 import { canManageServices, taskAssignedToUser } from "@/lib/service-permissions";
 
 const priorityColor = (p: string) => (p === "High" || p === "Urgent" ? "red" : p === "Medium" ? "orange" : "blue");
@@ -19,7 +19,21 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     writeRoles: MANAGER_ROLES,
     model: "technician",
     prefix: "TECH",
-    schema: z.object({ name: str, specialty: str, phone: optStr, status: str.default("Available") }),
+    schema: z.object({ name: str, specialty: str, phone: optStr, mobileStaffId: ref, status: str.default("Available") }),
+    toData: async (input, tx, existing) => {
+      const { mobileStaffId } = input;
+      if (mobileStaffId && mobileStaffId !== existing?.mobileStaffId) {
+        const account = await tx.staff.findFirst({
+          where: { id: mobileStaffId, status: "Active", mobilePassword: { not: null } },
+          select: { mobileTechnician: { select: { id: true } } },
+        });
+        if (!account) throw new HttpError(400, "Choose an active staff account with mobile access");
+        if (account.mobileTechnician && account.mobileTechnician.id !== existing?.id) {
+          throw new HttpError(409, "This mobile account is already linked to another technician");
+        }
+      }
+      return input;
+    },
     include: {
       workOrders: { where: { status: { in: ["Pending", "In Progress"] } }, orderBy: { date: "desc" }, take: 1 },
       _count: { select: { workOrders: true, requests: true } },

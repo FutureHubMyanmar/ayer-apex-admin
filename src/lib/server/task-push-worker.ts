@@ -20,7 +20,21 @@ export async function deliverNextTaskPush(db: PrismaClient, send = sendPushToSta
   if (!job) return false;
   // Recheck the recipient when a queued alert is retried after a staff change.
   const data = job.data as Record<string, string>;
-  if (data?.type?.startsWith("VIP_")) {
+  if (data?.technicianId && data.taskId) {
+    const task = await db.workOrder.findFirst({
+      where: {
+        id: data.taskId,
+        technicianId: data.technicianId,
+        technician: { mobileStaff: { is: { id: job.staffId, status: "Active", mobilePassword: { not: null } } } },
+      },
+      select: { id: true },
+    });
+    if (!task) {
+      await db.pushDelivery.updateMany({ where: { id: job.id, leaseToken: lease },
+        data: { status: "FAILED", lockedAt: null, leaseToken: null } });
+      return true;
+    }
+  } else if (data?.type?.startsWith("VIP_")) {
     const allowed = data.location === "Parking" ? ["Parking"] : vipStaffTypes;
     const recipient = await db.staff.findFirst({
       where: { id: job.staffId, status: "Active", staffType: { is: {

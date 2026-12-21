@@ -59,6 +59,7 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
   const approved = requests.rows.filter(row => row.approvedAt && !["Completed", "Cancelled"].includes(row.status));
   const requestLabel = request?.code ?? task?.requestCode ?? linkedRequestId;
   const busy = create.isPending || update.isPending;
+  const technicianWithoutMobile = options.data?.technicians.find(person => person.id === draft.technicianId)?.mobileEnabled === false;
 
   const save = async () => {
     const values = { task: draft.name.trim(), location: draft.location.trim(), category: draft.category, priority: draft.priority ?? undefined,
@@ -105,6 +106,9 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
             onChange={staffIds => setDraft(previous => ({ ...previous, staffIds: [...new Set([...originalStaffIds, ...staffIds])] }))} />
           <Select label={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} placeholder={mm ? "တာဝန်ပေးမည့် စက်မှုကျွမ်းကျင်သူ" : "Assigned technician (optional)"} searchable clearable
             disabled={options.isPending || editing && !!task.technicianId}
+            description={technicianWithoutMobile
+              ? (mm ? "Mobile notification ရရန် Technician record မှာ Servicer account ချိတ်ထားပါ။" : "Link this technician's Servicer account to send mobile notifications.")
+              : undefined}
             data={(options.data?.technicians ?? []).map(person => ({ value: person.id, label: `${person.name} · ${person.specialty}` }))}
             value={draft.technicianId} onChange={technicianId => setDraft(previous => ({ ...previous, technicianId }))} />
         </SimpleGrid>

@@ -10,6 +10,7 @@ export const maintenanceForms: Record<string, ResourceForm> = {
       { name: "name", label: "Name", type: "text", required: true },
       { name: "specialty", label: "Specialty", type: "select", options: ["Plumbing", "Electrical", "HVAC", "General Repair", "Elevator", "Cleaning"], required: true },
       { name: "phone", label: "Phone", type: "text" },
+      { name: "mobileStaffId", label: "Servicer mobile account", type: "relation", resource: "staff" },
       { name: "status", label: "Status", type: "select", options: ["Available", "On Job", "Off Duty"], default: "Available" },
     ],
   },

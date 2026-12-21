@@ -14,7 +14,7 @@ export function canManageServices(session?: Session | null) {
 
 export function taskAssignedToUser(userId: string) {
   const staff = { userId, status: "Active" };
-  return { OR: [{ staff }, { assignees: { some: { staff } } }] };
+  return { OR: [{ staff }, { assignees: { some: { staff } } }, { technician: { mobileStaff: staff } }] };
 }
 
 export function serviceRequestScope(session: Session) {
