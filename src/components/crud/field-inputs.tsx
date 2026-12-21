@@ -7,6 +7,7 @@ import { Select } from "@mantine/core";
 import { useResourceList, useResourceOptions } from "@/lib/client/use-resource";
 import { api } from "@/lib/client/api";
 import { staffAssignmentOptions } from "@/lib/client/staff-assignment";
+import { useServiceTaskOptions } from "@/lib/client/service-task-options";
 
 import { emptyLineItem, feeChoices, invoiceLines, selectFee, type LineItem } from "@/lib/client/invoice-items";
 import { chargeName } from "@/lib/invoice-charge";
@@ -32,6 +33,22 @@ export function StaffAssignmentSelect(props: Omit<React.ComponentProps<typeof Se
       placeholder={isLoading ? "Loading staff..." : props.placeholder ?? "Select staff"}
       error={props.error ?? (isError ? "Could not load staff. Reopen this form to try again." : undefined)}
       description={<>Only Active staff with mobile access can be assigned. Set a Mobile Password in the <Anchor href="/dashboard/staff/list" target="_blank" rel="noopener noreferrer" size="xs">Staff List</Anchor>, or leave unassigned.</>}
+    />
+  );
+}
+
+export function TechnicianMobileAccountSelect(props: Omit<React.ComponentProps<typeof Select>, "data">) {
+  const options = useServiceTaskOptions();
+  const accounts = (options.data?.staff ?? []).filter(person => person.mobileEnabled)
+    .map(person => ({ value: person.id, label: `${person.name} (${person.code})` }));
+  if (props.value && !accounts.some(account => account.value === props.value)) {
+    accounts.push({ value: props.value, label: "Current linked account" });
+  }
+  return (
+    <Select {...props} data={accounts} searchable clearable
+      disabled={props.disabled || options.isLoading || options.isError}
+      error={props.error ?? (options.isError ? "Could not load mobile accounts" : undefined)}
+      description="Select the staff account this technician uses to sign in to the Servicer app."
     />
   );
 }

@@ -117,7 +117,15 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mobileOpen]);
 
-  const visibleModules = modules.filter(item => item.en !== "Maintenance" || canReadServices(session));
+  const can = (permission: string) => session?.user.active === true &&
+    session.user.permissions?.includes(permission) === true;
+  const visibleModules = modules.filter(({ href }) => {
+    if (href === "/dashboard") return true;
+    const key = href.slice("/dashboard/overview/".length);
+    if (key === "master-setting") return can("settings");
+    if (key === "user-management") return can("users");
+    return can(key);
+  });
   const settings = { en: "Settings", mm: "ဆက်တင်", href: "/dashboard/overview/settings", icon: IconSettings };
   const modulePage = moduleKey === "settings" ? settings : contextPath.startsWith("/dashboard/parking")
     ? { en: "Parking", mm: "ယာဉ်ရပ်နားမှု", href: "/dashboard/parking" } : selectedModule;
@@ -201,7 +209,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </Link>
         <nav className={styles.moduleNav} aria-label="Primary modules">
           {visibleModules.map(item => moduleLink(item))}
-          <div className={styles.railBottom}>{moduleLink(settings)}</div>
+          {can("settings") && <div className={styles.railBottom}>{moduleLink(settings)}</div>}
         </nav>
       </aside>
 
@@ -240,14 +248,15 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>{name}</Menu.Label>
-                <Menu.Item component={Link} href="/dashboard/user-management/users" leftSection={<IconUser size={16} />}>{lang === "mm" ? "ပရိုဖိုင်" : "Profile"}</Menu.Item>
+                {can("users") && <Menu.Item component={Link} href="/dashboard/user-management/users" leftSection={<IconUser size={16} />}>{lang === "mm" ? "ပရိုဖိုင်" : "Profile"}</Menu.Item>}
                 <Menu.Item leftSection={<IconLogout size={16} />} onClick={() => signOut({ callbackUrl: "/login?signedOut=1" })}>{lang === "mm" ? "ထွက်ရန်" : "Sign out"}</Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </div>
         </header>
         {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">
-          {[...visibleModules, settings].map(item => moduleLink(item, true))}
+          {visibleModules.map(item => moduleLink(item, true))}
+          {can("settings") && moduleLink(settings, true)}
         </nav>}
         <BreadcrumbContext.Provider value={breadcrumb}>
         <main data-dashboard-main="" data-list-tables={standardListTables || undefined} className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>

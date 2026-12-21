@@ -24,3 +24,17 @@ test("failed delivery retries and is marked failed after the fifth attempt", asy
   await deliverNextTaskPush(db, async () => false);
   assert.equal(update.data.status, "FAILED");
 });
+
+test("a technician assignment queued for a previously linked staff account is not sent", async () => {
+  let update: any;
+  const db: any = {
+    $queryRaw: async () => [{ id: "job", staffId: "former-staff", data: { taskId: "task", technicianId: "tech" }, attempts: 1 }],
+    workOrder: { findFirst: async ({ where }: any) => {
+      assert.equal(where.technician.mobileStaff.is.id, "former-staff");
+      return null;
+    } },
+    pushDelivery: { updateMany: async (value: any) => { update = value; } },
+  };
+  assert.equal(await deliverNextTaskPush(db, async () => assert.fail("Stale notification was sent")), true);
+  assert.equal(update.data.status, "FAILED");
+});

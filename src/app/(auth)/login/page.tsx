@@ -1,32 +1,18 @@
 import styles from "../auth.module.css";
 import { getServerSession } from "next-auth/next";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth";
-import { allowMaxDemoLogin, MAX_DEMO_ADMIN } from "@/lib/server/max-demo-login";
 import { Box, Paper, Title, Text, Center, Image } from "@mantine/core";
 import { AuthForm } from "@/components/auth/auth-form";
-import { DASHBOARD_NETWORK_HEADER, trustedDashboardAccount } from "@/lib/server/trusted-dashboard-network";
 
 export default async function LoginPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const session = await getServerSession(authOptions);
-  const savedDemoLogin = allowMaxDemoLogin(headers().get("host"), headers().get("x-forwarded-for"));
   const callback = searchParams.callbackUrl;
   const destination = typeof callback === "string" && callback.startsWith("/dashboard/")
-    ? callback : savedDemoLogin ? "/dashboard/overview/property" : "/dashboard";
+    ? callback : "/dashboard";
 
   if (session?.user.active) {
     redirect(destination);
-  }
-
-  const database = new URL(process.env.DATABASE_URL!).pathname;
-  const demoEmail = database === "/max_residence_demo_full" ? MAX_DEMO_ADMIN
-    : database === "/max_residence_demo20" ? "admin@max.example" : undefined;
-  let passwordSignInHref: string | undefined;
-  if (!demoEmail && searchParams.account !== "1" && trustedDashboardAccount(headers().get(DASHBOARD_NETWORK_HEADER))) {
-    const params = new URLSearchParams({ account: "1" });
-    if (typeof searchParams.callbackUrl === "string") params.set("callbackUrl", searchParams.callbackUrl);
-    passwordSignInHref = `/login?${params}`;
   }
 
   return (
@@ -46,7 +32,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Record
           Ayer Apex
         </Title>
         <Text ta="center" size="sm" c="dimmed" mb="lg">Sign in to your account</Text>
-        <AuthForm passwordSignInHref={passwordSignInHref} defaultEmail={demoEmail} savedDemoLogin={savedDemoLogin} destination={destination} />
+        <AuthForm destination={destination} />
       </Paper>
     </Box>
   );

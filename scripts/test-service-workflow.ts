@@ -14,10 +14,12 @@ function fixture() {
   const tasks: any[] = [];
   const notices: any[] = [];
   const technicianUpdates: any[] = [];
+  const technicianAccounts = new Map<string, string>();
   let sequence = 0;
   const matches = (row: any, where: any): boolean => Object.entries(where ?? {}).every(([key, val]: any) => {
     if (key === "OR") return val.some((clause: any) => matches(row, clause));
     if (key === "assignees") return row.assignees.some((assignee: any) => matches(assignee, val.some));
+    if (key === "technician") return technicianAccounts.get(row.technicianId) === val.mobileStaffId;
     return val?.in ? val.in.includes(row[key]) : row[key] === val;
   });
   const applyData = (row: any, { assignees, ...data }: any) => {
@@ -53,7 +55,12 @@ function fixture() {
     resident: { findMany: async () => [] },
     unit: { findUnique: async () => ({ unitNumber: "A-101" }) },
     staff: { findMany: async ({ where }: any) => (where.id?.in ?? []).filter((id: string) => id !== "inactive").map((id: string) => ({ id, department: id === "manager" ? "Engineering" : "Housekeeping" })) },
-    technician: { findUnique: async ({ where }: any) => ({ status: where.id === "off-duty" ? "Off Duty" : "Available" }), updateMany: async (input: any) => { technicianUpdates.push(input); return { count: 1 }; } },
+    technician: {
+      findUnique: async ({ where }: any) => ({ status: where.id === "off-duty" ? "Off Duty" : "Available" }),
+      findMany: async ({ where }: any) => where.id.in.filter((id: string) => technicianAccounts.has(id))
+        .map((id: string) => ({ id, mobileStaffId: technicianAccounts.get(id) })),
+      updateMany: async (input: any) => { technicianUpdates.push(input); return { count: 1 }; },
+    },
     counter: { upsert: async () => ({ value: ++sequence }) },
     notification: { create: async ({ data }: any) => notices.push(data) },
   };
@@ -68,7 +75,7 @@ function fixture() {
     applyData(task, result);
     await afterTaskWrite(tx, task, before);
   };
-  return { tx, request, tasks, notices, technicianUpdates, approve, update };
+  return { tx, request, tasks, notices, technicianUpdates, technicianAccounts, approve, update };
 }
 
 test("VIP completion by A enqueues exactly one push and inbox entry each for B and C", async () => {
@@ -108,6 +115,44 @@ test("staff and technician can be assigned together on new and existing tasks", 
   assert.equal(f.tasks[0].staffId, "manager"); assert.equal(f.tasks[0].technicianId, "technician");
   assert.deepEqual(f.notices.map(n => n.staffId), ["employee", "manager"]);
   assert.equal(f.technicianUpdates.at(-1).data.status, "On Job");
+});
+
+test("a technician-only assignment reaches the linked mobile account exactly once", async () => {
+  const f = fixture();
+  await f.approve();
+  f.technicianAccounts.set("technician", "linked-staff");
+  const deliveries: any[] = [];
+  f.tx.pushDelivery.create = async ({ data }: any) => deliveries.push(data);
+  const task = f.tasks[0];
+  await f.update(task, { technicianId: "technician" });
+  await f.update(task, { technicianId: "technician", staffIds: ["linked-staff"] });
+  assert.deepEqual(f.notices.map(n => [n.staffId, n.type]), [["linked-staff", "REQUEST_ASSIGNED"]]);
+  assert.deepEqual(deliveries.map(n => [n.staffId, n.data.taskId, n.data.technicianId]),
+    [["linked-staff", task.id, "technician"]]);
+});
+
+test("only the linked mobile account can update a technician-only task", async () => {
+  const f = fixture();
+  await f.approve();
+  f.technicianAccounts.set("technician", "linked-staff");
+  const task = f.tasks[0];
+  await f.update(task, { technicianId: "technician" });
+  await assert.rejects(() => updateStaffTask(f.tx, "other-staff", task.id, "In Progress"), /not found/);
+  await updateStaffTask(f.tx, "linked-staff", task.id, "In Progress");
+  assert.equal(task.status, "In Progress");
+});
+
+test("a technician can only link an available mobile staff account", async () => {
+  const prepareTechnician = maintenanceResources.technicians.toData!;
+  const tx: any = { staff: { findFirst: async ({ where }: any) => {
+    assert.equal(where.status, "Active");
+    assert.deepEqual(where.mobilePassword, { not: null });
+    if (where.id === "missing") return null;
+    return { mobileTechnician: where.id === "already-linked" ? { id: "other-technician" } : null };
+  } } };
+  await assert.rejects(async () => prepareTechnician({ mobileStaffId: "missing" }, tx), /active staff account/);
+  await assert.rejects(async () => prepareTechnician({ mobileStaffId: "already-linked" }, tx), /already linked/);
+  assert.deepEqual(await prepareTechnician({ mobileStaffId: "valid" }, tx), { mobileStaffId: "valid" });
 });
 
 test("either empty assignee can be filled without replacing the existing person", async () => {

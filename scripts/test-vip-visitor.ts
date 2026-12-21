@@ -1,7 +1,7 @@
 // Run with node --env-file=.env --import tsx --test scripts/test-vip-visitor.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, utimes, unlink, rmdir } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile, utimes, unlink, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -23,6 +23,26 @@ test("the local LPR Allowlist is watched as a local drop when configured explici
   assert.deepEqual(configuredSources().filter(source => source.folder === folder && source.kind === "parking"), [
     { folder, kind: "parking", localDrop: true },
   ]);
+});
+
+test("a missing local parking drop is picked up after it is created", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "parking-drop-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const folder = join(root, "VIP");
+  const file = join(folder, "QA123_FULL.jpg");
+  let lookups = 0;
+  const db = {
+    parkingArrival: { findFirst: async () => { lookups++; return { id: "existing" }; } },
+  } as unknown as typeof prisma;
+  const scan = createVisitorScanner([{ folder, kind: "parking", localDrop: true, since: "" }], db);
+
+  assert.deepEqual(await scan(), { failures: 0 });
+  assert.equal(lookups, 0);
+  await mkdir(folder);
+  await writeFile(file, Buffer.from([255, 216, 255, 217]));
+  await utimes(file, 1700000000, 1700000000);
+  assert.deepEqual(await scan(), { failures: 0 });
+  assert.equal(lookups, 1);
 });
 
 test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowlist and Temporary", async t => {

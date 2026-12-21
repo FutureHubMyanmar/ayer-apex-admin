@@ -18,7 +18,7 @@ import { forms, type Field } from "@/lib/client/fields";
 import { useResourceItem, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/client/api";
-import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect } from "./field-inputs";
+import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect, TechnicianMobileAccountSelect } from "./field-inputs";
 import { invoiceLines, maintenance, visibleBills, type LineItem, type UnitBills } from "@/lib/client/invoice-items";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
 import { duplicateCharge } from "@/lib/invoice-charge";
@@ -229,6 +229,9 @@ export function ResourceFormModal({
         }
         if ((resource === "maintenance-requests" || resource === "work-orders") && f.name === "staffId") {
           return <StaffAssignmentSelect {...props} placeholder={f.placeholder} />;
+        }
+        if (resource === "technicians" && f.name === "mobileStaffId") {
+          return <TechnicianMobileAccountSelect {...props} />;
         }
         if (resource === "invoices" && f.name === "unitId") {
           return <RelationSelect resource="units" {...props} onChange={(unitId) => {

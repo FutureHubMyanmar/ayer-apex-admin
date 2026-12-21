@@ -259,8 +259,11 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
         }
       }
     } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      // Local drop folders can be created later. Keep polling them in the meantime.
+      if (localDrop && code === "ENOENT") return;
       failures++;
-      if (!unavailable.has(folder)) console.error("[visitor image] Scan failed:", kind, (error as NodeJS.ErrnoException).code);
+      if (!unavailable.has(folder)) console.error("[visitor image] Scan failed:", kind, folder, code ?? error);
       unavailable.add(folder);
     }
   };

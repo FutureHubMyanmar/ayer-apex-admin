@@ -9,18 +9,24 @@ import { communicationResources, panoramaResources } from "./communication";
 import { staffResources } from "./staff";
 import type { ResourceDef } from "./types";
 
+function scoped(group: Record<string, ResourceDef>, permission: string) {
+  return Object.fromEntries(Object.entries(group).map(([key, def]) =>
+    [key, { permission, ...def }]
+  ));
+}
+
 export const resources: Record<string, ResourceDef> = {
-  ...propertyResources,
+  ...scoped(propertyResources, "property"),
   // Compatibility with the unittypes API name used by external clients.
-  unittypes: propertyResources["unit-types"],
+  unittypes: { permission: "property", ...propertyResources["unit-types"] },
   ...masterResources,
-  ...residentResources,
-  ...billingResources,
+  ...scoped(residentResources, "residents"),
+  ...scoped(billingResources, "billing"),
   ...maintenanceResources,
-  ...parkingResources,
-  ...visitorResources,
-  ...amenityResources,
-  ...communicationResources,
+  ...scoped(parkingResources, "parking"),
+  ...scoped(visitorResources, "visitors"),
+  ...scoped(amenityResources, "amenities"),
+  ...scoped(communicationResources, "communication"),
   ...panoramaResources,
   ...staffResources,
 };
