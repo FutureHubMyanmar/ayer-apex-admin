@@ -556,7 +556,8 @@ function FloorGrid({
   const rectangles = Array.from(resolved.values());
   const extraCols = Math.max(cols, ...rectangles.map((l) => l.x + l.w));
   const extraRows = Math.max(rows, ...rectangles.map((l) => l.y + l.d));
-  const cell = Math.max(28, Math.min(72, Math.floor((width || 600) / cols)));
+  const cell = Math.max(28, (width || 600) / cols);
+  const rowHeight = Math.min(cell, 420 / rows);
   const drag = useRef<{ id: string; mode: "move" | "resize"; startX: number; startY: number; start: Layout } | null>(null);
   const focusedUnit = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -573,7 +574,7 @@ function FloorGrid({
     const d = drag.current;
     if (!d) return;
     const dx = Math.round((e.clientX - d.startX) / cell);
-    const dy = Math.round((e.clientY - d.startY) / cell);
+    const dy = Math.round((e.clientY - d.startY) / rowHeight);
     const s = d.start;
     const next =
       d.mode === "move"
@@ -589,14 +590,14 @@ function FloorGrid({
       <Box
         pos="relative"
         w={extraCols * cell}
-        h={extraRows * cell}
+        h={extraRows * rowHeight}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         style={{
           backgroundColor: "#f8f9fa",
           backgroundImage: "linear-gradient(#dee2e6 1px, transparent 1px), linear-gradient(90deg, #dee2e6 1px, transparent 1px)",
-          backgroundSize: `${cell}px ${cell}px`,
+          backgroundSize: `${cell}px ${rowHeight}px`,
           border: "2px solid #adb5bd",
           borderRadius: 4,
           touchAction: "none",
@@ -604,8 +605,8 @@ function FloorGrid({
         }}
       >
         {/* Shade positions beyond the configured grid. */}
-        {extraRows > rows && <Box pos="absolute" left={0} top={rows * cell} w={extraCols * cell} h={(extraRows - rows) * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
-        {extraCols > cols && <Box pos="absolute" left={cols * cell} top={0} w={(extraCols - cols) * cell} h={rows * cell} style={{ background: "rgba(250,82,82,.08)" }} />}
+        {extraRows > rows && <Box pos="absolute" left={0} top={rows * rowHeight} w={extraCols * cell} h={(extraRows - rows) * rowHeight} style={{ background: "rgba(250,82,82,.08)" }} />}
+        {extraCols > cols && <Box pos="absolute" left={cols * cell} top={0} w={(extraCols - cols) * cell} h={rows * rowHeight} style={{ background: "rgba(250,82,82,.08)" }} />}
         {units.map((u) => {
           const l = resolved.get(u.id)!;
           const isAuto = !explicit[u.id];
@@ -618,9 +619,9 @@ function FloorGrid({
               title={u.unitNumber}
               pos="absolute"
               left={l.x * cell + 2}
-              top={l.y * cell + 2}
+              top={l.y * rowHeight + 2}
               w={l.w * cell - 4}
-              h={l.d * cell - 4}
+              h={l.d * rowHeight - 4}
               onPointerDown={(e) => onPointerDown(e, u.id, "move")}
               style={{
                 background: isAuto ? "#fff4f5" : "#ffeced",
