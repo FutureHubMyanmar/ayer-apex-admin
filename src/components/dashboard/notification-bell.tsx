@@ -1,6 +1,6 @@
 "use client";
 
-import { notifications } from "@mantine/notifications";
+import { createNotificationsStore, Notifications, notifications, type NotificationsStore } from "@mantine/notifications";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,12 +10,13 @@ import { vipVisitor } from "@/lib/menu-dashboards";
 import { api } from "@/lib/client/api";
 import { VISITOR_INVITE_CREATED } from "@/lib/visitor-invite-notifications";
 import { SERVICE_NOTIFICATION_TYPES } from "@/lib/dashboard-notification-types";
+import styles from "./notification-bell.module.css";
 
 function webNotificationTitle(title: string) {
   return title === "VIP task completed" ? "Payment Completed" : title;
 }
 
-function showWebPush({ id, title, message, color, autoClose = 5000 }: {
+function showWebPush(store: NotificationsStore, { id, title, message, color, autoClose = 5000 }: {
   id: string;
   title: string;
   message: ReactNode;
@@ -24,7 +25,7 @@ function showWebPush({ id, title, message, color, autoClose = 5000 }: {
 }) {
   notifications.show({
     id, title: webNotificationTitle(title), message, color, autoClose,
-    position: "top-right", withCloseButton: true,
+    withCloseButton: true,
     icon: color === "green" ? <IconCheck size={18} /> :
       color === "blue" ? <IconInfoCircle size={18} /> : <IconBell size={18} />,
     styles: {
@@ -32,7 +33,7 @@ function showWebPush({ id, title, message, color, autoClose = 5000 }: {
       title: { fontWeight: 700, overflowWrap: "anywhere" },
       description: { overflowWrap: "anywhere" },
     },
-  });
+  }, store);
 }
 
 const parkingHref = (billId?: string) => "/dashboard/billing/parking-bills" + (billId ? "/" + encodeURIComponent(billId) : "");
@@ -56,6 +57,7 @@ const WAITING = [
 
 export function NotificationBell() {
   const queryClient = useQueryClient();
+  const [alertStore] = useState(createNotificationsStore);
   const [markingAll, setMarkingAll] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const completionQuery = useQuery({
@@ -93,11 +95,11 @@ export function NotificationBell() {
           sessionStorage.setItem(key, JSON.stringify([id, ...shown.slice(0, 99)]));
         } catch { /* Storage may be disabled. Mantine still deduplicates visible IDs. */ }
         const href = item.parkingId ? parkingHref(item.parkingBillId) : item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
-        showWebPush({
+        showWebPush(alertStore, {
           id, title: item.title, color: "#b0163f", autoClose: 15000,
           message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
             onClick={() => {
-              notifications.hide(id);
+              notifications.hide(id, alertStore);
               void markRead(item.id);
             }}>{item.message}</Link>,
         });
@@ -125,11 +127,11 @@ export function NotificationBell() {
         // The pending request feed can report the same submission as the bell.
         const id = item.type === "REQUEST_SUBMITTED" && item.requestId
           ? "request:" + item.requestId : "update:" + item.id;
-        showWebPush({ id, title: item.title, message: item.message, color });
+        showWebPush(alertStore, { id, title: item.title, message: item.message, color });
       }
     }
     seenCompletions.current = current;
-  }, [completionQuery.data, markRead]);
+  }, [alertStore, completionQuery.data, markRead]);
   const { data: counts, isError: countsError } = useQuery({
     queryKey: ["pending-counts"],
     enabled: menuOpen,
@@ -151,7 +153,7 @@ export function NotificationBell() {
         if (!seenRequests.current.has(request.id)) {
           // VIP arrivals are toasted via completionQuery (VIP_REQUEST_ASSIGNED / VIP_ARRIVAL) to avoid duplicate alerts.
           if (request.category === "VIP-Visitor") continue;
-          showWebPush({
+          showWebPush(alertStore, {
             id: "request:" + request.id,
             title: "New maintenance request",
             message: `${request.code ?? "Request"} · ${request.category} · ${request.unit}`,
@@ -161,7 +163,7 @@ export function NotificationBell() {
       }
     }
     seenRequests.current = current;
-  }, [requests]);
+  }, [alertStore, requests]);
   const items = WAITING.map(w => ({ ...w, count: w.resource === "maintenance-requests"
     ? requests?.length ?? 0 : counts?.[w.resource] ?? 0 })).filter(w => w.count > 0);
   const vipCount = requests?.filter(request => request.category === "VIP-Visitor").length ?? 0;
@@ -254,6 +256,7 @@ export function NotificationBell() {
         </>}
       </Menu.Dropdown>
     </Menu>
+    <Notifications store={alertStore} position="top-right" withinPortal={false} classNames={{ root: styles.alerts }} />
     </Indicator>
   );
 }
