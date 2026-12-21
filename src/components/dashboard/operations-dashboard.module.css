@@ -1,6 +1,8 @@
 .page { gap: 12px; }
 .page small { display: block; font-weight: 450; font-style: normal; line-height: 1.45; }
 .page section { min-width: 0; }
+.page .tablePanel { padding: 0; overflow: hidden; }
+.page .tableHeader { min-height: 56px; padding: 8px 16px; margin: 0; border-bottom: 1px solid var(--line); }
 .strip {
   display: flex;
   align-items: center;
@@ -35,6 +37,7 @@
 .row svg { width: 20px; height: 20px; stroke-width: 1.7; color: var(--red); flex: none; }
 a.row:hover { color: var(--red); }
 .highlight { margin-top: auto; padding: 8px 12px; border-radius: 8px; background: light-dark(#fff4d9,#49361b); color: light-dark(#874400,#ffd996); font-weight: 600; }
+.tablePanel .highlight { margin: 12px; }
 .guest { display: flex; align-items: center; gap: 8px; color: var(--red); font-weight: 600; overflow-wrap: anywhere; }
 .guest:hover { text-decoration: underline; }
 @container (max-width: 970px) {

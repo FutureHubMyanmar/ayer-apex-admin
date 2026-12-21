@@ -4,6 +4,7 @@ import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table
 
 import { OverviewFilters } from "./overview-filters";
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { IconArmchair, IconBuildingSkyscraper, IconCirclePercentage, IconStack2, IconUsers } from "@tabler/icons-react";
@@ -93,7 +94,7 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
       {query.isError && <p role="alert">Could not refresh property data. <button onClick={()=>query.refetch()}>Retry</button></p>}
       <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} showChevron />
       <div className={s.upper}>
-        <section><h2>{mm?"တာဝါအလိုက် နေထိုင်မှု":"Occupancy by tower"}</h2>
+        <DashboardCard title={mm?"တာဝါအလိုက် နေထိုင်မှု":"Occupancy by tower"}>
           <div className={s.towers}>{d.towers.map(t=><article key={t.id}>
             <TowerDrawing {...t}/>
             <div><b>{t.name}</b><p><strong>{t.total}</strong> units</p>
@@ -102,18 +103,18 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
               <strong>{rate(t.occupied,t.total)}</strong>
             </div>
           </article>)}</div>
-        </section>
-        <section><h2>{mm?"နေထိုင်မှု အခြေအနေ":"Occupancy breakdown"}</h2>
+        </DashboardCard>
+        <DashboardCard title={mm?"နေထိုင်မှု အခြေအနေ":"Occupancy breakdown"}>
           <div className={s.breakdown}>
             <div className={s.ring} style={{background:d.total ? "conic-gradient(var(--red) "+occupancy+", #dedede "+occupancy+" "+rate(d.occupied+d.vacant,d.total)+", #d6a154 0)" : "#dedede"}}>
               <strong>{occupancy}</strong>
             </div>
             <div><p><i/>{d.occupied} occupied</p><p><i/>{d.vacant} vacant</p>{other>0 && <p><i/>{other} other</p>}</div>
           </div>
-        </section>
+        </DashboardCard>
       </div>
       {r && <div className={s.lower}>
-        <section><h2>{mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}</h2>
+        <DashboardCard title={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}>
           <ResponsiveDataTable fitContainer label={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}
             rows={r.bands} rowKey={band=>band.label} columns={[
               {key:"floors",label:"Floors",render:band=>band.label,footer:"Total"},
@@ -126,8 +127,8 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
               })),
             ]} />
           <small>{r.commercial} commercial requests on floors 1–3 excluded.{r.unassigned>0 && " "+r.unassigned+" without a residential location excluded."}</small>
-        </section>
-        <section><h2>{mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}</h2>
+        </DashboardCard>
+        <DashboardCard title={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}>
           <ResponsiveDataTable fitContainer label={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}
             rows={r.top} rowKey={t=>JSON.stringify([t.tower,t.level,t.category])} columns={[
               {key:"location",label:"Location",render:t=><>{t.tower} / F{t.level}</>},
@@ -138,7 +139,7 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
             ]} />
           {leading ? <p className={s.callout}>{leading.tower} · Floor {leading.level} · {leading.category} · {leading.reports} {leading.reports===1?"report":"reports"} from {leading.units} {leading.units===1?"unit":"units"}.</p> :
             <p className={s.empty}>{mm?"ဤကာလအတွင်း ပြုပြင်ရန် တောင်းဆိုမှု မရှိပါ။":"No residential service requests for this period."}</p>}
-        </section>
+        </DashboardCard>
       </div>}
     </div>
   </div>;

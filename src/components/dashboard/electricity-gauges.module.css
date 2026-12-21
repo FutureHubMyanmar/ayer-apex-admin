@@ -1,6 +1,6 @@
 .panel {
   --gauge-accent: light-dark(var(--ayer-accent), #fbb5c7);
-  background: light-dark(#fffafb, #261f21);
+  background: var(--overview-surface, light-dark(#fff, #252527));
 }
 
 .card {
@@ -261,3 +261,8 @@
     row-gap: 6px;
   }
 }
+.header { margin-bottom: var(--mantine-spacing-md); }
+.panel[data-compact] .header { margin-bottom: 16px; }
+.dense .header { margin-bottom: var(--mantine-spacing-xs); }
+.dense { padding: var(--mantine-spacing-xs); }
+.noPadding { padding: 0; }

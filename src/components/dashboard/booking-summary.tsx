@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Button, Group, Menu, Stack, Table, Text, Title } from "@mantine/core";
+import { Button, Group, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconCalendar, IconCalendarEvent, IconChartBar, IconCircleCheck, IconDownload, IconHourglass } from "@tabler/icons-react";
+import { IconCalendar, IconCalendarEvent, IconChartBar, IconCircleCheck, IconHourglass } from "@tabler/icons-react";
 import { BOOKING_KINDS, type CalendarBooking } from "@/lib/amenity-calendar";
 import { appDayjs } from "@/lib/date-time";
 import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
+import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
+import { DashboardExportMenu } from "./dashboard-export-menu";
 import controls from "./overview-filters.module.css";
 import overview from "./overview-style.module.css";
 import s from "./booking-summary.module.css";
@@ -93,15 +96,7 @@ export function BookingFilters({ mm, today, scheduled, data, filters, setFilters
         </select>
       </label>;
     })}
-    <Menu position="bottom-end" shadow="sm">
-      <Menu.Target><button type="button" data-export-button="outline" disabled={!scheduled.length || !!draft}>
-        <IconDownload aria-hidden />{mm ? "ထုတ်ယူရန်" : "Export"}
-      </button></Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item onClick={() => download("xlsx")}>Excel (.xlsx)</Menu.Item>
-        <Menu.Item onClick={() => download("csv")}>CSV (.csv)</Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+    <DashboardExportMenu mm={mm} onExport={download} disabled={!scheduled.length || !!draft} />
     {draft && <Group style={{gridColumn: "1 / -1"}}>
       <Text role="alert" size="sm" c="red">{mm ? "တစ်နှစ်အတွင်း ရက်အပိုင်းအခြား ရွေးပါ" : "Choose a valid range of up to one year to apply dates."}</Text>
       <Button size="compact-xs" variant="subtle" onClick={() => setDraft(null)}>{mm ? "ပြန်ထားရန်" : "Reset dates"}</Button>
@@ -145,6 +140,18 @@ export function BookingSummary({ scheduled, today, mm }: SummaryProps) {
     return { name, count, percent, color, stop };
   });
   const href = "#booking-calendar";
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    { key: "facility", label: mm ? "နေရာ" : "Facility", render: row => row.name, footer: totalLabel },
+    ...shares.map(t => ({
+      key: t.name, label: t.name, align: "center" as const, footer: t.count,
+      render: (row: (typeof rows)[number]) => row.cells.get(t.name) ?? 0,
+      cellStyle: (row: (typeof rows)[number]) => {
+        const count = row.cells.get(t.name) ?? 0;
+        return count ? { background: `color-mix(in srgb, var(--schedule-accent) ${7 + 28 * count / max}%, transparent)` } : undefined;
+      },
+    })),
+    { key: "total", label: totalLabel, align: "center", render: row => row.total, footer: total },
+  ];
   return <>
     <OverviewCards showChevron cards={[
       { href, label: mm ? "ဘွတ်ကင်စုစုပေါင်း" : "Total bookings", value: total, icon: IconCalendar, iconColor: "red" },
@@ -153,30 +160,12 @@ export function BookingSummary({ scheduled, today, mm }: SummaryProps) {
       { href, label: mm ? "ယနေ့ဘွတ်ကင်များ" : "Today’s bookings", value: days.get(today) ?? 0, note: appDayjs(today).format("D MMM YYYY"), icon: IconCalendarEvent, iconColor: "teal" },
     ]} />
     <div className={`${overview.panels} ${s.panels}`}>
-      <section>
-        <Title order={2} mb="sm">{mm ? "တာဝါအလိုက် နေရာဘွတ်ကင်များ" : "Facility demand by resident tower"}</Title>
-        <div className={s.matrix}>
-          <Table withColumnBorders>
-            <Table.Thead><Table.Tr><Table.Th>{mm ? "နေရာ" : "Facility"}</Table.Th>
-              {shares.map(t => <Table.Th key={t.name}>{t.name}</Table.Th>)}<Table.Th>{totalLabel}</Table.Th>
-            </Table.Tr></Table.Thead>
-            <Table.Tbody>{rows.map(({ name, cells, total }) => <Table.Tr key={name}>
-              <Table.Th>{name}</Table.Th>
-              {shares.map(t => {
-                const count = cells.get(t.name) ?? 0;
-                return <Table.Td key={t.name} style={{background: count ? `color-mix(in srgb, var(--schedule-accent) ${7 + 28 * count / max}%, transparent)` : undefined}}>{count}</Table.Td>;
-              })}
-              <Table.Td fw={600}>{total}</Table.Td>
-            </Table.Tr>)}</Table.Tbody>
-            <Table.Tfoot><Table.Tr><Table.Th>{totalLabel}</Table.Th>
-              {shares.map(t => <Table.Td key={t.name}>{t.count}</Table.Td>)}<Table.Td>{total}</Table.Td>
-            </Table.Tr></Table.Tfoot>
-          </Table>
-        </div>
-      </section>
+      <DashboardCard className={s.tablePanel} headerClassName={s.tableHeader} title={mm ? "တာဝါအလိုက် နေရာဘွတ်ကင်များ" : "Facility demand by resident tower"}>
+        <ResponsiveDataTable label={mm ? "တာဝါအလိုက် နေရာဘွတ်ကင်များ" : "Facility demand by resident tower"}
+          rows={rows} rowKey={row => row.name} columns={columns} />
+      </DashboardCard>
       <Stack gap="xs" style={{minWidth: 0}}>
-        <section>
-          <Title order={2}>{mm ? "တာဝါအလိုက် ဘွတ်ကင်အချိုး" : "Booking share by tower"}</Title>
+        <DashboardCard title={mm ? "တာဝါအလိုက် ဘွတ်ကင်အချိုး" : "Booking share by tower"}>
           <Group justify="center" mt="sm" gap="xl">
             <div className={s.ring} style={{background: total ? `conic-gradient(${shares.map(t => t.stop).join(",")})` : "var(--overview-line)"}}>
               <div><strong>{total}</strong>{totalLabel}</div>
@@ -185,12 +174,11 @@ export function BookingSummary({ scheduled, today, mm }: SummaryProps) {
               <i className={s.dot} style={{background: t.color}} />{t.name} <b>{t.count} ({t.percent.toFixed(1)}%)</b>
             </Group>)}</Stack>
           </Group>
-        </section>
-        <section className={s.insights}>
-          <Title order={2}>{mm ? "ဘွတ်ကင် အနှစ်ချုပ်" : "Demand insights"}</Title>
+        </DashboardCard>
+        <DashboardCard className={s.insights} title={mm ? "ဘွတ်ကင် အနှစ်ချုပ်" : "Demand insights"}>
           <p><IconChartBar />{mm ? "အများဆုံး" : "Top demand"} · {leaders.length ? leaders.map(r => r.name).join(", ") + " — " : ""}{leaders[0]?.total ?? 0}{leaders.length > 1 && (mm ? " ခုစီ" : " each")}</p>
           <p><IconCalendarEvent />{mm ? "ဘွတ်ကင်အများဆုံးရက်" : "Busiest date"} · {busiest ? appDayjs(busiest[0]).format("ddd, D MMM YYYY") + " — " : ""}{busiest?.[1] ?? 0}</p>
-        </section>
+        </DashboardCard>
       </Stack>
     </div>
   </>;

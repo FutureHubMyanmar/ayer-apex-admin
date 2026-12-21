@@ -1,12 +1,15 @@
 "use client";
 
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
+import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconFileInvoice, IconCoins, IconWallet, IconAlertTriangle,
-  IconReceipt, IconArrowsExchange, IconArrowBackUp,
+  IconReceipt, IconArrowsExchange, IconArrowBackUp, IconArrowRight,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { appDayjs } from "@/lib/date-time";
@@ -50,11 +53,8 @@ function Monthly({data,end}:{data:BillingData;end:string}) {
   const limit=Math.ceil(max/5/step)*step*5;
   const label=(v:number)=>Number((v/scale).toFixed(2));
   const last=appDayjs(end);
-  return <section>
-    <div className={b.chartHeader}>
-      <h2>Monthly billing &amp; collection ({unit})</h2>
-      <div className={b.legend}><span>Billed</span><span>Collected</span></div>
-    </div>
+  return <DashboardCard title={`Monthly billing & collection (${unit})`} headerClassName={b.chartHeader}
+    action={<div className={b.legend}><span>Billed</span><span>Collected</span></div>}>
     <div className={b.monthly}>
       {Array.from({length:6},(_,i)=><div key={i} className={b.gridline} style={{bottom:20*i+"%"}}><span>{label(limit*i/5)}</span></div>)}
       {data.trend.map((m,i)=><div key={m.month} className={b.month}>
@@ -65,7 +65,7 @@ function Monthly({data,end}:{data:BillingData;end:string}) {
         <b>{appDayjs(m.month+"-01").format("MMM")}{i===5&&last.date()<last.daysInMonth()?" 1–"+last.date():""}</b>
       </div>)}
     </div>
-  </section>;
+  </DashboardCard>;
 }
 
 function Collection({d}:{d:BillingData}) {
@@ -80,7 +80,7 @@ function Collection({d}:{d:BillingData}) {
     angle+=d.billed?360*p.value/d.billed:0;
     return p.color+" "+start+"deg "+angle+"deg";
   });
-  return <section><h2>Collection status</h2>
+  return <DashboardCard title="Collection status">
     <div className={b.collection}>
       <div className={b.ring} style={{background:d.billed?"conic-gradient("+stops.join(",")+")":"var(--line)"}}>
         <strong>{d.billed?(100*d.collected/d.billed).toFixed(1)+"%":"—"}</strong>
@@ -89,7 +89,7 @@ function Collection({d}:{d:BillingData}) {
         <i style={{background:p.color}}/>{p.label}<b>{compact.format(p.value)}</b>
       </div>)}</div>
     </div>
-  </section>;
+  </DashboardCard>;
 }
 
 export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{start:string;end:string}}) {
@@ -107,6 +107,7 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
   const d=query.data??initial;
   const money=(amount:number)=>d.currency+" "+compact.format(amount);
   const peak=Math.max(1,...d.categories.map(c=>Math.abs(c.value)));
+  const recentPayments=d.recent.map((payment,index)=>({...payment, rowId:index}));
   const cards=[
     {icon:IconFileInvoice,iconColor:"blue" as const,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
     {icon:IconCoins,iconColor:"green" as const,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
@@ -133,29 +134,35 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
           <span>Overdue {d.currency} {number.format(d.allOverdue)}</span><span>As of {appDayjs(end).format("DD MMM YYYY")}</span></div>
         <div className={b.charts}><Monthly data={d} end={end}/><Collection d={d}/></div>
         <div className={b.split}>
-          <section><h2>Billed by category</h2>
+          <DashboardCard title="Billed by category">
             {d.categories.length?<div className={b.category}>{d.categories.map(c=>
               <div key={c.label} title={d.currency+" "+number.format(c.value)}>
                 <span>{c.label}</span><div><div style={{width:100*Math.abs(c.value)/peak+"%"}}><b>{compact.format(c.value)}</b></div></div>
               </div>)}</div>:<p className={s.empty}>No bills issued in the selected period.</p>}
-          </section>
-          <section><h2>Requires attention</h2>
+          </DashboardCard>
+          <DashboardCard title="Requires attention">
             {attention.map(({label,key,icon:Icon,href})=><Link className={b.item} key={key} href={path+href} prefetch={false}>
               <Icon size={21} stroke={1.6}/>{label}<b>{d[key]}</b>
             </Link>)}
-          </section>
+          </DashboardCard>
         </div>
-        <section><h2>Recent payments</h2>
-          <div className={s.scroll}><table className={b.payments}>
-            <thead><tr>{recentHeaders.map(h=><th key={h}>{h==="Amount"?"Amount ("+d.currency+")":h}</th>)}</tr></thead>
-            <tbody>{d.recent.map((p,i)=><tr key={i}>
-              <th scope="row">{p.unit}</th><td>{p.resident}</td><td>{p.type}</td><td>{number.format(p.amount)}</td>
-              <td>{p.method}</td><td>{appDayjs(p.date).format("DD MMM YYYY")}</td>
-              <td><span data-paid={p.status==="Completed"}>{p.status==="Completed"?"Paid":p.status}</span></td>
-            </tr>)}
-            {!d.recent.length&&<tr><td colSpan={7}>No payments through this date.</td></tr>}</tbody>
-          </table></div>
-        </section>
+        <ResourceListPanel title={mm?"လတ်တလော ငွေပေးချေမှုများ":"Recent payments"}
+          search="" onSearchChange={()=>{}} showFilters={false} showExport={false} showSearch={false} showColumns={false}
+          exportSource={{rows:recentPayments,columns:["unit","resident","type","amount","method","date","status"]}}
+          toolbarAction={<Link className={b.moreLink} href={path+"payments"} prefetch={false}>{mm?"ထပ်ကြည့်ရန်":"See more"} <IconArrowRight size={17} /></Link>}>
+          <ResponsiveDataTable label={mm?"လတ်တလော ငွေပေးချေမှုများ":"Recent payments"}
+            rows={recentPayments} rowKey={payment=>payment.rowId}
+            message={!recentPayments.length?"No payments through this date.":undefined}
+            columns={[
+              {key:"unit",label:"Unit",render:p=>p.unit},
+              {key:"resident",label:"Resident",render:p=>p.resident},
+              {key:"type",label:"Type",render:p=>p.type},
+              {key:"amount",label:"Amount ("+d.currency+")",align:"right",render:p=>number.format(p.amount)},
+              {key:"method",label:"Method",render:p=>p.method},
+              {key:"date",label:"Date",render:p=>appDayjs(p.date).format("DD MMM YYYY")},
+              {key:"status",label:"Status",render:p=><span className={b.paymentStatus} data-paid={p.status==="Completed"}>{p.status==="Completed"?"Paid":p.status}</span>},
+            ]} />
+        </ResourceListPanel>
       </>}
     </div>
   </div>;

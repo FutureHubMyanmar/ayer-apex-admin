@@ -17,6 +17,7 @@ import { appDayjs } from "@/lib/date-time";
 import type { ExecutiveData } from "@/lib/server/executive-overview";
 import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
+import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import s from "./executive.module.css";
 
 const Building = dynamic(() => import("@/components/three/building-3d-card").then(m => m.Building3DCard), { ssr: false });
@@ -165,27 +166,27 @@ function Report({ data: d, scope, mm, language }: { data: ExecutiveData; scope: 
     </section>
     <ElectricityGauges language={language} fixedScope="all" linkToRecords solidScope compact showHeader />
     <div className={s.pair}>
-      <section className={s.panel}>{heading(mm ? "တာဝါအလိုက် အခြေအနေ" : "Property Performance by Tower","reports/occupancy")}
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "တာဝါအလိုက် အခြေအနေ" : "Property Performance by Tower"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
         <div className={s.scroll}><table><thead><tr><th>Indicator</th>{d.towers.map(t => <th key={t.id}><IconBuildingSkyscraper size={27} stroke={1.2}/>{t.name}</th>)}</tr></thead>
         <tbody>{indicators(d).map(row => <tr key={row.label}><th scope="row">{row.label}</th>{d.towers.map(t => {
           const v = row.value(t);
           return <td key={t.id} className={row.highlight?.(t) ? s.highlight : undefined}>{typeof v === "number" ? number(v) : v}</td>;
         })}</tr>)}</tbody></table></div>
         <em>Occupancy is current. Billing, requests and invitations follow the reporting period.</em>
-      </section>
-      <section className={s.panel}>{heading(mm ? "စီမံခန့်ခွဲမှု အချက်အလက်များ" : "Management Insights","reports/maintenance")}
+      </DashboardCard>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "စီမံခန့်ခွဲမှု အချက်အလက်များ" : "Management Insights"} href="/dashboard/reports/maintenance" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
         <div className={s.insights}>{insights.map(({ icon: Icon, label, text, path }) => <Link prefetch={false} key={path} href={"/dashboard/"+path}>
           <span className={s.insightIcon}><Icon size={19} stroke={1.7} aria-hidden="true" /></span>
           <span className={s.insightCopy}><b>{label}</b><span>{text}</span></span>
           <IconChevronRight className={s.insightChevron} size={17} aria-hidden="true" />
         </Link>)}</div>
-      </section>
+      </DashboardCard>
     </div>
     <div className={s.charts}>
-      <section className={s.panel}>{heading(mm ? "ဘေလ်နှင့် ကောက်ခံရရှိငွေ" : "Billing & Collection Trend","reports/payment")}
-        <Trend data={d} end={scope.end}/></section>
-      <section className={s.panel}>{heading(mm ? "နေထိုင်မှု အခြေအနေ" : "Occupancy Breakdown","reports/occupancy")}
-        <Occupancy data={d}/></section>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "ဘေလ်နှင့် ကောက်ခံရရှိငွေ" : "Billing & Collection Trend"} href="/dashboard/reports/payment" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
+        <Trend data={d} end={scope.end}/></DashboardCard>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "နေထိုင်မှု အခြေအနေ" : "Occupancy Breakdown"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
+        <Occupancy data={d}/></DashboardCard>
     </div>
     <section className={s.liveSection}><div className={s.liveTitle}>{heading(mm ? "လက်ရှိ လုပ်ငန်းအခြေအနေ" : "Live Operational Status")}<em>Site-wide · Updated every minute</em></div>
       <div className={s.ops}>{operations.map(({ icon: Icon, label, value, note, path, warn }) => <Link prefetch={false} key={label} href={"/dashboard/"+path} data-warn={!!warn}>

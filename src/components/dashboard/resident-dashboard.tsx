@@ -3,12 +3,14 @@
 import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
 
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
+import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconArrowRight, IconArrowsLeftRight, IconCircleCheck, IconFileDescription,
-  IconFilePlus, IconSearch, IconSend, IconUsers, IconUsersGroup,
+  IconFilePlus, IconSend, IconUsers, IconUsersGroup,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { OverviewFilters } from "./overview-filters";
@@ -44,11 +46,8 @@ function Charts({towers,mm}:{towers:Tower[];mm:boolean}) {
     return item.color+" "+start+"deg "+angle+"deg";
   });
   return <div className={s.charts}>
-    <section>
-      <div className={s.line}>
-        <h2>{mm?"တာဝါအလိုက် နေထိုင်သူများ":"Resident distribution by tower"}</h2>
-        <div className={s.legend}>{values.map(v=><span key={v.key}><i style={{background:v.color}}/>{v.label}</span>)}</div>
-      </div>
+    <DashboardCard title={mm?"တာဝါအလိုက် နေထိုင်သူများ":"Resident distribution by tower"} headerClassName={s.cardHeader}
+      action={<div className={s.legend}>{values.map(v=><span key={v.key}><i style={{background:v.color}}/>{v.label}</span>)}</div>}>
       <div className={s.plot}>
         {towers.map(t=><div className={s.tower} key={t.name}>
           <div><b>{t.name}</b><span>Total: {total(t)}</span></div>
@@ -58,16 +57,15 @@ function Charts({towers,mm}:{towers:Tower[];mm:boolean}) {
         <div className={s.axis}>{Array.from({length:7},(_,i)=><span key={i}>{i*step}</span>)}</div>
         <div className={s.caption}>{mm?"နေထိုင်သူဦးရေ":"Number of residents"}</div>
       </div>
-    </section>
-    <section>
-      <h2>{mm?"အိမ်ရှင် / အိမ်ငှား အချိုး":"Owner / tenant mix"}</h2>
+    </DashboardCard>
+    <DashboardCard title={mm?"အိမ်ရှင် / အိမ်ငှား အချိုး":"Owner / tenant mix"} headerClassName={s.cardHeader}>
       <div className={s.mix}>
         <div className={s.ring} style={{background:size?"conic-gradient("+stops.join(",")+")":"#e8e8e8"}}>
           <div><strong>{size}</strong>{mm?"နေထိုင်သူများ":"Residents"}</div>
         </div>
         <div>{values.map(v=><p key={v.key}><i style={{background:v.color}}/>{v.label}: {v.value} ({size?(v.value*100/size).toFixed(1):"0.0"}%)</p>)}</div>
       </div>
-    </section>
+    </DashboardCard>
   </div>;
 }
 
@@ -130,17 +128,16 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
         <OverviewCards cards={stats} showChevron />
         <Charts towers={d.towers} mm={mm}/>
         <div className={s.details}>
-          <section>
-            <h2>{mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"}</h2>
+          <DashboardCard title={mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"} className={s.tablePanel} headerClassName={s.tableHeader}>
             <ResponsiveDataTable fitContainer label={mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"}
               rows={d.towers} rowKey={tower=>tower.name} columns={[
                 {key:"tower",label:"Tower",render:t=>t.name,footer:"Total"},
                 {key:"primary",label:"Primary residents",render:total,footer:count},
                 {key:"family",label:"Linked family members",render:t=>t.family,footer:family},
               ]} />
-            <small>Registered records, not actual occupancy.</small>
-          </section>
-          <section><h2>{mm?"အဝင် / အထွက် တောင်းဆိုချက်များ":"Move-in / Move-out requests"}</h2>
+            <small className={s.tableNote}>Registered records, not actual occupancy.</small>
+          </DashboardCard>
+          <DashboardCard title={mm?"အဝင် / အထွက် တောင်းဆိုချက်များ":"Move-in / Move-out requests"} headerClassName={s.cardHeader}>
             <div className={s.moves}>
               <div><IconCircleCheck/><div><strong>{d.completed}</strong>Completed<small>(All time)</small></div></div>
               <div><IconSend/><div><strong>{d.moves}</strong>New<small>(Selected period)</small></div></div>
@@ -149,17 +146,13 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
               </div>
             </div>
             {type&&<small>Type filter matches requests by resident name and unit. Unmatched or ambiguous requests are excluded.</small>}
-          </section>
+          </DashboardCard>
         </div>
-        <section>
-          <div className={s.line}>
-            <h2>{mm?"နေထိုင်သူစာရင်း အကျဉ်း":"Resident directory (preview)"}</h2>
-            <div className={s.actions}>
-              <label className={s.search}><IconSearch/><input aria-label="Search residents" placeholder="Search resident name, unit or tower..." value={search} onChange={e=>setSearch(e.target.value)}/></label>
-              <Link href={directory} prefetch={false}>View resident directory <IconArrowRight/></Link>
-            </div>
-          </div>
-          <ResponsiveDataTable fitContainer label={mm?"နေထိုင်သူစာရင်း အကျဉ်း":"Resident directory (preview)"}
+        <ResourceListPanel title={mm?"နေထိုင်သူစာရင်း အကျဉ်း":"Resident directory (preview)"}
+          search={search} onSearchChange={setSearch} showFilters={false} showExport={false}
+          exportSource={{ rows: matches.slice(0,4), columns: ["name","tower","floor","unit","type","status"] }}
+          toolbarAction={<Link href={directory} prefetch={false}>See more <IconArrowRight/></Link>}>
+          <ResponsiveDataTable label={mm?"နေထိုင်သူစာရင်း အကျဉ်း":"Resident directory (preview)"}
             rows={matches.slice(0,4)} rowKey={r=>r.id}
             message={!matches.length ? "No matching resident records." : undefined}
             columns={[
@@ -170,7 +163,7 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
               {key:"type",label:"Type",render:r=>r.type},
               {key:"status",label:"Status",render:r=><b className={s.status}>{r.status}</b>},
             ]} />
-        </section>
+        </ResourceListPanel>
       </>}
     </div>
   </div>;

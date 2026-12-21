@@ -6,6 +6,7 @@ import { Avatar } from "@mantine/core";
 import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -54,9 +55,9 @@ function download(data: OperationsData,scope: OverviewScope, format: ExportForma
   ],scope.end,r.kind);
 }
 
-function DataTable({label,grid,heat=false,empty}:{label:string;grid:Grid;heat?:boolean;empty:string}) {
+function DataTable({label,grid,heat=false,empty,fit=true}:{label:string;grid:Grid;heat?:boolean;empty:string;fit?:boolean}) {
   const peak=Math.max(1,...grid.rows.flatMap(row=>row.slice(1,grid.totals && grid.headers.at(-1)==="Total"?-1:undefined).map(Number).filter(Number.isFinite)));
-  return <ResponsiveDataTable<{ cells: Grid["rows"][number]; index: number }> fitContainer label={label}
+  return <ResponsiveDataTable<{ cells: Grid["rows"][number]; index: number }> fitContainer={fit} emptyInTable label={label}
     rows={grid.rows.map((cells,index)=>({cells,index}))} rowKey={row=>row.index}
     message={!grid.rows.length ? empty : undefined}
     columns={grid.headers.map((header,i)=>({
@@ -142,30 +143,30 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
         </div>
         {r.kind==="maintenance"?<>
           <div className={o.location}>
-            <section>{heading("Service requests by location")}<DataTable label={t("Service requests by location")} grid={r.locations} heat empty={empty}/></section>
-            <section>{heading("Residential service requests")}<DataTable label={t("Residential service requests")} grid={r.floors} heat empty={empty}/></section>
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Service requests by location")}><DataTable label={t("Service requests by location")} grid={r.locations} heat empty={empty} fit={false}/></DashboardCard>
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Residential service requests")}><DataTable label={t("Residential service requests")} grid={r.floors} heat empty={empty} fit={false}/></DashboardCard>
           </div>
           <div className={o.bottom}>
-            <section>{heading("Request status")}<Distribution items={r.distribution.length?r.distribution:[["Pending",0],["In Progress",0],["Completed",0],["Cancelled",0]]}/></section>
-            {r.preventive&&<section>{heading("Preventive maintenance")}{r.preventive.map(([label,v],i)=>{
+            <DashboardCard title={t("Request status")}><Distribution items={r.distribution.length?r.distribution:[["Pending",0],["In Progress",0],["Completed",0],["Cancelled",0]]}/></DashboardCard>
+            {r.preventive&&<DashboardCard title={t("Preventive maintenance")}>{r.preventive.map(([label,v],i)=>{
               const Icon=[IconCalendarEvent,IconCircleCheck,IconClock,IconAlertTriangle][i];
               return <Link className={o.row} key={label} href="/dashboard/maintenance/preventive" prefetch={false}><Icon/>{t(label)}<b>{v}</b></Link>;
-            })}</section>}
-            <section>{heading("Recurring issues")}{r.recurring.length?r.recurring.map(([label,v])=><div className={o.row} key={label}><IconTool/>{label}<b>{v}</b></div>):<p className={o.empty}>No repeated service categories for this period.</p>}</section>
+            })}</DashboardCard>}
+            <DashboardCard title={t("Recurring issues")}>{r.recurring.length?r.recurring.map(([label,v])=><div className={o.row} key={label}><IconTool/>{label}<b>{v}</b></div>):<p className={o.empty}>No repeated service categories for this period.</p>}</DashboardCard>
           </div>
         </>:<>
           <div className={o.activity}>
-            <section>{heading("Invited arrivals by floor")}<DataTable label={t("Invited arrivals by floor")} grid={r.floors} heat empty={empty}/></section>
-            <section>{heading("Visitor activity by unit")}<DataTable label={t("Visitor activity by unit")} grid={r.activity} empty={empty}/>{r.highlight&&<p className={o.highlight}>{r.highlight}</p>}</section>
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Invited arrivals by floor")}><DataTable label={t("Invited arrivals by floor")} grid={r.floors} heat empty={empty} fit={false}/></DashboardCard>
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Visitor activity by unit")}><DataTable label={t("Visitor activity by unit")} grid={r.activity} empty={empty} fit={false}/>{r.highlight&&<p className={o.highlight}>{r.highlight}</p>}</DashboardCard>
           </div>
           <div className={o.activity}>
-            <section>{heading("Daily Visitor Trend")}<VisitorChart items={r.daily} empty={empty} label={t("Records")}/></section>
-            <section>{heading("Peak Hours")}<VisitorChart items={r.hourly} empty={empty} label={t("Records")}/></section>
+            <DashboardCard title={t("Daily Visitor Trend")}><VisitorChart items={r.daily} empty={empty} label={t("Records")}/></DashboardCard>
+            <DashboardCard title={t("Peak Hours")}><VisitorChart items={r.hourly} empty={empty} label={t("Records")}/></DashboardCard>
           </div>
           <div className={o.visits}>
-            <section>{heading("Face vs LPR")}<Distribution items={r.distribution}/></section>
-            <section>{heading("Recent Visitors")}
-              <ResponsiveDataTable fitContainer label={t("Recent Visitors")} rows={r.recent} rowKey={v=>v.id}
+            <DashboardCard title={t("Face vs LPR")}><Distribution items={r.distribution}/></DashboardCard>
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Recent Visitors")}>
+              <ResponsiveDataTable emptyInTable label={t("Recent Visitors")} rows={r.recent} rowKey={v=>v.id}
                 message={r.recent.length?undefined:empty} columns={[
                   {key:"name",label:t("Visitor"),render:v=><Link className={o.guest} href={"/dashboard/visitors/vip-visitor/"+v.id}>
                     <Avatar size={36} radius="sm" color="red" src={v.hasImage?"/api/vip-requests/"+v.id+"/image":null} alt=""/>{v.name}</Link>},
@@ -173,7 +174,7 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
                   {key:"time",label:t("Time"),render:v=><>{v.time.slice(0,10)}<small>{v.time.slice(11)}</small></>},
                   {key:"status",label:t("Status"),render:v=><ListStatusBadge status={v.status}>{v.status}</ListStatusBadge>},
                 ]}/>
-            </section>
+            </DashboardCard>
           </div>
         </>}
       </>}

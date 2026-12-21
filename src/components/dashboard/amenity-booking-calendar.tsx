@@ -11,6 +11,7 @@ import { appDayjs } from "@/lib/date-time";
 import type { DashboardSource } from "@/lib/menu-dashboards";
 import { MonthCalendar } from "./month-calendar";
 import { BookingSummary, BookingFilters, monthRange } from "./booking-summary";
+import { DashboardCard } from "./dashboard-card";
 import Link from "next/link";
 import styles from "./schedule.module.css";
 import overview from "./overview-style.module.css";
@@ -97,7 +98,7 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
         }} />
       <BookingSummary {...{mm, today, scheduled}} />
       <div id="booking-calendar" className={styles.bookingLayout}>
-      <Paper p={{ base: "sm", sm: "md" }} radius="md" withBorder className={[styles.schedulePanel,overview.surface].join(" ")}>
+      <DashboardCard title={t.calendar} showHeader={false} className={styles.schedulePanel}>
         {query.isError && <Alert mb="sm" color="red" title={t.unavailable}><Button size="compact-xs" onClick={() => void query.refetch()}>{t.retry}</Button></Alert>}
         <MonthCalendar externalAgenda events={events} today={today} selectedDay={selectedDay} onSelectDay={selectDay}
           legend={Object.entries(statusColors).filter(([status]) => events.some(event => event.status === status)).map(([status, color]) =>
@@ -109,13 +110,12 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
           agendaId="booking-day-agenda" locale={lang === "mm" ? "my" : "en"} statusColors={statusColors}
           labels={{ ...t, emptyMonth: query.isLoading ? t.loading : query.isError ? t.unavailable : t.emptyMonth }}
         />
-      </Paper>
-      <aside id="booking-day-agenda" tabIndex={-1} className={`${overview.surface} ${styles.bookingAgenda}`}>
+      </DashboardCard>
+      <DashboardCard as="aside" id="booking-day-agenda" tabIndex={-1} className={styles.bookingAgenda}
+        title={appDayjs(selectedDay).locale(mm ? "my" : "en").format("dddd, D MMM")}
+        headerClassName={styles.bookingAgendaHeader} headerLive="polite"
+        action={<Text size="sm" c="dimmed">{t.eventCount(dayEvents.length)}</Text>}>
         <Stack gap="sm" key={selectedDay}>
-          <Group component="header" justify="space-between" align="baseline" gap="xs" aria-live="polite">
-            <Title order={2} c="var(--schedule-accent)">{appDayjs(selectedDay).locale(mm ? "my" : "en").format("dddd, D MMM")}</Title>
-            <Text size="sm" c="dimmed">{t.eventCount(dayEvents.length)}</Text>
-          </Group>
           {!dayEvents.length && <Text size="sm" c="dimmed">{query.isLoading ? t.loading : query.isError ? t.unavailable : t.emptyDay}</Text>}
           {dayEvents.map(({ booking, time, status, href }) => (
             <Paper key={booking.id} p="sm" radius="md" withBorder className={styles.agendaCard}>
@@ -138,7 +138,7 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
             </Paper>
           ))}
         </Stack>
-      </aside>
+      </DashboardCard>
       </div>
     </Stack>
   );

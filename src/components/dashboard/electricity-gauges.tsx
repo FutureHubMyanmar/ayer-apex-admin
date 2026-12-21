@@ -4,8 +4,7 @@ import panelStyles from "@/components/dashboard/dashboard-panel.module.css";
 import { useMemo } from "react";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import { Button, Group, Paper, SegmentedControl, SimpleGrid, Stack, Text, ThemeIcon } from "@mantine/core";
 import { IconBolt, IconReceipt } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
@@ -14,6 +13,7 @@ import type { ElectricitySummary } from "@/lib/server/electricity-summary";
 import type { meterReading } from "@/lib/electricity-meter";
 import type { UtilityBillScope } from "@/lib/utility-bills";
 import styles from "./electricity-gauges.module.css";
+import { DashboardCard } from "./dashboard-card";
 
 export const electricitySummaryQueryKey = ["electricity-summary"] as const;
 
@@ -191,13 +191,12 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
     : billing ? t.noReadings(month) : emptyDescription;
 
   return (
-    <Paper component="section" aria-label={compact ? t.title : undefined} data-compact={compact || undefined}
-      p={compact ? (showHeader ? undefined : 0) : dense ? "xs" : { base: "sm", sm: "md" }}
-      radius="md" withBorder className={`${panelStyles.panel} ${styles.panel}`}>
-      <Stack gap={compact ? 2 : dense ? "xs" : "md"}>
-        {showHeader && <Group justify="space-between" gap="xs">
-          <Title order={3} className="dashboard-heading">{t.title}</Title>
-          <Group gap="xs">
+    <DashboardCard title={t.title} headingLevel={2} showHeader={showHeader} compact={compact}
+      href={linkToRecords ? "/dashboard/billing/utilities" : undefined}
+      linkLabel={language === "mm" ? "အသေးစိတ်" : "View details"}
+      className={`${styles.panel} ${compact && !showHeader ? styles.noPadding : !compact && dense ? styles.dense : ""}`}
+      headerClassName={styles.header}
+      action={<Group gap="xs">
             {!fixedScope && <SegmentedControl
               size="xs"
               color={solidScope ? "#b0163f" : undefined}
@@ -214,10 +213,9 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
                 { value: "all", label: t.all },
               ]}
             />}
-            {linkToRecords && <Button component={Link} href="/dashboard/billing/utilities" size="xs" variant="light">{t.records}</Button>}
             {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
-          </Group>
-        </Group>}
+          </Group>}>
+      <Stack gap={compact ? 2 : dense ? "xs" : "md"}>
         {!showHeader && current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
         {live ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <GaugeCard
@@ -258,6 +256,6 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
           />
         </SimpleGrid>}
       </Stack>
-    </Paper>
+    </DashboardCard>
   );
 }

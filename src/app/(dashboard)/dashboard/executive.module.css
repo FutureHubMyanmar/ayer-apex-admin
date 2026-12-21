@@ -97,7 +97,7 @@
 .pair { grid-template-columns: 1.17fr 1fr; }
 .charts { grid-template-columns: 1.4fr 1fr; }
 .panel { composes: surface panels from "../../../components/dashboard/overview-style.module.css"; display: flex; flex-direction: column; }
-.panel .heading { margin-bottom: 12px; }
+.panel .heading { margin-bottom: 16px; }
 .scroll { overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .panel table { width: 100%; border-collapse: collapse; font-size: 1em; }
 .panel :is(td,th) { padding: 2px 10px; white-space: nowrap; text-align: center; border-right: 1px solid var(--line); }

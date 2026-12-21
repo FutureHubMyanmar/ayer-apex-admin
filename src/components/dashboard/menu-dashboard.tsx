@@ -29,6 +29,7 @@ import { menuQueries } from "@/lib/client/menu-page";
 import { type ResourceRow } from "@/lib/client/use-resource";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { OverviewCards } from "./overview-cards";
+import { DashboardCard } from "./dashboard-card";
 
 const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const retry = (attempt: number, error: Error) =>
@@ -234,11 +235,8 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
 
         <Grid gutter="lg">
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <Paper className={classes.reportPanel} withBorder radius={12} h="100%">
-              <Group justify="space-between" mb="xs">
-                <Title order={3} size="h4">{t.activity}</Title>
-                <Badge variant="light">{activityLabel}</Badge>
-              </Group>
+            <DashboardCard className={classes.reportPanel} title={t.activity}
+              action={<Badge variant="light">{activityLabel}</Badge>}>
               <Text size="sm" c="dimmed" mb="lg">{menu === "settings" ? t.settingsNote : t.countNote}</Text>
               <Box h={285} role="img" aria-label={`${t.activity}: ${trend.map(item => `${item.name} ${item.value}`).join(", ")}`}>
                 {!mounted || detail.isPending ? <Skeleton h="100%" radius="md" /> : detail.isError && !detail.data ? (
@@ -257,11 +255,10 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
                   </DashboardChartContainer>
                 )}
               </Box>
-            </Paper>
+            </DashboardCard>
           </Grid.Col>
           <Grid.Col span={{ base: 12, lg: 5 }}>
-            <Paper className={classes.reportPanel} withBorder radius={12} h="100%">
-              <Group justify="space-between" mb="xs"><Title order={3} size="h4">{t.status}</Title><IconChartPie size={20} /></Group>
+            <DashboardCard className={classes.reportPanel} title={t.status} action={<IconChartPie size={20} aria-hidden />}>
               <Text size="sm" c="dimmed">{t.stored}</Text>
               {!mounted || (!summary && detail.isPending) ? <Skeleton h={285} mt="md" /> : summary?.statuses.length ? <>
                 <Box h={200} role="img" aria-label={summary.statuses.map(item => `${statusLabel(item.name)} ${item.value}`).join(", ")}>
@@ -291,7 +288,7 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
                 <Text size="sm" c="dimmed" ta="center">{!summary ? t.unavailable : summary.total ? t.noStatus : t.empty}</Text>
               </Stack></Center>}
               <Text size="sm" c="dimmed" mt="lg">{t.storedNote}</Text>
-            </Paper>
+            </DashboardCard>
           </Grid.Col>
         </Grid>
 

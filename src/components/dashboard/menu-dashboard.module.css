@@ -17,7 +17,7 @@
 .hero:global(.mantine-Paper-root) { padding: 0 !important; color: #1a1c1c; background: transparent; border: 0; box-shadow: none; }
 
 .page .heroDescription { color: var(--overview-muted); font: 400 14px/20px var(--ayer-ui-font); }
-.reportPanel { composes: surface from "./overview-style.module.css"; }
+.reportPanel { height: 100%; }
 
 .metrics { overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
 .card:global(.mantine-Paper-root) {

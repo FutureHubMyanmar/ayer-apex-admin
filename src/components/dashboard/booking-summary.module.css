@@ -10,10 +10,9 @@
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--overview-gap);
 }
-.matrix { overflow-x: auto; }
-.matrix :is(th,td) { white-space: nowrap; }
-.matrix :is(th,td):not(:first-child) { text-align: center; }
-.matrix tfoot, .insights p {
+.panels .tablePanel { padding: 0; overflow: hidden; }
+.panels .tableHeader { min-height: 56px; padding: 8px 16px; margin: 0; border-bottom: 1px solid var(--overview-line); }
+.insights p {
   background: var(--schedule-inset);
   color: var(--overview-ink);
 }

@@ -38,7 +38,7 @@
 .upper { grid-template-columns: 1.48fr 1fr; }
 .lower { grid-template-columns: 1fr 1.18fr; }
 .page section { display: flex; flex-direction: column; }
-.page h2 { margin-bottom: 12px; }
+.page h2 { margin: 0; }
 .towers { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); flex: 1; row-gap: 15px; }
 .towers article { display: flex; align-items: center; justify-content: center; gap: 1cqw; min-width: 0; }
 .towers article + article { border-left: 1px solid var(--line); }

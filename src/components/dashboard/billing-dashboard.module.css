@@ -14,7 +14,7 @@
 .charts,.split { display: grid; gap: 12px; }
 .charts { grid-template-columns: 1.5fr 1fr; }
 .split { grid-template-columns: 1.15fr 1fr; }
-.chartHeader { justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.chartHeader { justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
 .page .chartHeader h2 { margin: 0; }
 .legend { font-size: .9em; }
 .legend span::before,.collection i {
@@ -45,11 +45,21 @@ a.item b { border-radius: 14px; background: var(--tint); color: var(--red); min-
 .category > div > div { margin-right: 4.7em; }
 .category > div > div > div { position: relative; height: 1em; background: var(--red); border-radius: 0 3px 3px 0; }
 .category b { position: absolute; top: 50%; left: calc(100% + 7px); transform: translateY(-50%); }
-.page .payments :is(th,td) { text-align: left; }
-.page .payments :is(th,td):nth-child(4) { text-align: right; font-weight: 650; }
-.page .payments tbody th { font-weight: 600; }
-.payments span { display: inline-block; background: var(--tint); color: var(--red); min-width: 6em; border-radius: 12px; padding: 2px 8px; text-align: center; font-weight: 600; }
-.payments [data-paid=true] { color: var(--received); background: light-dark(#eaf0f6,#323c49); }
+.paymentStatus { display: inline-block; background: var(--tint); color: var(--red); min-width: 6em; border-radius: 12px; padding: 2px 8px; text-align: center; font-weight: 600; }
+.paymentStatus[data-paid=true] { color: var(--received); background: light-dark(#eaf0f6,#323c49); }
+.page .moreLink { display: inline-flex; align-items: center; gap: 6px; color: var(--red); font-weight: 600; }
+.page :global(.dashboard-resource-list) :global(.mantine-ActionIcon-root) {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  color: #5d5f5f;
+  background: transparent;
+}
+.page :global(.dashboard-resource-list) :global(.mantine-ActionIcon-root):hover:not(:disabled) {
+  color: #5d5f5f;
+  background: light-dark(#f1f1f1, #3c3c3f);
+}
 .electricity { composes: overview from "./overview-style.module.css"; }
 .electricity > section { padding: var(--overview-padding); border: 1px solid var(--overview-line); border-radius: 12px; box-shadow: var(--overview-shadow); }
 @container (max-width: 960px) {
