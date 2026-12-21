@@ -32,10 +32,10 @@ function download(d:BillingData,scope:OverviewScope, format: ExportFormat) {
   return exportDashboard(format, [
     ["Billing & Finance Dashboard",d.currency],["Start",scope.start,"End",scope.end],
     ["Tower",d.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
-    ["Invoices",d.count],["Billed",d.billed],["Collected",d.collected],
+    ["Bills",d.count],["Billed",d.billed],["Collected",d.collected],
     ["Outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
     ["All-period outstanding",d.allOutstanding],["All-period overdue",d.allOverdue],
-    [],header("Invoice month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
+    [],header("Bill month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
     [],header("Category","Billed"),...d.categories.map(c=>[c.label,c.value]),
     [],header("Requires attention","Count"),...attention.map(a=>[a.label,d[a.key]]),
     [],header(...recentHeaders),...d.recent.map(p=>[p.unit,p.resident,p.type,p.amount,p.method,p.date,p.status]),
@@ -108,8 +108,8 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
   const money=(amount:number)=>d.currency+" "+compact.format(amount);
   const peak=Math.max(1,...d.categories.map(c=>Math.abs(c.value)));
   const cards=[
-    {icon:IconFileInvoice,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"invoice":"invoices"),href:"invoice"},
-    {icon:IconCoins,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No invoices billed",href:"payments"},
+    {icon:IconFileInvoice,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
+    {icon:IconCoins,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
     {icon:IconWallet,label:mm?"ကျန်ငွေ":"Outstanding",value:d.outstanding,note:"Includes overdue",href:"invoice"},
     {icon:IconAlertTriangle,label:mm?"ရက်လွန်ငွေ":"Overdue",value:d.overdue,note:d.units+" "+(d.units===1?"unit":"units"),href:"invoice"},
   ];
@@ -117,7 +117,7 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
     <div className={s.page+" "+b.page} aria-busy={query.isFetching}>
       <div>
         <header><h1>{mm?"ငွေတောင်းခံမှုနှင့် ဘဏ္ဍာရေး":"Billing & Finance Dashboard"}</h1></header>
-        <p className={b.subtitle}>{mm?"အခန်းအားလုံး၏ ဘေလ်၊ ကောက်ခံရရှိငွေနှင့် ကျန်ငွေများ":"Monitor billing, collections and outstanding amounts for all units."}</p>
+        <p className={b.subtitle}>{mm?"အခန်းအားလုံး၏ ဘေလ်၊ ကောက်ခံရရှိငွေနှင့် ကျန်ငွေများ":"Includes invoices and separately billed utilities, maintenance, parking and late fees."}</p>
       </div>
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh billing data. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
@@ -129,15 +129,15 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
         <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />
       </div>
       {valid&&!query.isError&&<>
-        <div className={b.strip}><span>All periods · Outstanding {money(d.allOutstanding)}</span>
-          <span>Overdue {money(d.allOverdue)}</span><span>As of {appDayjs(end).format("DD MMM YYYY")}</span></div>
+        <div className={b.strip}><span>All periods · Outstanding {d.currency} {number.format(d.allOutstanding)}</span>
+          <span>Overdue {d.currency} {number.format(d.allOverdue)}</span><span>As of {appDayjs(end).format("DD MMM YYYY")}</span></div>
         <div className={b.charts}><Monthly data={d} end={end}/><Collection d={d}/></div>
         <div className={b.split}>
           <section><h2>Billed by category</h2>
             {d.categories.length?<div className={b.category}>{d.categories.map(c=>
               <div key={c.label} title={d.currency+" "+number.format(c.value)}>
                 <span>{c.label}</span><div><div style={{width:100*Math.abs(c.value)/peak+"%"}}><b>{compact.format(c.value)}</b></div></div>
-              </div>)}</div>:<p className={s.empty}>No invoices issued in the selected period.</p>}
+              </div>)}</div>:<p className={s.empty}>No bills issued in the selected period.</p>}
           </section>
           <section><h2>Requires attention</h2>
             {attention.map(({label,key,icon:Icon,href})=><Link className={b.item} key={key} href={path+href} prefetch={false}>

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultMeterSettings, meterReading, meterSettings } from "../src/lib/electricity-meter";
+import { defaultMeterSettings, measuredPower, meterReading, meterSettings } from "../src/lib/electricity-meter";
+
+test("Meter readings preserve true zero, signed milliwatts and missing data", () => {
+  assert.equal(measuredPower([]).watts, null);
+  assert.equal(measuredPower([null, 1500]).watts, null);
+  assert.equal(measuredPower([0]).watts, 0);
+  assert.equal(measuredPower([12000, 300]).watts, 12.3);
+  assert.equal(measuredPower([-500]).watts, -0.5);
+});
 
 test("Z1 Pro switches increase and decrease both gauges", () => {
   for (const count of [0, 1, 2, 3, 2, 1, 0]) {

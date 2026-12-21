@@ -129,7 +129,7 @@ function Report({ data: d, scope, mm }: { data: ExecutiveData; scope: Scope; mm:
   const occupancy = percent(d.occupied,d.total);
   const stats = [
     { icon: IconBuildingSkyscraper, tone: "neutral", label: mm ? "နေထိုင်မှု" : "Occupancy", value: occupancy, note: d.occupied+" / "+d.total+" units", href: "/dashboard/units" },
-    { icon: IconCoins, tone: "rose", label: mm ? "ကောက်ခံရရှိငွေ" : "Invoice Collections", value: money(d.collected), note: d.billed ? percent(d.collected,d.billed)+" of billed" : "No invoices", href: "/dashboard/billing/payments" },
+    { icon: IconCoins, tone: "rose", label: mm ? "ကောက်ခံရရှိငွေ" : "Payment receipts", value: money(d.collected), note: d.billed ? percent(d.collected,d.billed)+" of billed" : "No bills", href: "/dashboard/billing/payments" },
     { icon: IconAlertTriangle, tone: d.overdue ? "error" : "neutral", label: mm ? "ရက်လွန်ငွေ" : "Overdue Balance", value: money(d.overdue), note: "All periods", href: "/dashboard/billing/invoice" },
     ...(d.services ? [{ icon: IconTool, tone: "warning", label: mm ? "ပြုပြင်ရန်ကျန်" : "Open Maintenance", value: d.open, note: d.urgent+" high / urgent", href: "/dashboard/maintenance" }] : []),
     ...(d.visitors ? [
@@ -143,7 +143,7 @@ function Report({ data: d, scope, mm }: { data: ExecutiveData; scope: Scope; mm:
   const gap = ranked.length > 1 ? 100 * (high.collected/high.billed - low.collected/low.billed) : 0;
   const insights = [
     { icon: IconCoins, label: "Finance", text: gap >= 0.05 ? low.name+" trails "+high.name+" by "+gap.toFixed(1)+" percentage points in collections." :
-      d.billed || d.collected ? money(d.collected)+" received and "+money(d.billed)+" billed this period." : "No invoices or payments recorded for this period.", path: "reports/payment" },
+      d.billed || d.collected ? money(d.collected)+" received and "+money(d.billed)+" billed this period." : "No bills or payments recorded for this period.", path: "reports/payment" },
     { icon: IconBuildingSkyscraper, label: "Property", text: d.total ? (d.statuses.Available ?? 0)+" units available out of "+d.total+". Current occupancy is "+occupancy+"." : "No units match these filters.", path: "units" },
     ...(d.services ? [{ icon: IconTool, label: "Maintenance", text: d.topic ? d.topic[0]+" is the most reported category with "+d.topic[1]+" requests." : "No maintenance requests for this period.", path: "reports/maintenance" }] : []),
     ...(d.visitors ? [{ icon: IconUsers, label: "Visitor Activity", text: d.busiest ? (d.busiest.unit ? "Unit "+d.busiest.unit : "The busiest host")+" has the most resident invitations ("+d.busiest.count+")." : "No resident invitations for this period.", path: "reports/visitor" }] : []),

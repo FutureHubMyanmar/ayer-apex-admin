@@ -1,3 +1,4 @@
+import { billingLedger } from "./billing-ledger";
 import { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { appDayjs } from "@/lib/date-time";
@@ -9,7 +10,7 @@ import { paymentMethodLabel } from "./portal-payment";
 import { propertyFilters } from "./property-overview";
 
 type Bucket = {
-  month: string; selected: boolean; count: number; billed: number; collected: number;
+  category: string | null; month: string; selected: boolean; count: number; billed: number; collected: number;
   outstanding: number; overdue: number; units: string[] | null; review: number;
 };
 
@@ -45,29 +46,14 @@ export async function billingOverview(session: Session, input: Record<string,str
   // Sum receipts per invoice before grouping. Split payments cannot multiply billed amounts.
   // All balances, including the six monthly invoice cohorts, use the selected end date.
   const ledger = prisma.$queryRaw<Bucket[]>`
-    WITH bills AS (
-      SELECT i.id, i."issueDate", i."unitId", i."dueDate", i.status, i.amount
-      FROM "Invoice" i LEFT JOIN "Unit" u ON u.id=i."unitId" LEFT JOIN "Floor" f ON f.id=u."floorId"
-      WHERE i."issueDate"<${until} AND i.status NOT IN (${Prisma.join(excluded)})
-      ${tower?Prisma.sql`AND u."buildingId"=${tower}`:Prisma.empty}
-      ${floor?Prisma.sql`AND f.level=${Number(floor)}`:Prisma.empty}
-    ), receipts AS (
-      SELECT p."invoiceId", count(*) FILTER (WHERE p.status='Completed') AS completed,
-        sum(p.amount) FILTER (WHERE p.status='Completed' AND p.date<${until}) AS paid,
-        bool_or(p.status='Pending' AND p.date<${until}) AS review
-      FROM "Payment" p JOIN bills b ON b.id=p."invoiceId" GROUP BY p."invoiceId"
-    ), balances AS (
-      SELECT b.*, r.review, CASE WHEN b.status='Paid' AND coalesce(r.completed,0)=0 THEN 0
-        ELSE greatest(b.amount-coalesce(r.paid,0),0) END AS remaining
-      FROM bills b LEFT JOIN receipts r ON b.id=r."invoiceId"
-    )
-    SELECT CASE WHEN "issueDate">=${first.toDate()} THEN to_char("issueDate" + interval '6 hours 30 minutes','YYYY-MM') ELSE '' END AS month,
+    WITH ${billingLedger(until,tower,floor)}
+    SELECT category, CASE WHEN "issueDate">=${first.toDate()} THEN to_char("issueDate" + interval '6 hours 30 minutes','YYYY-MM') ELSE '' END AS month,
       "issueDate">=${from} AS selected, count(*)::int AS count, sum(amount)::float8 AS billed,
       sum(amount-remaining)::float8 AS collected, sum(remaining)::float8 AS outstanding,
       coalesce(sum(remaining) FILTER (WHERE "dueDate"<${cutoff.toDate()}),0)::float8 AS overdue,
       array_agg(DISTINCT "unitId") FILTER (WHERE "dueDate"<${cutoff.toDate()} AND remaining>0 AND "unitId" IS NOT NULL) AS units,
       count(*) FILTER (WHERE review)::int AS review
-    FROM balances GROUP BY 1,2`;
+    FROM balances GROUP BY 1,2,3`;
 
   const [buildings,floors,info,currency,rows,items,types,unmatched,refunds,payments] = await Promise.all([
     prisma.building.findMany({select:{id:true,name:true},orderBy:{name:"asc"}}),
@@ -115,6 +101,11 @@ export async function billingOverview(session: Session, input: Record<string,str
   }
   const categories=new Map<string,number>();
   let remainder=billed;
+  for (const row of rows) {
+    if (!row.selected || !row.category) continue;
+    categories.set(row.category,(categories.get(row.category)??0)+cents(row.billed));
+    remainder-=cents(row.billed);
+  }
   for (const item of items) {
     const label=category(item.description,types);
     const value=cents(item.unitPrice.toNumber())*item.quantity;

@@ -82,7 +82,7 @@ export function matterEndpoints(values: MatterInventory): MatterEndpoint[] {
     const supportsOnOff = part.servers.includes(0x0006) && (!commands || commands.includes(1));
     const info = basic(id);
     const cooling = matterCoolingView(clusters?.get(0x0201));
-    if (!supportsOnOff && !part.servers.includes(0x0039) && !cooling) continue;
+    if (!supportsOnOff && !part.servers.includes(0x0039) && !part.servers.includes(0x0090) && !cooling) continue;
     const parent = parents.get(id);
     const parentInfo = parent === undefined ? undefined : basic(parent);
     const parentName = stringAt(parentInfo, 0x05) ?? stringAt(parentInfo, 0x03);

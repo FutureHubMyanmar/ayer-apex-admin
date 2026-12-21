@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export function measuredPower(milliwatts: (number | null)[]) {
+  const total = milliwatts.length;
+  const watts = total && milliwatts.every(n => n !== null && Number.isSafeInteger(n))
+    ? milliwatts.reduce<number>((sum, n) => sum + (n ?? 0), 0) / 1000 : null;
+  return { total, watts };
+}
+
 const perWatt = z.object({
   wattsPerSwitch: z.number().min(0.01).max(100000),
   pricePerWatt: z.number().min(0).max(1000000),

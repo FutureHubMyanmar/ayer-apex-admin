@@ -1,3 +1,4 @@
+import { billingLedger } from "./billing-ledger";
 import { activeVisitorPassWhere } from "@/lib/visitor-dashboard";
 import { activeVipStatus, vipRequestWhere } from "./vip-list";
 import { Prisma } from "@prisma/client";
@@ -34,25 +35,14 @@ export async function executiveOverview(session: Session, input: Record<string, 
   // Aggregate cash receipts separately from invoices so split payments never multiply billed amounts.
   // Prisma stores timestamp columns in UTC. Calendar buckets follow Myanmar local time.
   const finance = prisma.$queryRaw<Finance[]>`
-    WITH invoices AS (
-      SELECT i.id, i.amount, i."issueDate", i."dueDate", i.status, u."buildingId" AS building
-      FROM "Invoice" i LEFT JOIN "Unit" u ON u.id=i."unitId"
-      LEFT JOIN "Floor" f ON f.id=u."floorId"
-      WHERE i.status <> 'Cancelled'
-      ${tower ? Prisma.sql`AND u."buildingId"=${tower}` : Prisma.empty}
-      ${floor ? Prisma.sql`AND f.level=${Number(floor)}` : Prisma.empty}
-    ), payments AS (
-      SELECT i.id, i.building, p.date, p.amount FROM "Payment" p JOIN invoices i ON i.id=p."invoiceId"
-      WHERE p.status='Completed'
-    ), ledger AS (
+    WITH ${billingLedger(until,tower,floor)}, ledger AS (
       SELECT building, "issueDate" AS dt, amount AS billed, 0 AS paid, 0 AS overdue
-      FROM invoices WHERE "issueDate" >= LEAST(${seriesStart},${from}) AND "issueDate" < ${until}
+      FROM bills WHERE "issueDate" >= LEAST(${seriesStart},${from}) AND "issueDate" < ${until}
       UNION ALL
-      SELECT building, date, 0, amount, 0 FROM payments WHERE date >= LEAST(${seriesStart},${from}) AND date < ${until}
+      SELECT building, date, 0, amount, 0 FROM payments WHERE status='Completed' AND date >= LEAST(${seriesStart},${from}) AND date < ${until}
       UNION ALL
-      SELECT i.building, NULL, 0, 0, greatest(i.amount-coalesce(p.total,0),0)
-      FROM invoices i LEFT JOIN (SELECT id,sum(amount) total FROM payments GROUP BY id) p ON p.id=i.id
-      WHERE i.status NOT IN ('Paid','Cancelled','Void') AND i."dueDate" < ${today}
+      SELECT building, NULL, 0, 0, remaining FROM balances
+      WHERE "dueDate" < ${appDayjs(end).toDate()}
     )
     SELECT building, coalesce(to_char(dt + interval '6 hours 30 minutes','YYYY-MM'),'') AS month,
       sum(billed)::float8 billed, sum(paid)::float8 collected, sum(overdue)::float8 overdue,

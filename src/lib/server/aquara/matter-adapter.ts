@@ -120,21 +120,26 @@ async function readDeviceAttributes(current: MatterPeer, clusters: (number | [nu
   return values;
 }
 
-// Read OnOff and bridged reachability/identity together, without syncing the inventory.
-export async function readSwitchStates(nodeId: string, channels: {
+// Matter Electrical Power Measurement reports signed active power in milliwatts.
+export async function readActivePower(nodeId: string, channels: {
   endpointId: number; parentEndpointId: number | null; uniqueId: string | null;
 }[]) {
   // A restored controller may have the fabric but no in-memory peer. The
   // read still requires an authenticated Matter session with the paired hub.
   const current = await getRuntime();
   const peer = await current.node.peers.forAddress(current.fabric.addressOf(current.sdk.NodeId(BigInt(nodeId))));
-  const values = await readDeviceAttributes({ ...current, peer }, [[6, 0], [0x39, 0x11], [0x39, 0x12]]);
-  return channels.map(({ endpointId, parentEndpointId, uniqueId }) => {
+  const values = await readDeviceAttributes({ ...current, peer }, [[0x90, 8], [0x1d, 1], [0x39, 0x11], [0x39, 0x12]]);
+  const meters = channels.filter(({ endpointId }) => {
+    const servers = values.get(endpointId)?.get(0x1d)?.get(1);
+    return Array.isArray(servers) && servers.includes(0x90);
+  });
+  const parents = new Set(meters.map(m => m.endpointId));
+  return meters.filter(m => m.parentEndpointId === null || !parents.has(m.parentEndpointId)).map(({ endpointId, parentEndpointId, uniqueId }) => {
     const info = values.get(endpointId)?.get(0x39);
     const parent = parentEndpointId === null ? undefined : values.get(parentEndpointId)?.get(0x39);
     if (info?.get(0x11) === false || parent?.get(0x11) === false || (uniqueId && matterUniqueId(info) !== uniqueId)) return null;
-    const state = values.get(endpointId)?.get(6)?.get(0);
-    return typeof state === "boolean" ? state : null;
+    const mw = values.get(endpointId)?.get(0x90)?.get(8);
+    return (typeof mw === "number" || typeof mw === "bigint") && Number.isSafeInteger(Number(mw)) ? Number(mw) : null;
   });
 }
 
