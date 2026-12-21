@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { defaultMeterSettings, meterReading, meterSettings } from "@/lib/electricity-meter";
+import { defaultMeterSettings, meterChannels, meterReading, meterSettings } from "@/lib/electricity-meter";
 import { prisma } from "@/lib/prisma";
 import { readSwitchStates } from "@/lib/server/aquara/matter-adapter";
 import { assertCan, getResource } from "@/lib/server/crud";
@@ -16,18 +16,22 @@ async function snapshot() {
         nodeId: true,
         devices: {
           where: {
-            status: "Active", sourceName: { not: null }, supportsOnOff: true,
+            sourceName: { not: null },
             icon: { not: "scene" }, cooling: { equals: Prisma.DbNull },
           },
-          select: { endpointId: true, parentEndpointId: true, uniqueId: true },
+          select: {
+            endpointId: true, parentEndpointId: true, uniqueId: true,
+            sourceName: true, supportsOnOff: true, status: true,
+          },
         },
       },
     }),
   ]);
   const settings = meterSettings.parse(setting?.value ?? defaultMeterSettings);
   const readings = await Promise.all(hubs.map(async ({ nodeId, devices }) => {
-    if (!nodeId || !devices.length) return [];
-    return readSwitchStates(nodeId, devices).catch(() => devices.map(() => null));
+    const channels = meterChannels(devices);
+    if (!nodeId || !channels.length) return [];
+    return readSwitchStates(nodeId, channels).catch(() => channels.map(() => null));
   }));
   return meterReading(readings.flat(), settings);
 }

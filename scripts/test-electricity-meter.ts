@@ -1,7 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultMeterSettings, measuredPower, meterReading, meterSettings } from "../src/lib/electricity-meter";
+import { defaultMeterSettings, measuredPower, meterChannels, meterReading, meterSettings } from "../src/lib/electricity-meter";
 import { switchStates, type SwitchChannel } from "../src/lib/server/aquara/matter-inventory";
+
+test("Three illuminated T2 bulbs add no load when Z1 Pro channels are off", () => {
+  const device = (endpointId: number, sourceName: string, parentEndpointId: number | null = null) => ({
+    endpointId, sourceName, parentEndpointId, status: "Active", supportsOnOff: true, uniqueId: null,
+  });
+  const model = "Aqara Smart Wall Switch Z1 Pro";
+  const devices = [
+    device(20, model), device(21, model + " · Channel 1", 20),
+    device(22, "Channel 2", 20), device(23, model + " · Channel 3", 20),
+    ...[45, 63, 81].map(id => device(id, "Aqara LED Bulb T2")),
+    device(17, "Doorbell ring"), device(60, "Curtain Close"),
+    { ...device(24, model + " · Channel 4", 20), status: "Inactive" },
+  ];
+  const channels = meterChannels(devices);
+  assert.deepEqual(channels.map(d => d.endpointId), [21, 22, 23]);
+  for (const active of [0, 1, 2, 3, 2, 1, 0]) {
+    const values = new Map(devices.map(({ endpointId: id }) =>
+      [id, new Map([[6, new Map([[0, id <= 20 + active || id > 23]])]])]));
+    const reading = meterReading(switchStates(values, channels), { wattsPerSwitch: 20, pricePerWatt: 400 });
+    assert.equal(reading.watts, active * 20);
+    assert.equal(reading.amountKyat, active * 8000);
+  }
+});
 
 test("Live meter counts individual Aqara rockers and checks endpoint identity and reachability", () => {
   const channels: SwitchChannel[] = [
