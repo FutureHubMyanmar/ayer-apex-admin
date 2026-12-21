@@ -1,7 +1,7 @@
 ﻿import type { Session } from "next-auth";
-import { appDayjs } from "@/lib/date-time";
+import { appDayjs, formatAppTime } from "@/lib/date-time";
 import { visitorNameFromImage } from "./vip-recognition";
-import { canManageServices, canReadServices, serviceRequestScope, taskAssignedToUser } from "@/lib/service-permissions";
+import { canManageServices, canReadServices, serviceRequestScope } from "@/lib/service-permissions";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "./crud";
 import { HttpError } from "./session";
@@ -15,10 +15,10 @@ type Grid = { headers: string[]; rows: Row[]; totals?: Row; message?: string };
 type Report = {
   cards: { label: string; value: string | number; note?: string; href: string }[];
   strip: [string,string | number][];
-  floors: Grid; distribution: Count[]; notes: string[];
+  distribution: Count[]; notes: string[];
 } & (
-  { kind: "maintenance"; locations: Grid; preventive: Count[] | null; recurring: Count[] } |
-  { kind: "visitors"; activity: Grid; log: Grid; highlight?: string }
+  { kind: "maintenance"; floors: Grid; locations: Grid; preventive: Count[] | null; recurring: Count[] } |
+  { kind: "visitors"; floors: Grid; activity: Grid; highlight?: string; daily: Count[]; hourly: Count[]; recent: {id:string; name:string; method:string; time:string; status:string; hasImage:boolean}[] }
 );
 
 function matrix(title: string, columns: string[], values: {label:string;counts:number[]}[], totalColumn=false): Grid {
@@ -30,20 +30,18 @@ function matrix(title: string, columns: string[], values: {label:string;counts:n
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0);
 const openStates = ["Done","Pending","Open","In Progress","Rework Requested","Overdue","Approved","Assigned"];
 const invited = ["Single Entry","Multiple Entry","Contractor","Invited"];
-const closed = ["Cancelled","Checked Out","Declined","Rejected"];
 const unitSelect = {unitNumber:true,buildingId:true,floor:{select:{level:true}},building:{select:{name:true}}} as const;
 
 export async function operationsOverview(session: Session, kind: Operation, input: Record<string,string>, now=appDayjs()) {
   if (kind === "maintenance" && !canReadServices(session)) throw new HttpError(403,"Access denied");
   if (kind === "visitors") {
-    for (const name of ["visitors","visitor-passes","visitor-approvals","deliveries"]) assertCan(getResource(name),session,"read");
+    assertCan(getResource("visitors"),session,"read");
   }
   const {start,end,tower,floor} = propertyFilters.parse(input);
   const period = {gte:appDayjs(start).toDate(),lt:appDayjs(end).add(1,"day").toDate()};
   const today = now.startOf("day").toDate();
   const unit = {buildingId:tower || undefined,floor:floor?{level:Number(floor)}:undefined};
   const byUnit = tower || floor ? {unit:{is:unit}} : {};
-  const byHost = tower || floor ? {hostUnit:{is:unit}} : {};
   // Fetch location metadata alongside the selected report's independent queries.
   async function loadLayout() {
     const [buildings,floors,info] = await Promise.all([
@@ -124,25 +122,26 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
   }
 
   async function visitors():Promise<Report> {
-    const current={...byUnit,checkIn:{lte:now.toDate()},checkOut:null,status:{notIn:closed}};
-    const [{names,bands,index,floorTable},visits,vips,inside,invitations,pending,received,collected,waiting]=await Promise.all([
+    const where = {
+      ...vipRequestWhere(session), ...byUnit,
+      registeredAt: { ...period, lte: now.toDate() },
+      status: { notIn: ["Cancelled", "Declined", "Rejected"] },
+    };
+    const [{names,bands,index,floorTable}, visits, records] = await Promise.all([
       layout,
-      prisma.visitor.findMany({where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:{notIn:["Cancelled","Rejected","Declined"]}},
-        select:{name:true,type:true,phone:true,unitId:true,unit:{select:unitSelect},checkIn:true,checkOut:true,status:true},orderBy:{checkIn:"desc"}}),
-      prisma.vipVisitor.findMany({where:{...vipRequestWhere(session),...byUnit,registeredAt:{...period,lte:now.toDate()},status:{notIn:["Cancelled","Declined","Rejected"]}},
-        select:{code:true,registeredAt:true,unitId:true,unit:{select:unitSelect},vipIdentityId:true,
-          vipIdentity:{select:{displayName:true}},status:true,host:true,description:true,
-          visitorImage:{select:{fileName:true}},
-          workOrders:{where:canManageServices(session)?{}:taskAssignedToUser(session.user.id),
-            orderBy:{createdAt:"desc"},take:1,select:{location:true}},
-        },orderBy:{registeredAt:"desc"}}),
-      prisma.visitor.groupBy({by:["type"],where:current,_count:true}),
-      prisma.visitorPass.count({where:{...byHost,createdAt:period,status:{notIn:["Cancelled","Revoked","Rejected"]}}}),
-      prisma.visitorApproval.count({where:{...byHost,status:"Pending"}}),
-      prisma.delivery.count({where:{...byUnit,arrival:period,status:{not:"Cancelled"}}}),
-      prisma.delivery.count({where:{...byUnit,arrival:period,status:{in:["Delivered","Collected"]}}}),
-      prisma.delivery.count({where:{...byUnit,status:"Arrived",departure:null}}),
+      prisma.visitor.findMany({
+        where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:where.status,unitId:{not:null}},
+        select:{name:true,type:true,phone:true,unitId:true,unit:{select:unitSelect}},
+      }),
+      prisma.vipVisitor.findMany({
+        where, orderBy:[{registeredAt:"desc"},{createdAt:"desc"},{id:"desc"}],
+        select:{ id:true, code:true, registeredAt:true, status:true, host:true, description:true,
+          unitId:true, unit:{select:unitSelect}, vipIdentityId:true,
+          vipIdentity:{select:{displayName:true}}, visitorImage:{select:{fileName:true,path:true}} },
+      }),
     ]);
+    const visitorLabel=(v:(typeof records)[number])=>
+      v.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(v.visitorImage?.fileName,v.vipIdentity?.displayName) || v.code;
     const activity=new Map<string,{number:string;tower:string;floor:number|string;visits:number;people:Set<string>}>();
     type VisitUnit=(typeof visits)[number]["unit"];
     const add=(id:string|null,u:VisitUnit,person:string)=>{
@@ -153,12 +152,8 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       activity.set(id,item);
     };
     const floorCounts=new Map<string,number>();
-    let invitedCount=0, vipCount=vips.length;
-    const arrivals=visits.map(v=>{
-      const type=invited.includes(v.type)?"Invited":v.type==="VIP"?"VIP":"Walk-in";
-      if(type==="VIP") vipCount++;
-      if(type==="Invited"){
-        invitedCount++;
+    for(const v of visits){
+      if(invited.includes(v.type)){
         const level=v.unit?.floor?.level;
         const i=index.get(v.unit?.buildingId??"");
         if(level!==undefined&&level>=4&&i!==undefined){
@@ -168,34 +163,58 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         }
       }
       add(v.unitId,v.unit,v.phone?.trim()||v.name.trim().toLowerCase());
-      return {time:v.checkIn,row:[v.name,type,v.unit?.unitNumber??"—","—",v.checkOut?"Checked out":v.status==="Checked In"?"Inside":v.status]};
-    });
-    for(const v of vips){
-      const guest=v.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(v.visitorImage?.fileName,v.vipIdentity?.displayName) || v.code;
-      const method=v.host==="Face" || v.host==="LPR" ? v.host : "—";
-      add(v.unitId,v.unit,v.vipIdentityId??guest.toLowerCase());
-      arrivals.push({time:v.registeredAt,row:[guest,"VIP",v.unit?.unitNumber||v.workOrders[0]?.location||"—",method,v.status]});
     }
+    const days = new Map<string,number>();
+    const hourly:Count[] = Array.from({length:24},(_,h)=>[String(h).padStart(2,"0")+":00",0]);
+    let face=0, lpr=0, pendingRequests=0, inProgress=0, completed=0;
+    for(const record of records){
+      if(record.unitId) add(record.unitId,record.unit,record.vipIdentityId??visitorLabel(record).toLowerCase());
+      if(record.host==="Face") face++;
+      if(record.host==="LPR") lpr++;
+      if(record.status==="Pending") pendingRequests++;
+      if(record.status==="In Progress") inProgress++;
+      if(record.status==="Completed") completed++;
+      const time=formatAppTime(record.registeredAt,"YYYY-MM-DD HH:mm:ss");
+      const day=time.slice(0,10);
+      days.set(day,(days.get(day)??0)+1);
+      hourly[Number(time.slice(11,13))][1]++;
+    }
+    const first=appDayjs(start);
+    const span=appDayjs(end).diff(first,"day")+1;
+    // Fill quiet days without expanding arbitrary multi-year ranges.
+    const daily:Count[]=span<=366 ? Array.from({length:span},(_,i)=>{
+      const day=first.add(i,"day").format("YYYY-MM-DD");
+      return [day,days.get(day)??0];
+    }) : [...days.entries()].sort(([a],[b])=>a.localeCompare(b));
+    // Both series are chronological. Keep the first interval when counts tie.
+    const peak = (series:Count[]) => series.reduce<Count>(
+      (best,entry)=>entry[1]>best[1]?entry:best, ["—",0]
+    )[0];
     const top=[...floorCounts].sort((a,b)=>b[1]-a[1])[0];
-    const walk=arrivals.length-invitedCount-vipCount;
-    const path="/dashboard/visitors/";
-    const vipAllowed=canReadServices(session);
-    const distribution:Count[]=[["Invited",invitedCount],["Walk-in",walk],["VIP",vipCount]];
+    const other=records.length-face-lpr;
+    const distribution:Count[]=[["Face",face],["LPR",lpr]];
+    if(other) distribution.push(["Other",other]);
+    const href="/dashboard/visitors/vip-visitor";
     return {kind:"visitors",
       cards:[
-        {label:"Invited arrivals",value:invitedCount,href:path+"history"},
-        {label:"Walk-in arrivals",value:walk,href:path+"history"},
-        {label:"VIP arrivals",value:vipAllowed?vipCount:(vipCount||"—"),href:path+(vipAllowed?"vip-visitor":"history")},
-        {label:"Currently inside",value:sum(inside.map(i=>i._count)),note:sum(inside.filter(i=>invited.includes(i.type)).map(i=>i._count))+" invited · "+sum(inside.filter(i=>i.type==="VIP").map(i=>i._count))+" VIP",href:path+"history"},
-        {label:"Deliveries received",value:received,href:path+"delivery"},
+        {label:"Total Visitor Records",value:records.length,href},
+        {label:"Walk-in Visitors",value:face,href},
+        {label:"Vehicle Visitors",value:lpr,href},
+        {label:"Pending Requests",value:pendingRequests,href},
       ],
-      strip:[["Invitations",invitations],["Pending approval",pending],["Parcels collected",collected],["Awaiting collection",waiting]],
-      floors:floorTable(),distribution,
+      strip:[["In progress",inProgress],["Completed",completed],["Busiest day",peak(daily)],["Peak hour",peak(hourly)]],
+      floors:floorTable(),
       activity:{headers:["Unit","Tower","Floor","Visits","Unique visitors"],rows:[...activity.values()].sort((a,b)=>b.visits-a.visits||a.number.localeCompare(b.number)).slice(0,5).map(t=>[t.number,t.tower,t.floor,t.visits,t.people.size])},
       highlight:top?top[0]+" · "+top[1]+" invited arrivals":undefined,
-      log:{headers:["Guest","Type","Unit / Location","Access method","Status"],rows:arrivals.sort((a,b)=>b.time.getTime()-a.time.getTime()).slice(0,5).map(a=>a.row)},
-      notes:["Pass-type check-ins count as invited. Other non-VIP check-ins count as walk-ins. VIP registrations follow your access permissions.",
-        "Inside, pending approval and awaiting collection are live. Unique visitors are estimated by phone, name or VIP identity. Unrecorded access methods appear as —."],
+      daily,hourly,distribution,
+      recent:records.slice(0,5).map(v=>({
+        id:v.id, name:visitorLabel(v),
+        method:v.host==="Face" || v.host==="LPR" ? v.host : "Other",
+        time:formatAppTime(v.registeredAt,"YYYY-MM-DD HH:mm:ss"),status:v.status,
+        hasImage:!!v.visitorImage?.path && !v.visitorImage.path.startsWith("demo://"),
+      })),
+      notes:["Cards and trends count VIP records. Floor totals use invited check-ins. Unit activity includes check-ins and VIP records. Walk-in = Face, Vehicle = LPR. Times are in Myanmar time.",
+        "Request statuses use the selected registration period. Tied peaks show the earliest day or hour."],
     };
   }
   const report = await (kind === "maintenance" ? maintenance() : visitors());

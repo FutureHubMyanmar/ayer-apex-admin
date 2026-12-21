@@ -2,13 +2,16 @@
 
 import { ResponsiveDataTable } from "@/components/admin-ui/responsive-data-table";
 
+import { Avatar } from "@mantine/core";
+import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { OverviewCards } from "./overview-cards";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconClipboardList, IconCircleCheck, IconFileDescription, IconAlertTriangle, IconClock,
-  IconIdBadge2, IconWalk, IconCrown, IconUsers, IconCalendarEvent, IconTool,
+  IconIdBadge2, IconWalk, IconCar, IconCalendarEvent, IconTool,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
@@ -19,7 +22,7 @@ import s from "./property-dashboard.module.css";
 import o from "./operations-dashboard.module.css";
 
 type Report = OperationsData["report"];
-type Grid = Report["floors"];
+type Grid = Extract<Report,{kind:"maintenance"}>["floors"];
 type Counts = Report["distribution"];
 const colors = ["#b0163f","#ef9daf","#f1bd73","#a8a7ad","#748bad","#8e68a1"];
 const translations: Record<string,string> = {
@@ -28,27 +31,30 @@ const translations: Record<string,string> = {
   "Avg resolution":"ပျမ်းမျှကြာချိန်","All-period backlog":"ဆောင်ရွက်ရန်ကျန်ရှိမှု","Unassigned":"တာဝန်မပေးရသေး",
   "Service requests by location":"နေရာအလိုက် တောင်းဆိုမှုများ","Residential service requests":"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ",
   "Request status":"တောင်းဆိုမှုအခြေအနေ","Preventive maintenance":"ကြိုတင်ပြုပြင်ထိန်းသိမ်းမှု","Recurring issues":"ထပ်တလဲလဲဖြစ်သော ပြဿနာများ",
-  "Invited arrivals":"ဖိတ်ကြားထားသူများ","Walk-in arrivals":"တိုက်ရိုက်လာသူများ","VIP arrivals":"VIP ဧည့်သည်များ",
-  "Currently inside":"အတွင်းရှိ ဧည့်သည်များ","Invitations":"ဖိတ်ကြားမှုများ",
-  "Pending approval":"အတည်ပြုရန်ကျန်","Parcels collected":"ယူပြီးပါဆယ်များ","Awaiting collection":"လာယူရန်ကျန်",
+  "Total Visitor Records":"ဧည့်သည်မှတ်တမ်းစုစုပေါင်း","Walk-in Visitors":"လမ်းလျှောက်လာသူများ","Vehicle Visitors":"ကားဖြင့်လာသူများ",
+  "Pending Requests":"ဆောင်ရွက်ရန်ကျန်သော တောင်းဆိုချက်များ","In progress":"ဆောင်ရွက်ဆဲ",
+  "Busiest day":"ဧည့်သည်အများဆုံးရက်","Peak hour":"ဧည့်သည်အများဆုံးအချိန်",
   "Invited arrivals by floor":"အထပ်အလိုက် ဖိတ်ကြားဧည့်သည်များ","Visitor activity by unit":"အခန်းအလိုက် ဧည့်သည်များ",
-  "All arrivals":"လာရောက်သူအားလုံး","Visitor log":"ဧည့်သည်မှတ်တမ်း","No records for this period.":"ဤကာလအတွင်း မှတ်တမ်းမရှိပါ။",
+  "Daily Visitor Trend":"နေ့အလိုက် ဧည့်သည်မှတ်တမ်း","Peak Hours":"အချိန်အလိုက် လာရောက်မှု",
+  "Face vs LPR":"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းအချိုး","Recent Visitors":"နောက်ဆုံးလာရောက်သူများ",
+  "Visitor":"ဧည့်သည်","Method":"မှတ်တမ်းနည်းလမ်း","Time":"အချိန်","Status":"အခြေအနေ","Records":"မှတ်တမ်း",
+  "No records for this period.":"ဤကာလအတွင်း မှတ်တမ်းမရှိပါ။",
 };
 function download(data: OperationsData,scope: OverviewScope, format: ExportFormat) {
   const r=data.report;
   const table=(label:string,g:Grid)=>[[],[label],header(...g.headers),...g.rows,...(g.totals?[g.totals]:[])];
   return exportDashboard(format, [
     [r.kind==="maintenance"?"Maintenance Dashboard":"Visitor Dashboard",scope.start,scope.end],["Tower",data.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
-    ...r.cards.map(c=>[c.label,c.value,c.note??""]),...r.strip,[],header(r.kind==="maintenance"?"Request status":"All arrivals"),...r.distribution,
-    ...table(r.kind==="maintenance"?"Residential service requests":"Invited arrivals by floor",r.floors),
-    ...(r.kind==="maintenance"?[...table("Service requests by location",r.locations),
+    ...r.cards.map(c=>[c.label,c.value,c.note??""]),...r.strip,[],header(r.kind==="maintenance"?"Request status":"Face vs LPR"),...r.distribution,
+    ...(r.kind==="maintenance"?[...table("Residential service requests",r.floors),...table("Service requests by location",r.locations),
       ...(r.preventive?[[],header("Preventive maintenance"),...r.preventive]:[]),[],header("Recurring issues"),...r.recurring]:
-      [...table("Visitor activity by unit",r.activity),...table("Visitor log",r.log)]),
+      [...table("Invited arrivals by floor",r.floors),...table("Visitor activity by unit",r.activity),[],header("Date","Visitor records"),...r.daily,[],header("Hour","Visitor records"),...r.hourly,
+        [],["Recent Visitors"],header("Visitor","Method","Time","Status"),...r.recent.map(v=>[v.name,v.method,v.time,v.status])]),
     [],...r.notes.map(note=>[note]),
   ],scope.end,r.kind);
 }
 
-function DataTable({label,grid,heat=false,empty,log=false}:{label:string;grid:Grid;heat?:boolean;empty:string;log?:boolean}) {
+function DataTable({label,grid,heat=false,empty}:{label:string;grid:Grid;heat?:boolean;empty:string}) {
   const peak=Math.max(1,...grid.rows.flatMap(row=>row.slice(1,grid.totals && grid.headers.at(-1)==="Total"?-1:undefined).map(Number).filter(Number.isFinite)));
   return <ResponsiveDataTable<{ cells: Grid["rows"][number]; index: number }> fitContainer label={label}
     rows={grid.rows.map((cells,index)=>({cells,index}))} rowKey={row=>row.index}
@@ -60,13 +66,23 @@ function DataTable({label,grid,heat=false,empty,log=false}:{label:string;grid:Gr
         return heat && i > 0 && header !== "Total" && typeof value === "number" && value > 0
           ? {background: "rgb(210 23 69 / "+(.05+.38*value/peak)+")"} : undefined;
       },
-      render: ({cells}) => {
-        const value = cells[i];
-        return log && (i===1 || i===4)
-          ? <span className={o.badge} data-muted={i===4 && value!=="Inside"}>{value}</span> : value;
-      },
+      render: ({cells}) => cells[i],
     }))}
   />;
+}
+
+function VisitorChart({items,empty,label}:{items:Counts;empty:string;label:string}) {
+  if(!items.some(([,count])=>count)) return <p className={o.empty}>{empty}</p>;
+  return <ResponsiveContainer width="100%" height={200}>
+    <BarChart data={items.map(([time,count])=>({time,count}))} margin={{top:8,right:14,left:0,bottom:0}}>
+      <CartesianGrid vertical={false} stroke="var(--line)"/>
+      <XAxis dataKey="time" tickFormatter={(value:string)=>value.length===10?value.slice(5):value}
+        minTickGap={14} tickLine={false} axisLine={false} fontSize={12}/>
+      <YAxis allowDecimals={false} width={38} tickLine={false} axisLine={false} fontSize={12}/>
+      <Tooltip cursor={{fill:"var(--tint)"}} contentStyle={{background:"var(--surface)",borderRadius:8}}/>
+      <Bar dataKey="count" name={label} fill="#b0163f" radius={[4,4,0,0]} maxBarSize={36}/>
+    </BarChart>
+  </ResponsiveContainer>;
 }
 
 function Distribution({items}:{items:Counts}) {
@@ -100,8 +116,7 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
   const data=query.data??initial;
   const r=data.report;
   const service=r.kind==="maintenance";
-  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCrown,IconUsers];
-  const summaryCards=service?r.cards:r.cards.filter(card=>card.label!=="Deliveries received");
+  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCar,IconClock];
   const empty=t("No records for this period.");
   const heading=(text:string)=><h2>{t(text)}</h2>;
   return <div className={s.container}>
@@ -109,12 +124,12 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
       <header>
         <h1>{t(service?"Maintenance Dashboard":"Visitor Dashboard")}</h1>
         {service && <p>{mm?"ပြုပြင်ရန် တောင်းဆိုမှုများ၊ ရက်လွန်နေသော အလုပ်များနှင့် ကြိုတင်ထိန်းသိမ်းရေး အစီအစဉ်များကို ကြည့်ရှုပါ။":"Track service requests, overdue tasks and preventive maintenance."}</p>}
-        {!service && <p>{mm?"ဧည့်သည်ဝင်ရောက်မှု၊ လက်ရှိအတွင်းရှိ ဧည့်သည်များနှင့် အခန်းအလိုက် လာရောက်မှုများကို ကြည့်ရှုပါ။":"Track arrivals, see who’s inside and review visits by unit."}</p>}
+        {!service && <p>{mm?"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းများ၊ လာရောက်ချိန်နှင့် ဆောင်ရွက်ရန်ကျန်သည့် တောင်းဆိုချက်များကို ကြည့်ရှုပါ။":"Review Face and LPR records, visitor trends and pending requests."}</p>}
       </header>
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
         disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(data,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh the report. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
-        <OverviewCards cards={summaryCards.map((card,i)=>({
+        <OverviewCards cards={r.cards.map((card,i)=>({
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
           ...(service ? { description:card.note } : { note:card.note, tone:"info" }),
         }))} />
@@ -140,9 +155,22 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
             <section>{heading("Invited arrivals by floor")}<DataTable label={t("Invited arrivals by floor")} grid={r.floors} heat empty={empty}/></section>
             <section>{heading("Visitor activity by unit")}<DataTable label={t("Visitor activity by unit")} grid={r.activity} empty={empty}/>{r.highlight&&<p className={o.highlight}>{r.highlight}</p>}</section>
           </div>
+          <div className={o.activity}>
+            <section>{heading("Daily Visitor Trend")}<VisitorChart items={r.daily} empty={empty} label={t("Records")}/></section>
+            <section>{heading("Peak Hours")}<VisitorChart items={r.hourly} empty={empty} label={t("Records")}/></section>
+          </div>
           <div className={o.visits}>
-            <section>{heading("All arrivals")}<Distribution items={r.distribution}/></section>
-            <section>{heading("Visitor log")}<DataTable label={t("Visitor log")} grid={r.log} log empty={empty}/></section>
+            <section>{heading("Face vs LPR")}<Distribution items={r.distribution}/></section>
+            <section>{heading("Recent Visitors")}
+              <ResponsiveDataTable fitContainer label={t("Recent Visitors")} rows={r.recent} rowKey={v=>v.id}
+                message={r.recent.length?undefined:empty} columns={[
+                  {key:"name",label:t("Visitor"),render:v=><Link className={o.guest} href={"/dashboard/visitors/vip-visitor/"+v.id}>
+                    <Avatar size={36} radius="sm" color="red" src={v.hasImage?"/api/vip-requests/"+v.id+"/image":null} alt=""/>{v.name}</Link>},
+                  {key:"method",label:t("Method"),render:v=>v.method},
+                  {key:"time",label:t("Time"),render:v=><>{v.time.slice(0,10)}<small>{v.time.slice(11)}</small></>},
+                  {key:"status",label:t("Status"),render:v=><ListStatusBadge status={v.status}>{v.status}</ListStatusBadge>},
+                ]}/>
+            </section>
           </div>
         </>}
       </>}
