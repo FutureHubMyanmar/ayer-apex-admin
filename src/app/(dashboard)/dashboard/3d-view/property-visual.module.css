@@ -59,10 +59,22 @@
   .switchControls { grid-template-columns: minmax(0, 1fr); }
 }
 .toolbar { align-items: flex-end; }
+.editorHeading { max-width: 520px; }
+.editorHeadingRow { align-items: center; }
+.page .editorActionBar { margin-inline: calc(-1 * var(--dashboard-page-padding, 24px)); }
 .toolbar :global(.mantine-Button-root[data-variant="light"]) { background: #ffeced; color: #b0163f; }
 .toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled)) { background: #fff; border: 1px solid #b0163f; color: #b0163f; }
 .toolbar :global(.mantine-Button-root[data-variant="light"]:hover) { background: #ffdce2; }
 .toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled):hover) { border-color: #921235; color: #921235; }
+.previewColumn { display: flex; }
+.editorPreview { flex: 1; min-width: 0; min-height: 400px; }
+.editorFields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.editorFields > * { min-width: 0; }
+.editorBuilding { grid-column: 1 / -1; }
+.editorCellNote { margin: 8px 0 12px; }
+.editorActions { padding: 12px 0; border-block: 1px solid #e9e9e9; }
+@media (max-width: 700px) { .editorFields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .editorFields { grid-template-columns: minmax(0, 1fr); } }
 .editorPreview :global(.scene-floor-label) { color: #b0163f !important; font-family: var(--ayer-ui-font); }
 .editorPreview :global(.scene-floor-line) { border-top-color: rgb(176 22 63 / 55%) !important; }
 .colorLink { color: #b0163f; }

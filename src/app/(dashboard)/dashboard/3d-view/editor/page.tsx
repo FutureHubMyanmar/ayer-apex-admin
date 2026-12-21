@@ -24,6 +24,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
+import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import visualStyles from "../property-visual.module.css";
 import { FileUploadField } from "@/components/crud/field-inputs";
@@ -257,76 +258,57 @@ function LayoutEditor() {
   );
 
   const noFloorUnits = data?.units.filter((u) => !u.floorId) ?? [];
+  const buildingSelect = <Select
+    label={lang === "mm" ? "အဆောက်အအုံ" : "Building"}
+    placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
+    leftSection={<IconBuildingSkyscraper size={16} />}
+    data={buildings}
+    value={buildingId}
+    onChange={(v) => v && router.replace(`/dashboard/3d-view/editor?building=${v}`)}
+    allowDeselect={false}
+  />;
 
   return (
     <Stack gap="lg" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
       <PageHeading
+        contentClassName={visualStyles.editorHeading}
+        headingClassName={visualStyles.editorHeadingRow}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={
           <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
-            <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="outline" leftSection={<IconEye size={16} />}>{t.preview}</Button>
+            <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="filled" color="#b0163f" leftSection={<IconEye size={16} />}>{t.preview}</Button>
             {buildingId && (
               <Button component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
-                variant="outline" leftSection={<IconCube size={16} />}>
+                variant="filled" color="#b0163f" leftSection={<IconCube size={16} />}>
                 {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
               </Button>
             )}
-            <Button variant="outline" color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
-              {t.save}
-            </Button>
           </Group>
         }
       />
-      <Select
-        className={visualStyles.filters}
-        label={lang === "mm" ? "အဆောက်အအုံ" : "Building"}
-        w={{ base: "100%", sm: 220 }}
-        placeholder={lang === "mm" ? "အဆောက်အအုံ ရွေးပါ" : "Select building"}
-        leftSection={<IconBuildingSkyscraper size={16} />}
-        data={buildings}
-        value={buildingId}
-        onChange={(v) => v && router.replace(`/dashboard/3d-view/editor?building=${v}`)}
-        allowDeselect={false}
-      />
-
       {buildings.length === 0 && !isLoading && <Alert color="blue">{t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link></Alert>}
       {isLoading && <Center py="xl"><Loader color="#b0163f" /></Center>}
+      {!data && !isLoading && buildings.length > 0 && buildingSelect}
 
       {data && (
         <Grid gutter="lg">
           <Grid.Col span={{ base: 12, lg: 7 }} miw={0}>
             <SectionCard title={t.grid} icon={<IconLayoutGrid size={18} />} iconTone="pink" variant="detail">
-              <Group justify="space-between" mb="sm" align="flex-end">
-                <Group gap="sm" align="flex-end">
-                  <NumberInput w={90} label={t.cols} placeholder={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
-                  <NumberInput w={90} label={t.rows} placeholder={t.rows} min={1} max={60} value={rows} onChange={(v) => (setRows(Number(v) || 1), setDirty(true))} />
-                  <NumberInput w={130} label={t.height} placeholder={t.height} min={1} max={20} step={0.5} decimalScale={1} value={floorHeight} onChange={(v) => (setFloorHeight(Number(v) || 3), setDirty(true))} />
-                </Group>
-                <Text size="xs" c="dimmed">{t.cell}</Text>
-              </Group>
-
-              {data.floors.length > 0 && (
-                <Group gap={6} mb="sm">
-                  {data.floors.map((f) => (
-                    <Button
-                      key={f.id}
-                      size="xs"
-                      radius="xl"
-                      color="#b0163f"
-                      variant={f.id === floorId ? "filled" : "default"}
-                      onClick={() => { setFloorId(f.id); setSelectedOverlapId(null); }}
-                    >
-                      {f.name}
-                    </Button>
-                  ))}
-                </Group>
-              )}
-
-              <Group gap="xs" mb="sm">
+              <div className={visualStyles.editorFields}>
+                <div className={visualStyles.editorBuilding}>{buildingSelect}</div>
+                <NumberInput label={t.cols} placeholder={t.cols} min={1} max={60} value={cols} onChange={(v) => (setCols(Number(v) || 1), setDirty(true))} />
+                <NumberInput label={t.rows} placeholder={t.rows} min={1} max={60} value={rows} onChange={(v) => (setRows(Number(v) || 1), setDirty(true))} />
+                <NumberInput label={t.height} placeholder={t.height} min={1} max={20} step={0.5} decimalScale={1} value={floorHeight} onChange={(v) => (setFloorHeight(Number(v) || 3), setDirty(true))} />
+                {data.floors.length > 0 && <Select label={t.floor} data={data.floors.map(f => ({ value:f.id, label:f.name }))}
+                  value={floorId} allowDeselect={false} onChange={value => {
+                    if (value) { setFloorId(value); setSelectedOverlapId(null); }
+                  }} />}
+              </div>
+              <Text className={visualStyles.editorCellNote} size="xs" c="dimmed">{t.cell}</Text>
+              <Group className={visualStyles.editorActions} gap="xs" mb="sm">
                 <Button size="xs" variant="light" color="#b0163f" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
                 <Button size="xs" variant="light" color="#b0163f" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
                 <Button size="xs" variant="light" color="#b0163f" leftSection={<IconCopy size={14} />} onClick={() => setCopyOpen(true)} disabled={data.floors.length < 2}>{t.copy}</Button>
-                {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
               </Group>
 
               {overlapping.size > 0 && (
@@ -376,9 +358,8 @@ function LayoutEditor() {
             </SectionCard>
           </Grid.Col>
 
-          <Grid.Col span={{ base: 12, lg: 5 }} miw={0}>
-            <Stack gap="lg">
-              <Paper className={visualStyles.editorPreview} withBorder radius="md" h={400} pos="relative" style={{ overflow: "hidden" }}>
+          <Grid.Col span={{ base: 12, lg: 5 }} miw={0} className={visualStyles.previewColumn}>
+              <Paper className={visualStyles.editorPreview} withBorder radius="md" pos="relative" style={{ overflow: "hidden" }}>
                 {previewData && previewData.floors.length > 0 ? (
                   <BuildingPreview data={previewData} mode={previewMode} residenceDusk={residenceDusk}
                     showLabels={showLabels} onSelect={() => {}} onModelMatch={onModelMatch}>
@@ -402,7 +383,10 @@ function LayoutEditor() {
                   <Center h="100%"><Text c="dimmed" size="sm">No floors</Text></Center>
                 )}
               </Paper>
+          </Grid.Col>
 
+          <Grid.Col span={12} miw={0}>
+            <Stack gap="lg">
               <SectionCard title={t.model} icon={<IconCube size={18} />} iconTone="pink" variant="detail">
                 <Text size="xs" c="dimmed" mb="sm">{t.modelHelp}</Text>
                 <Text size="sm" fw={600} mb={6}>{t.kind}</Text>
@@ -529,6 +513,12 @@ function LayoutEditor() {
           </Grid.Col>
         </Grid>
       )}
+      {data && <div className={`${visitorStyles.actionBar} ${visualStyles.editorActionBar}`}><div>
+        {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
+        <Button className={visitorStyles.createButton} color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
+          {t.save}
+        </Button>
+      </div></div>}
       <AdminModal opened={copyOpen} onClose={() => setCopyOpen(false)} title={t.copy} lang={lang === "mm" ? "my" : "en"}>
         <Text p="lg" size="sm">{t.copyConfirm}</Text>
         <AdminModalFooter><Button variant="default" onClick={() => setCopyOpen(false)}>{lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button><Button color="#b0163f" onClick={copyToAll}>{t.copy}</Button></AdminModalFooter>
