@@ -7,67 +7,16 @@
   width: 100%;
 }
 
-.pageHeader {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.pageHeading {
-  min-width: 0;
-}
-
-.pageIcon {
-  flex-shrink: 0;
-  box-shadow: 0 5px 12px light-dark(#014f8629, #0004);
-}
-
-.pageTitle {
-  color: #1a1c1c;
-  font: 600 28px/36px var(--ayer-ui-font);
-  letter-spacing: -.5px;
-}
-
-@media (max-width: 767px) {
-  .pageTitle {
-    font-size: 28px;
-    line-height: 36px;
-  }
-}
-
-.primaryAction {
-  background: linear-gradient(90deg, #ce214b, #b0163f);
-  border-radius: 8px;
-}
-
 .schedulePanel {
   min-width: 0;
   border-color: var(--schedule-border);
   box-shadow: 0 6px 24px light-dark(#0f31460a, #0003);
 }
 
-.viewBar {
-  padding-bottom: var(--mantine-spacing-sm);
-  border-bottom: 1px solid var(--schedule-border);
-}
-
-.viewSwitch {
-  background: var(--schedule-surface);
-}
-
-.viewIndicator {
-  background: var(--mantine-color-body);
-  box-shadow: 0 1px 5px light-dark(#14374d24, #0005);
-}
-
-.viewLabel {
-  padding-inline: 0.85rem;
-  font-weight: 650;
-}
-
-.viewLabel[data-active] {
-  color: var(--schedule-accent);
-}
+.backLink { display: inline-flex; align-items: center; gap: 4px; }
+.scheduleTabs { padding-inline: var(--mantine-spacing-md); }
+.scheduleTabs :global(.mantine-Tabs-tab) { font-weight: 600; }
+.scheduleTabs :global(.mantine-Tabs-tab[data-active]) { color: var(--schedule-accent); }
 
 .periodToolbar {
   padding-block: 2px;
@@ -303,23 +252,6 @@
 }
 
 @media (max-width: 36em) {
-  .pageHeader {
-    padding: var(--mantine-spacing-sm);
-  }
-
-  .pageIcon {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  .viewSwitch {
-    width: 100%;
-  }
-
-  .viewLabel {
-    padding-inline: 0.5rem;
-  }
-
   .timeline .timelineResource {
     width: 7.75rem;
   }

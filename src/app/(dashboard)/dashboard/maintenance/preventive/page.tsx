@@ -2,14 +2,15 @@
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { SimpleGrid,
-  ActionIcon, Alert, Box, Button, Center, Grid, Group, Loader, Paper, Select,
-  SegmentedControl, Stack, Text, TextInput, ThemeIcon, Title,
+  ActionIcon, Alert, Anchor, Button, Center, Group, Loader, Paper, Select,
+  Stack, Tabs, Text, TextInput, ThemeIcon,
 } from "@mantine/core";
 import {
   IconCalendar, IconCalendarStats, IconChevronLeft, IconEdit, IconEye, IconFilter, IconList, IconMapPin,
@@ -174,47 +175,28 @@ export default function PreventiveMaintenancePage() {
   );
 
   return (
-    <Stack gap="lg" p={{ base: "sm", sm: "md" }} className={styles.schedulePage}>
-      <VisitorBreadcrumb />
+    <Stack gap="lg" className={styles.schedulePage}>
       {crud.modal}
-      <Paper component="header" withBorder radius="lg" className={styles.pageHeader}>
-        <Group justify="space-between" gap="lg">
-          <Group gap="md" wrap="nowrap" className={styles.pageHeading}>
-            <Stack gap={3}>
-              <Title order={2} className={styles.pageTitle}>{t.title}</Title>
-              <Text c="dimmed" size="sm">{t.subtitle}</Text>
-            </Stack>
-          </Group>
-          <Group gap="xs">
-            <Button component={Link} href="/dashboard/maintenance" variant="subtle" leftSection={<IconChevronLeft size={16} />} color="gray">
+      <PageHeading breadcrumb={<VisitorBreadcrumb />} title={t.title} subtitle={t.subtitle}
+        action={<Group gap="xs" justify="flex-end">
+            <Anchor component={Link} href="/dashboard/maintenance" size="sm" c="dimmed" className={styles.backLink}>
+              <IconChevronLeft size={16} aria-hidden />
               {t.back}
-            </Button>
-            <Button color="#b0163f" radius="md" className={styles.primaryAction} leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
+            </Anchor>
+            <Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
               {t.add}
             </Button>
-          </Group>
-        </Group>
-      </Paper>
+        </Group>} />
 
-      <Paper p={{ base: "sm", sm: "lg" }} radius="lg" withBorder className={styles.schedulePanel}>
-        <Stack gap={0}>
-          <Group className={styles.viewBar} mb={20}>
-            <SegmentedControl
-              role="radiogroup"
-              aria-label={t.viewMode}
-              value={view}
-              onChange={setView}
-              radius="md"
-              classNames={{ root: styles.viewSwitch, indicator: styles.viewIndicator, label: styles.viewLabel }}
-              data={[
-                { value: "calendar", label: <Group justify="center" gap={6} wrap="nowrap"><IconCalendar size={16} aria-hidden="true" />{t.calendarView}</Group> },
-                { value: "timeline", label: <Group justify="center" gap={6} wrap="nowrap"><IconTimeline size={16} aria-hidden="true" />{t.timelineView}</Group> },
-                { value: "list", label: <Group justify="center" gap={6} wrap="nowrap"><IconList size={16} aria-hidden="true" />{t.listView}</Group> },
-              ]}
-            />
-          </Group>
-
-          <ListFilterPanel
+      <Paper radius="md" withBorder className={styles.schedulePanel}>
+        <Tabs value={view} onChange={value => value && setView(value)} color="#b0163f" classNames={{ list: styles.scheduleTabs }}>
+          <Tabs.List aria-label={t.viewMode}>
+            <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} aria-hidden />}>{t.calendarView}</Tabs.Tab>
+            <Tabs.Tab value="timeline" leftSection={<IconTimeline size={16} aria-hidden />}>{t.timelineView}</Tabs.Tab>
+            <Tabs.Tab value="list" leftSection={<IconList size={16} aria-hidden />}>{t.listView}</Tabs.Tab>
+          </Tabs.List>
+        <Stack gap={0} p={{ base: "sm", sm: "md" }}>
+          <ListFilterPanel compactReset
             onReset={() => {
               dateRange.reset();
               setSearchQuery("");
@@ -223,18 +205,12 @@ export default function PreventiveMaintenancePage() {
               setListPage(1);
             }}
           >
-            <Grid gutter={{ base: "xs", sm: "md" }}>
-              <Grid.Col span={{ base: 12, md: 4 }}>
+            <SimpleGrid cols={{ base: 1, xs: 2, xl: 5 }} spacing="xs">
                 <TextInput radius="md" label={t.search} placeholder={t.searchPlaceholder} leftSection={<IconSearch size={16} aria-hidden="true" />} value={searchQuery} onChange={(event) => { setSearchQuery(event.currentTarget.value); setListPage(1); }} />
-              </Grid.Col>
-              <Grid.Col span={{ base: 6, md: 4 }}>
                 <Select radius="md" label={t.location} placeholder={t.locationPlaceholder} leftSection={<IconMapPin size={16} aria-hidden="true" />} data={locations} value={locationFilter} onChange={(value) => { setLocationFilter(value); setListPage(1); }} clearable searchable />
-              </Grid.Col>
-              <Grid.Col span={{ base: 6, md: 4 }}>
                 <Select radius="md" label={t.status} placeholder={t.statusPlaceholder} leftSection={<IconFilter size={16} aria-hidden="true" />} data={statuses} value={statusFilter} onChange={(value) => { setStatusFilter(value); setListPage(1); }} clearable />
-              </Grid.Col>
-              <Grid.Col span={12}><SimpleGrid cols={{ base: 1, sm: 2 }}><ListDateFields range={dateRange} /></SimpleGrid></Grid.Col>
-            </Grid>
+                <ListDateFields range={dateRange} />
+            </SimpleGrid>
           </ListFilterPanel>
 
           {metadata.isLoading || pageData.isLoading ? (
@@ -245,7 +221,7 @@ export default function PreventiveMaintenancePage() {
             </Alert>
           ) : (
             <>
-              {view === "calendar" && (
+              <Tabs.Panel value="calendar">{view === "calendar" && (
                 <MonthCalendar
                   events={filteredTasks.map((task) => ({
                     id: task.id, date: task.nextDue, title: task.equipment, status: task.status, href: taskHref(task), task,
@@ -261,8 +237,8 @@ export default function PreventiveMaintenancePage() {
                   agendaId="preventive-day-tasks"
                   renderActions={({ task }) => taskActions(task)}
                 />
-              )}
-              {view === "timeline" && (
+              )}</Tabs.Panel>
+              <Tabs.Panel value="timeline">{view === "timeline" && (
                 <ScheduleTimeline
                   tasks={filteredTasks}
                   today={today}
@@ -274,16 +250,17 @@ export default function PreventiveMaintenancePage() {
                   taskHref={taskHref}
                   renderActions={(task) => taskActions(task, false)}
                 />
-              )}
-              <Box display={view === "list" ? undefined : "none"}>
+              )}</Tabs.Panel>
+              <Tabs.Panel value="list">
                 <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["equipment", "location"], "frequency", "nextDue", "status"] }}
                   title={t.title} search={searchQuery} showFilters={false} onSearchChange={(value) => { setSearchQuery(value); setListPage(1); }}>
                   <ScheduleList tasks={pageData.rows} total={pageData.total} sort={sort} setSort={setSort} page={listPage} onPageChange={setListPage} labels={t.list} statusColors={STATUS_COLORS} renderActions={taskActions} />
                 </ResourceListPanel>
-              </Box>
+              </Tabs.Panel>
             </>
           )}
         </Stack>
+        </Tabs>
       </Paper>
     </Stack>
   );
