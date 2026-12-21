@@ -9,6 +9,7 @@ export type DashboardSource = {
   url: string;
   permission?: string;
   managersOnly?: boolean;
+  hideFromNavigation?: boolean;
 };
 export type MenuDashboard = {
   title: DashboardLabel;
@@ -30,8 +31,8 @@ export function dashboardLinks(config: MenuDashboard, showIntegrations: boolean)
 
 const resource = (
   id: string, en: string, mm: string, href: string,
-  access: Pick<DashboardSource, "permission" | "managersOnly"> = {},
-): DashboardSource => ({ id, label: [en, mm], href, url: `/api/resources/${id}/summary`, ...access });
+  options: Pick<DashboardSource, "permission" | "managersOnly" | "hideFromNavigation"> = {},
+): DashboardSource => ({ id, label: [en, mm], href, url: `/api/resources/${id}/summary`, ...options });
 
 const buildings = resource("buildings", "Buildings", "အဆောက်အဦးများ", "/dashboard/buildings");
 const units = resource("units", "Units / Rooms", "ယူနစ်များ / အခန်းများ", "/dashboard/units");
@@ -93,7 +94,7 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       requests,
       resource("work-orders", "Assigned tasks", "တာဝန်ပေးထားသောလုပ်ငန်းများ", "/dashboard/maintenance/orders", { permission: "maintenance" }),
       resource("preventive-tasks", "Preventive schedules", "ကြိုတင်ထိန်းသိမ်းမှု အချိန်ဇယားများ", "/dashboard/maintenance/preventive", { permission: "maintenance", managersOnly: true }),
-      resource("complaints", "Complaints", "တိုင်ကြားချက်များ", "/dashboard/maintenance/complaints", { permission: "maintenance", managersOnly: true }),
+      resource("complaints", "Complaints", "တိုင်ကြားချက်များ", "/dashboard/maintenance/complaints", { permission: "maintenance", managersOnly: true, hideFromNavigation: true }),
     ],
   },
   visitors: {
@@ -207,6 +208,7 @@ export const vipVisitor = { href: "/dashboard/visitors/vip-visitor", en: "VIP Vi
 /** Navigation-only links do not create duplicate dashboard summary cards. */
 export function visibleDashboardNavigation(config: MenuDashboard, session: Session | null): { href: string; label: DashboardLabel }[] {
   return visibleDashboardSources(config, session).flatMap((source) => {
+    if (source.hideFromNavigation) return [];
     const link = { href: source.href, label: source.label };
     return config === menuDashboards.visitors && source === visitors && canReadServices(session)
       ? [link, { href: vipVisitor.href, label: [vipVisitor.en, vipVisitor.mm] as const }]
