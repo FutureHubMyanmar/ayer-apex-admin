@@ -13,6 +13,7 @@
   gap: var(--overview-gap);
   margin-bottom: 12px;
 }
+.summarySection { margin-block: 12px; }
 .page :is(header, nav, h2, button), .breakdown, .breakdown p {
   display: flex;
   align-items: center;
@@ -35,9 +36,13 @@
 .page button:not([data-export-button]):hover { background: var(--tint); border-color: var(--red); }
 .page button:not([data-export-button]):disabled { opacity: .5; }
 .upper,.lower { display: grid; gap: var(--overview-gap); }
-.upper { grid-template-columns: 1.48fr 1fr; }
+.upper { grid-template-columns: minmax(0, calc(60% - 4.8px)) minmax(0, 1fr); }
 .lower { grid-template-columns: 1fr 1.18fr; }
 .page section { display: flex; flex-direction: column; }
+.page .tablePanel { padding: 0; overflow: hidden; }
+.page .tableHeader { min-height: 56px; padding: 8px 16px; margin: 0; border-bottom: 1px solid var(--line); }
+.page section .tableNote { margin: 0; padding: 10px 16px; }
+.tablePanel .callout { margin: 12px; }
 .page h2 { margin: 0; }
 .towers { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); flex: 1; row-gap: 15px; }
 .towers article { display: flex; align-items: center; justify-content: center; gap: 1cqw; min-width: 0; }

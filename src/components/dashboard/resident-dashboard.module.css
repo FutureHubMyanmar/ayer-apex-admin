@@ -15,6 +15,7 @@
   grid-template-columns: minmax(0,1fr);
   gap: var(--overview-gap);
 }
+.summarySection { margin-block: 12px; }
 .page :is(h1,h2,p) { margin: 0; }
 .page header p { margin-top: 2px; }
 .page :is(button,input:not([type="checkbox"], [type="radio"]),select) {

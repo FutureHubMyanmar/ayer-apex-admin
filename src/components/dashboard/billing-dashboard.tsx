@@ -122,9 +122,9 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
       </div>
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh billing data. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
-        <OverviewCards cards={cards.map(({value,href,...card})=>({
+        <div className={s.summarySection}><OverviewCards cards={cards.map(({value,href,...card})=>({
           ...card,value:money(value),href:path+href,title:d.currency+" "+number.format(value),
-        }))} showChevron />
+        }))} showChevron /></div>
       </>}
       <div className={b.electricity}>
         <ElectricityGauges language={lang} linkToRecords liveMeter solidScope compact showHeader />

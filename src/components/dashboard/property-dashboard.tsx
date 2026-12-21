@@ -92,7 +92,9 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid && <p role="alert">Select a start date on or before the end date.</p>}
       {query.isError && <p role="alert">Could not refresh property data. <button onClick={()=>query.refetch()}>Retry</button></p>}
-      <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} showChevron />
+      <div className={s.summarySection}>
+        <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} showChevron />
+      </div>
       <div className={s.upper}>
         <DashboardCard title={mm?"တာဝါအလိုက် နေထိုင်မှု":"Occupancy by tower"}>
           <div className={s.towers}>{d.towers.map(t=><article key={t.id}>
@@ -114,8 +116,8 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
         </DashboardCard>
       </div>
       {r && <div className={s.lower}>
-        <DashboardCard title={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}>
-          <ResponsiveDataTable fitContainer label={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}
+        <DashboardCard className={s.tablePanel} headerClassName={s.tableHeader} title={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}>
+          <ResponsiveDataTable label={mm?"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ":"Residential service requests"}
             rows={r.bands} rowKey={band=>band.label} columns={[
               {key:"floors",label:"Floors",render:band=>band.label,footer:"Total"},
               ...d.towers.map((tower,i)=>({
@@ -126,10 +128,11 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
                 footer:r.bands.reduce((sum,band)=>sum+band.counts[i],0),
               })),
             ]} />
-          <small>{r.commercial} commercial requests on floors 1–3 excluded.{r.unassigned>0 && " "+r.unassigned+" without a residential location excluded."}</small>
+          <small className={s.tableNote}>{r.commercial} commercial requests on floors 1–3 excluded.{r.unassigned>0 && " "+r.unassigned+" without a residential location excluded."}</small>
         </DashboardCard>
-        <DashboardCard title={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}>
-          <ResponsiveDataTable fitContainer label={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}
+        <DashboardCard className={s.tablePanel} headerClassName={s.tableHeader} title={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}>
+          <ResponsiveDataTable emptyInTable label={mm?"ပြဿနာ အများဆုံးနေရာများ":"Top issue locations"}
+            message={!r.top.length ? (mm?"ဤကာလအတွင်း ပြုပြင်ရန် တောင်းဆိုမှု မရှိပါ။":"No residential service requests for this period.") : undefined}
             rows={r.top} rowKey={t=>JSON.stringify([t.tower,t.level,t.category])} columns={[
               {key:"location",label:"Location",render:t=><>{t.tower} / F{t.level}</>},
               {key:"issue",label:"Issue",render:t=>t.category},
@@ -137,8 +140,7 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
               {key:"units",label:"Units",render:t=>t.units},
               {key:"open",label:"Open",render:t=>t.open},
             ]} />
-          {leading ? <p className={s.callout}>{leading.tower} · Floor {leading.level} · {leading.category} · {leading.reports} {leading.reports===1?"report":"reports"} from {leading.units} {leading.units===1?"unit":"units"}.</p> :
-            <p className={s.empty}>{mm?"ဤကာလအတွင်း ပြုပြင်ရန် တောင်းဆိုမှု မရှိပါ။":"No residential service requests for this period."}</p>}
+          {leading && <p className={s.callout}>{leading.tower} · Floor {leading.level} · {leading.category} · {leading.reports} {leading.reports===1?"report":"reports"} from {leading.units} {leading.units===1?"unit":"units"}.</p>}
         </DashboardCard>
       </div>}
     </div>

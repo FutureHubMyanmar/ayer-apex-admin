@@ -125,7 +125,7 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
         <button type="button" onClick={()=>query.refetch()} disabled={query.isFetching}>{mm?"ပြန်ကြိုးစားရန်":"Retry"}</button>
       </p>}
       {valid && !query.isError && <>
-        <OverviewCards cards={stats} showChevron />
+        <div className={s.summarySection}><OverviewCards cards={stats} showChevron /></div>
         <Charts towers={d.towers} mm={mm}/>
         <div className={s.details}>
           <DashboardCard title={mm?"တာဝါအလိုက် အိမ်ထောင်စုများ":"Household records by tower"} className={s.tablePanel} headerClassName={s.tableHeader}>

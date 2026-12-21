@@ -132,11 +132,11 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
         disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(data,scope,format)}/>
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh the report. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
-        <OverviewCards cards={r.cards.map((card,i)=>({
+        <div className={o.summarySection}><OverviewCards cards={r.cards.map((card,i)=>({
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
           iconColor: service ? serviceColors[i] : visitorColors[i],
           note:card.note, ...(service ? {} : { tone:"info" }),
-        }))} showChevron />
+        }))} showChevron /></div>
         <div className={o.strip}>
           {service&&heading("All-period backlog")}
           {r.strip.map(([label,value])=><span key={label}>{t(label)} <b>{value.toLocaleString("en")}</b></span>)}
