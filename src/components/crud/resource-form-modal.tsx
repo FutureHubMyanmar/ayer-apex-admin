@@ -9,9 +9,11 @@ import residentStyles from "./resident-form-modal.module.css";
 import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
-import { IconCheck, IconPlus, IconX } from "@tabler/icons-react";
+import { IconCalendar, IconCheck, IconPlus, IconX } from "@tabler/icons-react";
 import { visitorStyledResources } from "./visitor-styled-resources";
-import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
+import { DateInput, DateTimePicker, MonthPickerInput, TimeInput } from "@mantine/dates";
+import { billingMonth } from "@/lib/billing-month";
+import dayjs from "dayjs";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { forms, type Field } from "@/lib/client/fields";
@@ -49,7 +51,10 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
   const values: Values = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
-    if (isDateField(f)) {
+    if (f.type === "month") {
+      const month = typeof v === "string" && billingMonth(v);
+      values[f.name] = month ? new Date(month.key + "-01T00:00:00") : null;
+    } else if (isDateField(f)) {
       const useToday = !row && f.required && v === undefined;
       values[f.name] = v ? toPickerDate(v) : useToday ? toPickerDate(new Date()) : null;
     }
@@ -69,7 +74,9 @@ function toPayload(fields: Field[], values: Values, isEdit: boolean) {
   const out: Values = {};
   for (const f of fields) {
     let v = values[f.name];
-    if (v instanceof Date) {
+    if (f.type === "month" && v instanceof Date) {
+      v = dayjs(v).format("YYYY-MM");
+    } else if (v instanceof Date) {
       const instant = fromPickerDate(v);
       v = f.type === "date" ? appISOString(instant).slice(0, 10) : appISOString(instant);
     }
@@ -216,6 +223,9 @@ export function ResourceFormModal({
         return <NumberInput min={0} decimalScale={2} thousandSeparator="," {...props} />;
       case "date":
         return <DateInput valueFormat="YYYY-MM-DD" clearable={!f.required} {...props} />;
+      case "month":
+        return <MonthPickerInput {...props} valueFormat="MMMM YYYY" clearable={!f.required}
+          rightSection={<IconCalendar size={17} aria-hidden />} rightSectionPointerEvents="none" />;
       case "datetime":
         return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} description="Myanmar Time (MMT)" />;
       case "time":
