@@ -173,6 +173,8 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
     retry: false,
   });
   const reading = meter.isError ? undefined : meter.data;
+  const liveWatts = reading?.watts ?? 0;
+  const liveAmount = reading?.amountKyat ?? 0;
   const powerCapacity = reading ? Math.max(100, reading.total * reading.wattsPerSwitch) : 100;
   const costCapacity = reading && reading.pricePerWatt > 0 ? powerCapacity * reading.pricePerWatt : 1;
   const liveNumber = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 7 }), [locale]);
@@ -207,7 +209,10 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
                 setLive(value === "live");
                 if (value !== "live") setPreferredScope(value === "sample" ? "sample" : "all");
               }}
-              data={[...(liveMeter ? [{ value: "live", label: t.live }] : []), { value: "sample", label: t.sample }, { value: "all", label: t.all }]}
+              data={[
+                liveMeter ? { value: "live", label: t.live } : { value: "sample", label: t.sample },
+                { value: "all", label: t.all },
+              ]}
             />
             {linkToRecords && <Button component={Link} href="/dashboard/billing/utilities" size="xs" variant="light">{t.records}</Button>}
             {current.isError && <Button size="xs" variant="light" onClick={() => void current.refetch()}>{t.retry}</Button>}
@@ -221,16 +226,16 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
             capacity={powerCapacity}
-            value={reading?.watts ?? null}
-            valueLabel={reading?.watts == null ? null : `${number.format(reading.watts)} W`}
+            value={liveWatts}
+            valueLabel={`${number.format(liveWatts)} W`}
           />
           <GaugeCard
             label={t.liveCost}
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
             capacity={costCapacity}
-            value={reading?.amountKyat ?? null}
-            valueLabel={reading?.amountKyat == null ? null : `${liveNumber.format(reading.amountKyat)} ${t.kyat}`}
+            value={liveAmount}
+            valueLabel={`${liveNumber.format(liveAmount)} ${t.kyat}`}
           />
         </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={compact ? 0 : "sm"}>
           <GaugeCard
