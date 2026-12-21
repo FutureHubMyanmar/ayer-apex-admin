@@ -48,6 +48,39 @@ function Copy-AyerApexBuild($sourcePath, $destinationPath) {
     if ($LASTEXITCODE -ge 8) { throw "Build copy failed (robocopy $LASTEXITCODE)." }
 }
 
+function Build-AyerApex {
+    $engine = Join-Path $root 'node_modules\.prisma\client\query_engine-windows.dll.node'
+    $previous = "$engine.update-$([guid]::NewGuid())"
+    # Prisma replaces this DLL by rename. Windows can still have the old
+    # image mapped after the listener exits, so give Prisma a vacant path.
+    if (Test-Path -LiteralPath $engine) {
+        for ($attempt = 0; ; $attempt++) {
+            try {
+                [IO.File]::Move($engine, $previous)
+                break
+            } catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+                if ($attempt -ge 30) {
+                    throw "Cannot move the Prisma engine. Close other apps using $engine and retry. $($_.Exception.Message)"
+                }
+                if (!$attempt) { Write-Host 'Waiting for Windows to release the Prisma engine...' }
+                Start-Sleep -Milliseconds 500
+            }
+        }
+    }
+    try {
+        & npm.cmd run build
+        if ($LASTEXITCODE -ne 0 -or !(Test-Path '.next\BUILD_ID')) { throw 'Build failed.' }
+    } finally {
+        if (Test-Path -LiteralPath $previous) {
+            if (!(Test-Path -LiteralPath $engine)) {
+                [IO.File]::Move($previous, $engine)
+            } else {
+                Remove-Item -LiteralPath $previous -Force -ErrorAction Continue
+            }
+        }
+    }
+}
+
 if (!$lock.WaitOne(0)) { throw 'An update is already running.' }
 try {
     foreach ($file in @($launcher, $next, 'package.json')) {
@@ -75,8 +108,7 @@ try {
     }
     try {
         Write-Host 'Building Ayer Apex...'
-        & npm.cmd run build
-        if ($LASTEXITCODE -ne 0 -or !(Test-Path '.next\BUILD_ID')) { throw 'Build failed.' }
+        Build-AyerApex
     } catch {
         $failure = $_
         Write-Host "Update failed: $failure"
