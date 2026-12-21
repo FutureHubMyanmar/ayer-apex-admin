@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { menuSpecs } from "@/lib/menu-list-specs";
 import { menuQueries } from "./menu-page";
 import { reportQuery } from "./report-page";
@@ -25,9 +26,7 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
       : resource === "visitor-approvals" ? { page: 1, filters: { status: "All" } }
       : resource === "work-orders"
       ? { page: 1, filters: { status: "Pending" } }
-      : resource === "internet-bills" || resource === "entertainment-bills"
-        ? { page: 1, size: 10 }
-        : { page: 1 });
+      : { page: 1 });
     // useMenuMetadata shares one cache entry across languages, unlike the page rows.
     if (menuSpecs[resource].meta.length) void client.prefetchQuery({ ...menuQueries(resource).metadata, retry: false });
     if (!["utility-bills", "preventive-tasks"].includes(resource)) {
@@ -61,7 +60,7 @@ export function loadMenuData(client: QueryClient, session: Session | null, href:
 
   if (href === vipVisitor.href && canReadServices(session)) {
     return read(["maintenance-requests", "vip-page", { q: "", start: "", end: "" }, 1],
-      "/api/vip-requests?q=&start=&end=&page=1&size=5");
+      `/api/vip-requests?q=&start=&end=&page=1&size=${DEFAULT_PAGE_SIZE}`);
   }
   if (href === "/dashboard/visitors/registration") {
     prefetchPage("visitor-passes");

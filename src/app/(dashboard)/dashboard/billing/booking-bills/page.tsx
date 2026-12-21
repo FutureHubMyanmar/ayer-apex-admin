@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { BookingAmountModal } from "@/components/crud/booking-amount-modal";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { IconCalendarEvent, IconEdit, IconEye, IconTrash } from "@tabler/icons-react";
@@ -28,7 +29,7 @@ export type BookingBill = {
   startAt: string; status: string; amount: string; value: number | null; updatedAt: string;
 };
 
-const pageSize = 10;
+const pageSize = DEFAULT_PAGE_SIZE;
 const exportColumns = [
   ["billCode", "issuedAt"], ["kind", "code"], ["resident", "unit"],
   ["startAt", "endAt", "duration"], ["amount", "hourlyRate"], "status",

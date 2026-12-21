@@ -5,14 +5,17 @@ import type { Session } from "next-auth";
 import { prisma } from "../src/lib/prisma";
 import { vipPage, vipImages } from "../src/lib/server/vip-list";
 import { visitorLog } from "../src/lib/server/visitor-log";
+import { DEFAULT_PAGE_SIZE } from "../src/lib/pagination";
 
 const admin = { user: { active: true, role: "Admin", permissions: ["maintenance"] } } as Session;
 const staff = { user: { ...admin.user, role: "Staff", id: "pagination-test-unassigned" } } as Session;
 
 test("VIP pagination, search, visibility and Live Log", async t => {
   t.after(() => prisma.$disconnect());
-  const first = await vipPage(admin, new URLSearchParams("size=5"));
-  assert.equal(first.rows.length, Math.min(5, first.total));
+  const first = await vipPage(admin, new URLSearchParams());
+  assert.equal(first.rows.length, Math.min(DEFAULT_PAGE_SIZE, first.total));
+  const custom = await vipPage(admin, new URLSearchParams("size=5"));
+  assert.equal(custom.rows.length, Math.min(5, first.total));
   assert.ok(first.rows.every(row => !("path" in row) && !("_raw" in row)));
   if (first.rows.length) {
     const row = first.rows[0];
@@ -26,9 +29,9 @@ test("VIP pagination, search, visibility and Live Log", async t => {
     assert.equal(last.page, last.total);
     assert.equal(last.rows.length, 1);
   }
-  if (first.total > 5) {
+  if (first.total > DEFAULT_PAGE_SIZE) {
     const second = await vipPage(admin, new URLSearchParams("page=2"));
-    assert.equal(new Set([...first.rows, ...second.rows].map(row => row.id)).size, Math.min(10, first.total));
+    assert.equal(new Set([...first.rows, ...second.rows].map(row => row.id)).size, Math.min(2 * DEFAULT_PAGE_SIZE, first.total));
   }
   await assert.rejects(vipPage(admin, new URLSearchParams("page=0")), /Invalid/);
   await assert.rejects(visitorLog(new URLSearchParams("take=251")), /Invalid/);

@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { appISOString } from "@/lib/date-time";
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -109,7 +110,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   const direction = query.get("dir") === "desc" ? "DESC" : "ASC";
   const sort = key ? Prisma.raw(`${numeric && key === "floor" ? "level" : key}${numeric ? "" : ' COLLATE "C"'} ${direction}, ${spec.order}`) : Prisma.sql`"createdAt" DESC, id DESC`;
   const page = Math.max(1, Math.min(10000000, parseInt(query.get("page") ?? "", 10) || 1));
-  const size = Math.max(1, Math.min(100, parseInt(query.get("size") ?? "", 10) || 5));
+  const size = Math.max(1, Math.min(100, parseInt(query.get("size") ?? "", 10) || DEFAULT_PAGE_SIZE));
   const [result] = await prisma.$queryRaw<{ total: number; rows: Record<string, unknown>[] }[]>`
     WITH filtered AS NOT MATERIALIZED (SELECT * FROM (${spec.rows}) list ${where}),
     page AS (SELECT * FROM filtered ORDER BY ${sort} LIMIT ${size} OFFSET ${(page - 1) * size})

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ type MaintenanceReport = {
   requests: number; orders: number; cost: string; status: string;
 };
 const columnKeys = ["code", "title", "period", "cost", "status", "actions"] as const;
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 
 export default function MaintenanceReportPage() {
   return <ExportSelectionProvider><MaintenanceReportContent /></ExportSelectionProvider>;

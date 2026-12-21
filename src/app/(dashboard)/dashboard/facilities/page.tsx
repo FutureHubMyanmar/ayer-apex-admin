@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -78,7 +79,7 @@ export default function FacilitiesPage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(DEFAULT_PAGE_SIZE);
   const list = usePropertyPage("facilities", activePage, search, sortConfig, dateRange, {
     name: facilityNameFilter, location: locationFilter, status: statusFilter,
   }, itemsPerPage);

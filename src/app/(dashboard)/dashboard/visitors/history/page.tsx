@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -17,7 +18,7 @@ import { useCrud } from "@/components/crud/use-crud";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "@/components/visitor/visitor-registration.module.css";
 
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 const selectStyles = { label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option };
 const dateStyles = { label: styles.inputLabel, input: styles.filterInput, placeholder: styles.datePlaceholder };
 

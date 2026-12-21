@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -135,7 +136,7 @@ export default function AmenitiesPage() {
   const amenities = crud.rows;
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const itemsPerPage = 5;
+  const itemsPerPage = DEFAULT_PAGE_SIZE;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 

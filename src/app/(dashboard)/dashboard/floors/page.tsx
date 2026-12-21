@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { ResourceListSummary } from "@/components/crud/resource-list-summary";
@@ -73,7 +74,7 @@ export default function FloorsPage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(DEFAULT_PAGE_SIZE);
   const list = usePropertyPage("floors", activePage, search, sortConfig, dateRange, {
     building: buildingFilter, floor: floorNameFilter, type: floorTypeFilter,
   }, itemsPerPage);

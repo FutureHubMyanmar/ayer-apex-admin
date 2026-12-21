@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { vipPhoto } from "./vip-photo";
@@ -121,7 +122,7 @@ export async function activeVipVisitorRows(session: Session) {
 
 export async function vipPage(session: Session, params: URLSearchParams) {
   const requested = Number(params.get("page") ?? 1);
-  const size = Number(params.get("size") ?? 5);
+  const size = Number(params.get("size") ?? DEFAULT_PAGE_SIZE);
   const q = params.get("q")?.trim().toLowerCase() ?? "";
   const start = params.get("start"), end = params.get("end");
   if (!Number.isSafeInteger(requested) || requested < 1 || !Number.isInteger(size) || size < 1 || size > 100 ||
@@ -158,7 +159,7 @@ export async function vipPage(session: Session, params: URLSearchParams) {
 
 // Authorize the whole visible page in one query. Never return file paths to the browser.
 export async function vipImages(session: Session, ids: string[]) {
-  if (!ids.length || ids.length > 5) throw new HttpError(400, "Invalid image count");
+  if (!ids.length || ids.length > DEFAULT_PAGE_SIZE) throw new HttpError(400, "Invalid image count");
   const images = await prisma.visitorImageImport.findMany({
     where: { requestId: { in: ids }, vip: { is: serviceRequestScope(session) } },
     select: { requestId: true, path: true, imageBase64: true },

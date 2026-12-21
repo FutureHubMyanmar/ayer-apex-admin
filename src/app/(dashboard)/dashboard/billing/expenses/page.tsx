@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -36,7 +37,7 @@ export default function ExpenseTrackingPage() {
 
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const itemsPerPage = 5;
+  const itemsPerPage = DEFAULT_PAGE_SIZE;
 
   const { lang, mounted } = useTranslation();
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { api } from "./api";
@@ -27,7 +28,7 @@ function request(resource: string, input: ListInput, metadata = false) {
   if (metadata) query.set("metadata", "1");
   else {
     query.set("page", String(input.page));
-    if (input.size && input.size !== 5) query.set("size", String(input.size));
+    if (input.size && input.size !== DEFAULT_PAGE_SIZE) query.set("size", String(input.size));
     if (input.search) query.set("q", input.search);
     if (input.start) query.set("start", input.start);
     if (input.end) query.set("end", input.end);

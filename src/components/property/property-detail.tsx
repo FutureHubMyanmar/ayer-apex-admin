@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Badge, Button } from "@mantine/core";
@@ -75,7 +76,7 @@ export function RelatedRecords({ resource, filters, columns, title, icon, action
       : String(value(a)).localeCompare(String(value(b)), undefined, { numeric: true });
     return sort.direction === "asc" ? order : -order;
   }) : list.rows;
-  const pageSize = 10;
+  const pageSize = DEFAULT_PAGE_SIZE;
   const totalPages = Math.ceil(rows.length / pageSize);
   const current = Math.max(1, Math.min(page, totalPages));
   const message = list.isLoading ? "Loading records…" : list.isError

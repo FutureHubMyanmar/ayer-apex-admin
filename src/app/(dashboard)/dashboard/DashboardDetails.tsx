@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { RecordViewLink } from "@/components/dashboard/record-view-link";
 
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
@@ -198,7 +199,7 @@ export default function DashboardDetails() {
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activePage, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
-  const itemsPerPage = 5;
+  const itemsPerPage = DEFAULT_PAGE_SIZE;
   const [visitorSearch, setVisitorSearch] = useState("");
   const [visitorNameFilter, setVisitorNameFilter] = useState<string | null>(null);
   const [hostUnitFilter, setHostUnitFilter] = useState<string | null>(null);
