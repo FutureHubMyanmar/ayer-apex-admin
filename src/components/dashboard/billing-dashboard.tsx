@@ -33,7 +33,7 @@ function download(d:BillingData,scope:OverviewScope, format: ExportFormat) {
     ["Billing & Finance Dashboard",d.currency],["Start",scope.start,"End",scope.end],
     ["Tower",d.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
     ["Bills",d.count],["Billed",d.billed],["Collected",d.collected],
-    ["Outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
+    ["Selected-period outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
     ["All-period outstanding",d.allOutstanding],["All-period overdue",d.allOverdue],
     [],header("Bill month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
     [],header("Category","Billed"),...d.categories.map(c=>[c.label,c.value]),
@@ -110,7 +110,7 @@ export function BillingDashboard({initial,dates}:{initial:BillingData;dates:{sta
   const cards=[
     {icon:IconFileInvoice,iconColor:"blue" as const,label:mm?"စုစုပေါင်း ဘေလ်":"Total billed",value:d.billed,note:d.count+" "+(d.count===1?"bill":"bills"),href:"invoice"},
     {icon:IconCoins,iconColor:"green" as const,label:mm?"ကောက်ခံရရှိငွေ":"Collected",value:d.collected,note:d.billed?(100*d.collected/d.billed).toFixed(1)+"% of billed":"No bills billed",href:"payments"},
-    {icon:IconWallet,iconColor:"amber" as const,label:mm?"ကျန်ငွေ":"Outstanding",value:d.outstanding,note:"Includes overdue",href:"invoice"},
+    {icon:IconWallet,iconColor:"amber" as const,label:mm?"ကျန်ငွေ":"Outstanding",value:d.allOutstanding,note:mm?"??????????":"All periods",href:"invoice"},
     {icon:IconAlertTriangle,iconColor:"red" as const,label:mm?"ရက်လွန်ငွေ":"Overdue",value:d.overdue,note:d.units+" "+(d.units===1?"unit":"units"),href:"invoice"},
   ];
   return <div className={s.container+" "+b.root} data-dashboard-overview>
