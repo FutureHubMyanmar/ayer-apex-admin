@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET, POST } from "../src/app/api/mobile/intercom/route";
 import { GET as authorize } from "../src/app/api/mobile/intercom/authorize/route";
+import { GET as threeCx } from "../src/app/api/mobile/intercom/3cx/route";
 import { prisma } from "../src/lib/prisma";
 import { issueToken, issueStaffToken } from "../src/lib/server/mobile-auth";
 import { validIntercomTicket } from "../src/lib/server/mobile-intercom";
@@ -29,10 +30,29 @@ test("mobile gate credentials and WSS upgrades are scoped to the designated pilo
     method, headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   const token = issueToken("pilot", "hash");
+  Object.assign(process.env, {
+    INTERCOM_3CX_RECEIVER_EXTENSION:"640", INTERCOM_3CX_GATE_EXTENSION:"620",
+    INTERCOM_3CX_ADDITIONAL_GATE_EXTENSIONS:"610,101", INTERCOM_3CX_SIP_IP:"192.0.2.1",
+    INTERCOM_3CX_SIP_PORT:"5060", INTERCOM_3CX_SIP_DOMAIN:"pbx.example",
+    INTERCOM_3CX_MEDIA_IP:"", INTERCOM_3CX_SIP_PASSWORD:"never-return",
+  });
+  const config = (bearer?:string) => threeCx(request(bearer, "GET"));
+  assert.equal((await config()).status,401);
+  assert.equal((await config(issueStaffToken("pilot","hash"))).status,401);
+  assert.equal((await config(issueToken("other","hash"))).status,403);
+  const mobile = await config(token);
+  assert.equal(mobile.status,200);
+  assert.match(mobile.headers.get("cache-control")!, /no-store/);
+  assert.deepEqual(await mobile.json(), {
+    mode:"foreground", gateNumber:"620", allowedCallers:["620","610","101"],
+    sip:{extension:"640", uri:"sip:640@pbx.example", host:"192.0.2.1", port:5060, transport:"udp"},
+    media:{audio:"sendrecv", video:"recvonly", videoCodec:"H264"},
+  });
   assert.equal((await POST(request())).status, 401);
   assert.equal((await POST(request(issueStaffToken("pilot", "hash")))).status, 401);
   assert.equal((await POST(request(issueToken("other", "hash")))).status, 403);
   unitId = "u2";
+  assert.equal((await config(token)).status,403);
   assert.equal((await POST(request(token))).status, 403);
   unitId = null;
   assert.equal((await POST(request(token))).status, 400);
@@ -56,6 +76,7 @@ test("mobile gate credentials and WSS upgrades are scoped to the designated pilo
   assert.equal(await check(sip.ticket), 401);
   assert.equal((await POST(request(token))).status, 503);
   eligible = ["pilot", "other"];
+  assert.equal((await config(token)).status,503);
   assert.equal((await POST(request(token))).status, 503);
   assert.equal(await check(sip.ticket), 401);
   eligible = ["other"];

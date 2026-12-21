@@ -203,6 +203,44 @@ On the DS-KH6320-WTE1 at `192.168.16.54` with firmware `V2.2.20 build 230601`, S
 
 ### 3CX SIP pilot
 
+The Admin receiver has been retired. See the [3CX mobile handoff](3CX_MOBILE_HANDOFF.md) for the current gate and receiver plan. The following Docker instructions describe a separate legacy pilot.
+
+#### Direct UDP test for the Sky Haven browser
+
+For the site test without an SBC, use the following overrides in `deploy/asterisk-pilot/.env` with the dedicated bridge credentials. The registrar stays in the SIP URI and the UDP destination is pinned to the PBX. The PBX must permit remote registration. This test does not change 3CX policy or configure NAT traversal.
+
+```dotenv
+SIP_3CX_DIRECT=1
+SIP_3CX_REGISTRAR=sm-myanmar.3cx.asia
+SIP_3CX_REGISTRAR_PORT=5060
+SIP_3CX_PEER_IP=42.156.32.8
+SIP_3CX_PEER_PORT=5060
+SIP_3CX_GATE_EXTENSION=610
+SIP_3CX_EXTENSION=630
+```
+
+Use the Docker launch commands in step 3 below. After registration, connect the local browser as 6300 and call 630 from gate 610. Test both audio directions and video separately. If the PBX rejects registration or media fails, switch back to `SIP_3CX_DIRECT=0`, set the private SBC peer and port, and recreate the pilot. Keep the router's inbound ports closed.
+
+#### Test the 3CX phone and the Admin browser together
+
+Use a test Ring Group with **Ring All**. For example, have gate extension 6100 dial group 6299. Add phone extension 6200 (signed in on the 3CX app) and a separate Sky Haven bridge extension 6250. Use unused numbers of the site's configured length. Preserve the current gate destination before changing it. The bridge expects the original gate extension as caller ID. The bridge uses UDP with a local PBX or a private SBC reachable from the pilot PC.
+
+1. In `deploy/asterisk-pilot/.env`, set `SIP_3CX_GATE_EXTENSION=6100`, `SIP_3CX_EXTENSION=6250`, the **bridge** authentication ID, registrar and peer IP/ports from the 3CX provisioning screen. Put only the bridge SIP password in `deploy/asterisk-pilot/.env.3cx-password`. Keep the existing LAN and browser pilot settings. Extension 6300 belongs to the local Asterisk browser receiver.
+2. In the Admin root `.env`, set `INTERCOM_3CX_BROWSER_ENABLED=1` and restart Admin. For optional call monitoring add the HTTPS origin, client ID and secret described below, `INTERCOM_3CX_GATE_EXTENSION=6100`, `INTERCOM_3CX_RECEIVER_EXTENSION=6200` and `INTERCOM_3CX_BROWSER_EXTENSION=6250`. Authorize both receiving extensions in Call Control. SIP can operate without these API credentials.
+3. Start Docker Desktop on the bridge PC. From the repository root run the following in PowerShell. Starting the overlays may recreate the pilot PBX. If the existing pilot also serves the mobile overlay, keep `-f compose.mobile.yaml` before `up` to retain it. Use a test window with no active calls.
+
+```powershell
+npm ci --prefix deploy/asterisk-pilot/web
+Push-Location deploy/asterisk-pilot
+docker compose -f compose.yaml -f compose.webrtc.yaml -f compose.3cx.yaml up --build -d --wait
+Pop-Location
+npm run 3cx:receiver
+```
+
+4. On the same PC, open Admin → Video Communication → Open browser receiver, enter the local browser password and connect. Keep the tab open. Test two gate calls, answering once on each device. Verify the other stops ringing, audio works both ways, video moves and hang-up clears the call. The Admin monitor polls the PBX for calls from the configured gate only. Idle means no matching call was reported. It does not verify device registration or media. The camera preview in Admin tests the local webcam.
+
+#### Test only the phone
+
 The gate initiates a new SIP call via 3CX for this pilot. Set up a dedicated receiver and test it on 3CX before changing the bell destination.
 
 For a fresh Windows installation, use the signed 3CX Windows PBX installer. In the 3CX customer portal choose an **On Premise** deployment and save its configuration file. The installer exposes a setup wizard on port `5015` for uploading that file. Use the resulting Admin Console to configure the extensions below. [3CX Windows installation guide](https://www.3cx.com/docs/manual/phone-system-installation-windows/)

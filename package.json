@@ -7,6 +7,9 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
+    "3cx:receiver": "node scripts/threecx-receiver.mjs",
+    "3cx:watch": "node --env-file=.env --import tsx scripts/check-3cx-intercom.ts --watch",
+    "test:3cx": "tsx --test scripts/test-threecx.ts scripts/test-gate-phone.ts",
     "vip:scan": "node scripts/vip-visitor.cjs",
     "vip:schedule": "node scripts/vip-visitor.cjs --schedule",
     "hik:test": "node scripts/hik-isapi-test.cjs",
@@ -133,7 +136,9 @@
     "react-dom": "^18",
     "recharts": "^3.8.1",
     "sharp": "^0.34.5",
+    "sip": "^0.0.6",
     "three": "^0.169.0",
+    "werift": "^0.29.4",
     "zod": "^3.24.0",
     "zustand": "^5.0.0"
   },
