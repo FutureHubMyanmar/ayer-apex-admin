@@ -189,7 +189,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
         </Stack>
         {canManage && (
           <Button leftSection={<IconPlus size={16} />} color="#b0163f" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
-            {mm ? "တာဝန်အသစ်ပေးရန်" : "New Task"}
+            {mm ? "လုပ်ငန်းတာဝန်အသစ် ဖန်တီးရန်" : "Create New Task"}
           </Button>
         )}
       </Group>

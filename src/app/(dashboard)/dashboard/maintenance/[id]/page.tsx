@@ -1,8 +1,8 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { ActionIcon, Text, Button, Modal, Stack, Textarea, Group } from "@mantine/core";
-import { IconEdit, IconEye, IconCheck, IconPlus, IconX, IconTools } from "@tabler/icons-react";
+import { IconEdit, IconEye, IconCheck, IconX, IconTools } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -20,7 +20,6 @@ import { useRecordActions } from "@/components/crud/record-actions";
 export default function MaintenanceDetailPage() {
   const { canManage } = useServiceAccess();
   const params = useParams();
-  const router = useRouter();
   const { lang } = useTranslation();
   const id = params.id as string;
 
@@ -91,7 +90,6 @@ export default function MaintenanceDetailPage() {
   const request = found;
   const rework = request.status === "Rework Requested";
   const statusLabel = rework ? "Rework" : request.status === "Completed" ? "Done" : request.status;
-  const canCreateTask = canManage && !!request.approvedAt && !["Completed", "Cancelled", "Declined"].includes(request.status);
   const tasks: any[] = request.tasks ?? [];
   const assignedStaff = [...new Map<string, StaffOption>(tasks.flatMap(task =>
     (task.assignedStaffMembers ?? []).map((person: StaffOption) => [person.id, person] as const),
@@ -108,12 +106,6 @@ export default function MaintenanceDetailPage() {
           <Button leftSection={<IconCheck size={16} />} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
           <Button leftSection={<IconX size={16} />} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); setDeclineOpen(true); }}>{t.reject}</Button>
         </>}
-        {canCreateTask && <Button color="#b0163f" radius="md" leftSection={<IconPlus size={16} />} onClick={() => {
-          const query = new URLSearchParams({ request: id, mode: "create", returnTo: `/dashboard/maintenance/${id}` });
-          router.push(`/dashboard/maintenance/task-form?${query}`);
-        }}>
-          {lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task"}
-        </Button>}
         {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders">{t.manageInTasks}</Button>}
       </>}
       cards={[

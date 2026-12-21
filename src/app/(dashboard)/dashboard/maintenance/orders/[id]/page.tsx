@@ -117,13 +117,13 @@ export default function TaskDetailPage() {
       breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
         { label: "Assign Tasks", href: "/dashboard/maintenance/orders" }, { label: task.code }]}
       actions={canManage && <>
-          {canCreateTask && <Button leftSection={<IconPlus size={16} />} onClick={() => openTaskForm(followUp ? "follow-up" : "create")}>
+          {!isClosed && <Button leftSection={<IconPlus size={16} />} onClick={() => openTaskForm("edit")}>
+            {lang === "mm" ? "တာဝန်ပေးရန်" : "Assign Task"}
+          </Button>}
+          {canCreateTask && <Button variant="light" onClick={() => openTaskForm(followUp ? "follow-up" : "create")}>
             {followUp
               ? (lang === "mm" ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create Follow-up Task")
-              : (lang === "mm" ? "လုပ်ငန်းတာဝန် ဖန်တီးရန်" : "Create Task")}
-          </Button>}
-          {!isClosed && <Button variant="light" onClick={() => openTaskForm("edit")}>
-            {lang === "mm" ? "တာဝန်ပေးထားသူများ ပြင်ရန်" : "Edit Assignment"}
+              : (lang === "mm" ? "လုပ်ငန်းတာဝန်အသစ် ဖန်တီးရန်" : "Create New Task")}
           </Button>}
       </>}
       cards={[
