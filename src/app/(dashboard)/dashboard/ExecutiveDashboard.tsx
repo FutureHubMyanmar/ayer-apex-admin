@@ -11,7 +11,7 @@ import {
   IconCalendarEvent, IconChevronRight, IconCar, IconBolt, IconSmartHome, IconRouter,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import type { ExecutiveData } from "@/lib/server/executive-overview";
@@ -105,7 +105,7 @@ function indicators(d: ExecutiveData): { label: string; value: (t: Tower) => num
 
 function download(d: ExecutiveData, scope: Scope, format: ExportFormat) {
   return exportDashboard(format, [
-    ["Executive Dashboard", d.generatedAt, d.currency],
+    heading("Executive Dashboard", { "Generated at": d.generatedAt, Currency: d.currency }),
     ["Start", scope.start, "End", scope.end],
     ["Tower", d.buildings.find(b => b.id === scope.tower)?.name ?? "All", "Floor", scope.floor || "All"],
     ["Occupancy", percent(d.occupied,d.total)], ...Object.entries(d.statuses),
@@ -116,10 +116,10 @@ function download(d: ExecutiveData, scope: Scope, format: ExportFormat) {
       ["Visitor history",d.visitorHistory],["Active visitors",d.activeVisitors],
       ["Check-ins today",d.checkInsToday],["Requests today",d.requestsToday],
     ] : []),
-    [], header("Indicator", ...d.towers.map(t => t.name)),
+    [], header("Tower indicators", "Indicator", ...d.towers.map(t => t.name)),
     ...indicators(d).map(row => [row.label, ...d.towers.map(row.value)]),
-    [], header("Month","Billed","Collected"), ...d.trend.map(p => [p.month,p.billed,p.collected]),
-    [], header("Site-wide","Count","Total"), ["Parking occupied",d.parking.occupied,d.parking.total],
+    [], header("Monthly billing", "Month","Billed","Collected"), ...d.trend.map(p => [p.month,p.billed,p.collected]),
+    [], header("Site totals", "Site-wide","Count","Total"), ["Parking occupied",d.parking.occupied,d.parking.total],
     ["Active EV sessions",d.charging],["Devices online",d.devices.online,d.devices.total],
     ["Bookings today",d.bookings],["Paired hubs",d.hubs.paired,d.hubs.total],
   ],scope.end);

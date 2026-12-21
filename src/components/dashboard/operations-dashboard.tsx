@@ -16,7 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { OperationsData } from "@/lib/server/operations-overview";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import s from "./property-dashboard.module.css";
@@ -43,15 +43,21 @@ const translations: Record<string,string> = {
 };
 function download(data: OperationsData,scope: OverviewScope, format: ExportFormat) {
   const r=data.report;
-  const table=(label:string,g:Grid)=>[[],[label],header(...g.headers),...g.rows,...(g.totals?[g.totals]:[])];
+  const table=(label:string,g:Grid)=>[[],{ csv: [label] },header(label, ...g.headers),...g.rows,...(g.totals?[g.totals]:[])];
+  const counts = (sheet: string, field: string) => ({ ...header(sheet, field, "Count"), csv: [sheet] });
   return exportDashboard(format, [
-    [r.kind==="maintenance"?"Maintenance Dashboard":"Visitor Dashboard",scope.start,scope.end],["Tower",data.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
-    ...r.cards.map(c=>[c.label,c.value,c.note??""]),...r.strip,[],header(r.kind==="maintenance"?"Request status":"Face vs LPR"),...r.distribution,
+    heading(r.kind==="maintenance"?"Maintenance Dashboard":"Visitor Dashboard", { Start: scope.start, End: scope.end }),["Tower",data.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
+    ...r.cards.map(c=>[c.label,c.value,c.note??""]),
+    ...r.strip.map(([label,value]) => ({
+      fields: { [r.kind === "maintenance" ? "Backlog: " + label : label]: value }, csv: [label,value],
+    })),
+    [], r.kind === "maintenance" ? counts("Request status", "Status") : counts("Face vs LPR", "Method"),
+    ...r.distribution,
     ...(r.kind==="maintenance"?[...table("Residential service requests",r.floors),...table("Service requests by location",r.locations),
-      ...(r.preventive?[[],header("Preventive maintenance"),...r.preventive]:[]),[],header("Recurring issues"),...r.recurring]:
-      [...table("Invited arrivals by floor",r.floors),...table("Visitor activity by unit",r.activity),[],header("Date","Visitor records"),...r.daily,[],header("Hour","Visitor records"),...r.hourly,
-        [],["Recent Visitors"],header("Visitor","Method","Time","Status"),...r.recent.map(v=>[v.name,v.method,v.time,v.status])]),
-    [],...r.notes.map(note=>[note]),
+      ...(r.preventive?[[],counts("Preventive maintenance","Status"),...r.preventive]:[]),[],counts("Recurring issues","Issue"),...r.recurring]:
+      [...table("Invited arrivals by floor",r.floors),...table("Visitor activity by unit",r.activity),[],header("Daily visitors","Date","Visitor records"),...r.daily,[],header("Hourly visitors","Hour","Visitor records"),...r.hourly,
+        [],{csv:["Recent Visitors"]},header("Recent visitors","Visitor","Method","Time","Status"),...r.recent.map(v=>[v.name,v.method,v.time,v.status])]),
+    {...header("Notes","Note"), csv: []},...r.notes.map(note=>[note]),
   ],scope.end,r.kind);
 }
 

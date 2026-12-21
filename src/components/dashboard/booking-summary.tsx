@@ -4,7 +4,7 @@ import { notifications } from "@mantine/notifications";
 import { IconCalendar, IconCalendarEvent, IconChartBar, IconCircleCheck, IconHourglass } from "@tabler/icons-react";
 import { BOOKING_KINDS, type CalendarBooking } from "@/lib/amenity-calendar";
 import { appDayjs } from "@/lib/date-time";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { OverviewCards } from "./overview-cards";
 import { DashboardCard } from "./dashboard-card";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
@@ -57,8 +57,8 @@ export function BookingFilters({ mm, today, scheduled, data, filters, setFilters
   async function download(format: ExportFormat) {
     try {
       await exportDashboard(format, [
-        ["Booking Dashboard", range.start, range.end, "Myanmar time"],
-        header("Code", "Booking type", "Facility", "Resident tower", "Start", "End", "Guests", "Status"),
+        heading("Booking Dashboard", { Start: range.start, End: range.end, "Time zone": "Myanmar time" }),
+        header("Bookings", "Code", "Booking type", "Facility", "Resident tower", "Start", "End", "Guests", "Status"),
         ...scheduled.map(b => [b.code, categories[b.kind], b.facility, b.tower ?? "—", b.startAt, b.endAt ?? "", b.guests, b.status]),
       ], range.end, "bookings");
     } catch {

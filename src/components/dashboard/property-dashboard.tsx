@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { IconArmchair, IconBuildingSkyscraper, IconCirclePercentage, IconStack2, IconUsers } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { appDayjs } from "@/lib/date-time";
 import type { PropertyOverviewData as Data } from "@/lib/server/property-overview";
 import s from "./property-dashboard.module.css";
@@ -22,16 +22,18 @@ const rate = (count: number, total: number) => total ? (count*100/total).toFixed
 function download(d: Data, scope: Scope, format: ExportFormat) {
   const r = d.residential;
   return exportDashboard(format, [
-    ["Property Dashboard"], ["Request period",scope.start,scope.end],
+    heading("Property Dashboard"), { fields: { Start: scope.start, End: scope.end }, csv: ["Request period",scope.start,scope.end] },
     ["Tower",d.buildings.find(b => b.id === scope.tower)?.name ?? "All","Floor",scope.floor || "All"],
     ["Facilities (site-wide)",d.facilities], [],
-    header("Current occupancy","Units","Occupied","Vacant","Other","Occupancy"),
+    {...header("Occupancy", "Tower","Units","Occupied","Vacant","Other","Occupancy"),
+      csv: ["Current occupancy","Units","Occupied","Vacant","Other","Occupancy"]},
     ...[...d.towers,{...d,name:"Total"}].map(t => [t.name,t.total,t.occupied,t.vacant,t.total-t.occupied-t.vacant,rate(t.occupied,t.total)]),
-    ...(r ? [[],header("Residential service requests",...d.towers.map(t => t.name)),
+    ...(r ? [[],{...header("Residential requests", "Floor range",...d.towers.map(t => t.name)),
+      csv: ["Residential service requests",...d.towers.map(t => t.name)]},
       ...r.bands.map(b => [b.label,...b.counts]),
       ["Total",...d.towers.map((_,i) => r.bands.reduce((n,b) => n+b.counts[i],0))],
-      ["Commercial excluded",r.commercial],["Unassigned excluded",r.unassigned],
-      [],header("Tower","Floor","Issue","Reports","Units","Open"),
+      { fields: { "Commercial excluded": r.commercial }, csv: ["Commercial excluded",r.commercial] },{ fields: { "Unassigned excluded": r.unassigned }, csv: ["Unassigned excluded",r.unassigned] },
+      [],header("Top issues", "Tower","Floor","Issue","Reports","Units","Open"),
       ...r.top.map(t => [t.tower,t.level,t.category,t.reports,t.units,t.open])] : []),
   ],scope.end,"property");
 }
