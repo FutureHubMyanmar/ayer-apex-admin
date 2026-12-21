@@ -7,13 +7,56 @@
 .page :global(.mantine-Button-root) { font-family: var(--ayer-ui-font); }
 .page :global(.mantine-SegmentedControl-indicator) { background: #b0163f; }
 .page :global(.mantine-SegmentedControl-label[data-active]) { color: #fff; }
+.page .settingsBody { padding: 12px; }
 .page .filters :global(.mantine-InputWrapper-label),
-.page .filters .spacingLabel {
-  color: #5d5f5f;
-  font: 500 14px/20px var(--ayer-ui-font);
-  letter-spacing: .4px;
-  text-transform: uppercase;
-  margin-bottom: 4px;
+.page .filters .spacingLabel,
+.page .filters .fieldLabel {
+  color: #1a1c1c;
+  font: 500 14px/20px var(--ayer-ui-font) !important;
+  letter-spacing: normal;
+  text-transform: none;
+  margin-bottom: 6px;
+}
+.filters { display: grid; gap: 20px; min-width: 0; }
+.primaryControls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+.primaryControls > * { min-width: 0; }
+.primaryControls :global(.mantine-Input-input) { min-height: 40px; }
+.primaryControls :global(.mantine-Select-input), .primaryControls :global(.mantine-TextInput-input) { height: 40px; }
+.modeControl :global(.mantine-SegmentedControl-root) { width: 100%; height: 40px; }
+.modeControl :global(.mantine-SegmentedControl-control) { min-width: 0; }
+.modeControl :global(.mantine-SegmentedControl-label) { height: 36px; display: flex; align-items: center; justify-content: center; }
+.spacingControl { padding-bottom: 10px; }
+.statusControl { grid-column: 1 / -1; }
+.primaryControls .statusControl :global(.mantine-Input-input) {
+  display: flex;
+  align-items: center;
+  height: auto;
+  min-height: 40px;
+}
+.statusControl :global(.mantine-PillGroup-group) { align-items: center; }
+.statusControl :global(.mantine-Pill-root) {
+  background: color-mix(in srgb, var(--pill-status-color) 14%, var(--mantine-color-body));
+  color: var(--pill-status-color);
+  font-weight: 600;
+}
+.statusControl :global(.mantine-Pill-root:nth-child(1)) { --pill-status-color: var(--status-color-1); }
+.statusControl :global(.mantine-Pill-root:nth-child(2)) { --pill-status-color: var(--status-color-2); }
+.statusControl :global(.mantine-Pill-root:nth-child(3)) { --pill-status-color: var(--status-color-3); }
+.statusControl :global(.mantine-Pill-root:nth-child(4)) { --pill-status-color: var(--status-color-4); }
+.statusDot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.switchControls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 16px; border-top: 1px solid light-dark(#e9e9e9, #454545); gap: 12px 16px; }
+@media (max-width: 700px) {
+  .primaryControls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .switchControls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .primaryControls { grid-template-columns: minmax(0, 1fr); }
+  .switchControls { grid-template-columns: minmax(0, 1fr); }
 }
 .toolbar { align-items: flex-end; }
 .toolbar :global(.mantine-Button-root[data-variant="light"]) { background: #ffeced; color: #b0163f; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import { IconMinimize, IconCalendarPlus, IconUserPlus } from "@tabler/icons-react";
 import {
-  Alert, Anchor, Box, Button, Center, Chip, Group, Loader, Paper, Select, SegmentedControl,
+  Alert, Anchor, Box, Button, Center, Group, Loader, MultiSelect, Paper, Select, SegmentedControl,
   Slider, Stack, Switch, Text, TextInput, Tooltip, ActionIcon,
 } from "@mantine/core";
 import { IconBuildingSkyscraper, IconFocus2, IconLayoutGrid, IconMaximize, IconSearch, IconView360, IconInfoCircle, IconCube } from "@tabler/icons-react";
@@ -272,8 +272,8 @@ function ThreeDView() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: l === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={
           <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
-            <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="outline" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
-            <Button component={Link} href="/dashboard/3d-view/tours" variant="outline" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
+            <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="filled" color="#b0163f" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
+            <Button component={Link} href="/dashboard/3d-view/tours" variant="filled" color="#b0163f" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
           </Group>
         }
       />
@@ -291,10 +291,12 @@ function ThreeDView() {
           <SectionCard
             title={null}
             ariaLabel={l === "mm" ? "မြင်ကွင်း ဆက်တင်များ" : "View settings"}
+            bodyClassName={visualStyles.settingsBody}
           >
-            <Group className={visualStyles.filters} gap="md" wrap="wrap" align="flex-end">
+            <div className={visualStyles.filters}>
+            <div className={visualStyles.primaryControls}>
               <Select
-                w={{ base: "100%", sm: 200 }} label={t.building}
+                className={visualStyles.control} label={t.building}
                 leftSection={<IconBuildingSkyscraper size={16} />}
                 placeholder={t.building}
                 data={[{ value: "all", label: buildingOptions.length === 2 ? t.bothTowers : t.allBuildings }, ...buildingOptions]}
@@ -302,7 +304,10 @@ function ThreeDView() {
                 onChange={(v) => v && router.replace(`/dashboard/3d-view?building=${v}`)}
                 allowDeselect={false}
               />
+              <div className={visualStyles.modeControl}>
+              <Text className={visualStyles.fieldLabel}>{l === "mm" ? "မြင်ကွင်းပုံစံ" : "View mode"}</Text>
               <SegmentedControl
+                aria-label={l === "mm" ? "မြင်ကွင်းပုံစံ" : "View mode"}
                 value={options.mode}
                 onChange={(v) => setOptions((previous) => ({
                   ...previous,
@@ -315,8 +320,9 @@ function ThreeDView() {
                 ]}
                 color="#b0163f"
               />
+              </div>
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
-                <Select w={{ base: "100%", sm: 260 }} size="sm" label={t.siteModel}
+                <Select className={visualStyles.modelControl} size="sm" label={t.siteModel}
                   data={[
                     { value: "individual", label: t.individualModels },
                     ...(hasResidenceModel ? [{ value: RESIDENCE_MODEL.id, label: RESIDENCE_MODEL.modelFileName }] : []),
@@ -329,7 +335,7 @@ function ThreeDView() {
                   }} allowDeselect={false} />
               )}
               <Select
-                w={170}
+                className={visualStyles.control}
                 size="sm"
                 label={t.floor}
                 data={[{ value: "", label: t.allFloors }, ...displayedFloors.map((f) => ({ value: f.id, label: buildingId === "all" && f.buildingName ? `${f.buildingName} · ${f.name}` : f.name }))]}
@@ -337,29 +343,29 @@ function ThreeDView() {
                 onChange={(v) => set("floorFilter", v || null)}
                 allowDeselect={false}
               />
-              <Box w={160}>
+              <Box className={visualStyles.spacingControl}>
                 <Text className={visualStyles.spacingLabel}>{t.explode}</Text>
-                <Slider min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#b0163f" />
+                <Slider aria-label={t.explode} min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#b0163f" />
               </Box>
-              <TextInput size="sm" w={200} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}
+              <TextInput className={visualStyles.searchControl} size="sm" label={l === "mm" ? "ရှာဖွေရန်" : "Search"} aria-label={t.search} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing && searchHit) selectUnit(searchHit);
                 }} />
-              <Chip.Group multiple value={options.visibleStatuses} onChange={(v) => set("visibleStatuses", v)}>
-                <Group gap={6}>
-                  {STATUSES.map((st) => (
-                    <Chip key={st} value={st} size="xs" color={STATUS_COLOR[st]} variant="light">{st}</Chip>
-                  ))}
-                </Group>
-              </Chip.Group>
-            </Group>
-            <Group gap="lg" mt="sm">
+              <MultiSelect className={visualStyles.statusControl} size="sm" label={l === "mm" ? "အခန်းအခြေအနေ" : "Unit status"}
+                placeholder={l === "mm" ? "အခြေအနေ ရွေးပါ" : "Select statuses"}
+                data={STATUSES} value={options.visibleStatuses} onChange={(v) => set("visibleStatuses", v)}
+                style={Object.fromEntries(options.visibleStatuses.map((status, index) => [`--status-color-${index + 1}`, STATUS_COLOR[status] ?? "#adb5bd"])) as CSSProperties}
+                renderOption={({ option }) => <Group gap="xs"><span className={visualStyles.statusDot}
+                  style={{ background: STATUS_COLOR[option.value] }} />{option.label}</Group>} />
+            </div>
+            <Group className={visualStyles.switchControls} gap="lg">
               <Switch size="xs" color="#b0163f" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
               <Switch size="xs" color="#b0163f" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
               <Switch size="xs" color="#b0163f" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
               <Switch size="xs" color="#b0163f" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
             </Group>
+            </div>
           </SectionCard>
 
           {siteModel && siteModel.id !== RESIDENCE_MODEL.id && buildingId === "all" && options.mode === "model" && <Text size="xs" c="dimmed">{t.siteModelHelp}</Text>}
