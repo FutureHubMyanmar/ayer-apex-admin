@@ -41,9 +41,9 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
   return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />
-    <Button type="button" data-export-button="outline" variant="outline" aria-label="Export Excel"
+    <Button type="button" h={32} px="sm" radius="md" color="green.9" variant="filled" aria-label="Export Excel"
       leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>Excel</Button>
-    <Button type="button" data-export-button="outline" variant="outline" aria-label="Export PDF"
+    <Button type="button" h={32} px="sm" radius="md" color="red.9" variant="filled" aria-label="Export PDF"
       leftSection={<IconDownload size={16} />} disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>PDF</Button>
   </Group>;
 }

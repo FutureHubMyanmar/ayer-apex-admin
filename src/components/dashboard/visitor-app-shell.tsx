@@ -68,7 +68,12 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const pathname = usePathname();
   const { lang, setLang } = useTranslation();
   const [formContext, setFormContext] = useState<{ path: string; returnTo: string }>();
-  const contextPath = formContext?.path === pathname ? formContext.returnTo : pathname;
+  // Booking details belong to the booking menu even when Back leads to the calendar.
+  const bookingResource = pathname.match(/^\/dashboard\/resource-form\/([^/]+-bookings)\//)?.[1];
+  const bookingPath = bookingResource
+    ? menuDashboards.amenities.sources.find(source => source.id === bookingResource)?.href
+    : undefined;
+  const contextPath = bookingPath ?? (formContext?.path === pathname ? formContext.returnTo : pathname);
   useEffect(() => {
     if (pathname.startsWith("/dashboard/resource-form/") || pathname === "/dashboard/maintenance/task-form") {
       let returnTo = new URLSearchParams(window.location.search).get("returnTo");

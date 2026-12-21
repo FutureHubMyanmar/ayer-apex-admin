@@ -21,7 +21,8 @@ type CalendarEvent = { id: string; date: string; title: string; description: str
 const EVENTS_PER_CELL = 2;
 const dateKey = (date: ReturnType<typeof appDayjs>) => date.format("YYYY-MM-DD");
 
-export function MonthCalendar<T extends CalendarEvent>({ events, today, selectedDay, onSelectDay, locale, labels: t, statusColors, renderActions, renderDetails, agendaId, legend }: {
+export function MonthCalendar<T extends CalendarEvent>({ events, today, selectedDay, onSelectDay, locale, labels: t, statusColors, renderActions, renderDetails, agendaId, legend, externalAgenda }: {
+  externalAgenda?: boolean;
   legend?: ReactNode;
   events: T[];
   today: string;
@@ -126,11 +127,10 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
                               borderInlineStartColor: `var(--mantine-color-${color}-filled)`,
                             },
                           };
+                          const label = <>{event.startTime && <time className={styles.startTime}>{event.startTime}</time>}{event.title}</>;
                           return event.href
-                            ? <UnstyledButton key={event.id} component={Link} href={event.href} prefetch={false} {...props}>{event.title}</UnstyledButton>
-                            : <UnstyledButton key={event.id} component="a" href={`#${agendaId}`} onClick={() => onSelectDay(key)} {...props}>
-                                {event.startTime && <time className={styles.startTime}>{event.startTime}</time>}{event.title}
-                              </UnstyledButton>;
+                            ? <UnstyledButton key={event.id} component={Link} href={event.href} prefetch={false} {...props}>{label}</UnstyledButton>
+                            : <UnstyledButton key={event.id} component="a" href={`#${agendaId}`} onClick={() => onSelectDay(key)} {...props}>{label}</UnstyledButton>;
                         })}
                         {dayEvents.length > EVENTS_PER_CELL && (
                           <UnstyledButton component="a" href={`#${agendaId}`} className={styles.more} onClick={() => onSelectDay(key)}>
@@ -158,7 +158,7 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
         </Group>
       )}
 
-      <Stack id={agendaId} gap="sm" className={styles.agenda} tabIndex={-1}>
+      {!externalAgenda && <Stack id={agendaId} gap="sm" className={styles.agenda} tabIndex={-1}>
         <Group gap="xs" aria-live="polite">
           <Text component="h3" fw={700} className={styles.agendaTitle}>{dateFormatter.format(selectedDate.toDate())}</Text>
           <Text size="sm" c="dimmed">{t.eventCount(selectedEvents.length)}</Text>
@@ -179,7 +179,7 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
             </Group>
           </Paper>
         ))}
-      </Stack>
+      </Stack>}
     </Stack>
   );
 }

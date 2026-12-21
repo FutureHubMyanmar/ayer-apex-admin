@@ -30,7 +30,6 @@ import {
   IconChevronDown,
   IconUser,
   IconShieldCheck,
-  IconUserPlus,
   IconRotate,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -50,7 +49,6 @@ const translations = {
     pageTitle: "Dashboard Overview",
     pageSubtitle: "Monitor your property performance and recent activities at a glance.",
     lastUpdate: "Last updated",
-    registerVisitor: "Register Visitor",
     reviewPending: "Review pending",
     queueUnavailable: "Counts unavailable",
     retry: "Retry",
@@ -123,7 +121,6 @@ const translations = {
     pageTitle: "ဒက်ရှ်ဘုတ်အကျဉ်းချုပ်",
     pageSubtitle: "သင်၏အိမ်ခြံမြေလုပ်ဆောင်ချက်များနှင့် လတ်တလောလှုပ်ရှားမှုများကို တစ်နေရာတည်းတွင် ကြည့်ရှုပါ။",
     lastUpdate: "နောက်ဆုံးရရှိချိန်",
-    registerVisitor: "ဧည့်သည်မှတ်ပုံတင်ရန်",
     reviewPending: "စောင့်ဆိုင်းနေသူများကို ကြည့်ရန်",
     queueUnavailable: "အရေအတွက်ကို မရနိုင်ပါ",
     retry: "ထပ်မံကြိုးစားရန်",
@@ -266,9 +263,6 @@ export default function DashboardDetails() {
   return (
     <Stack gap="md">
       <Group justify="flex-end">
-            <Button component={Link} href="/dashboard/visitors/registration" leftSection={<IconUserPlus size={16} />} color="#b0163f" radius="md">
-              {t.registerVisitor}
-            </Button>
           {(dash?.queues?.visitorApprovalsPending ?? 0) > 0 && (
             <Button component={Link} href="/dashboard/visitors/approval?status=Pending" variant="light" color="orange" radius="md"
               leftSection={<IconShieldCheck size={18} />} rightSection={<Badge color="orange">{dash?.queues?.visitorApprovalsPending}</Badge>}>

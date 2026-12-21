@@ -36,7 +36,7 @@
 .line { justify-content: space-between; flex-wrap: wrap; }
 .page a:not([data-overview-card]),.page button { font-weight: 600; text-decoration: none; justify-content: center; }
 .page a:not([data-overview-card]) { color: var(--owner); }
-.page :is(a,button):hover { text-decoration: underline; }
+.page :is(a:not([data-overview-card]),button):hover { text-decoration: underline; }
 .page :is(button,a,.search) svg { width: 17px; height: 17px; flex: none; }
 .page button { padding-inline: 16px; color: inherit; }
 .page button:disabled { opacity: .6; cursor: default; }

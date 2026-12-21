@@ -73,11 +73,11 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
   const occupancy = rate(d.occupied,d.total);
   const other = d.total-d.occupied-d.vacant;
   const stats = [
-    {icon:IconBuildingSkyscraper,label:mm?"စုစုပေါင်းအခန်း":"Total units",value:d.total,path:"units"},
-    {icon:IconUsers,label:mm?"နေထိုင်ဆဲ":"Occupied",value:d.occupied,path:"units?status=Occupied"},
-    {icon:IconArmchair,label:mm?"အခန်းလွတ်":"Vacant",value:d.vacant,path:"units?status=Available"},
-    {icon:IconCirclePercentage,label:mm?"နေထိုင်မှုနှုန်း":"Occupancy",value:occupancy,path:"reports/occupancy"},
-    {icon:IconStack2,label:mm?"အဆောက်အဦဝန်ဆောင်မှုများ":"Facilities",value:d.facilities,path:"facilities"},
+    {icon:IconBuildingSkyscraper,iconColor:"blue" as const,label:mm?"စုစုပေါင်းအခန်း":"Total units",value:d.total,path:"units"},
+    {icon:IconUsers,iconColor:"green" as const,label:mm?"နေထိုင်ဆဲ":"Occupied",value:d.occupied,path:"units?status=Occupied"},
+    {icon:IconArmchair,iconColor:"amber" as const,label:mm?"အခန်းလွတ်":"Vacant",value:d.vacant,path:"units?status=Available"},
+    {icon:IconCirclePercentage,iconColor:"purple" as const,label:mm?"နေထိုင်မှုနှုန်း":"Occupancy",value:occupancy,path:"reports/occupancy"},
+    {icon:IconStack2,iconColor:"teal" as const,label:mm?"အဆောက်အဦဝန်ဆောင်မှုများ":"Facilities",value:d.facilities,path:"facilities"},
   ];
   const r = d.residential;
   const peak = Math.max(1,...(r?.bands.flatMap(b => b.counts) ?? []));
@@ -91,7 +91,7 @@ export function PropertyDashboard({ initial, dates }: { initial: Data; dates: Da
       <OverviewFilters scope={scope} setScope={setScope} d={d} mm={mm} disabled={!valid || query.isError || query.isPlaceholderData} onExport={format=>download(d,scope,format)}/>
       {!valid && <p role="alert">Select a start date on or before the end date.</p>}
       {query.isError && <p role="alert">Could not refresh property data. <button onClick={()=>query.refetch()}>Retry</button></p>}
-      <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} />
+      <OverviewCards cards={stats.map(({path,...card})=>({...card,href:"/dashboard/"+path}))} showChevron />
       <div className={s.upper}>
         <section><h2>{mm?"တာဝါအလိုက် နေထိုင်မှု":"Occupancy by tower"}</h2>
           <div className={s.towers}>{d.towers.map(t=><article key={t.id}>

@@ -11,19 +11,19 @@
   margin: 0 -12px;
   border-bottom: 1px solid #e2e2e2;
 }
-.railExpanded .brand { justify-content: flex-start; padding-inline: 12px; gap: 4px; text-decoration: none; }
+.railExpanded .brand { justify-content: flex-start; padding-inline: 12px; gap: 7px; text-decoration: none; }
 .brandWordmark {
-  font: 500 21px/1.2 var(--ayer-ui-font);
-  letter-spacing: -.035em;
+  font: 500 19px/1.2 var(--ayer-ui-font);
+  letter-spacing: -.025em;
   white-space: nowrap;
 }
 .brandMark {
-  width: 54px;
+  width: 38px;
+  flex: none;
   aspect-ratio: 3 / 2;
   background: var(--ayer-primary-gradient);
   mask: url('/ayar-apex-emblem.svg') center / 133% auto no-repeat;
 }
-.railExpanded .brandMark { width: 48px; }
 .mobileBrand {
   width: 38px;
   aspect-ratio: 3 / 2;

@@ -101,6 +101,8 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
   const r=data.report;
   const service=r.kind==="maintenance";
   const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCrown,IconUsers];
+  const serviceColors = ["blue", "green", "amber", "red", "purple"] as const;
+  const visitorColors = ["blue", "green", "purple", "teal"] as const;
   const summaryCards=service?r.cards:r.cards.filter(card=>card.label!=="Deliveries received");
   const empty=t("No records for this period.");
   const heading=(text:string)=><h2>{t(text)}</h2>;
@@ -116,8 +118,9 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
       {!valid?<p role="alert">Select a valid reporting period.</p>:query.isError?<p role="alert">Unable to refresh the report. <button onClick={()=>query.refetch()}>Retry</button></p>:<>
         <OverviewCards cards={summaryCards.map((card,i)=>({
           icon:icons[i],label:t(card.label),value:card.value.toLocaleString("en"),href:card.href,
-          ...(service ? { description:card.note } : { note:card.note, tone:"info" }),
-        }))} />
+          iconColor: service ? serviceColors[i] : visitorColors[i],
+          note:card.note, ...(service ? {} : { tone:"info" }),
+        }))} showChevron />
         <div className={o.strip}>
           {service&&heading("All-period backlog")}
           {r.strip.map(([label,value])=><span key={label}>{t(label)} <b>{value.toLocaleString("en")}</b></span>)}
