@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Menu } from "@mantine/core";
+import { Select } from "@mantine/core";
+import { DatePickerInput } from "@mantine/dates";
+import "dayjs/locale/my";
+import { appDayjs, fromPickerDate, toPickerDate } from "@/lib/date-time";
 import type { ExportFormat } from "@/lib/client/dashboard-export";
 import { notifications } from "@mantine/notifications";
-import { IconBuildingSkyscraper, IconCalendarEvent, IconDownload, IconStack2, IconUsers } from "@tabler/icons-react";
+import { IconBuildingSkyscraper, IconCalendarEvent, IconStack2, IconUsers } from "@tabler/icons-react";
+import { DashboardExportMenu } from "./dashboard-export-menu";
 import s from "./overview-filters.module.css";
 
 type Dates = { start: string; end: string };
@@ -12,14 +16,6 @@ type BaseScope = Dates & { tower: string };
 export type OverviewScope = BaseScope & { floor: string };
 type ResidentScope = BaseScope & { type: string };
 type Option = { id: string; name: string };
-
-function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
-  try {
-    event.currentTarget.showPicker?.();
-  } catch {
-    // The native calendar icon may already have consumed the click.
-  }
-}
 
 type Props = {
   mm: boolean;
@@ -84,47 +80,28 @@ export function OverviewFilters(props: Props) {
   return <div className={s.filters}>
     <div className={s.dates}>
       <IconCalendarEvent aria-hidden />
-      <span className={s.dateField}>
-        <input aria-label="From Date" title="From Date" type="date" value={dates.start}
-          onClick={openCalendar}
-          onChange={e => changeDates({ ...dates, start: e.target.value })} />
-        {!dates.start && <span aria-hidden>From Date</span>}
-      </span>
+      <DatePickerInput className={s.dateField} aria-label="From Date" placeholder="From Date" clearable
+        value={dates.start ? toPickerDate(dates.start) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
+        onChange={value => changeDates({ ...dates, start: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
       <span aria-hidden>~</span>
-      <span className={s.dateField}>
-        <input aria-label="To Date" title="To Date" type="date" value={dates.end}
-          onClick={openCalendar}
-          onChange={e => changeDates({ ...dates, end: e.target.value })} />
-        {!dates.end && <span aria-hidden>To Date</span>}
-      </span>
+      <DatePickerInput className={s.dateField} aria-label="To Date" placeholder="To Date" clearable
+        value={dates.end ? toPickerDate(dates.end) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
+        onChange={value => changeDates({ ...dates, end: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
     </div>
-    <label className={s.field}><IconBuildingSkyscraper aria-hidden />
-      <select aria-label="Tower" value={scope.tower} onChange={e => changeTower(e.target.value)}>
-        <option value="">{mm ? "တာဝါအားလုံး" : "All towers"}</option>
-        {props.d.buildings.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </select>
-    </label>
-    {props.resident ? <label className={s.field}><IconUsers aria-hidden />
-      <select aria-label="Resident type" value={props.scope.type} onChange={e => props.setScope({ ...props.scope, type: e.target.value })}>
-        <option value="">{mm ? "နေထိုင်သူအမျိုးအစားအားလုံး" : "All resident types"}</option>
-        {props.d.types.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-      </select>
-    </label> : <label className={s.field}><IconStack2 aria-hidden />
-      <select aria-label="Floor" value={props.scope.floor} onChange={e => props.setScope({ ...props.scope, floor: e.target.value })}>
-        <option value="">{mm ? "အထပ်အားလုံး" : "All floors"}</option>
-        {Array.from(levels, ([level, name]) => <option key={level} value={level}>{name}</option>)}
-      </select>
-    </label>}
-    <Menu position="bottom-end" shadow="sm" withinPortal>
-      <Menu.Target>
-        <button type="button" data-export-button="outline">
-          <IconDownload aria-hidden />{mm ? "ထုတ်ယူရန်" : "Export"}
-        </button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item onClick={() => exportReport("xlsx")}>Excel (.xlsx)</Menu.Item>
-        <Menu.Item onClick={() => exportReport("csv")}>CSV (.csv)</Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+    <div className={s.field}><IconBuildingSkyscraper aria-hidden />
+      <Select className={s.select} aria-label="Tower" allowDeselect={false}
+        value={scope.tower || "__all__"} onChange={value => changeTower(value === "__all__" ? "" : value ?? "")}
+        data={[{ value: "__all__", label: mm ? "တာဝါအားလုံး" : "All towers" }, ...props.d.buildings.map(b => ({ value: b.id, label: b.name }))]} />
+    </div>
+    {props.resident ? <div className={s.field}><IconUsers aria-hidden />
+      <Select className={s.select} aria-label="Resident type" allowDeselect={false}
+        value={props.scope.type || "__all__"} onChange={value => props.setScope({ ...props.scope, type: value === "__all__" ? "" : value ?? "" })}
+        data={[{ value: "__all__", label: mm ? "နေထိုင်သူအမျိုးအစားအားလုံး" : "All resident types" }, ...props.d.types.map(t => ({ value: t.id, label: t.name }))]} />
+    </div> : <div className={s.field}><IconStack2 aria-hidden />
+      <Select className={s.select} aria-label="Floor" allowDeselect={false}
+        value={props.scope.floor || "__all__"} onChange={value => props.setScope({ ...props.scope, floor: value === "__all__" ? "" : value ?? "" })}
+        data={[{ value: "__all__", label: mm ? "အထပ်အားလုံး" : "All floors" }, ...Array.from(levels, ([level, name]) => ({ value: String(level), label: name }))]} />
+    </div>}
+    <DashboardExportMenu mm={mm} onExport={exportReport} />
   </div>;
 }
