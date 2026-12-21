@@ -4,10 +4,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 import { num } from "@/lib/server/format";
-import { clientIp, handle, MANAGER_ROLES, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { canCreateInvoice } from "@/lib/invoice-permissions";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { notifyResidentBillCreated } from "@/lib/server/resources/billing";
-import { invoicedCharges } from "@/lib/server/invoice-bills";
+import { invoicedCharges, outstandingBookings } from "@/lib/server/invoice-bills";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ const body = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() });
  * the button more than once.
  */
 export const POST = handle(async (req: Request) => {
-  const session = await requireSession(MANAGER_ROLES);
+  const session = await requireSession();
+  if (!canCreateInvoice(session.user)) throw new HttpError(403, "You do not have permission to create invoices.");
   const { month } = body.parse(await req.json().catch(() => ({})));
   const start = month ? dayjs(`${month}-01`) : dayjs().startOf("month");
   const label = start.format("MMMM YYYY");
@@ -40,17 +42,25 @@ export const POST = handle(async (req: Request) => {
     const invoice = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Unit" WHERE id = ${unit.id} FOR UPDATE`;
       if ((await invoicedCharges(tx, unit.id, start)).has("maintenance fee")) return null;
+      const residentId = unit.residents[0]?.id ?? null;
+      const bookings = (await outstandingBookings(tx, unit.id, true))
+        .filter(item => !item.residentId || item.residentId === residentId)
+        .map(({ sourceKey, description, quantity, unitPrice }) => ({ sourceKey, description, quantity, unitPrice }));
+      const amount = bookings.reduce((total, item) => total.plus(item.unitPrice), unit.monthlyFee);
       const saved = await tx.invoice.create({
         data: {
           code: await nextCode(tx, "INV-{YEAR}"),
           unitId: unit.id,
-          residentId: unit.residents[0]?.id ?? null,
+          residentId,
           issueDate: new Date(),
           dueDate: start.date(15).toDate(),
-          amount: num(unit.monthlyFee),
+          amount,
           status: "Unpaid",
           note,
-          items: { create: [{ description: `Monthly Maintenance Fee - ${unit.unitNumber} (${label})`, quantity: 1, unitPrice: num(unit.monthlyFee) }] },
+          items: { create: [
+            { description: `Monthly Maintenance Fee - ${unit.unitNumber} (${label})`, quantity: 1, unitPrice: num(unit.monthlyFee) },
+            ...bookings,
+          ] },
         },
       });
       await notifyResidentBillCreated(tx, "invoice", saved);

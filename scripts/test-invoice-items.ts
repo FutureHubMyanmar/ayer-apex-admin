@@ -8,7 +8,8 @@ const choices = feeChoices([
 ]);
 
 test("EV charging is absent even when configured as an active utility", () => {
-  const rows = feeChoices(["EV", "EV Charging", "EV Charging Fee", "Electric Vehicle Charging", "Electricity"]
+  const rows = feeChoices(["EV", "EV Charging", "EV Charging Fee", "Electric Vehicle Charging", "EV Charging Bills",
+    "Basement EV Charger", "EV_CHARGING_FEE", "Electricity"]
     .map(name => ({ name, rate: 100, status: "Active" })));
   assert.deepEqual(rows.map(row => row.value), ["Maintenance Fee", "Parking Fee", "Late Fee", "Electricity Bill", "other"]);
 });

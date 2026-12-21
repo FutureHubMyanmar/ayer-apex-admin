@@ -1,4 +1,5 @@
 import { appDayjs } from "@/lib/date-time";
+import { Prisma } from "@prisma/client";
 import { chargeName, duplicateCharge, isEvCharging } from "@/lib/invoice-charge";
 import { HttpError } from "./session";
 import type { Tx } from "./resources/types";
@@ -44,18 +45,47 @@ export async function invoicedCharges(tx: Tx, unitId: string, issue: ReturnType<
   return names;
 }
 
-export async function currentBills(tx: Tx, unitId: string, now = appDayjs(), issue = now, exceptId?: string) {
+type BookingCharge = {
+  id: string; code: string; kind: string; room: string | null; residentId: string | null;
+  amount: Prisma.Decimal; issuedAt: Date;
+};
+
+// Invoice writers already hold the unit lock. Lock the bookings too so a concurrent
+// amount correction cannot change a charge between validation and invoice creation.
+export async function outstandingBookings(tx: Tx, unitId: string, lock = false) {
+  const bills = await tx.$queryRaw<BookingCharge[]>`
+    SELECT b.id, bill.code, b.kind, b.room, b."residentId", b.amount, bill."issuedAt"
+    FROM "BookingBill" bill JOIN "AmenityBooking" b ON b.id = bill."bookingId"
+    LEFT JOIN "Resident" r ON r.id = b."residentId"
+    WHERE COALESCE(b."unitId", r."unitId") = ${unitId}
+      AND b.status IN ('Approved', 'Confirmed', 'Completed') AND b.amount > 0
+      AND NOT EXISTS (
+        SELECT 1 FROM "InvoiceItem" item JOIN "Invoice" i ON i.id = item."invoiceId"
+        WHERE item."sourceKey" = 'bookingBill:' || b.id AND i.status <> 'Cancelled'
+      )
+    ORDER BY bill."issuedAt", b.id
+    ${lock ? Prisma.sql`FOR UPDATE OF b` : Prisma.empty}
+  `;
+  return bills.filter(b => !isEvCharging(b.kind) && !isEvCharging(b.room ?? "")).map(b => ({
+    sourceKey: "bookingBill:" + b.id, residentId: b.residentId,
+    description: `Booking Fee - ${b.room || b.kind} · ${appDayjs(b.issuedAt).format("MMM YYYY")} · ${b.code}`,
+    quantity: 1, unitPrice: Number(b.amount),
+  }));
+}
+
+export async function currentBills(tx: Tx, unitId: string, now = appDayjs(), issue = now, exceptId?: string, lock = false) {
   if (!unitId) throw new HttpError(400, "Select a unit");
   const start = now.startOf("month");
   const period = { lt: start.add(1, "month").toDate() };
   const status = { in: ["Unpaid", "Overdue", "Partial"] };
   const where = { unitId, status, payments: { none: { status: "Pending" } } };
   const payments = { where: { status: "Completed" }, select: { amount: true } };
-  const [fees, utilities, parking, late, claimed, prior] = await Promise.all([
+  const [fees, utilities, parking, late, bookings, claimed, prior] = await Promise.all([
     tx.maintenanceFee.findMany({ where, include: { payments } }),
     tx.utilityBill.findMany({ where, include: { payments, type: { select: { name: true } } } }),
     tx.parkingFee.findMany({ where: { vehicle: { unitId }, date: period, status }, include: { vehicle: { select: { plateNumber: true } } } }),
     tx.lateFee.findMany({ where: { invoice: { unitId, status: { not: "Cancelled" } }, createdAt: period, status }, include: { invoice: { select: { residentId: true } } } }),
+    outstandingBookings(tx, unitId, lock),
     linkedSources(tx, unitId),
     invoicedCharges(tx, unitId, issue, exceptId),
   ]);
@@ -74,6 +104,7 @@ export async function currentBills(tx: Tx, unitId: string, now = appDayjs(), iss
     return date && date.key <= cutoff ? [line(kind, bill, label, date.label)] : [];
   }
   const items = [
+    ...bookings,
     ...fees.flatMap(f => monthly("maintenanceFee", f, "Maintenance Fee")),
     ...utilities.filter(u => !isEvCharging(u.type?.name ?? "")).flatMap(u => monthly("utilityBill", u, (u.type?.name || "Utility") + " Bill")),
     ...parking.map(p => line("parkingFee", p, "Parking Fee " + p.vehicle?.plateNumber, appDayjs(p.date).format("MMM YYYY"))),
@@ -120,7 +151,7 @@ export async function checkSources(tx: Tx, unitId: string, residentId: string | 
   // Serialize competing creates for the same unit, then recheck the actual balances.
   await tx.$queryRaw`SELECT id FROM "Unit" WHERE id = ${unitId} FOR UPDATE`;
   const issue = appDayjs(issueDate);
-  const snapshot = invoiceId ? null : await currentBills(tx, unitId, appDayjs(), issue);
+  const snapshot = invoiceId ? null : await currentBills(tx, unitId, appDayjs(), issue, undefined, true);
   const available = snapshot
     ? snapshot.items.filter(i => !i.residentId || i.residentId === residentId)
     : await tx.invoiceItem.findMany({ where: { invoiceId, invoice: { unitId } } });

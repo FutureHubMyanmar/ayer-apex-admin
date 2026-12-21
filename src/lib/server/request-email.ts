@@ -4,6 +4,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { getFormatCtx } from "./crud";
 import { deliverInvoiceEmail, invoiceMessage } from "./invoice-email";
 import { bookingMessage, deliverBookingEmail } from "./booking-email";
+import { deliverVisitorApprovalEmail, deliverVisitorEmail, visitorApprovalMessage, visitorMessage } from "./visitor-email";
 import { deliverEmail, dueEmail } from "./email-delivery";
 import { z } from "zod";
 import { MANAGER_ROLES } from "./session";
@@ -101,7 +102,9 @@ export async function startRequestEmailWorker(db: PrismaClient) {
         const request = await deliverRequestEmail(db, (email, item) => send(email, requestMessage(item, base)));
         const booking = await deliverBookingEmail(db, (email, item) => send(email, bookingMessage(item, base)));
         const invoice = await deliverInvoiceEmail(db, async (email, item) => send(email, invoiceMessage(item, base, await getFormatCtx())));
-        if (!request && !booking && !invoice) break;
+        const visitor = await deliverVisitorEmail(db, (email, item) => send(email, visitorMessage(item, base)));
+        const approval = await deliverVisitorApprovalEmail(db, (email, item) => send(email, visitorApprovalMessage(item, base)));
+        if (!request && !booking && !invoice && !visitor && !approval) break;
       }
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "EAUTH") {

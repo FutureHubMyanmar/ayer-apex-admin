@@ -23,11 +23,18 @@ test("EV charges cannot be imported or added manually, while historical lines re
     for (const month of [appDayjs(), appDayjs().subtract(1, "month")]) {
       await tx.utilityBill.create({ data: { unitId, code: randomUUID(), amount: 50, month: month.format("YYYY-MM"), dueDate, typeId: type.id } });
     }
+    const booking = await tx.amenityBooking.create({
+      data: { unitId, code: randomUUID(), kind: "EVENT", room: "Basement EV Charging", status: "Approved",
+        amount: 50, startAt: new Date(), bill: { create: { code: randomUUID() } } },
+    });
     assert.deepEqual((await currentBills(tx, unitId)).items, []);
+    await tx.amenityBooking.update({ where: { id: booking.id }, data: { room: "Event Hall" } });
+    assert.deepEqual((await currentBills(tx, unitId)).items.map(item => item.sourceKey), ["bookingBill:" + booking.id]);
     const line = { description: "EV Charging Fee", quantity: 1, unitPrice: 50 };
     const def = billingResources.invoices;
     const input = def.schema.parse({ unitId, dueDate, items: [line] });
     await assert.rejects(async () => def.toData!(input, tx), /EV charging/);
+    await assert.rejects(async () => def.toData!({ ...input, items: [{ ...line, description: "Booking Fee - EV Charging" }] }, tx), /EV charging/);
     const previous = await tx.invoice.create({ data: { code: randomUUID(), unitId, dueDate, amount: 50, items: { create: line } } });
     assert.equal((await def.toData!(input, tx, previous)).amount, 50);
     await assert.rejects(async () => def.toData!({ ...input, items: [line, line] }, tx, previous), /EV charging/);

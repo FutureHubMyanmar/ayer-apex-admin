@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { defaultMeterSettings, measuredPower, meterReading, meterSettings } from "../src/lib/electricity-meter";
+import { switchStates, type SwitchChannel } from "../src/lib/server/aquara/matter-inventory";
+
+test("Live meter counts individual Aqara rockers and checks endpoint identity and reachability", () => {
+  const channels: SwitchChannel[] = [
+    { endpointId: 10, parentEndpointId: null, uniqueId: null },
+    { endpointId: 11, parentEndpointId: 10, uniqueId: "left" },
+    { endpointId: 12, parentEndpointId: 10, uniqueId: null },
+  ];
+  const values = new Map<number, Map<number, Map<number, unknown>>>();
+  values.set(10, new Map([[6, new Map([[0, true]])]]));
+  values.set(11, new Map([[0x39, new Map<number, unknown>([[0x12, "left"]])], [6, new Map([[0, true]])]]));
+  values.set(12, new Map([[6, new Map([[0, false]])]]));
+  const live = () => meterReading(switchStates(values, channels), defaultMeterSettings);
+  assert.equal(live().watts, 20);
+  values.get(12)!.get(6)!.set(0, true);
+  assert.equal(live().watts, 40);
+  assert.equal(live().amountKyat, 10);
+  values.get(11)!.get(6)!.set(0, false);
+  values.get(12)!.get(6)!.set(0, false);
+  assert.equal(live().amountKyat, 0);
+  values.get(10)!.set(0x39, new Map([[0x11, false]]));
+  assert.equal(live().watts, null);
+  values.get(10)!.delete(0x39);
+  values.get(11)!.get(0x39)!.set(0x12, "replaced");
+  assert.equal(live().watts, null);
+});
 
 test("Meter readings preserve true zero, signed milliwatts and missing data", () => {
   assert.equal(measuredPower([]).watts, null);

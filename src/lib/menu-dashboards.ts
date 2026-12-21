@@ -71,6 +71,7 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     ],
   },
   billing: {
+    links: [{ label: ["Booking Bills", "ဘွတ်ကင်ဘေလ်များ"], href: "/dashboard/billing/booking-bills" }],
     title: ["Billing & Finance Dashboard", "ငွေတောင်းခံလွှာနှင့် ဘဏ္ဍာရေး ဒက်ရှ်ဘုတ်"],
     description: ["Track invoice and payment statuses, fees and expense records.", "ငွေတောင်းခံလွှာ၊ ငွေပေးချေမှု၊ အခကြေးငွေနှင့် အသုံးစရိတ်မှတ်တမ်းများ။"],
     sources: [
@@ -151,7 +152,10 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     ],
   },
   "master-setting": {
-    links: [{ label: ["Electricity meter", "လျှပ်စစ်မီတာ"], href: "/dashboard/master-setting/electricity-meter" }],
+    links: [
+      { label: ["Electricity meter", "လျှပ်စစ်မီတာ"], href: "/dashboard/master-setting/electricity-meter" },
+      { label: ["Booking Prices", "ဘွတ်ကင်ဈေးနှုန်းများ"], href: "/dashboard/master-setting/booking-prices" },
+    ],
     title: ["Master Setting Dashboard", "အခြေခံဆက်တင် ဒက်ရှ်ဘုတ်"],
     description: ["Reference-data coverage across property, staff, billing and services.", "အိမ်ခြံမြေ၊ ဝန်ထမ်း၊ ဘဏ္ဍာရေးနှင့် ဝန်ဆောင်မှု အခြေခံစာရင်းများ။"],
     sources: [

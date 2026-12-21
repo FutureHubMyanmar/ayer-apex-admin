@@ -2,7 +2,8 @@ import { invoiceListCharges } from "@/lib/server/invoice-list-charges";
 import { dashboardScope } from "@/lib/server/dashboard-summary";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { clientIp, handle, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { canCreateInvoice } from "@/lib/invoice-permissions";
 import { createRecord, getResource, listRecords, getFormatCtx, serializeRow } from "@/lib/server/crud";
 import { writeAccessLog } from "@/lib/server/access-log";
 
@@ -29,6 +30,9 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
 export const POST = handle(async (req: Request, { params }: Ctx) => {
   const session = await requireSession();
   const def = getResource(params.resource);
+  if (def.model === "invoice" && !canCreateInvoice(session.user)) {
+    throw new HttpError(403, "You do not have permission to create invoices.");
+  }
   const row = await createRecord(def, await req.json(), session);
   await writeAccessLog(session.user.name ?? "Unknown", `Created ${params.resource} ${row.code ?? ""}`.trim(), clientIp(req));
   return NextResponse.json(row, { status: 201 });

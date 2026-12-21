@@ -4,6 +4,7 @@ import { z } from "zod";
 import { appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
+import { issueBookingBill } from "@/lib/server/booking-bill";
 import { isManagerStaff, requireStaff } from "@/lib/server/mobile-auth";
 import { formatBookingNotificationCopy, serializeBooking } from "@/lib/server/mobile-bookings";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
@@ -214,6 +215,7 @@ export const PATCH = handle(async (req: Request) => {
         where: { id: existing.id },
         data: { status: nextStatus },
       });
+      if (nextStatus === "Confirmed") await issueBookingBill(tx, saved.id);
 
       const now = new Date();
       const unitNum = existing.unit?.unitNumber?.trim();

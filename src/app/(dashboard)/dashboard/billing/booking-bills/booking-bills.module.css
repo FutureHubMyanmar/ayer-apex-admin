@@ -1,0 +1,20 @@
+@media (max-width: 1450px) {
+  .bills table[aria-label] {
+    --table-horizontal-spacing: 9px;
+  }
+
+  :global(.dashboard-resource-list) .bills table thead tr th:not([data-export-select]),
+  :global(.dashboard-resource-list) .bills table tbody tr td:not([data-export-select]) {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+
+  :global(.dashboard-resource-list) .bills table tbody tr td:has(> :global(.mantine-Group-root) > :global(.mantine-ThemeIcon-root)) {
+    min-width: 120px;
+  }
+
+  :global(.dashboard-resource-list) .bills table thead th[data-actions-column],
+  :global(.dashboard-resource-list) .bills table tbody tr td:last-child:not([colspan]) {
+    min-width: 120px;
+  }
+}

@@ -1,4 +1,6 @@
 import { queueBookingEmails } from "@/lib/server/booking-email";
+import { issueBookingBill } from "@/lib/server/booking-bill";
+import { queueVisitorApprovalEmails } from "@/lib/server/visitor-email";
 import { notifyDeliveryStatus } from "@/lib/server/delivery-notifications";
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optInt, int, bool } from "@/lib/server/zod";
@@ -193,6 +195,9 @@ export const visitorResources: Record<string, ResourceDef> = {
     include: { hostUnit: { include: { residents: { where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1 } } } },
     orderBy: { requestedAt: "desc" },
     label: (r) => r.code,
+    afterWrite: async (tx, record, before) => {
+      if (record && !before) await queueVisitorApprovalEmails(tx, record.id);
+    },
     serialize: (r) => ({
       code: r.code,
       visitor: r.visitorName,
@@ -234,7 +239,8 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
   include: { resident: { include: { unit: true } }, unit: true },
   orderBy: { startAt: "desc" },
   label: (r) => r.code,
-  toData: async (input, tx) => {
+  toData: async (input, tx, existing) => {
+    if (existing?.amenityId && input.room !== undefined && existing.room !== input.room) input.amenityId = null;
     if (input.residentId && !input.unitId) {
       const resident = await tx.resident.findUnique({ where: { id: input.residentId } });
       if (resident?.unitId) input.unitId = resident.unitId;
@@ -264,6 +270,9 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
   },
   afterWrite: async (tx, record, before) => {
     if (!record) return;
+    if (record.status !== before?.status && ["Approved", "Confirmed"].includes(record.status)) {
+      await issueBookingBill(tx, record.id);
+    }
     if (!before) {
       await queueBookingEmails(tx, record.id);
       return;

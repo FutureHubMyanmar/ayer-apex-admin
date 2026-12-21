@@ -5,7 +5,7 @@ import type { MatterCoolingCommand, MatterCoolingView, MatterPairPhase } from "@
 import { HttpError } from "@/lib/server/session";
 import { parseMatterSetupCode } from "./matter-setup-code";
 import { confirmSwitchState, matterCoolingRequest, matterOnOffRequest } from "./matter-command";
-import { matterCoolingView, matterEndpoints, matterInventoryClusters, matterUniqueId, type MatterEndpoint } from "./matter-inventory";
+import { matterCoolingView, matterEndpoints, matterInventoryClusters, matterUniqueId, switchStates, type SwitchChannel, type MatterEndpoint } from "./matter-inventory";
 
 export type { MatterEndpoint } from "./matter-inventory";
 
@@ -118,6 +118,13 @@ async function readDeviceAttributes(current: MatterPeer, clusters: (number | [nu
     }
   }
   return values;
+}
+
+export async function readSwitchStates(nodeId: string, channels: SwitchChannel[]) {
+  const current = await getRuntime();
+  const peer = await current.node.peers.forAddress(current.fabric.addressOf(current.sdk.NodeId(BigInt(nodeId))));
+  const values = await readDeviceAttributes({ ...current, peer }, [[6, 0], [0x39, 0x11], [0x39, 0x12]]);
+  return switchStates(values, channels);
 }
 
 // Matter Electrical Power Measurement reports signed active power in milliwatts.

@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { DashboardAppShell } from "@/components/dashboard/dashboard-app-shell";
+import { InvoiceCreationProvider } from "@/components/dashboard/invoice-creation-access";
+import { canCreateInvoice } from "@/lib/invoice-permissions";
 
 export default async function DashboardLayout({
   children,
@@ -20,7 +22,7 @@ export default async function DashboardLayout({
 
   return (
     <DashboardAppShell session={session} showIntegrations={canManageHikCentral(session)}>
-      {children}
+      <InvoiceCreationProvider allowed={canCreateInvoice(session.user)}>{children}</InvoiceCreationProvider>
     </DashboardAppShell>
   );
 }

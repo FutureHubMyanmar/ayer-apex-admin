@@ -13,6 +13,11 @@ export function bookingKind(amenityTitle: string, icon?: string | null) {
   if (t.includes("gym") || t.includes("fitness")) return "GYM";
   if (t.includes("pool") || t.includes("swim")) return "POOL";
   if (t.includes("meeting") || t.includes("function") || t.includes("conference")) return "MEETING";
+  switch (icon?.toLowerCase()) {
+    case "gym": return "GYM";
+    case "pool": return "POOL";
+    case "meeting": return "MEETING";
+  }
   return "EVENT";
 }
 

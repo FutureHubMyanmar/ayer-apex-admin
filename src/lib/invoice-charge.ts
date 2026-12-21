@@ -1,5 +1,7 @@
 export function isEvCharging(description: string) {
-  return /^(?:ev|electric vehicle)(?:[\s_-]*(?:charg(?:e|ing|er)|fee|bill)\b|\s*အားသွင်း|$)/i.test(description.trim());
+  const label = description.trim().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+  return /^(?:ev|electric vehicle)$/i.test(label) ||
+    /\b(?:ev|electric vehicle) *(?:charg(?:e|ing|er)|fee|bill)s?\b|\b(?:ev|electric vehicle) *အားသွင်း/i.test(label);
 }
 
 // Manual choices have no bill ID. Match their name within one unit and issue month.

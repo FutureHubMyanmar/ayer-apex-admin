@@ -6,6 +6,7 @@ import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { mobileInviteCreateSchema, mobileInvitePurpose, notifyMobileInviteCreated, serializePass } from "@/lib/server/mobile-invites";
 import { visitorDoorCreate, wakeVisitorDoors } from "@/lib/server/hikcentral/visitor-door";
 import { visitorDoorQrSelection } from "@/lib/visitor-door-qr";
+import { queueVisitorEmails } from "@/lib/server/visitor-email";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export const POST = handle(async (req: Request) => {
       include: { doorCredential: visitorDoorQrSelection },
     });
     await notifyMobileInviteCreated(tx, created.code);
+    await queueVisitorEmails(tx, created.id);
     return created;
   });
   const saved = performance.now();

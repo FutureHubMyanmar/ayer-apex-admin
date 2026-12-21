@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 import { APP_TIME_ZONE, appDayjs } from "@/lib/date-time";
 import type { ElectricitySummary } from "@/lib/server/electricity-summary";
-import type { measuredPower } from "@/lib/electricity-meter";
+import type { meterReading } from "@/lib/electricity-meter";
 import type { UtilityBillScope } from "@/lib/utility-bills";
 import styles from "./electricity-gauges.module.css";
 
@@ -20,17 +20,17 @@ export const electricitySummaryQueryKey = ["electricity-summary"] as const;
 const messages = {
   en: {
     live: "Live",
-    livePower: "Measured power",
-    missing: "No connected power meter.",
-    offline: "Waiting for a complete reading from Aqara…",
-    on: "connected meter(s)",
+    livePower: "Power Consumption",
+    liveCost: "Electricity Bill",
+    totalPower: "Total Power Consumption",
+    totalBill: "Total Electricity Bill",
     kyat: "Kyat",
     title: "Electricity usage and bills",
     power: "Average power for the billing month",
     bill: "Electricity bill total",
     scope: "Utility bill records",
     sample: "Sample",
-    all: "All records",
+    all: "All Records",
     records: "View Detail",
     measuredUsage: (energy: string, hours: string, count: number) => `${energy} kWh from ${count} ${count === 1 ? "bill" : "bills"} ÷ ${hours} hours`,
     billCount: (count: number, month: string) => `${count} recorded ${count === 1 ? "bill" : "bills"} · ${month}`,
@@ -42,10 +42,10 @@ const messages = {
   },
   mm: {
     live: "လက်ရှိ",
-    livePower: "လက်ရှိတိုင်းတာရရှိသော သုံးအား",
-    missing: "ချိတ်ဆက်ထားသော မီတာ မရှိပါ။",
-    offline: "မီတာမှ အချက်အလက် စောင့်နေသည်…",
-    on: "လုံး ချိတ်ဆက်ထားသည်",
+    livePower: "လျှပ်စစ်သုံးအား",
+    liveCost: "မီတာခ",
+    totalPower: "စုစုပေါင်း လျှပ်စစ်သုံးစွဲမှု",
+    totalBill: "စုစုပေါင်း မီတာခ",
     kyat: "ကျပ်",
     title: "အဆောက်အအုံ လျှပ်စစ်သုံးစွဲမှုနှင့် မီတာခ",
     power: "လစဉ် ပျမ်းမျှ လျှပ်စစ်သုံးအား",
@@ -78,7 +78,7 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   label: string;
   value: number | null;
   valueLabel: string | null;
-  description: string;
+  description?: string;
   locale: string;
   icon: ReactNode;
 }) {
@@ -162,20 +162,24 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
   const query = useQuery({
     queryKey: [...electricitySummaryQueryKey, requestedScope ?? "auto"],
     queryFn: () => api<ElectricitySummary>(requestedScope ? `/api/billing/electricity-summary?scope=${requestedScope}` : "/api/billing/electricity-summary"),
+    enabled: !live,
     refetchInterval: 60000,
   });
   const meter = useQuery({
     queryKey: [...electricitySummaryQueryKey, "live"],
-    queryFn: () => api<ReturnType<typeof measuredPower>>("/api/billing/live-electricity", { signal: AbortSignal.timeout(18000) }),
+    queryFn: () => api<ReturnType<typeof meterReading>>("/api/billing/live-electricity", { signal: AbortSignal.timeout(18000) }),
     enabled: live,
-    refetchInterval: 5000,
+    refetchInterval: 2000,
     retry: false,
   });
   const reading = meter.isError ? undefined : meter.data;
-  const status = meter.isPending ? t.loading : meter.isError ? t.error : reading?.total === 0 ? t.missing : t.offline;
+  const powerCapacity = reading ? Math.max(100, reading.total * reading.wattsPerSwitch) : 100;
+  const costCapacity = reading && reading.pricePerWatt > 0 ? powerCapacity * reading.pricePerWatt : 1;
+  const liveNumber = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 7 }), [locale]);
   const current = live ? meter : query;
   const { power, billing } = query.data ?? {};
-  const powerValue = power?.averageKw ?? null;
+  const allRecords = requestedScope === "all";
+  const powerValue = (allRecords ? power?.energyKwh : power?.averageKw) ?? null;
   const number = useMemo(() => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }), [locale]);
   const monthFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: APP_TIME_ZONE }), [locale]);
   const month = billing ? monthFormat.format(appDayjs(`${billing.month}-01`).toDate()) : "";
@@ -216,37 +220,36 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
             numberedScale
             icon={<IconBolt size={17} aria-hidden="true" />}
             locale={locale}
-            capacity={100}
+            capacity={powerCapacity}
             value={reading?.watts ?? null}
             valueLabel={reading?.watts == null ? null : `${number.format(reading.watts)} W`}
-            description={reading?.watts == null ? status : `${number.format(reading.total)} ${t.on}`}
           />
           <GaugeCard
-            label={t.bill}
+            label={t.liveCost}
             icon={<IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
-            value={billing?.amount ?? null}
-            valueLabel={billing?.formattedAmount ?? null}
-            description={billing ? (billing.count ? t.billCount(billing.count, month) : t.noBills(month)) : emptyDescription}
+            capacity={costCapacity}
+            value={reading?.amountKyat ?? null}
+            valueLabel={reading?.amountKyat == null ? null : `${liveNumber.format(reading.amountKyat)} ${t.kyat}`}
           />
         </SimpleGrid> : <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={compact ? 0 : "sm"}>
           <GaugeCard
-            label={t.power}
+            label={allRecords ? t.totalPower : t.power}
             numberedScale
             icon={compact ? null : <IconBolt size={17} aria-hidden="true" />}
             locale={locale}
             value={powerValue}
-            valueLabel={powerValue === null ? null : `${number.format(powerValue)} kW`}
-            description={powerDescription}
+            valueLabel={powerValue === null ? null : `${number.format(powerValue)} ${allRecords ? "kWh" : "kW"}`}
+            description={allRecords ? undefined : powerDescription}
           />
           <GaugeCard
-            label={t.bill}
+            label={allRecords ? t.totalBill : t.bill}
             numberedScale
             icon={compact ? null : <IconReceipt size={17} aria-hidden="true" />}
             locale={locale}
             value={billing?.amount ?? null}
             valueLabel={billing?.formattedAmount ?? null}
-            description={billing ? (billing.count ? t.billCount(billing.count, month) : t.noBills(month)) : emptyDescription}
+            description={allRecords ? undefined : billing ? (billing.count ? t.billCount(billing.count, month) : t.noBills(month)) : emptyDescription}
           />
         </SimpleGrid>}
       </Stack>

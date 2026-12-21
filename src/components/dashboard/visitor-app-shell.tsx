@@ -50,7 +50,11 @@ const moduleRoots: Record<string, string[]> = {
 };
 const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
   property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
-  billing: [{ en: "EV Charging Bills", mm: "EV အားသွင်းဘေလ်များ", href: "/dashboard/billing/ev-charging" }, { en: "Parking Bills", mm: "ကားပါကင်ဘေလ်များ", href: "/dashboard/billing/parking-bills" }],
+  billing: [
+    { en: "EV Charging Bills", mm: "EV အားသွင်းဘေလ်များ", href: "/dashboard/billing/ev-charging" },
+    { en: "Parking Bills", mm: "ကားပါကင်ဘေလ်များ", href: "/dashboard/billing/parking-bills" },
+    { en: "Booking Bills", mm: "ဘွတ်ကင်ဘေလ်များ", href: "/dashboard/billing/booking-bills" },
+  ],
 };
 
 const visitorPages = (session: Session | null) => [

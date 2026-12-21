@@ -4,7 +4,7 @@ const bookingFields = (extra: Field[]): Field[] => [
   { name: "residentId", label: "Resident", type: "relation", resource: "residents", required: true },
   { name: "unitId", label: "Unit (defaults to resident's)", type: "relation", resource: "units" },
   { name: "startAt", label: "Start", type: "datetime", required: true },
-  { name: "endAt", label: "End", type: "datetime" },
+  { name: "endAt", label: "End", type: "datetime", required: true },
   ...extra,
   { name: "status", label: "Status", type: "select", options: ["Pending", "Confirmed", "Approved", "Cancelled", "Completed"], default: "Pending" },
   { name: "note", label: "Note", type: "textarea", span: 12 },

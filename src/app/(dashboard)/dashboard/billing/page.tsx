@@ -1,6 +1,7 @@
 "use client";
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { useListFilters } from "@/components/crud/use-list-filters";
@@ -73,6 +74,7 @@ const translations = {
 };
 
 export default function BillingPage() {
+  const canCreate = useCanCreateInvoice();
   const crud = useCrud("invoices");
   const elements = crud.rows;
   const [search, setSearch] = useState("");
@@ -173,7 +175,7 @@ export default function BillingPage() {
           <Title order={2} c="#b0163f">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button color="#b0163f" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>
+        {canCreate && <Button color="#b0163f" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>}
       </Group>
 
       <ElectricityGauges language={lang} linkToRecords liveMeter dense />

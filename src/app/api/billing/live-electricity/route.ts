@@ -1,27 +1,35 @@
-import { measuredPower } from "@/lib/electricity-meter";
+import { Prisma } from "@prisma/client";
+import { defaultMeterSettings, meterReading, meterSettings } from "@/lib/electricity-meter";
 import { prisma } from "@/lib/prisma";
-import { readActivePower } from "@/lib/server/aquara/matter-adapter";
+import { readSwitchStates } from "@/lib/server/aquara/matter-adapter";
 import { assertCan, getResource } from "@/lib/server/crud";
 import { handle, requireSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
 async function snapshot() {
-  const hubs = await prisma.aquaraHub.findMany({
+  const [setting, hubs] = await Promise.all([
+    prisma.setting.findUnique({ where: { key: "electricity-meter" }, select: { value: true } }),
+    prisma.aquaraHub.findMany({
       where: { status: "Active", nodeId: { not: null }, commissionedAt: { not: null } },
       select: {
         nodeId: true,
         devices: {
-          where: { status: "Active" },
+          where: {
+            status: "Active", sourceName: { not: null }, supportsOnOff: true,
+            icon: { not: "scene" }, cooling: { equals: Prisma.DbNull },
+          },
           select: { endpointId: true, parentEndpointId: true, uniqueId: true },
         },
       },
-  });
+    }),
+  ]);
+  const settings = meterSettings.parse(setting?.value ?? defaultMeterSettings);
   const readings = await Promise.all(hubs.map(async ({ nodeId, devices }) => {
     if (!nodeId || !devices.length) return [];
-    return readActivePower(nodeId, devices).catch(() => [null]);
+    return readSwitchStates(nodeId, devices).catch(() => devices.map(() => null));
   }));
-  return measuredPower(readings.flat());
+  return meterReading(readings.flat(), settings);
 }
 
 // Share a single hub read across concurrent dashboard viewers.

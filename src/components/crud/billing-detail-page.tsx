@@ -82,6 +82,7 @@ type Line = { id: string; desc: string; qty: number; price: string; total: strin
 
 function invoiceLine(row: Line) {
   const [source, id] = row.sourceKey?.split(":") ?? [];
+  if (source === "bookingBill" && id) return <PropertyLink resource="billing/booking-bills" id={id} label={row.desc} />;
   const path = source === "maintenanceFee" ? "maintenance" : source === "utilityBill" ? "utilities" : source === "lateFee" ? "late-fees" : null;
   return path && id ? <PropertyLink resource={"billing/" + path} id={id} label={row.desc} /> : row.desc;
 }

@@ -84,6 +84,7 @@ export const POST = handle(async (req: Request) => {
         residentId: resident.id,
         unitId: resident.unitId,
         room: amenity.title,
+        amenityId: amenity.id,
         startAt: startAt.toDate(),
         endAt: endAt.toDate(),
         guests: input.guests,

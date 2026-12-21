@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 import { ActionIcon, Anchor, Badge, Button, Divider, Group, Paper, ScrollArea, SimpleGrid, Stack, Table, Text, ThemeIcon } from "@mantine/core";
 import { IconEdit, IconExternalLink, IconFileInvoice, IconTools, IconUser, IconUserPlus, IconView360, IconX, IconMessageExclamation, IconPlus } from "@tabler/icons-react";
 import type { Panorama, SceneUnit } from "./types";
@@ -45,6 +46,7 @@ export function UnitPanel({
   onEditUnit: (unitId: string) => void;
 }) {
   const t = L[lang];
+  const canCreate = useCanCreateInvoice();
   const { color: statusColor } = useStatusColors();
   return (
     <Paper radius={0} p={0} style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
@@ -153,7 +155,7 @@ export function UnitPanel({
           <Button size="xs" variant="light" color="teal" leftSection={<IconUserPlus size={14} />} onClick={() => onCreate("residents", unit.id)}>{t.addResident}</Button>
           <Button size="xs" variant="light" color="gray" leftSection={<IconEdit size={14} />} onClick={() => onEditUnit(unit.id)}>{t.editUnit}</Button>
           <Button size="xs" variant="light" color="orange" leftSection={<IconPlus size={14} />} onClick={() => onCreate("maintenance-requests", unit.id)}>{t.newRequest}</Button>
-          <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => onCreate("invoices", unit.id)}>{t.newInvoice}</Button>
+          {canCreate && <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => onCreate("invoices", unit.id)}>{t.newInvoice}</Button>}
         </SimpleGrid>
       </Stack>
     </Paper>

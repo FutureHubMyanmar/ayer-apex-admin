@@ -5,6 +5,7 @@ import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selec
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
 import { PageHeading } from "@/components/admin-ui/page-heading";
+import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
@@ -18,6 +19,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
 export default function InvoiceGenerationPage() {
+  const canCreate = useCanCreateInvoice();
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const [activeTab, setActiveTab] = useState<string | null>("All");
   const [unitFilter, setUnitFilter] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export default function InvoiceGenerationPage() {
             { label: mm ? "ငွေတောင်းခံခြင်းနှင့် ဘဏ္ဍာရေး" : "Billing & Finance", href: "/dashboard/overview/billing" },
             { label: t.title },
           ]} />}
-          action={
+          action={canCreate &&
             <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} radius="md"
               variant="gradient" gradient={{ from: "#ce214b", to: "#b0163f", deg: 90 }}>
               {mm ? "အသစ်ဖန်တီးရန်" : "Create New"}

@@ -47,6 +47,20 @@ export function matterCoolingView(attributes?: MatterAttributes): MatterCoolingV
 
 export const matterUniqueId = (attributes?: MatterAttributes) => stringAt(attributes, 0x12);
 
+export type SwitchChannel = { endpointId: number; parentEndpointId: number | null; uniqueId: string | null };
+
+export function switchStates(values: MatterInventory, channels: SwitchChannel[]) {
+  // Count individual rockers, not a combined master endpoint as another load.
+  const parents = new Set(channels.map(channel => channel.parentEndpointId));
+  return channels.filter(channel => !parents.has(channel.endpointId)).map(({ endpointId, parentEndpointId, uniqueId }) => {
+    const info = values.get(endpointId)?.get(0x39);
+    const parent = parentEndpointId === null ? undefined : values.get(parentEndpointId)?.get(0x39);
+    if (info?.get(0x11) === false || parent?.get(0x11) === false || (uniqueId && matterUniqueId(info) !== uniqueId)) return null;
+    const state = values.get(endpointId)?.get(6)?.get(0);
+    return typeof state === "boolean" ? state : null;
+  });
+}
+
 export function matterEndpoints(values: MatterInventory): MatterEndpoint[] {
   const descriptor = (id: number) => values.get(id)?.get(0x001d);
   const basic = (id: number) => values.get(id)?.get(0x0039);

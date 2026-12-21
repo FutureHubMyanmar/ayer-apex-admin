@@ -73,6 +73,8 @@ model Role {
 
 model User {
   invoiceEmails InvoiceEmailDelivery[]
+  visitorApprovalEmails VisitorApprovalEmailDelivery[]
+  visitorEmails VisitorEmailDelivery[]
   bookingEmails BookingEmailDelivery[]
   requestEmails RequestEmailDelivery[]
   id        String    @id @default(cuid())
@@ -297,6 +299,7 @@ model Unit {
 }
 
 model Facility {
+  bookingPrice Decimal? @db.Decimal(14, 2)
   id          String   @id @default(cuid())
   code        String   @unique
   name        String
@@ -856,6 +859,7 @@ model Visitor {
 }
 
 model VisitorPass {
+  visitorEmails VisitorEmailDelivery[]
   id          String   @id @default(cuid())
   code        String   @unique
   visitorName String
@@ -928,6 +932,7 @@ model Delivery {
 }
 
 model VisitorApproval {
+  visitorApprovalEmails VisitorApprovalEmailDelivery[]
   id              String   @id @default(cuid())
   code            String   @unique
   visitorName     String
@@ -948,6 +953,8 @@ model VisitorApproval {
 // ---------------------------------------------------------------------------
 
 model Amenity {
+  bookingPrice Decimal? @db.Decimal(14, 2)
+  bookings    AmenityBooking[]
   id          String   @id @default(cuid())
   code        String   @unique
   title       String
@@ -967,6 +974,10 @@ model Amenity {
 
 /// Bookings for gym, pool, meeting room, BBQ and event hall (kind = GYM|POOL|MEETING|BBQ|EVENT)
 model AmenityBooking {
+  amenityId  String?
+  amenity    Amenity? @relation(fields: [amenityId], references: [id], onDelete: SetNull)
+  bill       BookingBill?
+  amount     Decimal?  @db.Decimal(14, 2)
   bookingEmails BookingEmailDelivery[]
   id         String    @id @default(cuid())
   code       String    @unique
@@ -986,6 +997,16 @@ model AmenityBooking {
   updatedAt  DateTime  @updatedAt
 
   @@index([kind])
+}
+
+model BookingBill {
+  hourlyRate Decimal? @db.Decimal(14, 2)
+  startAt    DateTime?
+  endAt      DateTime?
+  bookingId String         @id
+  booking   AmenityBooking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  code      String         @unique
+  issuedAt  DateTime       @default(now())
 }
 
 // ---------------------------------------------------------------------------
@@ -1114,6 +1135,36 @@ model BookingEmailDelivery {
   sentAt DateTime?
 
   @@id([bookingId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model VisitorEmailDelivery {
+  passId String
+  userId String
+  pass VisitorPass @relation(fields: [passId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+
+  @@id([passId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model VisitorApprovalEmailDelivery {
+  approvalId String
+  userId String
+  approval VisitorApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+
+  @@id([approvalId, userId])
   @@index([status, nextAttemptAt])
 }
 

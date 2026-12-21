@@ -8,6 +8,7 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "@/components/visitor/visitor-pass-create.module.css";
 import { ResourceFormModal } from "./resource-form-modal";
+import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 
 export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
   const { resource, id } = useParams<{ resource: string; id?: string }>();
@@ -19,6 +20,7 @@ export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
   const list = requestedReturn?.startsWith("/dashboard/") && !requestedReturn.startsWith("//")
     ? requestedReturn : "/dashboard";
   const config = forms[resource];
+  const canCreate = useCanCreateInvoice();
   const item = useResourceItem(resource, edit ? id : undefined);
   const [prefill, setPrefill] = useState<Record<string, unknown> | null>(null);
   const [draftLoaded, setDraftLoaded] = useState(!draft);
@@ -44,6 +46,7 @@ export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
     }
   }, [draft, config]);
 
+  if (!edit && resource === "invoices" && !canCreate) return <p role="alert">You do not have permission to create invoices.</p>;
   if (!config?.fields.length) return <p role="alert">This form is unavailable.</p>;
   const title = `${edit ? "Edit" : "Create"} ${config.title}`;
   const lockedStaff = !edit && staffId && ["attendance", "shifts"].includes(resource);

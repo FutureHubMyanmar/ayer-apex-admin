@@ -119,6 +119,8 @@ export const GET = handle(async (req: Request) => {
   const inv = byMonth(invoices.map(invoice => {
     let remainder = invoice.amount;
     for (const item of invoice.items) {
+      // Booking charges are counted in the invoice segment, with no separate chart series.
+      if (item.sourceKey?.startsWith("bookingBill:")) continue;
       const amount = item.unitPrice.mul(item.quantity);
       const category = chargeCategory(item.description, types);
       if (item.sourceKey || category) remainder = remainder.sub(amount);

@@ -7,7 +7,7 @@ function escape(value: string) {
 export function managementEmail({ title, code, item, intro, fields, url }: {
   title: string;
   code: string;
-  item: "booking" | "request" | "invoice";
+  item: "booking" | "request" | "invoice" | "visitor request";
   intro: string;
   fields: [string, string][];
   url: URL;
