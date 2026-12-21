@@ -9,7 +9,6 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
-import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useState } from "react";
 import { Text, Stack, Group, ThemeIcon, Button, Table, ActionIcon, Pagination, UnstyledButton, Center, SimpleGrid, Select } from "@mantine/core";
@@ -69,14 +68,11 @@ export default function UtilityBillsPage() {
   return (
     <Stack gap={24}>
       {crud.modal}
-      <Stack gap={16}>
-        <PageHeading title={t.title} subtitle={t.subtitle} breadcrumb={<VisitorBreadcrumb />}
-          action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
-            Add New
-          </Button>}
-        />
-        <ElectricityGauges language={lang} compact fixedScope="all" />
-      </Stack>
+      <PageHeading title={t.title} subtitle={t.subtitle} breadcrumb={<VisitorBreadcrumb />}
+        action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+          Add New
+        </Button>}
+      />
       <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["type", "unit"], "reading", "amount", ["month", "dueDate"], "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
