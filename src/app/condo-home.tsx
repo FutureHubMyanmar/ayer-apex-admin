@@ -277,6 +277,8 @@ function EnquiryForm({ copy, preference, onPreferenceChange }: {
   );
 }
 
+const floorPlanIndexes = residences.flatMap(({ bedrooms }, index) => bedrooms === 1 ? [] : [index]);
+
 function ResidenceList({ copy, number, onSelectPlan }: {
   copy: Copy;
   number: Intl.NumberFormat;
@@ -415,14 +417,14 @@ function ResidenceList({ copy, number, onSelectPlan }: {
                       <dd>{number.format(plan.area)} m²</dd>
                     </div>
                   </dl>
-                  <a
+                  {floorPlanIndexes.includes(index) && <a
                     href="#floor-plans"
                     className={styles.button}
                     tabIndex={expanded ? undefined : -1}
                     onClick={() => onSelectPlan(index)}
                   >
                     {copy.explorePlan}
-                  </a>
+                  </a>}
                 </div>
               </div>
             </div>
@@ -438,7 +440,7 @@ export function CondoHome() {
   const copy = condoContent[lang];
   const number = new Intl.NumberFormat(lang === "mm" ? "my-MM" : "en");
   const mainRef = useMarketingMotion();
-  const [activePlan, setActivePlan] = useState(0);
+  const [activePlan, setActivePlan] = useState(floorPlanIndexes[0]);
   const [showPlot, setShowPlot] = useState(false);
   const [heroIntroFinished, setHeroIntroFinished] = useState(false);
   const [preference, setPreference] = useState("");
@@ -449,10 +451,10 @@ export function CondoHome() {
     setShowPlot(false);
     setActivePlan(index);
   };
-  const planCount = residences.length + 1;
+  const planOrder = [...floorPlanIndexes, residences.length];
   const planControls = (
     <StepControls previous={copy.previousPlan} next={copy.nextPlan}
-      onStep={(direction) => selectPlan((activePlan + direction + planCount) % planCount)} />
+      onStep={(direction) => selectPlan(planOrder[(planOrder.indexOf(activePlan) + direction + planOrder.length) % planOrder.length])} />
   );
   const primaryLinks = [
     ["development", copy.development],
@@ -556,8 +558,8 @@ export function CondoHome() {
           <div className={styles.shell}>
             <SectionHeading id="floor-plan-title" label={copy.floorPlans} align="center" />
             <div className={styles.planSwitch} role="group" aria-label={copy.floorPlans}>
-              {residences.map(({ id }, index) => (
-                <button key={id} type="button" aria-pressed={index === activePlan} onClick={() => selectPlan(index)}>
+              {floorPlanIndexes.map((index) => (
+                <button key={residences[index].id} type="button" aria-pressed={index === activePlan} onClick={() => selectPlan(index)}>
                   <span>{copy.residenceTypes[index].title}</span>
                 </button>
               ))}
