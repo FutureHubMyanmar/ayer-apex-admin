@@ -52,13 +52,15 @@ export default function UtilityBillsPage() {
     en: {
       title: "Utility Bills",
       subtitle: "Manage water, electricity, and other utility billings.",
-      reading: "Meter Reading",
+      type: "Type",
+      unit: "Unit",
       comingSoon: "Utility billing management is coming soon.",
     },
     mm: {
       title: "ယူတီလီတီဘေလ်များ",
       subtitle: "ရေ၊ မီးနှင့် အခြားယူတီလီတီဘေလ်များကို စီမံခန့်ခွဲပါ။",
-      reading: "မီတာဖတ်ချက်",
+      type: "အမျိုးအစား",
+      unit: "အခန်း",
       comingSoon: "ယူတီလီတီဘေလ်စီမံခန့်ခွဲမှုအား မကြာမီ ရရှိနိုင်တော့မည်ဖြစ်သည်။",
     },
   }[lang === "mm" ? "mm" : "en"];
@@ -73,7 +75,7 @@ export default function UtilityBillsPage() {
           Add New
         </Button>}
       />
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["type", "unit"], "reading", "amount", ["month", "dueDate"], "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", "type", "unit", "amount", ["month", "dueDate"], "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,
@@ -157,7 +159,7 @@ export default function UtilityBillsPage() {
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('type')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
-                    <span>Type / Unit</span>
+                    <span>{t.type}</span>
                     <Center>
                       {sortConfig?.key === 'type' ? (
                         sortConfig.direction === 'asc' ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />
@@ -168,7 +170,7 @@ export default function UtilityBillsPage() {
                   </Group>
                 </UnstyledButton>
               </Table.Th>
-              <Table.Th fw={700} fz="sm" c="white">{t.reading}</Table.Th>
+              <Table.Th fw={700} fz="sm" c="white">{t.unit}</Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
                 <UnstyledButton onClick={() => handleSort('amount')} style={{ width: '100%', color: 'inherit' }}>
                   <Group justify="space-between" wrap="nowrap">
@@ -214,13 +216,10 @@ export default function UtilityBillsPage() {
                     <ThemeIcon size="md" variant="light" color="cyan" radius="md">
                       <IconDroplet size={18} />
                     </ThemeIcon>
-                    <Stack gap={0}>
-                      <Text size="sm" fw={500}>{item.type}</Text>
-                      <Text size="xs" c="dimmed">Unit: {item.unit}</Text>
-                    </Stack>
+                    <Text size="sm" fw={500}>{item.type}</Text>
                   </Group>
                 </Table.Td>
-                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.reading}</Text></Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{item.unit ?? "-"}</Text></Table.Td>
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <Text size="sm" fw={700} c="cyan.7">{item.amount}</Text>
                 </Table.Td>

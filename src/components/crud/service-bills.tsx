@@ -4,9 +4,10 @@ import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
+import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useState } from "react";
 import Link from "next/link";
-import { ActionIcon, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { ActionIcon, Button, Group, Stack, Text } from "@mantine/core";
 import { IconEdit, IconEye, IconPlus, IconTrash } from "@tabler/icons-react";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -23,6 +24,9 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
   const mm = lang === "mm";
   const title = kind === "internet" ? (mm ? "အင်တာနက်ဘေလ်များ" : "Internet Bills")
     : (mm ? "ဖျော်ဖြေရေးဘေလ်များ" : "Entertainment Bills");
+  const subtitle = kind === "internet"
+    ? (mm ? "အခန်းအလိုက် အင်တာနက်ဝန်ဆောင်ခ၊ ပေးချေရမည့်ရက်နှင့် ဘေလ်အခြေအနေကို ကြည့်ရှုပါ။" : "Track internet charges, due dates, and payment status by unit.")
+    : (mm ? "အခန်းအလိုက် ဖျော်ဖြေရေးဝန်ဆောင်ခ၊ ပေးချေရမည့်ရက်နှင့် ဘေလ်အခြေအနေကို ကြည့်ရှုပါ။" : "Track entertainment service charges, due dates, and payment status by unit.");
   const crud = useCrud(kind + "-bills", undefined, false);
   const metadata = useMenuMetadata(kind + "-bills");
   const [status, setStatus] = useState("All");
@@ -58,12 +62,9 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
     ) },
   ];
   return <Stack gap="md">
-    <VisitorBreadcrumb />
     {crud.modal}
-    <Group justify="space-between">
-      <Title order={2}>{title}</Title>
-      <Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>
-    </Group>
+    <PageHeading breadcrumb={<VisitorBreadcrumb title={title} />} title={title} subtitle={subtitle}
+      action={<Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>} />
     <ResourceListPanel title={title} search={search} onSearchChange={value => { setSearch(value); setPage(1); }}
       filtersActive={filters.active} exportSource={{ rows: pageData.exportRows, columns: columns.map(col => col.key === "actions" ? null : col.key) }}
       filterTabs={{ value: status, onChange: value => { setStatus(value); setPage(1); },

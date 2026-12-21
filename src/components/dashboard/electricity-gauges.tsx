@@ -19,7 +19,7 @@ export const electricitySummaryQueryKey = ["electricity-summary"] as const;
 
 const messages = {
   en: {
-    live: "Live",
+    live: "Real Time",
     livePower: "Power Consumption",
     liveCost: "Electricity Bill",
     totalPower: "Total Power Consumption",

@@ -6,10 +6,12 @@ import { IconCalendarEvent, IconEdit, IconEye, IconTrash } from "@tabler/icons-r
 import { useState } from "react";
 import Link from "next/link";
 import { notifications } from "@mantine/notifications";
-import { ActionIcon, Alert, Group, SimpleGrid, Stack, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
+import { ActionIcon, Alert, Group, SimpleGrid, Stack, Text, TextInput, ThemeIcon } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -38,6 +40,8 @@ type BillsResponse = {
 };
 
 export default function BookingBillsPage() {
+  const { lang } = useTranslation();
+  const title = lang === "mm" ? "ဘွတ်ကင်ဘေလ်များ" : "Booking Bills";
   const client = useQueryClient();
   const [editing, setEditing] = useState<BookingBill | null>(null);
   const [deleting, setDeleting] = useState<BookingBill | null>(null);
@@ -136,8 +140,8 @@ export default function BookingBillsPage() {
   const total = data?.total ?? 0;
   const close = () => { if (!save.isPending) setEditing(null); };
   return <Stack gap="xl">
-    <VisitorBreadcrumb items={[{ label: "Billing & Finance", href: "/dashboard/overview/billing" }, { label: "Booking Bills" }]} />
-    <Title order={2}>Booking Bills</Title>
+    <PageHeading breadcrumb={<VisitorBreadcrumb title={title} />} title={title}
+      subtitle={lang === "mm" ? "အဆောက်အအုံဝန်ဆောင်မှုများ ကြိုတင်စာရင်းသွင်းခ၊ နှုန်းထားနှင့် ဘေလ်အခြေအနေကို ကြည့်ရှုပါ။" : "Review amenity booking charges, hourly rates, and billing status."} />
     <ResourceListPanel title="Booking Bills" search={search} onSearchChange={changeSearch}
       filterTabs={{ items: data?.tabs ?? [], value: kind, onChange: value => { setKind(value); setPage(1); } }}
       exportSource={{ columns: exportColumns, rows: async () => {

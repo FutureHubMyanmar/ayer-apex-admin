@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ActionIcon, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { IconEye } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
+import { PageHeading } from "@/components/admin-ui/page-heading";
+import { useTranslation } from "@/hooks/useTranslation";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -35,6 +37,8 @@ const columns: DataTableColumn<ParkingBill>[] = [
 ];
 
 export default function ParkingBillsPage() {
+  const { lang } = useTranslation();
+  const title = lang === "mm" ? "ကားပါကင်ဘေလ်များ" : "Parking Bills";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [q] = useDebouncedValue(search.trim(), 300);
@@ -54,8 +58,8 @@ export default function ParkingBillsPage() {
   const changeSearch = (value: string) => { setSearch(value); setPage(1); };
   const total = data?.total ?? 0;
   return <Stack gap="xl">
-    <VisitorBreadcrumb items={[{ label: "Billing & Finance", href: "/dashboard/overview/billing" }, { label: "Parking Bills" }]} />
-    <Title order={2}>Parking Bills</Title>
+    <PageHeading breadcrumb={<VisitorBreadcrumb title={title} />} title={title}
+      subtitle={lang === "mm" ? "ယာဉ်နံပါတ်အလိုက် ကားပါကင်ခနှင့် ဘေလ်အခြေအနေကို ကြည့်ရှုပါ။" : "Review parking charges and billing status by vehicle."} />
     <ResourceListPanel title="Parking Bills" search={search} onSearchChange={changeSearch}
       exportSource={{ columns: fields.map(([key]) => key), rows: async () => {
         const first = await load(1, 100);
