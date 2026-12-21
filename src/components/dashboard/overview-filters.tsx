@@ -33,11 +33,23 @@ type Props = {
   d: { buildings: Option[]; types: Option[] };
 });
 
+function reportingPeriods(today: string) {
+  const month = appDayjs(today).startOf("month");
+  const format = "YYYY-MM-DD";
+  return [
+    { value: "this", start: month.format(format), end: today },
+    { value: "last", start: month.subtract(1, "month").format(format), end: month.subtract(1, "day").format(format) },
+    { value: "six", start: month.subtract(5, "month").format(format), end: today },
+  ];
+}
+
 export function OverviewFilters(props: Props) {
   const { scope, mm, disabled: reportUnavailable, onExport } = props;
   // Keep the server's reporting period separate from the user's selection.
   const [defaults] = useState({ start: scope.start, end: scope.end });
-  const [dates, setDates] = useState({ start: "", end: "" });
+  const [dates, setDates] = useState(defaults);
+  const periods = reportingPeriods(defaults.end);
+  const selectedPeriod = periods.find(p => p.start === dates.start && p.end === dates.end);
   const levels = new Map<number, string>();
   if (!props.resident) {
     for (const f of props.d.floors) {
@@ -48,7 +60,8 @@ export function OverviewFilters(props: Props) {
   }
 
   function changeDates(next: Dates) {
-    setDates(next);
+    const cleared = !next.start && !next.end;
+    setDates(cleared ? defaults : next);
     if (Boolean(next.start) !== Boolean(next.end)) return;
     const range = next.start ? next : defaults;
     if (props.resident) props.setScope({ ...props.scope, ...range });
@@ -80,11 +93,28 @@ export function OverviewFilters(props: Props) {
   return <div className={s.filters}>
     <div className={s.dates}>
       <IconCalendarEvent aria-hidden />
-      <DatePickerInput className={s.dateField} aria-label="From Date" placeholder="From Date" clearable
+      <Select className={`${s.select} ${s.period}`}
+        aria-label={mm ? "အစီရင်ခံစာကာလ" : "Reporting period"}
+        placeholder={mm ? "စိတ်ကြိုက်ကာလ" : "Custom range"}
+        value={selectedPeriod?.value ?? null} allowDeselect={false}
+        data={[
+          { value: "this", label: mm ? "ယခုလ" : "This Month" },
+          { value: "last", label: mm ? "ပြီးခဲ့သည့်လ" : "Last Month" },
+          { value: "six", label: mm ? "နောက်ဆုံး ၆ လ" : "Last Six Months" },
+        ]}
+        onChange={value => {
+          const period = periods.find(p => p.value === value);
+          if (period) changeDates({ start: period.start, end: period.end });
+        }}
+      />
+      <span className={s.periodDivider} aria-hidden="true" />
+      <DatePickerInput className={s.dateField} aria-label="From Date" placeholder="From Date"
+        rightSection={<IconCalendarEvent aria-hidden />} rightSectionPointerEvents="none"
         value={dates.start ? toPickerDate(dates.start) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
         onChange={value => changeDates({ ...dates, start: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
       <span aria-hidden>~</span>
-      <DatePickerInput className={s.dateField} aria-label="To Date" placeholder="To Date" clearable
+      <DatePickerInput className={s.dateField} aria-label="To Date" placeholder="To Date"
+        rightSection={<IconCalendarEvent aria-hidden />} rightSectionPointerEvents="none"
         value={dates.end ? toPickerDate(dates.end) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
         onChange={value => changeDates({ ...dates, end: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
     </div>
@@ -102,6 +132,7 @@ export function OverviewFilters(props: Props) {
         value={props.scope.floor || "__all__"} onChange={value => props.setScope({ ...props.scope, floor: value === "__all__" ? "" : value ?? "" })}
         data={[{ value: "__all__", label: mm ? "အထပ်အားလုံး" : "All floors" }, ...Array.from(levels, ([level, name]) => ({ value: String(level), label: name }))]} />
     </div>}
-    <DashboardExportMenu mm={mm} onExport={exportReport} />
+    <DashboardExportMenu mm={mm} onExport={exportReport}
+      disabled={!dates.start || !dates.end || reportUnavailable} />
   </div>;
 }
