@@ -32,6 +32,7 @@ const highlights: Record<string, string[]> = {
   notices: ["audience", "expiresAt", "status"], broadcasts: ["channel", "audience", "status"],
   feedback: ["unit", "date", "status"],
 };
+const resourcesWithCardIcons = new Set(["amenities", "documents", "announcements", "notices", "broadcasts", "feedback"]);
 
 type Relation = { resource: string; title: string; filter: string; fields: string[]; path?: string };
 const relations: Record<string, Relation> = {
@@ -90,6 +91,7 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
   const back = dedicated ? list + "/" + encodeURIComponent(id) : recordUrl(resource, id, list);
   const editLink = `/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(back)}`;
   const booking = resource.endsWith("-bookings");
+  const showCardIcons = booking || resourcesWithCardIcons.has(resource);
   const relation = relations[resource];
   const panels = relation ? [relatedPanel(relation, row.id, back)] : [];
   if (resource === "amenities" && row.title) {
@@ -111,7 +113,7 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
         {!readOnly && resource !== "access-logs" && !!forms[resource]?.fields.length &&
           <Button component={Link} href={editLink} color="#b0163f" variant="light" leftSection={<IconEdit size={16} />}>Edit {title}</Button>}
       </>}
-      cards={keys.filter(key => row[key] != null).map(key => ({ label: caption(key),
+      cards={keys.filter(key => row[key] != null).map(key => ({ metric: showCardIcons ? key : undefined, label: caption(key),
         value: Array.isArray(row[key]) ? row[key].length : renderValue(row[key]) }))}
       panels={panels}>
       <SectionCard title={title + " Information"} variant="detail" iconTone="pink" icon={<IconInfoCircle size={18} />}>
