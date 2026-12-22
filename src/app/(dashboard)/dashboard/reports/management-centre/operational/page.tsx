@@ -18,7 +18,6 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
       <Metrics items={[
         ["Occupancy rate", percent(sum("occupied"), sum("units")), "Current unit status"],
         ["Occupied", sum("occupied"), "Units in use"],
-        ["Available", sum("available"), "Units ready for use"],
         ["Other statuses", sum("other"), "Including reserved units"],
       ]} />
       <Chart title={occupancy} note={"Unit status on " + today + ", regardless of the reporting month." + (withUnits.length > 10 ? " Chart shows the 10 largest towers." : "")}
@@ -29,13 +28,13 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
   }
   if (tab === maintenance && data.maintenance) {
     const rows = data.maintenance.map(r => ({ ...r, rate: percent(r.completed, r.requests) }));
-    const sum = (key: "requests" | "completed" | "cost" | "open" | "awaitingApproval") => rows.reduce((n,r) => n + r[key], 0);
+    const sum = (key: "requests" | "completed" | "open" | "awaitingApproval") => rows.reduce((n,r) => n + r[key], 0);
     return <>
       <Metrics items={[
         ["Requests", sum("requests"), "Opened this period"],
         ["Completion rate", percent(sum("completed"), sum("requests")), sum("completed") + " completed"],
         ["Open", sum("open"), sum("awaitingApproval") + " more awaiting approval"],
-        ["Recorded cost", sum("cost"), data.currency + " · requests only"],
+        ["Preventive schedules", data.preventiveSchedules ?? "—", tower ? "Tower assignment unavailable" : "Due this period · all towers"],
       ]} />
       <Chart title={maintenance} note={"Current status of requests raised in the period, excluding cancelled, declined and VIP visits." + (rows.length > 10 ? " Chart shows the 10 busiest categories." : "")}
         rows={rows.slice(0,10)} axis="category" series={[["completed","Completed",teal],["open","Open",amber],["awaitingApproval","Awaiting approval",blue]]} />

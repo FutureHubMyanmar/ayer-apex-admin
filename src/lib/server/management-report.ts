@@ -83,7 +83,7 @@ export async function reportScope(session: Session, input: Record<string, string
 
 export async function managementReport(session: Session, input: Record<string, string>, now = appDayjs()) {
   const { tower, last, end, start, from, until, buildings, selected } = await reportScope(session, input, now);
-  const [currency, rows, types, units, requests, visits] = await Promise.all([
+  const [currency, rows, types, units, requests, visits, preventiveSchedules] = await Promise.all([
     prisma.setting.findUnique({ where: { key: "currency-tax" }, select: { value: true } }),
     ledger(from, until, end, tower),
     utilityChargeNames(prisma),
@@ -94,6 +94,9 @@ export async function managementReport(session: Session, input: Record<string, s
         status: { notIn: ["Cancelled", "Declined"] }, unit: tower ? { buildingId: tower } : undefined },
     }) : null,
     traffic(from, until, tower),
+    canManageServices(session) && !tower
+      ? prisma.preventiveTask.count({ where: { nextDue: { gte: from, lt: until } } })
+      : null,
   ]);
   const occupancy = new Map([...selected].map(([id,tower]) => [id, { tower, units: 0, occupied: 0, available: 0, other: 0 }]));
   for (const group of units) {
@@ -118,6 +121,7 @@ export async function managementReport(session: Session, input: Record<string, s
     ...financialSummary(rows, end, selected, types),
     occupancy: [...occupancy.values()],
     maintenance: requests ? [...services.values()].map(row => ({ ...row, cost: row.cost / 100 })).sort((a,b) => b.requests - a.requests) : null,
+    preventiveSchedules,
     visitors: Array.from({ length: last.date() }, (_, i) => {
       const day = start.add(i, "day").format("YYYY-MM-DD");
       return days.get(day) ?? { day, checkIns: 0, checkOuts: 0, passes: 0, deliveries: 0 };

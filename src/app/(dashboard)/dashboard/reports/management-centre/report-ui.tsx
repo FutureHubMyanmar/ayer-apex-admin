@@ -81,7 +81,7 @@ export function Metrics({ items }: { items: [string, string | number, string][] 
     "Collected on these bills": "payments", Collected: "payments", "Cash received": "payments",
     Outstanding: "expenses", "Still due": "expenses", Overdue: "late-fees",
     "Occupancy today": "buildings", "Occupancy rate": "buildings", Occupied: "residents", Available: "units", "Other statuses": "units",
-    "Billing change": "financial-reports", "Collection rate": "financial-reports", Requests: "maintenance-requests", "Completion rate": "work-orders", Open: "work-orders", "Recorded cost": "expenses",
+    "Billing change": "financial-reports", "Collection rate": "financial-reports", Requests: "maintenance-requests", "Completion rate": "work-orders", Open: "work-orders", "Preventive schedules": "preventive-tasks",
     "Check-ins": "visitors", "Check-outs": "visitors", "Visitor passes": "visitor-passes", Deliveries: "deliveries",
   };
   const colors: NonNullable<OverviewCardData["iconColor"]>[] = ["blue", "green", "purple", "amber"];

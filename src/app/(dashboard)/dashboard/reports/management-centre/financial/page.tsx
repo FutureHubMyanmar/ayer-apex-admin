@@ -9,7 +9,7 @@ const byType = "Revenue & Collection by Bill Type";
 const monthly = "Monthly Revenue Comparison";
 const aging = "Outstanding & Aging Analysis";
 const tower = "Tower-wise Financial Performance";
-const tabs = [weekly, byType, monthly, aging, tower];
+const tabs = [byType, monthly, aging, tower];
 
 function Analysis({ data, scope, tab }: { data: Data; scope: string; tab: string }) {
   const latest = data.monthly.at(-1)!;
@@ -47,7 +47,7 @@ function Analysis({ data, scope, tab }: { data: Data; scope: string; tab: string
 }
 
 export default function FinancialReportsPage() {
-  const [tab, setTab] = useState(weekly);
+  const [tab, setTab] = useState(byType);
   return <ReportFrame reportTabs={() => <ReportTabs names={tabs} active={tab} onChange={setTab} />}>
     {(data, scope, query) => tab === aging
       ? <AgingReport key={query} data={data} scope={scope} query={query} />

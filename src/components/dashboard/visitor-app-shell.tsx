@@ -12,7 +12,7 @@ import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { loadMenuData } from "@/lib/client/menu-navigation";
@@ -92,6 +92,8 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const locale = lang === "mm" ? 1 : 0;
   function pagesFor(moduleKey: string) {
     const config = menuDashboards[moduleKey];
+    if (moduleKey === "reports" && config) return dashboardLinks(config, showIntegrations)
+      .map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href }));
     const extraPages = additionalPages[moduleKey] ?? [];
     return moduleKey === "visitors" ? visitorPages(session) : config ? [
       { en: "Overview", mm: "အကျဉ်းချုပ်", href: `/dashboard/overview/${moduleKey}` },
@@ -175,11 +177,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </button>
         {open && <div className={styles.children}>
           {pages.map(item => (
-            <Fragment key={item.href}>
-            {item.href === "/dashboard/reports/management-centre" && (
-              <span className={styles.groupLabel}>{locale ? "စီမံခန့်ခွဲမှု ဗဟိုဌာန" : "Management Centre"}</span>
-            )}
-            <Link href={item.href} className={styles.childLink}
+            <Link key={item.href} href={item.href} className={styles.childLink}
               aria-current={active && activePage === item.href ? "page" : undefined}
               onClick={event => {
                 setMobileOpen(false);
@@ -188,7 +186,6 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               <SubmenuIcon href={item.href} />
               <span>{localized(item)}</span>
             </Link>
-            </Fragment>
           ))}
         </div>}
       </div>

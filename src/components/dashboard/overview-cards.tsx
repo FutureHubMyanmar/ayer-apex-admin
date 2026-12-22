@@ -94,7 +94,7 @@ export function OverviewCard({ card, view, showChevron = false }: { card: Overvi
 export function OverviewCards({ cards, view, showChevron = false }: { cards: OverviewCardData[]; view?: string; showChevron?: boolean }) {
   return <div className={styles.container}>
     <div className={styles.grid} data-count={cards.length}>
-      {cards.map(card => <OverviewCard key={card.id ?? card.label} card={card} view={view} showChevron={showChevron} />)}
+      {cards.map((card, index) => <OverviewCard key={(card.id ?? "") + ":" + card.label + ":" + index} card={card} view={view} showChevron={showChevron} />)}
     </div>
   </div>;
 }
