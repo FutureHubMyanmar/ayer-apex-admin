@@ -37,7 +37,7 @@ const translations: Record<string,string> = {
   "Busiest day":"ဧည့်သည်အများဆုံးရက်","Peak hour":"ဧည့်သည်အများဆုံးအချိန်",
   "Invited visitors by floor":"အထပ်အလိုက် ဖိတ်ကြားဧည့်သည်များ","Visitor activity by unit":"အခန်းအလိုက် ဧည့်သည်များ",
   "Daily Visitor Trend":"နေ့အလိုက် ဧည့်သည်မှတ်တမ်း","Peak Hours":"အချိန်အလိုက် လာရောက်မှု",
-  "Face vs LPR":"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းအချိုး","Recent Visitors":"နောက်ဆုံးလာရောက်သူများ",
+  "Face vs LPR":"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းအချိုး","Recent VIP Visitors":"နောက်ဆုံးလာရောက်သော VIP ဧည့်သည်များ",
   "Visitor":"ဧည့်သည်","Method":"မှတ်တမ်းနည်းလမ်း","Time":"အချိန်","Status":"အခြေအနေ","Records":"မှတ်တမ်း",
   "No records for this period.":"ဤကာလအတွင်း မှတ်တမ်းမရှိပါ။",
 };
@@ -171,8 +171,8 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
           </div>
           <div className={o.visits}>
             <DashboardCard title={t("Face vs LPR")}><Distribution items={r.distribution}/></DashboardCard>
-            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Recent Visitors")}>
-              <ResponsiveDataTable emptyInTable label={t("Recent Visitors")} rows={r.recent} rowKey={v=>v.id}
+            <DashboardCard className={o.tablePanel} headerClassName={o.tableHeader} title={t("Recent VIP Visitors")}>
+              <ResponsiveDataTable emptyInTable label={t("Recent VIP Visitors")} rows={r.recent} rowKey={v=>v.id}
                 message={r.recent.length?undefined:empty} columns={[
                   {key:"name",label:t("Visitor"),render:v=><Link className={o.guest} href={"/dashboard/visitors/vip-visitor/"+v.id}>
                     <Avatar size={36} radius="sm" color="red" src={v.hasImage?"/api/vip-requests/"+v.id+"/image":null} alt=""/>{v.name}</Link>},
