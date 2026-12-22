@@ -108,7 +108,7 @@ function PassActions({ row, lang, onQr, onDelete }: {
   </div>;
 }
 
-export function VisitorRegistration() {
+export function VisitorRegistration({ initialStatus }: { initialStatus: "Active" | null }) {
   const { lang } = useTranslation();
   const t = words[lang];
   const crud = useCrud("visitor-passes", undefined, false);
@@ -122,7 +122,7 @@ export function VisitorRegistration() {
   const [passId, setPassId] = useState("");
   const [unit, setUnit] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(initialStatus);
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const visibility = useTableColumnVisibility("visitors.registration.passes.v3", registrationColumns, true, visibilityMigrations);
   const [page, setPage] = useState(1);

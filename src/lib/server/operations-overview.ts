@@ -1,5 +1,6 @@
 ﻿import type { Session } from "next-auth";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
+import { activeVisitorPassWhere } from "@/lib/visitor-dashboard";
 import { visitorNameFromImage } from "./vip-recognition";
 import { canManageServices, canReadServices, serviceRequestScope } from "@/lib/service-permissions";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,7 @@ type Count = [string, number];
 type Row = (string | number)[];
 type Grid = { headers: string[]; rows: Row[]; totals?: Row; message?: string };
 type Report = {
-  cards: { label: string; value: string | number; note?: string; href: string }[];
+  cards: { label: string; value: string | number; note?: string; href?: string }[];
   strip: [string,string | number][];
   distribution: Count[]; notes: string[];
 } & (
@@ -127,7 +128,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       registeredAt: { ...period, lte: now.toDate() },
       status: { notIn: ["Cancelled", "Declined", "Rejected"] },
     };
-    const [{names,bands,index,floorTable}, visits, records] = await Promise.all([
+    const [{names,bands,index,floorTable}, visits, records, passes, activePasses] = await Promise.all([
       layout,
       prisma.visitor.findMany({
         where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:where.status,unitId:{not:null}},
@@ -139,6 +140,9 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
           unitId:true, unit:{select:unitSelect}, vipIdentityId:true,
           vipIdentity:{select:{displayName:true}}, visitorImage:{select:{fileName:true,path:true}} },
       }),
+      prisma.visitorPass.count({ where: { createdAt: { ...period, lte: now.toDate() },
+        hostUnit: tower || floor ? { is: unit } : undefined } }),
+      prisma.visitorPass.count({ where: activeVisitorPassWhere(now.toDate()) }),
     ]);
     const visitorLabel=(v:(typeof records)[number])=>
       v.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(v.visitorImage?.fileName,v.vipIdentity?.displayName) || v.code;
@@ -166,12 +170,11 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
     }
     const days = new Map<string,number>();
     const hourly:Count[] = Array.from({length:24},(_,h)=>[String(h).padStart(2,"0")+":00",0]);
-    let face=0, lpr=0, pendingRequests=0, inProgress=0, completed=0;
+    let face=0, lpr=0, inProgress=0, completed=0;
     for(const record of records){
       if(record.unitId) add(record.unitId,record.unit,record.vipIdentityId??visitorLabel(record).toLowerCase());
       if(record.host==="Face") face++;
       if(record.host==="LPR") lpr++;
-      if(record.status==="Pending") pendingRequests++;
       if(record.status==="In Progress") inProgress++;
       if(record.status==="Completed") completed++;
       const time=formatAppTime(record.registeredAt,"YYYY-MM-DD HH:mm:ss");
@@ -197,10 +200,10 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
     const href="/dashboard/visitors/vip-visitor";
     return {kind:"visitors",
       cards:[
-        {label:"Total Visitor Records",value:records.length,href},
-        {label:"Walk-in Visitors",value:face,href},
-        {label:"Vehicle Visitors",value:lpr,href},
-        {label:"Pending Requests",value:pendingRequests,href},
+        {label:"Total Visitor Records",value:face+lpr+passes},
+        {label:"Walk-in Visitors",value:face,href:href+"?host=Face"},
+        {label:"Vehicle Visitors",value:lpr,href:href+"?host=LPR"},
+        {label:"Active Visitors",value:activePasses,href:"/dashboard/visitors/registration?status=Active"},
       ],
       strip:[["In progress",inProgress],["Completed",completed],["Busiest day",peak(daily)],["Peak hour",peak(hourly)]],
       floors:floorTable(),
@@ -213,8 +216,8 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         time:formatAppTime(v.registeredAt,"YYYY-MM-DD HH:mm:ss"),status:v.status,
         hasImage:!!v.visitorImage?.path && !v.visitorImage.path.startsWith("demo://"),
       })),
-      notes:["Cards and trends count VIP records. Floor totals use invited check-ins. Unit activity includes check-ins and VIP records. Walk-in = Face, Vehicle = LPR. Times are in Myanmar time.",
-        "Request statuses use the selected registration period. Tied peaks show the earliest day or hour."],
+      notes:["Total records combine VIP Face and LPR arrivals with visitor passes registered in the selected period and location. Active visitors are passes currently valid across the property.",
+        "Trends count VIP records. Floor totals use invited check-ins. Unit activity includes check-ins and VIP records. Times are in Myanmar time. Tied peaks show the earliest day or hour."],
     };
   }
   const report = await (kind === "maintenance" ? maintenance() : visitors());
