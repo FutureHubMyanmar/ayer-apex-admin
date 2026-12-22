@@ -29,7 +29,6 @@ function matrix(title: string, columns: string[], values: {label:string;counts:n
 
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0);
 const openStates = ["Done","Pending","Open","In Progress","Rework Requested","Overdue","Approved","Assigned"];
-const invited = ["Single Entry","Multiple Entry","Contractor","Invited"];
 const unitSelect = {unitNumber:true,buildingId:true,floor:{select:{level:true}},building:{select:{name:true}}} as const;
 
 export async function operationsOverview(session: Session, kind: Operation, input: Record<string,string>, now=appDayjs()) {
@@ -127,7 +126,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       registeredAt: { ...period, lte: now.toDate() },
       status: { notIn: ["Cancelled", "Declined", "Rejected"] },
     };
-    const [{names,bands,index,floorTable}, visits, records] = await Promise.all([
+    const [{names,bands,index,floorTable}, visits, records, invitations] = await Promise.all([
       layout,
       prisma.visitor.findMany({
         where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:where.status,unitId:{not:null}},
@@ -138,6 +137,10 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         select:{ id:true, code:true, registeredAt:true, status:true, host:true, description:true,
           unitId:true, unit:{select:unitSelect}, vipIdentityId:true,
           vipIdentity:{select:{displayName:true}}, visitorImage:{select:{fileName:true,path:true}} },
+      }),
+      prisma.visitorPass.findMany({
+        where: { createdAt: { ...period, lte: now.toDate() }, hostUnit: { is: unit } },
+        select: { hostUnit: { select: unitSelect } },
       }),
     ]);
     const visitorLabel=(v:(typeof records)[number])=>
@@ -152,16 +155,16 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       activity.set(id,item);
     };
     const floorCounts=new Map<string,number>();
-    for(const v of visits){
-      if(invited.includes(v.type)){
-        const level=v.unit?.floor?.level;
-        const i=index.get(v.unit?.buildingId??"");
-        if(level!==undefined&&level>=4&&i!==undefined){
-          bands.band(level).counts[i]++;
-          const key=names[i]+" · Floor "+level;
-          floorCounts.set(key,(floorCounts.get(key)??0)+1);
-        }
+    for(const invitation of invitations){
+      const level=invitation.hostUnit?.floor?.level;
+      const i=index.get(invitation.hostUnit?.buildingId??"");
+      if(level!==undefined&&i!==undefined){
+        bands.band(level).counts[i]++;
+        const key=names[i]+" · Floor "+level;
+        floorCounts.set(key,(floorCounts.get(key)??0)+1);
       }
+    }
+    for(const v of visits){
       add(v.unitId,v.unit,v.phone?.trim()||v.name.trim().toLowerCase());
     }
     const days = new Map<string,number>();
@@ -205,7 +208,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       strip:[["In progress",inProgress],["Completed",completed],["Busiest day",peak(daily)],["Peak hour",peak(hourly)]],
       floors:floorTable(),
       activity:{headers:["Unit","Tower","Floor","Visits","Unique visitors"],rows:[...activity.values()].sort((a,b)=>b.visits-a.visits||a.number.localeCompare(b.number)).slice(0,5).map(t=>[t.number,t.tower,t.floor,t.visits,t.people.size])},
-      highlight:top?top[0]+" · "+top[1]+" invited arrivals":undefined,
+      highlight:top?top[0]+" · "+top[1]+" invitations":undefined,
       daily,hourly,distribution,
       recent:records.slice(0,5).map(v=>({
         id:v.id, name:visitorLabel(v),
@@ -213,7 +216,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         time:formatAppTime(v.registeredAt,"YYYY-MM-DD HH:mm:ss"),status:v.status,
         hasImage:!!v.visitorImage?.path && !v.visitorImage.path.startsWith("demo://"),
       })),
-      notes:["Cards and trends count VIP records. Floor totals use invited check-ins. Unit activity includes check-ins and VIP records. Walk-in = Face, Vehicle = LPR. Times are in Myanmar time.",
+      notes:["Cards and trends count VIP records. Floor totals count visitor passes created in the selected period, including passes later revoked or expired. Unit activity includes check-ins and VIP records. Walk-in = Face, Vehicle = LPR. Times are in Myanmar time.",
         "Request statuses use the selected registration period. Tied peaks show the earliest day or hour."],
     };
   }
