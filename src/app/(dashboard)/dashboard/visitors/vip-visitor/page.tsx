@@ -6,10 +6,10 @@ import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ActionIcon, Group, Image, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ActionIcon, Group, Image, Select, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { IconEye, IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
@@ -23,15 +23,26 @@ const pageSize = DEFAULT_PAGE_SIZE;
 type VipRow = VipPage["rows"][number];
 
 export default function VipVisitorPage() {
+  return <Suspense fallback={<Text>Loading VIP visitors…</Text>}><VipVisitorRoute /></Suspense>;
+}
+
+function VipVisitorRoute() {
+  const host = useSearchParams().get("host");
+  const initialHost = host === "Face" || host === "LPR" ? host : null;
+  return <VipVisitorList key={initialHost ?? "all"} initialHost={initialHost} />;
+}
+
+function VipVisitorList({ initialHost }: { initialHost: "Face" | "LPR" | null }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [host, setHost] = useState<string | null>(initialHost);
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [query] = useDebouncedValue(search.trim(), 300);
   const [sort, setSort] = useState<DataTableSort>({
     key: "requestDateTime", direction: "desc",
   });
-  const filters = { sort: sort.key, direction: sort.direction, q: query, start: dateRange.startDate, end: dateRange.endDate };
+  const filters = { sort: sort.key, direction: sort.direction, q: query, host: host ?? "", start: dateRange.startDate, end: dateRange.endDate };
   const load = (number: number, size: number, signal?: AbortSignal) =>
     api<VipPage>("/api/vip-requests?" + new URLSearchParams({ ...filters, page: String(number), size: String(size) }), { signal });
   const { data, isLoading, isError } = useQuery({
@@ -96,9 +107,10 @@ export default function VipVisitorPage() {
       </Group>
       <ResourceListPanel exportSource={{ rows: exportRows, columns: [null, null, "code", "visitorName", "destination", "description", "status", "requestDateTime"] }}
         title="VIP Visitor List" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
-        <ListFilterPanel mb="xl" onReset={() => { dateRange.reset(); setSearch(""); setPage(1); }}>
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
+        <ListFilterPanel mb="xl" onReset={() => { dateRange.reset(); setSearch(""); setHost(null); setPage(1); }}>
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing="md">
             <TextInput label="Search" placeholder="Visitor ID, name, or location" leftSection={<IconSearch size={16} />} value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} />
+            <Select label="Host" placeholder="All hosts" data={["Face", "LPR"]} value={host} clearable onChange={value => { setHost(value); setPage(1); }} />
             <ListDateFields range={dateRange} />
           </SimpleGrid>
         </ListFilterPanel>

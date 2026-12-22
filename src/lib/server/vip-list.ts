@@ -53,7 +53,8 @@ function display(row: ListEntry) {
 
 // Match the displayed camera prefix, latest visible destination and assigned staff.
 // Group staff in PostgreSQL so search and export never load every task into Node.
-async function searchPage(session: Session, q: string, start: string | null, end: string | null, requested: number, size: number, ordering: Prisma.Sql) {
+async function searchPage(session: Session, filters: { q: string; host: string | null; start: string | null; end: string | null }, requested: number, size: number, ordering: Prisma.Sql) {
+  const { q, host, start, end } = filters;
   const manager = canManageServices(session);
   const scope = manager ? Prisma.empty : Prisma.sql`WHERE EXISTS (
     SELECT 1 FROM "Staff" s WHERE s."userId" = ${session.user.id} AND s.status = 'Active'
@@ -74,6 +75,7 @@ async function searchPage(session: Session, q: string, start: string | null, end
         ${hideParking ? Prisma.sql`AND NOT EXISTS (
           SELECT 1 FROM "WorkOrder" p WHERE p."vipId" = v.id AND p.location = 'Parking'
         )` : Prisma.empty}
+        ${host ? Prisma.sql`AND v.host = ${host}` : Prisma.empty}
         ${start ? Prisma.sql`AND v.registered_at >= ${appDayjs(start).toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
         ${end ? Prisma.sql`AND v.registered_at < ${appDayjs(end).add(1,"day").toDate()} AT TIME ZONE 'UTC'` : Prisma.empty}
     ), tasks AS (
@@ -125,12 +127,15 @@ export async function vipPage(session: Session, params: URLSearchParams) {
   const size = Number(params.get("size") ?? DEFAULT_PAGE_SIZE);
   const q = params.get("q")?.trim().toLowerCase() ?? "";
   const start = params.get("start"), end = params.get("end");
+  const host = params.get("host");
   if (!Number.isSafeInteger(requested) || requested < 1 || !Number.isInteger(size) || size < 1 || size > 100 ||
       (start && !validCalendarDate(start)) || (end && !validCalendarDate(end))) {
     throw new HttpError(400, "Invalid page or date");
   }
+  if (host && host !== "Face" && host !== "LPR") throw new HttpError(400, "Invalid VIP host");
   const where: Prisma.VipVisitorWhereInput = {
     ...vipRequestWhere(session),
+    host: host || undefined,
     registeredAt: {
       gte: start ? appDayjs(start).toDate() : undefined,
       lt: end ? appDayjs(end).add(1, "day").toDate() : undefined,
@@ -142,7 +147,7 @@ export async function vipPage(session: Session, params: URLSearchParams) {
   if (!field || !["asc", "desc"].includes(direction)) throw new HttpError(400, "Invalid VIP sort");
   const ordering = Prisma.sql`${field} ${direction === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`} NULLS LAST`;
   const search = q || key !== "requestDateTime" || direction === "asc"
-    ? await searchPage(session, q, start, end, requested, size, ordering) : null;
+    ? await searchPage(session, { q, host, start, end }, requested, size, ordering) : null;
   if (search) where.AND = { id: { in: search.ids } };
   const total = search?.total ?? await prisma.vipVisitor.count({ where });
   const page = Math.min(requested, Math.max(1, Math.ceil(total / size)));

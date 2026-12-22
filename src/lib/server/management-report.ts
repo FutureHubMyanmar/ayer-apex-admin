@@ -15,7 +15,8 @@ const filters = z.object({
 });
 
 function ledger(from: Date, until: Date, end: string, tower: string) {
-  const first = appDayjs(from).subtract(5, "month").toDate();
+  const first = Prisma.sql`(${appDayjs(from).subtract(5, "month").toDate()} AT TIME ZONE 'UTC')`;
+  const monthStart = Prisma.sql`(${from} AT TIME ZONE 'UTC')`;
   // Keep current invoices separate for category allocation. Earlier balances
   // only need an issue month and age. Cash is grouped by payment date.
   return prisma.$queryRaw<LedgerRow[]>`
@@ -23,15 +24,15 @@ function ledger(from: Date, until: Date, end: string, tower: string) {
       SELECT i.id, jsonb_agg(jsonb_build_object('description', x.description,
         'cents', x.quantity * x."unitPrice" * 100) ORDER BY x.id) AS items
       FROM issued i JOIN "InvoiceItem" x ON x."invoiceId" = i.id
-      WHERE i."issueDate" >= ${from} GROUP BY i.id
+      WHERE i."issueDate" >= ${monthStart} GROUP BY i.id
     ), grouped AS (
-      SELECT CASE WHEN "issueDate" >= ${from} THEN to_char("issueDate" + interval '06:30','YYYY-MM-DD')
+      SELECT CASE WHEN "issueDate" >= ${monthStart} THEN to_char("issueDate" + interval '06:30','YYYY-MM-DD')
                   WHEN "issueDate" >= ${first} THEN to_char("issueDate" + interval '06:30','YYYY-MM')
                   ELSE '' END AS day,
-        CASE WHEN "issueDate" >= ${from} THEN building END AS building,
+        CASE WHEN "issueDate" >= ${monthStart} THEN building END AS building,
         CASE WHEN remaining > 0 THEN ${end}::date - ("dueDate" + interval '06:30')::date END AS age,
-        CASE WHEN "issueDate" >= ${from} THEN category END AS category,
-        CASE WHEN "issueDate" >= ${from} AND key LIKE 'invoice:%' THEN key END AS invoice,
+        CASE WHEN "issueDate" >= ${monthStart} THEN category END AS category,
+        CASE WHEN "issueDate" >= ${monthStart} AND key LIKE 'invoice:%' THEN key END AS invoice,
         sum(amount * 100)::float8 AS billed, sum(remaining * 100)::float8 AS remaining, count(*)::int AS count
       FROM balances WHERE "issueDate" >= ${first} OR remaining > 0
       GROUP BY 1,2,3,4,5, (remaining > 0)
@@ -40,22 +41,24 @@ function ledger(from: Date, until: Date, end: string, tower: string) {
     FROM grouped LEFT JOIN lines ON invoice = 'invoice:' || lines.id
     UNION ALL
     SELECT to_char(date + interval '06:30','YYYY-MM'), NULL, NULL, NULL, 0, 0, 0, sum(amount * 100)::float8, NULL
-    FROM payments WHERE status = 'Completed' AND date >= ${first} AND date < ${until} GROUP BY 1`;
+    FROM payments WHERE status = 'Completed' AND date >= ${first} AND date < (${until} AT TIME ZONE 'UTC') GROUP BY 1`;
 }
 
 type Traffic = { day: string; checkIns: number; checkOuts: number; passes: number; deliveries: number };
 
 function traffic(from: Date, until: Date, tower: string) {
+  const start = Prisma.sql`(${from} AT TIME ZONE 'UTC')`;
+  const cutoff = Prisma.sql`(${until} AT TIME ZONE 'UTC')`;
   return prisma.$queryRaw<Traffic[]>`
     WITH events AS (
       SELECT "checkIn" AS dt, "unitId", 'entry' AS kind FROM "Visitor"
-        WHERE "checkIn" >= ${from} AND "checkIn" < ${until} AND status <> 'Cancelled'
+        WHERE "checkIn" >= ${start} AND "checkIn" < ${cutoff} AND status <> 'Cancelled'
       UNION ALL SELECT "checkOut", "unitId", 'exit' FROM "Visitor"
-        WHERE "checkOut" >= ${from} AND "checkOut" < ${until} AND status <> 'Cancelled'
+        WHERE "checkOut" >= ${start} AND "checkOut" < ${cutoff} AND status <> 'Cancelled'
       UNION ALL SELECT "validFrom", "hostUnitId", 'pass' FROM "VisitorPass"
-        WHERE "validFrom" >= ${from} AND "validFrom" < ${until} AND status NOT IN ('Cancelled','Rejected','Revoked')
+        WHERE "validFrom" >= ${start} AND "validFrom" < ${cutoff} AND status NOT IN ('Cancelled','Rejected','Revoked')
       UNION ALL SELECT arrival, "unitId", 'delivery' FROM "Delivery"
-        WHERE arrival >= ${from} AND arrival < ${until} AND status <> 'Cancelled'
+        WHERE arrival >= ${start} AND arrival < ${cutoff} AND status <> 'Cancelled'
     )
     SELECT to_char(dt + interval '06:30','YYYY-MM-DD') AS day,
       count(*) FILTER (WHERE kind='entry')::int AS "checkIns",

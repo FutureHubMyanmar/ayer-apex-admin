@@ -7,7 +7,7 @@ import { handle } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { queueRequestEmails } from "@/lib/server/request-email";
 import { notifyMaintenanceSubmitted } from "@/lib/server/maintenance-email";
-import { extractDeclineReason, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
+import { extractDeclineReason, isResidentReworkTask, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
 import { getServicePhotoUrls } from "@/lib/server/service-photos";
 import { taskPhotoFlags } from "@/lib/server/task-photo-links";
 
@@ -74,6 +74,7 @@ export const GET = handle(async (req: Request) => {
           technician: [...new Set(tasks.filter(task => task.status !== "Cancelled").map(task => task.assignedTo).filter(Boolean))].join(", ") || null,
           tasks,
           reworkReview: r.status === "Done" && r.workOrders.some(task => task.followUpOfId && task.status === "Completed"),
+          reworkInProgress: r.status === "In Progress" && r.workOrders.some(task => task.status === "In Progress" && isResidentReworkTask(task)),
           requestedAt: dt(r.date),
           doneAt: ["Done", "Completed"].includes(r.status) ? dt(r.updatedAt) : null,
           ...photos,

@@ -1,4 +1,5 @@
 import { appDayjs } from "@/lib/date-time";
+import { activeVisitorPassWhere } from "@/lib/visitor-dashboard";
 import type { Row } from "./resources/types";
 
 // Only fields whose displayed calendar day is the Myanmar day of this column.
@@ -25,6 +26,10 @@ export function billingStatusWhere(status: string, today: Date) {
 
 export function pushMenuFilters(resource: string, query: URLSearchParams, where: Row, today: Date) {
   const add = (condition: Row) => { where.AND = [...[where.AND ?? []].flat(), condition]; };
+  if (resource === "visitor-passes" && query.get("f.status") === "Active") {
+    add(activeVisitorPassWhere());
+    query.delete("f.status");
+  }
   if (resource === "visitor-passes" && query.has("f.code")) {
     const code = query.get("f.code")?.trim();
     if (code) add({ code: { contains: code.replace(/[\\%_]/g, char => "\\" + char), mode: "insensitive" } });

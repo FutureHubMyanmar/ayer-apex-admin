@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite as writeTask, updateStaffTask as updateTask, syncRequestStatus, serializeTask } from "../src/lib/server/service-workflow";
+import { prepareRequest, afterRequestWrite, prepareTask, afterTaskWrite as writeTask, updateStaffTask as updateTask, syncRequestStatus, serializeTask, residentReworkTitle, saveReworkStartNotification, REWORK_STARTED_NOTIFICATION } from "../src/lib/server/service-workflow";
 import { maintenanceResources } from "../src/lib/server/resources/maintenance";
 
 // Keep unit tests independent of the database and real push delivery.
@@ -246,6 +246,43 @@ test("complaint reopens completed request and retains completed assignment", asy
   assert.equal(followUp.followUpOfId, original.id);
   await f.update(followUp, { status: "Completed" });
   assert.equal(f.request.status, "Completed");
+});
+
+test("resident rework stays pending after assignment and records one start notification per task", async () => {
+  const f = fixture();
+  await f.approve();
+  for (const task of f.tasks) {
+    await f.update(task, { staffId: "employee" });
+    await f.update(task, { status: "Completed" });
+  }
+  const original = { ...f.tasks[0] };
+  f.request.status = "Rework Requested";
+  const followUp = await f.tx.workOrder.create({ data: {
+    requestId: f.request.id, followUpOfId: original.id, category: original.category,
+    task: residentReworkTitle(original.code, "Stain remains"),
+    complaintReason: "Stain remains", status: "Pending",
+  } });
+  await syncRequestStatus(f.tx, f.request.id);
+  assert.equal(f.request.status, "Rework Requested");
+  await f.update(followUp, { staffId: "manager" });
+  assert.equal(f.request.status, "Pending");
+  assert.equal(followUp.status, "Pending");
+  await updateStaffTask(f.tx, "manager", followUp.id, "In Progress");
+  assert.equal(f.request.status, "In Progress");
+  assert.deepEqual(f.tasks[0], original);
+
+  f.tx.notification.createMany = async ({ data, skipDuplicates }: any) => {
+    assert.equal(skipDuplicates, true);
+    if (f.notices.some(notice => notice.id === data.id)) return { count: 0 };
+    f.notices.push(data);
+    return { count: 1 };
+  };
+  const saveStart = () => saveReworkStartNotification(f.tx, followUp.id, f.request.id, f.request.code);
+  const first = await saveStart();
+  assert.equal(first?.id, `rework-start-${followUp.id}`);
+  assert.equal(first?.title, "Rework has started");
+  assert.equal(await saveStart(), null);
+  assert.equal(f.notices.filter(notice => notice.type === REWORK_STARTED_NOTIFICATION).length, 1);
 });
 
 test("reassigning unfinished work supersedes the old task without overwriting its owner", async () => {

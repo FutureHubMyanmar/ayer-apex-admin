@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   IconClipboardList, IconCircleCheck, IconFileDescription, IconAlertTriangle, IconClock,
-  IconIdBadge2, IconWalk, IconCar, IconCalendarEvent, IconTool,
+  IconIdBadge2, IconWalk, IconCar, IconCalendarEvent, IconTool, IconUserCheck,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
@@ -33,7 +33,7 @@ const translations: Record<string,string> = {
   "Service requests by location":"နေရာအလိုက် တောင်းဆိုမှုများ","Residential service requests":"လူနေခန်း ပြုပြင်ရန် တောင်းဆိုမှုများ",
   "Request status":"တောင်းဆိုမှုအခြေအနေ","Preventive maintenance":"ကြိုတင်ပြုပြင်ထိန်းသိမ်းမှု","Recurring issues":"ထပ်တလဲလဲဖြစ်သော ပြဿနာများ",
   "Total Visitor Records":"ဧည့်သည်မှတ်တမ်းစုစုပေါင်း","Walk-in Visitors":"လမ်းလျှောက်လာသူများ","Vehicle Visitors":"ကားဖြင့်လာသူများ",
-  "Pending Requests":"ဆောင်ရွက်ရန်ကျန်သော တောင်းဆိုချက်များ","In progress":"ဆောင်ရွက်ဆဲ",
+  "Active Visitors":"လက်ရှိ ဧည့်သည်များ","In progress":"ဆောင်ရွက်ဆဲ",
   "Busiest day":"ဧည့်သည်အများဆုံးရက်","Peak hour":"ဧည့်သည်အများဆုံးအချိန်",
   "Invited visitors by floor":"အထပ်အလိုက် ဖိတ်ကြားဧည့်သည်များ","Visitor activity by unit":"အခန်းအလိုက် ဧည့်သည်များ",
   "Daily Visitor Trend":"နေ့အလိုက် ဧည့်သည်မှတ်တမ်း","Peak Hours":"အချိန်အလိုက် လာရောက်မှု",
@@ -123,7 +123,7 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
   const data=query.data??initial;
   const r=data.report;
   const service=r.kind==="maintenance";
-  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCar,IconClock];
+  const icons=service?[IconClipboardList,IconCircleCheck,IconFileDescription,IconAlertTriangle,IconClock]:[IconIdBadge2,IconWalk,IconCar,IconUserCheck];
   const serviceColors = ["blue", "green", "amber", "red", "purple"] as const;
   const visitorColors = ["blue", "green", "purple", "teal"] as const;
   const empty=t("No records for this period.");
@@ -133,7 +133,7 @@ export function OperationsDashboard({initial,dates}:{initial:OperationsData; dat
       <header>
         <h1>{t(service?"Maintenance Dashboard":"Visitor Dashboard")}</h1>
         {service && <p>{mm?"ပြုပြင်ရန် တောင်းဆိုမှုများ၊ ရက်လွန်နေသော အလုပ်များနှင့် ကြိုတင်ထိန်းသိမ်းရေး အစီအစဉ်များကို ကြည့်ရှုပါ။":"Track service requests, overdue tasks and preventive maintenance."}</p>}
-        {!service && <p>{mm?"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းများ၊ လာရောက်ချိန်နှင့် ဆောင်ရွက်ရန်ကျန်သည့် တောင်းဆိုချက်များကို ကြည့်ရှုပါ။":"Review Face and LPR records, visitor trends and pending requests."}</p>}
+        {!service && <p>{mm?"မျက်နှာနှင့် ကားနံပါတ် မှတ်တမ်းများ၊ ရောက်ရှိချိန်နှင့် လက်ရှိ သက်တမ်းရှိ ဧည့်သည်ကတ်များကို ကြည့်ရှုပါ။":"Review Face and LPR records, visitor trends and active visitor passes."}</p>}
       </header>
       <OverviewFilters scope={scope} setScope={setScope} d={data} mm={mm}
         disabled={!valid||query.isError||query.isPlaceholderData} onExport={format=>download(data,scope,format)}/>

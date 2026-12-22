@@ -3,9 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money as fmtMoney } from "@/lib/server/format";
 import type { MobileResident } from "@/lib/server/mobile-auth";
-import { formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
+import { bookingStatusNotificationId, formatBookingNotificationCopy } from "@/lib/server/mobile-bookings";
 import { residentNoticeId, residentNoticeWhere } from "@/lib/server/resident-notices";
-import { completedFollowUpForReview, extractDeclineReason, reworkReviewNotificationId } from "@/lib/server/service-workflow";
+import { extractDeclineReason, isResidentReworkTask, REWORK_STARTED_NOTIFICATION, reworkReviewNotificationId } from "@/lib/server/service-workflow";
 
 export type MobileNotification = {
   id: string;
@@ -36,7 +36,7 @@ function effectivePublishedDate(date: Date, createdAt: Date): Date {
 export async function notificationsFor(r: MobileResident) {
   const since = dayjs().subtract(30, "day").toDate();
   const now = new Date();
-  const [announcements, notices, payments, bookings, feedback, requests, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
+  const [announcements, notices, payments, bookings, feedback, requests, reworkStarts, invoices, maintenanceFees, utilityBills, ctx] = await Promise.all([
     prisma.announcement.findMany({ where: { status: "Active" }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
     prisma.notice.findMany({ where: residentNoticeWhere(r, now), orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 30 }),
     prisma.payment.findMany({ where: { residentId: r.id, updatedAt: { gte: since }, status: { in: ["Completed", "Failed"] }, note: { contains: "mobile app" } }, orderBy: { updatedAt: "desc" }, take: 20 }),
@@ -57,11 +57,24 @@ export async function notificationsFor(r: MobileResident) {
               { status: { in: ["Cancelled", "Declined"] } },
             ],
           },
-          include: { unit: { select: { unitNumber: true } }, workOrders: completedFollowUpForReview },
+          include: {
+            unit: { select: { unitNumber: true } },
+            workOrders: {
+              where: { followUpOfId: { not: null }, status: { in: ["In Progress", "Completed"] } },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+              select: { id: true, followUpOfId: true, task: true, status: true },
+            },
+          },
           orderBy: { updatedAt: "desc" },
           take: 30,
         })
       : Promise.resolve([]),
+    r.unitId ? prisma.notification.findMany({
+      where: { type: REWORK_STARTED_NOTIFICATION, request: { unitId: r.unitId }, createdAt: { gte: since } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, title: true, message: true, createdAt: true },
+      take: 30,
+    }) : Promise.resolve([]),
     prisma.invoice.findMany({
       where: {
         OR: [{ residentId: r.id }, ...(r.unitId ? [{ unitId: r.unitId }] : [])],
@@ -121,7 +134,7 @@ export async function notificationsFor(r: MobileResident) {
     ...bookings.map((b) => {
       const copy = formatBookingNotificationCopy(b);
       return {
-        id: `bk-${b.id}-${b.status}`,
+        id: bookingStatusNotificationId(b.id, b.status),
         type: "booking" as const,
         title: copy.title,
         message: copy.message,
@@ -152,7 +165,12 @@ export async function notificationsFor(r: MobileResident) {
         date: appISOString(ub.createdAt),
       };
     }),
-    ...requests.map((m) => {
+    ...reworkStarts.map(event => ({
+      id: event.id, type: "request" as const, title: event.title, message: event.message,
+      date: appISOString(event.createdAt),
+    })),
+    ...requests.filter(m => !(m.status === "In Progress" &&
+      m.workOrders.some(task => task.status === "In Progress" && isResidentReworkTask(task)))).map((m) => {
       const rawUnit = m.unit?.unitNumber?.trim();
       const unitLabel = rawUnit
         ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
@@ -169,7 +187,7 @@ export async function notificationsFor(r: MobileResident) {
         };
       }
       if (m.status === "Done") {
-        const followUp = m.workOrders[0];
+        const followUp = m.workOrders.find(task => task.status === "Completed");
         return {
           id: followUp ? reworkReviewNotificationId(followUp.id) : `req-${m.id}-Done`,
           type: "request" as const,

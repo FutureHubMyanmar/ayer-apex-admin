@@ -5,8 +5,9 @@ import { appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 import { issueBookingBill } from "@/lib/server/booking-bill";
+import { bookingStatusLabel } from "@/lib/amenity-booking-status";
 import { isManagerStaff, requireStaff } from "@/lib/server/mobile-auth";
-import { formatBookingNotificationCopy, serializeBooking } from "@/lib/server/mobile-bookings";
+import { bookingStatusNotificationId, formatBookingNotificationCopy, serializeBooking } from "@/lib/server/mobile-bookings";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import {
   afterRequestWrite,
@@ -124,6 +125,7 @@ export const GET = handle(async (req: Request) => {
     const unitLabel = building && unitNum ? `${building} · Unit ${unitNum}` : unitNum ? `Unit ${unitNum}` : null;
     return {
       ...base,
+      status: bookingStatusLabel(base.status),
       kind: b.kind,
       residentName: b.resident?.name ?? null,
       residentPhone: b.resident?.phone ?? null,
@@ -181,14 +183,14 @@ const patchBody = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("booking"),
     id: z.string().min(1),
-    action: z.enum(["approve", "reject"]),
+    action: z.enum(["approve", "cancel", "reject"]),
   }),
 ]);
 
 /**
  * Lets a Manager on mobile:
  * - Approve a MaintenanceRequest and assign it to an active Servicer
- * - Approve (Confirmed) or Reject (Rejected) a Pending AmenityBooking
+ * - Approve or cancel a Pending AmenityBooking
  */
 export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireStaff(req);
@@ -198,8 +200,8 @@ export const PATCH = handle(async (req: Request) => {
   const input = patchBody.parse(await req.json());
 
   if (input.kind === "booking") {
-    const nextStatus = input.action === "approve" ? "Confirmed" : "Rejected";
-    const updated = await prisma.$transaction(async (tx) => {
+    const nextStatus = input.action === "approve" ? "Approved" : "Cancelled";
+    const { booking: updated, changed } = await prisma.$transaction(async (tx) => {
       const existing = await tx.amenityBooking.findUnique({
         where: { id: input.id },
         include: {
@@ -208,22 +210,21 @@ export const PATCH = handle(async (req: Request) => {
         },
       });
       if (!existing) throw new HttpError(404, "Booking not found");
-      if (["Cancelled", "Completed"].includes(existing.status)) {
+      const previousStatus = bookingStatusLabel(existing.status);
+      if (previousStatus === nextStatus) return { booking: existing, changed: false };
+      if (["Cancelled", "Completed"].includes(previousStatus)) {
         throw new HttpError(400, "Closed bookings cannot be updated");
       }
 
       const saved = await tx.amenityBooking.update({
-        where: { id: existing.id },
+        where: { id: existing.id, status: existing.status },
         data: { status: nextStatus },
       });
-      if (nextStatus === "Confirmed") await issueBookingBill(tx, saved.id);
+      if (nextStatus === "Approved") await issueBookingBill(tx, saved.id);
 
       const now = new Date();
       const unitNum = existing.unit?.unitNumber?.trim();
-      const title =
-        nextStatus === "Confirmed"
-          ? `Booking confirmed (${saved.code})`
-          : `Booking rejected (${saved.code})`;
+      const title = `Booking ${nextStatus.toLowerCase()} (${saved.code})`;
       const message = `${saved.room} booking${existing.resident?.name ? ` for ${existing.resident.name}` : ""}${unitNum ? ` (Unit ${unitNum})` : ""} was ${nextStatus.toLowerCase()} by ${staff.name}.`;
 
       const users = await tx.user.findMany({
@@ -245,10 +246,10 @@ export const PATCH = handle(async (req: Request) => {
           },
         });
       }
-      return saved;
+      return { booking: saved, changed: true };
     });
 
-    if (updated.residentId) {
+    if (changed && updated.residentId) {
       const copy = formatBookingNotificationCopy(updated);
       void (async () => {
         const token = await getResidentFcmToken(updated.residentId!);
@@ -258,8 +259,9 @@ export const PATCH = handle(async (req: Request) => {
           title: copy.title,
           body: copy.message,
           data: {
-            type: "BOOKING_UPDATED",
+            type: "BOOKING_STATUS_UPDATED",
             recipientRole: "resident",
+            notificationId: bookingStatusNotificationId(updated.id, updated.status),
             bookingId: updated.id,
             bookingCode: updated.code,
             status: updated.status,
@@ -271,7 +273,7 @@ export const PATCH = handle(async (req: Request) => {
     return NextResponse.json({
       id: updated.id,
       code: updated.code,
-      status: updated.status,
+      status: bookingStatusLabel(updated.status),
     });
   }
 
@@ -344,14 +346,14 @@ export const PATCH = handle(async (req: Request) => {
       await afterTaskWrite(tx, updatedWo, beforeSnapshot, undefined, staff.id);
     }
 
-    await tx.maintenanceRequest.update({
+    const assignedRequest = await tx.maintenanceRequest.update({
       where: { id: currentRequest.id },
       data: { staffId: targetServicer.id },
     });
 
     return {
       id: currentRequest.id,
-      status: currentRequest.status,
+      status: assignedRequest.status,
       approved: true,
       assignedTo: targetServicer.name,
     };
