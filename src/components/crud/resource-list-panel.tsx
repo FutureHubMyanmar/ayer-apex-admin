@@ -19,7 +19,7 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, showExport = true, showSearch = true, showColumns = true, filtersActive = false, onFiltersOpenChange }: {
+export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, showExport = true, showSearch = true, showColumns = true, filtersActive = false, onFiltersOpenChange, defaultFiltersOpen = false, defaultSearchOpen = false }: {
   exportSource: ListSource;
   title: string;
   subtitle?: string;
@@ -33,10 +33,12 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   showColumns?: boolean;
   filtersActive?: boolean;
   onFiltersOpenChange?: (open: boolean) => void;
+  defaultFiltersOpen?: boolean;
+  defaultSearchOpen?: boolean;
   children: ReactNode;
 }) {
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(defaultFiltersOpen);
+  const [searchOpen, setSearchOpen] = useState(defaultSearchOpen);
   const [columns, setColumns] = useState<{ index: number; label: string }[]>([]);
   const pathname = usePathname();
   const { lang } = useTranslation();

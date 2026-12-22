@@ -280,6 +280,8 @@ export default function DashboardDetails() {
       <ResourceListPanel
         title="Active Visitors"
         subtitle="Valid visitor passes and open VIP visits"
+        defaultFiltersOpen
+        defaultSearchOpen
         exportSource={{ rows: sortedVisitors, columns: [["passNo", "name"], "host", "phone", "type"] }}
         search={visitorSearch}
         onSearchChange={value => { setVisitorSearch(value); setPage(1); }}
