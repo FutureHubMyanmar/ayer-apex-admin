@@ -1,9 +1,10 @@
 import type { Worksheet } from "exceljs";
+import { exportPrimaryRed } from "./export-brand";
 
 type Cells = (string | number)[];
 export type Table = { name: string; columns: Cells; rows: Cells[] };
 
-export function styleExcelTable(sheet: Worksheet, { name, columns, rows }: Table) {
+export function styleExcelTable(sheet: Worksheet, { name, columns, rows }: Table, headerRow: number) {
   const summary = name === "Summary";
   const widths = columns.map((label, index) => {
     const min = summary ? 19 : 15;
@@ -12,9 +13,10 @@ export function styleExcelTable(sheet: Worksheet, { name, columns, rows }: Table
   });
   widths.forEach((width, i) => { sheet.getColumn(i + 1).width = width; });
   sheet.eachRow((row, number) => {
-    const isHeader = number === 1;
+    if (number < headerRow) return;
+    const isHeader = number === headerRow;
     const total = !isHeader && row.getCell(1).value === "Total";
-    const fill = isHeader ? "FFE3EDF6" : total ? "FFE1F2EF" : number % 2 ? "FFF4F7FA" : "FFFFFFFF";
+    const fill = isHeader ? exportPrimaryRed : total ? "FFE1F2EF" : (number - headerRow) % 2 ? "FFFFFFFF" : "FFF4F7FA";
     let lines = 1;
     for (let i = 0; i < columns.length; i++) {
       const cell = row.getCell(i + 1);
@@ -25,10 +27,10 @@ export function styleExcelTable(sheet: Worksheet, { name, columns, rows }: Table
       cell.font = {
         name: wide ? "Myanmar Text" : "Calibri", size: summary && numeric ? 13 : 11,
         bold: isHeader || total || (summary && numeric),
-        color: { argb: isHeader ? "FF16344F" : total || (summary && numeric) ? "FF10675F" : "FF263B50" },
+        color: { argb: isHeader ? "FFFFFFFF" : total || (summary && numeric) ? "FF10675F" : "FF263B50" },
       };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
-      cell.border = { bottom: { style: "thin", color: { argb: isHeader ? "FF91ADC6" : "FFE1E8EF" } } };
+      cell.border = { bottom: { style: "thin", color: { argb: isHeader ? exportPrimaryRed : "FFE1E8EF" } } };
       cell.alignment = { vertical: "middle", horizontal: numeric ? "right" : "left", indent: 1, wrapText: !numeric };
       if (numeric && !/^(year|floor|hour|code|unit)$/i.test(String(columns[i]))) {
         cell.numFmt = Number.isInteger(cell.value) ? "#,##0" : "#,##0.00########";
