@@ -9,6 +9,7 @@ import { OverviewCards } from "./overview-cards";
 import { DashboardCard } from "./dashboard-card";
 import { ResponsiveDataTable, type DataTableColumn } from "@/components/admin-ui/responsive-data-table";
 import { DashboardExportMenu } from "./dashboard-export-menu";
+import { extendedReportingPeriods } from "./extended-reporting-periods";
 import controls from "./overview-filters.module.css";
 import overview from "./overview-style.module.css";
 import s from "./booking-summary.module.css";
@@ -35,19 +36,24 @@ export function BookingFilters({ mm, today, scheduled, data, filters, setFilters
   statuses?: Record<string, string>;
 }) {
   const [draft, setDraft] = useState<Range | null>(null);
+  const [chosenPeriod, setChosenPeriod] = useState<number | null>(null);
   const dates = draft ?? range;
   const current = monthRange(today);
   const previous = monthRange(appDayjs(today).subtract(1, "month").format("YYYY-MM-DD"));
   const nextEnd = appDayjs(today).add(1, "month").endOf("month").format("YYYY-MM-DD");
-  const presets = [current, previous, { start: today, end: today }, { start: current.start, end: nextEnd }];
-  const selected = presets.findIndex(p => p.start === dates.start && p.end === dates.end);
-  function change(next: Range) {
+  const extended = extendedReportingPeriods(today, mm);
+  const presets = [current, previous, { start: today, end: today }, { start: current.start, end: nextEnd }, ...extended];
+  const matchesDates = (p: Range) => p.start === dates.start && p.end === dates.end;
+  const selected = chosenPeriod !== null && matchesDates(presets[chosenPeriod])
+    ? chosenPeriod : presets.findIndex(matchesDates);
+  function change(next: Range, period: number | null = null) {
     if (!next.start || !next.end || next.start > next.end || next.end > appDayjs(next.start).add(1, "year").format("YYYY-MM-DD")) {
       setDraft(next);
       return;
     }
     setDraft(null);
-    onRange(next);
+    setChosenPeriod(period);
+    onRange({ start: next.start, end: next.end });
   }
   const labels = {
     tower: mm ? "တာဝါအားလုံး" : "All resident towers",
@@ -68,12 +74,16 @@ export function BookingFilters({ mm, today, scheduled, data, filters, setFilters
   return <div className={`${controls.filters} ${s.filters}`}>
     <div className={controls.dates}>
       <IconCalendarEvent aria-hidden />
-      <select aria-label="Period" value={selected} onChange={e => change(presets[Number(e.target.value)])}>
+      <select aria-label="Period" value={selected} onChange={e => {
+        const period = Number(e.target.value);
+        change(presets[period], period);
+      }}>
         <option value={-1} disabled>{mm ? "သတ်မှတ်ကာလ" : "Custom"}</option>
         <option value={0}>{mm ? "ယခုလ" : "This month"}</option>
         <option value={1}>{mm ? "ပြီးခဲ့သည့်လ" : "Last month"}</option>
         <option value={2}>{mm ? "ယနေ့" : "Today"}</option>
         <option value={3}>{mm ? "ယခုလနှင့် နောက်လ" : "This & next month"}</option>
+        {extended.map((period, index) => <option key={period.value} value={index + 4}>{period.label}</option>)}
       </select>
       {(["start", "end"] as const).map(key => <input key={key} aria-label={key === "start" ? "Start date" : "End date"}
         type="date" value={dates[key]} onChange={e => change({ ...dates, [key]: e.target.value })} />)}

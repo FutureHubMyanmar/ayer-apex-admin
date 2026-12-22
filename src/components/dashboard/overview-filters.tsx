@@ -9,6 +9,7 @@ import type { ExportFormat } from "@/lib/client/dashboard-export";
 import { notifications } from "@mantine/notifications";
 import { IconBuildingSkyscraper, IconCalendarEvent, IconStack2, IconUsers } from "@tabler/icons-react";
 import { DashboardExportMenu } from "./dashboard-export-menu";
+import { extendedReportingPeriods } from "./extended-reporting-periods";
 import s from "./overview-filters.module.css";
 
 type Dates = { start: string; end: string };
@@ -33,13 +34,16 @@ type Props = {
   d: { buildings: Option[]; types: Option[] };
 });
 
-function reportingPeriods(today: string) {
+function reportingPeriods(today: string, mm: boolean) {
   const month = appDayjs(today).startOf("month");
   const format = "YYYY-MM-DD";
+  const [threeMonths, thisYear] = extendedReportingPeriods(today, mm);
   return [
-    { value: "this", start: month.format(format), end: today },
-    { value: "last", start: month.subtract(1, "month").format(format), end: month.subtract(1, "day").format(format) },
-    { value: "six", start: month.subtract(5, "month").format(format), end: today },
+    { value: "this", label: mm ? "ယခုလ" : "This Month", start: month.format(format), end: today },
+    { value: "last", label: mm ? "ပြီးခဲ့သည့်လ" : "Last Month", start: month.subtract(1, "month").format(format), end: month.subtract(1, "day").format(format) },
+    threeMonths,
+    { value: "six", label: mm ? "နောက်ဆုံး ၆ လ" : "Last Six Months", start: month.subtract(5, "month").format(format), end: today },
+    thisYear,
   ];
 }
 
@@ -48,8 +52,10 @@ export function OverviewFilters(props: Props) {
   // Keep the server's reporting period separate from the user's selection.
   const [defaults] = useState({ start: scope.start, end: scope.end });
   const [dates, setDates] = useState(defaults);
-  const periods = reportingPeriods(defaults.end);
-  const selectedPeriod = periods.find(p => p.start === dates.start && p.end === dates.end);
+  const [chosenPeriod, setChosenPeriod] = useState<string | null>(null);
+  const periods = reportingPeriods(defaults.end, mm);
+  const matchingPeriods = periods.filter(p => p.start === dates.start && p.end === dates.end);
+  const selectedPeriod = matchingPeriods.find(p => p.value === chosenPeriod) ?? matchingPeriods[0];
   const levels = new Map<number, string>();
   if (!props.resident) {
     for (const f of props.d.floors) {
@@ -59,8 +65,9 @@ export function OverviewFilters(props: Props) {
     }
   }
 
-  function changeDates(next: Dates) {
+  function changeDates(next: Dates, period: string | null = null) {
     const cleared = !next.start && !next.end;
+    setChosenPeriod(period);
     setDates(cleared ? defaults : next);
     if (Boolean(next.start) !== Boolean(next.end)) return;
     const range = next.start ? next : defaults;
@@ -97,14 +104,10 @@ export function OverviewFilters(props: Props) {
         aria-label={mm ? "အစီရင်ခံစာကာလ" : "Reporting period"}
         placeholder={mm ? "စိတ်ကြိုက်ကာလ" : "Custom range"}
         value={selectedPeriod?.value ?? null} allowDeselect={false}
-        data={[
-          { value: "this", label: mm ? "ယခုလ" : "This Month" },
-          { value: "last", label: mm ? "ပြီးခဲ့သည့်လ" : "Last Month" },
-          { value: "six", label: mm ? "နောက်ဆုံး ၆ လ" : "Last Six Months" },
-        ]}
+        data={periods.map(({ value, label }) => ({ value, label }))}
         onChange={value => {
           const period = periods.find(p => p.value === value);
-          if (period) changeDates({ start: period.start, end: period.end });
+          if (period) changeDates({ start: period.start, end: period.end }, period.value);
         }}
       />
       <span className={s.periodDivider} aria-hidden="true" />
