@@ -57,7 +57,6 @@ function splitBill(row: LedgerRow, types: Map<string, string>) {
 export function financialSummary(rows: LedgerRow[], end: string, buildings: Map<string, string>, types: Map<string, string>) {
   const last = appDayjs(end);
   const start = last.startOf("month");
-  const selected = start.format("YYYY-MM");
   const monthly = Array.from({ length: 6 }, (_, i) => ({
     month: start.subtract(5 - i, "month").format("YYYY-MM"), ...totals(), cash: 0,
   }));
@@ -88,8 +87,8 @@ export function financialSummary(rows: LedgerRow[], end: string, buildings: Map<
       outstanding += row.remaining;
       if (age != null && age > 0) overdue += row.remaining;
     }
-    if (!row.count || !row.day.startsWith(selected)) continue;
-    const week = weekByDay.get(row.day)!;
+    const week = weekByDay.get(row.day);
+    if (!row.count || !week) continue;
     add(week, row.count, row.billed, row.remaining);
     const id = row.building ?? "";
     const tower = towers.get(id) ?? { tower: "Unassigned", ...totals() };
