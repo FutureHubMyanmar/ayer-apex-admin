@@ -73,7 +73,8 @@ export function RegisterForm() {
   if (pending) {
     return (
       <Stack>
-        <Alert color="teal" icon={<IconCheck size={16} />} title="Account created">
+        <Alert color="teal" icon={<IconCheck size={16} />} title="Account created"
+          classNames={{ message: styles.approvalMessage }}>
           Your account is waiting for an administrator to activate it. You can sign in once it is approved.
         </Alert>
         <Button component={Link} href="/login" size="lg" className={styles.submit}>Back to sign in</Button>

@@ -66,6 +66,10 @@
   color: #ffc2cb;
 }
 
+.panel .approvalMessage {
+  color: #a7f3b9;
+}
+
 .panel .password,
 .panel .icon,
 .panel .toggle {
