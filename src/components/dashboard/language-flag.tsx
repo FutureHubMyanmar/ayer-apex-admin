@@ -1,15 +1,15 @@
 /** Bundled inline flags also work offline and cannot fail as image requests. */
-export function LanguageFlag({ language, size = 24 }: { language: "en" | "mm"; size?: number }) {
+export function LanguageFlag({ language, size = 28 }: { language: "en" | "mm"; size?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox={language === "mm" ? "0 0 180 120" : "0 0 190 100"}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMid meet"
       width={size}
       height={size}
       role="img"
       aria-label={language === "mm" ? "Myanmar" : "English"}
-      style={{ display: "block", flexShrink: 0, borderRadius: "50%", overflow: "hidden" }}
+      style={{ display: "block", flexShrink: 0, overflow: "hidden" }}
     >
       {language === "mm" ? <>
         <rect width="180" height="40" fill="#fecb00" />

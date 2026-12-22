@@ -133,9 +133,11 @@ button.moduleLink { width: 100%; min-height: 40px; height: auto; padding-block: 
 .utilities { gap: 12px; flex-shrink: 0; }
 .clock { display: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; font: 500 12px/16px var(--ayer-ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clock svg { color: #5d5f5f; }
-.utilities .language, .headerLeft .mobileMenu { display: inline-grid; place-items: center; border: 1px solid #e2e2e2; background: #f6f6f6; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; color: #1a1c1c; }
-.utilities .language { width: 32px; height: 32px; border-radius: 50%; }
-.bell :global(.mantine-ActionIcon-root) { background: #f6f6f6; border: 1px solid #e2e2e2; border-radius: 50%; color: #1a1c1c; width: 32px; height: 32px; }
+.headerLeft .mobileMenu { display: inline-grid; place-items: center; border: 1px solid #e2e2e2; background: #f6f6f6; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; color: #1a1c1c; }
+.utilities .language { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding-inline: 8px; border: 1px solid #e2e2e2; border-radius: 999px; color: #1a1c1c; font: 600 12px/16px var(--ayer-ui-font); white-space: nowrap; }
+.utilities .language, .bell :global(.mantine-ActionIcon-root) { background: #f6f6f6; }
+.utilities .language:hover { background: #ededed; }
+.bell :global(.mantine-ActionIcon-root) { border: 1px solid #e2e2e2; border-radius: 50%; color: #1a1c1c; width: 32px; height: 32px; }
 .bell :global(.mantine-ActionIcon-root) svg { width: 18px; height: 18px; }
 .bell :global(.mantine-Indicator-indicator) { background: #b0163f; }
 .utilities .account { display: flex; align-items: center; gap: 8px; padding: 0 0 0 8px; border: 0; border-left: 1px solid #e2e2e2; background: none; color: #1a1c1c; font: 600 14px var(--ayer-ui-font); cursor: pointer; }
