@@ -29,6 +29,31 @@ export function reworkReviewNotificationId(taskId: string) {
   return `rework-review-${taskId}`;
 }
 
+const residentReworkPrefix = "Rework for ";
+
+export function residentReworkTitle(taskCode: string, reason: string) {
+  return `${residentReworkPrefix}${taskCode}: ${reason}`;
+}
+
+export function isResidentReworkTask(task: { followUpOfId?: string | null; task?: string | null }) {
+  return Boolean(task.followUpOfId && task.task?.startsWith(residentReworkPrefix));
+}
+
+export const REWORK_STARTED_NOTIFICATION = "RESIDENT_REWORK_STARTED";
+
+export async function saveReworkStartNotification(tx: Tx, taskId: string, requestId: string, requestCode: string) {
+  const event = {
+    id: `rework-start-${taskId}`,
+    title: "Rework has started",
+    message: `The servicer has started rework on your service request ${requestCode}.`,
+  };
+  const { count } = await tx.notification.createMany({
+    data: { ...event, requestId, code: await nextCode(tx, "NOT"), type: REWORK_STARTED_NOTIFICATION },
+    skipDuplicates: true,
+  });
+  return count ? event : null;
+}
+
 function staffIdsFor(task?: Row | null): string[] {
   const ids = (task?.assignees ?? []).map((assignee: { staffId: string }) => assignee.staffId);
   return [...new Set<string>(task?.staffId ? [task.staffId, ...ids] : ids)];
@@ -296,9 +321,13 @@ export async function syncRequestStatus(tx: Tx, requestId: string) {
     task.followUpOfId && task.status === "Pending" && !task.staffId && !task.technicianId && !task.department,
   );
   if (waitingForReworkAssignment) return;
+  // The completed work belongs to the previous attempt until the assigned rework starts.
+  const pendingResidentRework = active.some(t => t.status === "Pending" && isResidentReworkTask(t));
+  const workInProgress = active.some(t => t.status === "In Progress");
+  const hasCompletedWork = active.some(t => t.status === "Completed");
   const status = allTasksDone
     ? (requiresResidentApproval && request.status !== "Completed" ? "Done" : "Completed")
-    : active.some(t => t.status === "In Progress" || t.status === "Completed") ? "In Progress" : "Pending";
+    : workInProgress || (!pendingResidentRework && hasCompletedWork) ? "In Progress" : "Pending";
   await tx.maintenanceRequest.update({ where: { id: requestId }, data: { status } });
 }
 

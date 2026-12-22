@@ -7,6 +7,7 @@ import { handle, HttpError } from "@/lib/server/session";
 import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 import { rolePermissions } from "@/lib/service-permissions";
+import { residentReworkTitle } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
       await tx.workOrder.create({ data: {
         code: await nextCode(tx, "WO"), requestId: existing.id, followUpOfId: task.id,
         category: task.category, priority: task.priority, location: task.location,
-        task: `Rework for ${task.code}: ${review.reason}`, complaintReason: review.reason, status: "Pending",
+        task: residentReworkTitle(task.code, review.reason), complaintReason: review.reason, status: "Pending",
       } });
     }
 

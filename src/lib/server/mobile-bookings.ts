@@ -2,6 +2,10 @@ import { isBbqFacility } from "@/lib/bbq-facility";
 import { d, tm } from "@/lib/server/format";
 import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 
+export function bookingStatusNotificationId(bookingId: string, status: string) {
+  return `bk-${bookingId}-${status}`;
+}
+
 /**
  * Amenity bookings are grouped by kind on the admin side (Gym / Pool / Meeting / BBQ / Event
  * pages). A mobile booking picks its kind from the amenity's name and stores the amenity

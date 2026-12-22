@@ -7,7 +7,7 @@ import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { d, dt } from "@/lib/server/format";
 import { handle, HttpError } from "@/lib/server/session";
-import { completedFollowUpForReview, reworkReviewNotificationId, serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
+import { completedFollowUpForReview, isResidentReworkTask, reworkReviewNotificationId, saveReworkStartNotification, serializeTask, taskAssignedTo, taskStaffInclude, updateStaffTask } from "@/lib/server/service-workflow";
 import { isVipStaff } from "@/lib/server/vip-visit";
 import { requireServiceStaff } from "@/lib/server/mobile-auth";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
@@ -142,10 +142,12 @@ export const PATCH = handle(async (req: Request) => {
   const { staff } = await requireServiceStaff(req);
   const { body, photos } = await readTaskUpdate(req);
   const input = statusBody.parse(body);
-  const { task: updated, previousStatus, links } = await prisma.$transaction(async (tx) => {
+  const { task: updated, previousStatus, links, isReworkStart, reworkStart } = await prisma.$transaction(async (tx) => {
     const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
     if (!isVipStaff(staff) && await tx.workOrder.count({ where: { id: input.id, vipId: { not: null } } })) throw new HttpError(403, "VIP access required");
     const task = await updateStaffTask(tx, staff.id, input.id, input.status);
+    const isReworkStart = previous?.status === "Pending" && task.status === "In Progress" && isResidentReworkTask(task);
+    let reworkStart: Awaited<ReturnType<typeof saveReworkStartNotification>> = null;
     for (const { stage, data } of photos) {
       if (stage === "before_image") {
         await tx.$executeRaw`UPDATE "WorkOrder" SET "startPhoto" = ${data} WHERE id = ${task.id}`;
@@ -165,8 +167,11 @@ export const PATCH = handle(async (req: Request) => {
     if (previous && previous.status !== task.status && ["In Progress", "Completed"].includes(task.status) && task.requestId) {
       const request = await tx.maintenanceRequest.findUnique({
         where: { id: task.requestId },
-        select: { code: true, status: true, unit: { select: { unitNumber: true } } },
+        select: { code: true, status: true, unitId: true, unit: { select: { unitNumber: true } } },
       });
+      if (isReworkStart && request?.unitId) {
+        reworkStart = await saveReworkStartNotification(tx, task.id, task.requestId, request.code);
+      }
       const rawUnit = request?.unit?.unitNumber?.trim();
       const unitLabel = rawUnit
         ? (/^(unit|room)\b/i.test(rawUnit) ? rawUnit : `Unit #${rawUnit}`)
@@ -208,10 +213,10 @@ export const PATCH = handle(async (req: Request) => {
         } });
       }
     }
-    return { task, links: taskPhotoLinks(task.id, saved), previousStatus: previous?.status ?? null };
+    return { task, links: taskPhotoLinks(task.id, saved), previousStatus: previous?.status ?? null, isReworkStart, reworkStart };
   });
 
-  if (updated.requestId && previousStatus !== updated.status && ["In Progress", "Completed"].includes(updated.status)) {
+  if (updated.requestId && previousStatus !== updated.status && ["In Progress", "Completed"].includes(updated.status) && (!isReworkStart || reworkStart)) {
     const reqRecord = await prisma.maintenanceRequest.findUnique({
       where: { id: updated.requestId },
       include: {
@@ -250,15 +255,16 @@ export const PATCH = handle(async (req: Request) => {
       seenTokens.add(token);
       sendPushToResident({
         residentId: r.id,
-        title: pushTitle,
-        body: pushBody,
+        title: reworkStart?.title ?? pushTitle,
+        body: reworkStart?.message ?? pushBody,
         data: {
           type: "REQUEST_STATUS_UPDATED",
           recipientRole: "resident",
           requestId: updated.requestId,
           workOrderId: updated.id,
           status: pushStatus,
-          ...(reviewTask && { notificationId: reworkReviewNotificationId(reviewTask.id) }),
+          ...(reworkStart ? { notificationId: reworkStart.id }
+            : reviewTask ? { notificationId: reworkReviewNotificationId(reviewTask.id) } : {}),
         },
       }).catch((err) => console.error("[PushNotification] Resident push failed:", err));
     }
