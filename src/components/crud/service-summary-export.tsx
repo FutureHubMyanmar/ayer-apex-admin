@@ -1,9 +1,10 @@
 "use client";
 
-import { Alert, Button, Checkbox, Group, Modal, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
+import { Alert, Button, Checkbox, Select, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { IconFileTypeXls } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { api } from "@/lib/client/api";
 import { exportFilename } from "@/lib/client/export-brand";
 import type { ListSource } from "@/lib/client/list-export";
@@ -56,8 +57,8 @@ export default function ServiceSummaryExport({ initial, onClose }: {
     }
   }
 
-  return <Modal opened onClose={() => !busy && onClose()} centered size="lg" title="Service request monthly summary">
-    <Stack gap="md">
+  return <AdminModal opened onClose={onClose} closeDisabled={busy} size="lg" title="Service request monthly summary">
+    <Stack gap="md" p="lg">
       <Text size="sm" c="dimmed">One Excel sheet per month, grouped by tower and service type. Includes all requests matching these filters, using recorded request costs.</Text>
       {months.length > 0 && <Checkbox checked={useSelection} disabled={busy} onChange={event => setUseSelection(event.currentTarget.checked)}
         label={"Only selected months · " + months.join(", ")} />}
@@ -74,11 +75,11 @@ export default function ServiceSummaryExport({ initial, onClose }: {
         value={status} onChange={value => value && setStatus(value)} disabled={!options.data || busy} />
       {options.isError && <Alert color="red">Could not load filters. <Button size="compact-xs" variant="subtle" onClick={() => options.refetch()}>Retry</Button></Alert>}
       {error && <Alert color="red">{error}</Alert>}
-      <Group justify="flex-end">
-        <Button variant="default" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button color="#b0163f" leftSection={<IconFileTypeXls size={18} />} disabled={invalid || !options.data}
-          loading={busy} onClick={download}>Download Excel</Button>
-      </Group>
     </Stack>
-  </Modal>;
+    <AdminModalFooter>
+      <Button variant="default" disabled={busy} onClick={onClose}>Cancel</Button>
+      <Button color="#21833a" leftSection={<IconFileTypeXls size={18} />} disabled={invalid || !options.data}
+        loading={busy} onClick={download}>Download Excel</Button>
+    </AdminModalFooter>
+  </AdminModal>;
 }
