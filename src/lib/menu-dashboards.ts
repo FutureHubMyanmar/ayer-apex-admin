@@ -143,6 +143,11 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     sources: [documents, resource("document-types", "Document types", "စာရွက်စာတမ်းအမျိုးအစားများ", "/dashboard/master-setting/document-type")],
   },
   reports: {
+    links: [
+      { label: ["Executive Overview", "စီမံခန့်ခွဲမှု အနှစ်ချုပ်"], href: "/dashboard/reports/management-centre" },
+      { label: ["Financial Reports", "ဘဏ္ဍာရေး အစီရင်ခံစာများ"], href: "/dashboard/reports/management-centre/financial" },
+      { label: ["Operational Reports", "လုပ်ငန်းဆောင်ရွက်မှု အစီရင်ခံစာများ"], href: "/dashboard/reports/management-centre/operational" },
+    ],
     title: ["Reports Dashboard", "အစီရင်ခံစာ ဒက်ရှ်ဘုတ်"],
     description: ["Cross-module record summaries and shortcuts to detailed reports.", "လုပ်ငန်းကဏ္ဍအလိုက် မှတ်တမ်းအကျဉ်းချုပ်နှင့် အသေးစိတ်အစီရင်ခံစာများ။"],
     sources: [

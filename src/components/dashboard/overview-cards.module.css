@@ -18,7 +18,7 @@
   font-family: var(--ayer-ui-font);
   overflow-wrap: anywhere;
 }
-.card:hover { border-color: var(--ayer-accent); text-decoration: none; }
+a.card:hover { border-color: var(--ayer-accent); text-decoration: none; }
 .card:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 2px; }
 .card[data-chevron] {
   position: relative;

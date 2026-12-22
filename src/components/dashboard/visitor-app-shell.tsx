@@ -12,7 +12,7 @@ import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { loadMenuData } from "@/lib/client/menu-navigation";
@@ -86,7 +86,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const segments = contextPath.split("/").filter(Boolean);
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
-  const standardListTables = Boolean(segments[1]) && segments[1] !== "overview";
+  const standardListTables = Boolean(segments[1]) && segments[1] !== "overview" && !pathname.startsWith("/dashboard/reports/management-centre");
   const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
@@ -175,7 +175,11 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </button>
         {open && <div className={styles.children}>
           {pages.map(item => (
-            <Link key={item.href} href={item.href} className={styles.childLink}
+            <Fragment key={item.href}>
+            {item.href === "/dashboard/reports/management-centre" && (
+              <span className={styles.groupLabel}>{locale ? "စီမံခန့်ခွဲမှု ဗဟိုဌာန" : "Management Centre"}</span>
+            )}
+            <Link href={item.href} className={styles.childLink}
               aria-current={active && activePage === item.href ? "page" : undefined}
               onClick={event => {
                 setMobileOpen(false);
@@ -184,6 +188,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
               <SubmenuIcon href={item.href} />
               <span>{localized(item)}</span>
             </Link>
+            </Fragment>
           ))}
         </div>}
       </div>

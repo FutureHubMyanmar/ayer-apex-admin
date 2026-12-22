@@ -8,19 +8,19 @@ export function billingLedger(until: Date, tower: string, floor: string) {
       SELECT * FROM "Invoice" WHERE "issueDate"<${until} AND status NOT IN ('Cancelled','Void','Draft')
     ), standalone AS (
       SELECT 'utilityBill:'||b.id AS key, b."unitId", b."createdAt" AS "issueDate", b."dueDate",
-             b.status, b.amount, coalesce(t.name,'Utility') AS category
+             b.status, b.amount, coalesce(t.name,'Utility') AS category, b.code, b.month AS reference
       FROM "UtilityBill" b LEFT JOIN "UtilityBillType" t ON t.id=b."typeId"
       UNION ALL
-      SELECT 'maintenanceFee:'||id, "unitId", "createdAt", "dueDate", status, amount, 'Maintenance' FROM "MaintenanceFee"
+      SELECT 'maintenanceFee:'||id, "unitId", "createdAt", "dueDate", status, amount, 'Maintenance', code, month FROM "MaintenanceFee"
       UNION ALL
-      SELECT 'parkingFee:'||p.id, v."unitId", p.date, NULL, p.status, p.amount, 'Parking'
+      SELECT 'parkingFee:'||p.id, v."unitId", p.date, NULL, p.status, p.amount, 'Parking', p.code, p.type
       FROM "ParkingFee" p LEFT JOIN "Vehicle" v ON v.id=p."vehicleId"
       UNION ALL
-      SELECT 'lateFee:'||l.id, i."unitId", l."createdAt", NULL, l.status, l.amount, 'Late fees'
+      SELECT 'lateFee:'||l.id, i."unitId", l."createdAt", NULL, l.status, l.amount, 'Late fees', l.code, i.code
       FROM "LateFee" l LEFT JOIN "Invoice" i ON i.id=l."invoiceId"
       WHERE i.status IS DISTINCT FROM 'Cancelled'
     ), charges AS (
-      SELECT 'invoice:'||id AS key, "unitId", "issueDate", "dueDate", status, amount, NULL::text AS category FROM issued
+      SELECT 'invoice:'||id AS key, "unitId", "issueDate", "dueDate", status, amount, NULL::text AS category, code, NULL::text AS reference FROM issued
       UNION ALL
       SELECT * FROM standalone s WHERE s."issueDate"<${until} AND s.status NOT IN ('Cancelled','Void','Draft')
         AND NOT EXISTS (SELECT 1 FROM "InvoiceItem" x JOIN issued i ON i.id=x."invoiceId" WHERE x."sourceKey"=s.key)

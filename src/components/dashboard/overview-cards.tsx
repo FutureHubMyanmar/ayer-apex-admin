@@ -62,7 +62,7 @@ const icons: Record<string, typeof IconSettings> = {
 export type OverviewCardData = {
   id?: string;
   title?: string;
-  href: string;
+  href?: string;
   label: string;
   value: ReactNode;
   note?: ReactNode;
@@ -75,8 +75,8 @@ export type OverviewCardData = {
 
 export function OverviewCard({ card, view, showChevron = false }: { card: OverviewCardData; view?: string; showChevron?: boolean }) {
   const Icon = card.icon ?? icons[card.id ?? ""] ?? IconSettings;
-  return <Link href={card.href} prefetch={false} data-overview-card data-chevron={showChevron || undefined} className={styles.card} title={card.title ?? view}>
-    {showChevron && <IconChevronRight className={styles.chevron} size={18} stroke={1.8} aria-hidden="true" />}
+  const content = <>
+    {showChevron && card.href && <IconChevronRight className={styles.chevron} size={18} stroke={1.8} aria-hidden="true" />}
     <span className={[stats.label, styles.title].join(" ")} data-title-color={card.iconColor}>
       <span className={stats.icon} data-icon-color={card.iconColor}><Icon size={18} stroke={1.8} aria-hidden /></span>
       {card.label}
@@ -86,7 +86,9 @@ export function OverviewCard({ card, view, showChevron = false }: { card: Overvi
       {card.note != null && <span className={[stats.badge, stats[card.tone ?? (card.active ? "info" : "neutral")]].join(" ")}>{card.note}</span>}
     </span>
     {card.description && <span className={[stats.description, styles.description].join(" ")}>{card.description}</span>}
-  </Link>;
+  </>;
+  const props = { "data-overview-card": true, "data-chevron": showChevron || undefined, className: styles.card, title: card.title ?? view };
+  return card.href ? <Link href={card.href} prefetch={false} {...props}>{content}</Link> : <div {...props}>{content}</div>;
 }
 
 export function OverviewCards({ cards, view, showChevron = false }: { cards: OverviewCardData[]; view?: string; showChevron?: boolean }) {

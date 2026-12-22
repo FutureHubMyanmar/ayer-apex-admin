@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Title, Paper, Group, Stack, Text, SimpleGrid, ThemeIcon, UnstyledButton } from "@mantine/core";
 import {
-  IconCash, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconTools, IconTrendingDown, IconTrendingUp,
+  IconCash, IconChevronRight, IconDoorEnter, IconHome, IconMinus, IconReportAnalytics, IconTools, IconTrendingDown, IconTrendingUp,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
@@ -31,6 +31,7 @@ const translations = {
     vsLastMonth: (v: string) => `${v} vs last month`,
     reportsTitle: "Detailed reports",
     reports: {
+      "management-centre": ["Management Centre", "Executive, financial and operational reports"],
       payment: ["Payment Report", "Payments received, methods and status"],
       occupancy: ["Occupancy Report", "Unit status by building and floor"],
       maintenance: ["Maintenance Report", "Requests, priorities and technicians"],
@@ -48,6 +49,7 @@ const translations = {
     vsLastMonth: (v: string) => `ပြီးခဲ့သည့်လနှင့်ယှဉ်လျှင် ${v}`,
     reportsTitle: "အသေးစိတ် အစီရင်ခံစာများ",
     reports: {
+      "management-centre": ["စီမံခန့်ခွဲမှု ဗဟိုဌာန", "ဘဏ္ဍာရေးနှင့် လုပ်ငန်းဆောင်ရွက်မှု အစီရင်ခံစာများ"],
       payment: ["ငွေပေးချေမှု အစီရင်ခံစာ", "ရရှိငွေ၊ ပေးချေနည်းနှင့် အခြေအနေ"],
       occupancy: ["နေထိုင်မှု အစီရင်ခံစာ", "အဆောက်အအုံ၊ အထပ်အလိုက် အခန်းအခြေအနေ"],
       maintenance: ["ပြုပြင်ထိန်းသိမ်းမှု အစီရင်ခံစာ", "တောင်းဆိုချက်၊ ဦးစားပေးနှင့် ပြုပြင်သူ"],
@@ -57,6 +59,7 @@ const translations = {
 };
 
 const REPORT_LINKS = [
+  { key: "management-centre", icon: IconReportAnalytics, color: "pink" },
   { key: "payment", icon: IconCash, color: "green" },
   { key: "occupancy", icon: IconHome, color: "blue" },
   { key: "maintenance", icon: IconTools, color: "orange" },

@@ -2,10 +2,10 @@ import { billingLedger } from "./billing-ledger";
 import { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { appDayjs } from "@/lib/date-time";
-import { chargeName, isEvCharging } from "@/lib/invoice-charge";
+import { billingCategory } from "@/lib/invoice-charge";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "./crud";
-import { chargeCategory, utilityChargeNames } from "./invoice-list-charges";
+import { utilityChargeNames } from "./invoice-list-charges";
 import { paymentMethodLabel } from "./portal-payment";
 import { propertyFilters } from "./property-overview";
 
@@ -14,17 +14,6 @@ type Bucket = {
   outstanding: number; overdue: number; units: string[] | null; review: number;
   paidInvoices: number;
 };
-
-function category(description: string, types: Map<string,string>) {
-  const kind = chargeCategory(description,types);
-  if (kind === "maintenance-fees") return "Maintenance";
-  if (kind === "late-fees") return "Late fees";
-  if (kind === "parking-fees") return "Parking";
-  if (isEvCharging(description)) return "EV charging";
-  const utility = types.get(chargeName(description));
-  if (utility && /internet|iptv|entertainment/i.test(utility)) return "Internet & IPTV";
-  return utility || "Other charges";
-}
 
 export async function billingOverview(session: Session, input: Record<string,string>) {
   for (const name of ["invoices","payments","refunds"]) assertCan(getResource(name),session,"read");
@@ -110,7 +99,7 @@ export async function billingOverview(session: Session, input: Record<string,str
     remainder-=cents(row.billed);
   }
   for (const item of items) {
-    const label=category(item.description,types);
+    const label=billingCategory(item.description,types);
     const value=cents(item.unitPrice.toNumber())*item.quantity;
     categories.set(label,(categories.get(label)??0)+value);
     remainder-=value;
@@ -130,7 +119,7 @@ export async function billingOverview(session: Session, input: Record<string,str
     trend:trend.map(t=>({...t,billed:t.billed/100,collected:t.collected/100})),
     categories:[...categories].sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value:value/100})),
     recent:payments.map(p=>{
-      const invoiceTypes=[...new Set(p.invoice?.items.map(i=>category(i.description,types)))];
+      const invoiceTypes=[...new Set(p.invoice?.items.map(i=>billingCategory(i.description,types)))];
       return {
         unit:(p.invoice?.unit??p.maintenanceFee?.unit??p.utilityBill?.unit??p.resident?.unit)?.unitNumber??"—",
         resident:p.resident?.name??p.invoice?.resident?.name??"—",

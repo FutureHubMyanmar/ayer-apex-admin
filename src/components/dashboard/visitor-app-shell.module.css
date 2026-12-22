@@ -92,6 +92,12 @@ button.moduleLink { width: 100%; min-height: 40px; height: auto; padding-block: 
   display: grid;
   gap: 2px;
 }
+.groupLabel {
+  margin: 8px 10px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ayer-accent);
+}
 .childLink {
   display: flex;
   align-items: center;

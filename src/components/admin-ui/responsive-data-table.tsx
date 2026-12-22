@@ -3,7 +3,7 @@
 import { useTranslation } from "@/hooks/useTranslation";
 import { Skeleton, ActionIcon, Button, Checkbox, Pagination, Popover, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronUp, IconColumns3, IconSelector } from "@tabler/icons-react";
-import type { CSSProperties, Key, ReactNode } from "react";
+import { Fragment, type CSSProperties, type Key, type ReactNode } from "react";
 import { SERIAL_COLUMN_KEY } from "@/lib/admin-ui/table-column-visibility";
 import type { TableColumnVisibility } from "./use-table-column-visibility";
 import styles from "./responsive-data-table.module.css";
@@ -87,6 +87,9 @@ export type ResponsiveDataTableProps<Row> = {
   columns: DataTableColumn<Row>[];
   rowKey: (row: Row) => Key;
   onRowClick?: (row: Row) => void;
+  /** Return null for collapsed rows. Details span all visible columns or follow the mobile card. */
+  renderRowDetails?: (row: Row) => ReactNode;
+  maxBodyHeight?: CSSProperties["maxHeight"];
   /** The second argument is the row index on the current page. */
   renderMobileCard?: (row: Row, index: number, isColumnVisible: (key: string) => boolean) => ReactNode;
   sort?: DataTableSort | null;
@@ -108,7 +111,7 @@ export type ResponsiveDataTableProps<Row> = {
 
 /** Shared desktop table with an optional card layout for narrow screens. */
 export function ResponsiveDataTable<Row>({
-  label, rows, columns, fitContainer, rowKey, onRowClick, renderMobileCard, sort, onSort, loading, message, emptyInTable = false, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
+  label, rows, columns, fitContainer, rowKey, onRowClick, renderRowDetails, maxBodyHeight, renderMobileCard, sort, onSort, loading, message, emptyInTable = false, footer, pagination, serialNumber, footerClassName, visibility, visibilityLabels, visibilityControlPlacement = "inline",
 }: ResponsiveDataTableProps<Row>) {
   const { lang } = useTranslation();
   const serialStart = serialNumber?.start ?? (pagination?.pageSize ? (pagination.page - 1) * pagination.pageSize + 1 : 1);
@@ -118,6 +121,8 @@ export function ResponsiveDataTable<Row>({
   const isVisible = (key: string) => visibility?.isVisible(key) ?? true;
   const shownColumns = columns.filter((column) => isVisible(column.key));
   const showSerial = !!serialNumber && isVisible(SERIAL_COLUMN_KEY);
+  const colSpan = Math.max(1, shownColumns.length + (selection ? 1 : 0) + (showSerial ? 1 : 0));
+  const details = renderRowDetails && rows.map(row => renderRowDetails(row));
   const visibilityText = visibilityLabels ?? defaultVisibilityLabels;
   const minWidth = visibility ? Math.max(260, Math.round(760 * shownColumns.length / Math.max(columns.length, 1)) + (showSerial ? 60 : 0)) : undefined;
   return (
@@ -127,7 +132,7 @@ export function ResponsiveDataTable<Row>({
         <DataTableColumnVisibilityControl columns={columns} serialNumber={serialNumber} visibility={visibility} labels={visibilityText} />
       </div>}
       <div hidden={!!visibility && !visibility.ready}>
-      <div className={styles.tableScroll}>
+      <div className={styles.tableScroll} style={{ maxHeight: maxBodyHeight }}>
         <table data-fit={fitContainer || undefined} className={styles.table} aria-label={label} style={{ minWidth }}>
           <thead><tr>{selection && <th scope="col" data-export-select>{selectAll}</th>}{showSerial && <th scope="col" className={styles.serialHeader}>{serialNumber?.label}</th>}{shownColumns.map((column) => {
             const active = !!column.sortKey && sort?.key === column.sortKey;
@@ -140,7 +145,8 @@ export function ResponsiveDataTable<Row>({
               </UnstyledButton> : column.label}
             </th>;
           })}</tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={rowKey(row)}
+          <tbody>{rows.map((row, index) => <Fragment key={rowKey(row)}>
+          <tr
             style={onRowClick ? { cursor: "pointer" } : undefined}
             onClick={onRowClick ? event => {
               if (!(event.target as Element).closest("a, button, input, label, [data-export-select]")) onRowClick(row);
@@ -148,8 +154,10 @@ export function ResponsiveDataTable<Row>({
             {selection && <td data-export-select>{selectRow(row)}</td>}
             {showSerial && <td className={styles.serialCell}>{serialStart + index}</td>}
             {shownColumns.map((column) => <td key={column.key} style={{ textAlign: column.align, ...column.cellStyle?.(row) }}>{column.render(row)}</td>)}
-          </tr>)}{emptyInTable && !rows.length && message && <tr>
-            <td colSpan={Math.max(1, shownColumns.length + (selection ? 1 : 0) + (showSerial ? 1 : 0))} className={styles.emptyCell} role="status">{message}</td>
+          </tr>
+          {details?.[index] != null && <tr><td colSpan={colSpan}>{details[index]}</td></tr>}
+          </Fragment>)}{emptyInTable && !rows.length && message && <tr>
+            <td colSpan={colSpan} className={styles.emptyCell} role="status">{message}</td>
           </tr>}</tbody>
           {shownColumns.some(column => column.footer != null) && <tfoot><tr>
             {selection && <td />}{showSerial && <td />}
@@ -157,11 +165,13 @@ export function ResponsiveDataTable<Row>({
           </tr></tfoot>}
         </table>
       </div>
-      {renderMobileCard && <div className={styles.mobileList} role="list" aria-label={label}>
+      {renderMobileCard && <div className={styles.mobileList} role="list" aria-label={label}
+        style={maxBodyHeight != null ? { maxHeight: maxBodyHeight, overflow: "auto" } : undefined}>
         {selection && <div className={styles.mobileCheck}>{selectAll}</div>}
         {rows.map((row, index) => <div key={rowKey(row)} className={styles.mobileItem} role="listitem">
           {selection && <div className={styles.mobileCheck}>{selectRow(row)}</div>}
           {renderMobileCard(row, index, isVisible)}
+          {details?.[index]}
         </div>)}
       </div>}
       {loading && !rows.length && <div className={styles.skeleton} aria-hidden="true">

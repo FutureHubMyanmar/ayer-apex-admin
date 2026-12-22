@@ -12,6 +12,18 @@ export function chargeName(description: string) {
   return label;
 }
 
+export function billingCategory(description: string, types: Map<string, string>) {
+  const label = chargeName(description);
+  if (label === "maintenance fee" || label === "monthly maintenance fee") return "Maintenance";
+  if (label === "late fee") return "Late fees";
+  if (label === "parking fee") return "Parking";
+  if (label.startsWith("booking fee - ")) return "Bookings";
+  if (isEvCharging(description)) return "EV charging";
+  const utility = types.get(label);
+  if (utility && /internet|iptv|entertainment/i.test(utility)) return "Internet & IPTV";
+  return utility || "Other charges";
+}
+
 export function duplicateCharge(items: { description: string; sourceKey?: string | null }[], blocked?: Iterable<string>) {
   const taken = new Set(blocked);
   for (const item of items) if (item.sourceKey) taken.add(chargeName(item.description));
