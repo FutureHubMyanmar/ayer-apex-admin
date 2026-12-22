@@ -1,13 +1,31 @@
 "use client";
 
 import { useForm } from "@mantine/form";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TextInput, PasswordInput, Button, Stack, Text, Anchor, Alert } from "@mantine/core";
 import { useRouter } from "next/navigation";
-import { IconAlertCircle, IconCheck } from "@tabler/icons-react";
+import { IconAlertCircle, IconCheck, IconLock, IconMail, IconUser } from "@tabler/icons-react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { api } from "@/lib/client/api";
+import styles from "./login.module.css";
+
+const field = {
+  variant: "unstyled",
+  size: "lg",
+  classNames: { input: styles.input, section: styles.icon, error: styles.error },
+} as const;
+
+const passwordField = {
+  ...field,
+  autoComplete: "new-password",
+  leftSection: <IconLock size={22} stroke={1.5} aria-hidden />,
+  classNames: { ...field.classNames, innerInput: styles.password, visibilityToggle: styles.toggle },
+};
+
+function withAsterisk(error: ReactNode) {
+  return typeof error === "string" && error ? `*${error}` : error;
+}
 
 export function RegisterForm() {
   const router = useRouter();
@@ -58,7 +76,7 @@ export function RegisterForm() {
         <Alert color="teal" icon={<IconCheck size={16} />} title="Account created">
           Your account is waiting for an administrator to activate it. You can sign in once it is approved.
         </Alert>
-        <Button component={Link} href="/login" variant="light" color="#b0163f">Back to sign in</Button>
+        <Button component={Link} href="/login" size="lg" className={styles.submit}>Back to sign in</Button>
       </Stack>
     );
   }
@@ -66,42 +84,49 @@ export function RegisterForm() {
   return (
     <>
       <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
+        <Stack gap="lg">
           {error && (
-            <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light">
+            <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light" classNames={{ message: styles.alertMessage }}>
               {error}
             </Alert>
           )}
           <TextInput
-            label="Name"
-            placeholder="Your name"
+            {...field}
+            id="register-name" name="name" aria-label="Name" autoComplete="name"
+            placeholder="Enter your name"
+            leftSection={<IconUser size={22} stroke={1.5} aria-hidden />}
             {...form.getInputProps("name")}
+            error={withAsterisk(form.errors.name)}
           />
           <TextInput
-            label="Email"
-            placeholder="your@email.com"
+            {...field}
+            id="register-email" name="email" aria-label="Email" inputMode="email" autoComplete="email"
+            autoCapitalize="none" spellCheck={false} placeholder="Enter your email"
+            leftSection={<IconMail size={22} stroke={1.5} aria-hidden />}
             {...form.getInputProps("email")}
+            error={withAsterisk(form.errors.email)}
           />
           <PasswordInput
-            label="Password"
-            placeholder="Your password"
+            {...passwordField}
+            id="register-password" name="password" aria-label="Password" placeholder="Enter your password"
+            visibilityToggleButtonProps={{ "aria-label": "Toggle password visibility" }}
             {...form.getInputProps("password")}
+            error={withAsterisk(form.errors.password)}
           />
           <PasswordInput
-            label="Confirm Password"
-            placeholder="Confirm your password"
+            {...passwordField}
+            id="register-confirm-password" name="confirmPassword" aria-label="Confirm password" placeholder="Confirm your password"
+            visibilityToggleButtonProps={{ "aria-label": "Toggle confirmation password visibility" }}
             {...form.getInputProps("confirmPassword")}
           />
-          <Button type="submit" fullWidth mt="sm" loading={loading}>
+          <Button type="submit" fullWidth mt="sm" size="lg" loading={loading} className={styles.submit}>
             Register
           </Button>
         </Stack>
       </form>
-
-
-      <Text c="dimmed" size="sm" ta="center" mt="md">
+      <Text size="sm" ta="center" mt="xl">
         Already have an account?{" "}
-        <Anchor component={Link} href="/login" size="sm" fw={500} c="var(--mantine-primary-color-filled)">
+        <Anchor component={Link} href="/login" size="sm" fw={600} className={styles.link}>
           Sign in
         </Anchor>
       </Text>
