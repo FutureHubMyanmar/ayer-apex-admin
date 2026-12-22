@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireResident, requireStaff } from "@/lib/server/mobile-auth";
-import { readServicePhoto, type ServicePhotoStage } from "@/lib/server/service-photos";
+import { isManagerStaff, requireResident, requireStaff } from "@/lib/server/mobile-auth";
+import { readServicePhoto, readServiceTaskPhoto } from "@/lib/server/service-photos";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
@@ -11,33 +11,36 @@ export const GET = handle(
     req: Request,
     { params }: { params: { requestId: string; stage: string } },
   ) => {
-    const stage = params.stage === "start" || params.stage === "done"
-      ? (params.stage as ServicePhotoStage)
-      : null;
-    if (!stage) throw new HttpError(400, "Invalid photo stage");
+    const { requestId, stage } = params;
+    if (stage !== "start" && stage !== "done") throw new HttpError(400, "Invalid photo stage");
+    const taskId = new URL(req.url).searchParams.get("taskId");
 
     const authHeader = (req.headers.get("authorization") ?? "").trim();
     if (authHeader.toLowerCase().startsWith("bearer ")) {
-      // Allow either signed-in Staff (Manager / Servicer) or the Resident who owns the unit.
-      let authorized = false;
-      try {
-        await requireStaff(req);
-        authorized = true;
-      } catch {
+      const staffSession = await requireStaff(req).catch(error => {
+        if (error instanceof HttpError && error.status === 401) return null;
+        throw error;
+      });
+      if (staffSession) {
+        if (taskId !== null && !isManagerStaff(staffSession.staff)) {
+          throw new HttpError(403, "Manager permission required");
+        }
+      } else {
         const resident = await requireResident(req);
         const reqRow = await prisma.maintenanceRequest.findFirst({
-          where: { id: params.requestId, unitId: resident.unitId ?? "__none__" },
+          where: { id: requestId, unitId: resident.unitId ?? "__none__" },
           select: { id: true },
         });
         if (!reqRow) throw new HttpError(404, "Service photo not found");
-        authorized = true;
       }
-      if (!authorized) throw new HttpError(401, "Unauthorized");
     } else {
+      if (taskId !== null) throw new HttpError(401, "Please sign in again");
       await requireSession();
     }
 
-    const bytes = await readServicePhoto(params.requestId, stage);
+    const bytes = taskId === null
+      ? await readServicePhoto(requestId, stage)
+      : await readServiceTaskPhoto(requestId, taskId, stage);
     if (!bytes) throw new HttpError(404, "Service photo not found");
 
     const isPng =

@@ -1,4 +1,5 @@
 import type { Field, ResourceForm } from "./types";
+import { bookingStatuses } from "@/lib/amenity-booking-status";
 
 const bookingFields = (extra: Field[]): Field[] => [
   { name: "residentId", label: "Resident", type: "relation", resource: "residents", required: true },
@@ -6,7 +7,7 @@ const bookingFields = (extra: Field[]): Field[] => [
   { name: "startAt", label: "Start", type: "datetime", required: true },
   { name: "endAt", label: "End", type: "datetime", required: true },
   ...extra,
-  { name: "status", label: "Status", type: "select", options: ["Pending", "Confirmed", "Approved", "Cancelled", "Completed"], default: "Pending" },
+  { name: "status", label: "Status", type: "select", options: [...bookingStatuses], default: "Pending" },
   { name: "note", label: "Note", type: "textarea", span: 12 },
 ];
 const facilityField: Field = { name: "room", label: "Facility", type: "text" };

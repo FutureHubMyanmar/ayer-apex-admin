@@ -18,6 +18,7 @@ import {
 } from "@/lib/server/service-workflow";
 import { handle, HttpError } from "@/lib/server/session";
 import { getServicePhotoUrls } from "@/lib/server/service-photos";
+import { taskPhotoFlags } from "@/lib/server/task-photo-links";
 import { parkingPlate, visitorNameFromImage } from "@/lib/server/vip-recognition";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export const GET = handle(async (req: Request) => {
     }),
   ]);
 
+  const flags = await taskPhotoFlags(prisma, maintenanceRows.flatMap(row => row.workOrders.map(task => task.id)));
   const maintenanceRequests = await Promise.all(
     maintenanceRows.map(async (r) => {
       const unitNum = r.unit?.unitNumber?.trim();
@@ -96,7 +98,7 @@ export const GET = handle(async (req: Request) => {
       ];
       const assignedTo =
         taskAssignees.join(", ") || r.staff?.name || r.technician?.name || null;
-      const photos = await getServicePhotoUrls(r.id);
+      const photos = await getServicePhotoUrls(r.id, r.workOrders, flags);
       return {
         id: r.id,
         code: r.code,
@@ -110,8 +112,7 @@ export const GET = handle(async (req: Request) => {
         residentPhone: resident?.phone ?? null,
         assignedTo,
         date: appISOString(r.createdAt),
-        startPhoto: photos.startPhoto,
-        completionPhoto: photos.completionPhoto,
+        ...photos,
       };
     }),
   );

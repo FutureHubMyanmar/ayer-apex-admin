@@ -9,6 +9,7 @@ import { queueRequestEmails } from "@/lib/server/request-email";
 import { notifyMaintenanceSubmitted } from "@/lib/server/maintenance-email";
 import { extractDeclineReason, serializeTask, taskStaffInclude } from "@/lib/server/service-workflow";
 import { getServicePhotoUrls } from "@/lib/server/service-photos";
+import { taskPhotoFlags } from "@/lib/server/task-photo-links";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export const GET = handle(async (req: Request) => {
     orderBy: { date: "desc" },
     take: 100,
   });
+  const flags = await taskPhotoFlags(prisma, rows.flatMap(row => row.workOrders.map(task => task.id)));
   return NextResponse.json(
     await Promise.all(
       rows.map(async (r) => {
@@ -53,7 +55,7 @@ export const GET = handle(async (req: Request) => {
             assignedTo: task.assignedTo === "Unassigned" ? null : task.assignedTo,
             canRequestRework: !!r.approvedAt && r.status === "Done" && row.status === "Completed" && !superseded.has(row.id) };
         });
-        const photos = await getServicePhotoUrls(r.id);
+        const photos = await getServicePhotoUrls(r.id, r.workOrders, flags);
         return {
           id: r.id,
           code: r.code,
@@ -74,8 +76,7 @@ export const GET = handle(async (req: Request) => {
           reworkReview: r.status === "Done" && r.workOrders.some(task => task.followUpOfId && task.status === "Completed"),
           requestedAt: dt(r.date),
           doneAt: ["Done", "Completed"].includes(r.status) ? dt(r.updatedAt) : null,
-          startPhoto: photos.startPhoto,
-          completionPhoto: photos.completionPhoto,
+          ...photos,
         };
       }),
     ),

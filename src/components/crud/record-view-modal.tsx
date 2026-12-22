@@ -4,6 +4,8 @@ import { Badge, Button, Group, Modal, SimpleGrid, Stack, Text } from "@mantine/c
 import { IconEdit } from "@tabler/icons-react";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
+import { isAmenityBookingResource } from "@/lib/amenity-calendar";
+import { BookingStatusBadge } from "./booking-status";
 
 /** Keys that are internal or only used for styling the list */
 export const HIDDEN = new Set(["id", "_raw", "color", "icon", "fromApp"]);
@@ -32,7 +34,8 @@ export function renderValue(value: unknown) {
  * Read-only details of a list row (the same fields the list page shows), opened from a
  * row's "View" (eye) button. Works for every resource without a dedicated detail page.
  */
-export function RecordViewModal({ row, onClose, onEdit, visitorStyled = false }: { row: ResourceRow | null; onClose: () => void; onEdit?: (row: ResourceRow) => void; visitorStyled?: boolean }) {
+export function RecordViewModal({ resource, row, onClose, onEdit, visitorStyled = false }: { resource: string; row: ResourceRow | null; onClose: () => void; onEdit?: (row: ResourceRow) => void; visitorStyled?: boolean }) {
+  const booking = isAmenityBookingResource(resource);
   const entries = row ? Object.entries(row).filter(([k, v]) => !HIDDEN.has(k) && typeof v !== "function") : [];
   const short = entries.filter(([k, v]) => !LONG.test(k) && !Array.isArray(v));
   const long = entries.filter(([k, v]) => LONG.test(k) || Array.isArray(v));
@@ -47,7 +50,7 @@ export function RecordViewModal({ row, onClose, onEdit, visitorStyled = false }:
               <div key={k}>
                 <Text size="xs" c="dimmed">{label(k)}</Text>
                 {k === "status" ? (
-                  <Badge variant="light">{renderValue(v)}</Badge>
+                  booking ? <BookingStatusBadge status={renderValue(v)} /> : <Badge variant="light">{renderValue(v)}</Badge>
                 ) : (
                   <Text size="sm" style={{ overflowWrap: "anywhere" }}>{renderValue(v)}</Text>
                 )}

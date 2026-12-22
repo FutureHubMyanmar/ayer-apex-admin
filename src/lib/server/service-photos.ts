@@ -1,6 +1,8 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { prisma } from "@/lib/prisma";
 import { HttpError } from "@/lib/server/session";
+import type { TaskPhotoFlags } from "./task-photo-links";
 
 export type ServicePhotoStage = "start" | "done";
 
@@ -43,15 +45,33 @@ async function exists(filePath: string) {
   }
 }
 
-export async function getServicePhotoUrls(requestId: string) {
+export async function getServicePhotoUrls(
+  requestId: string,
+  tasks: { id: string; code: string }[],
+  flags: ReadonlyMap<string, TaskPhotoFlags>,
+) {
+  const base = `/api/mobile/service-photos/${encodeURIComponent(requestId)}`;
+  const workPhotos = tasks.flatMap(task => {
+    const photo = flags.get(task.id);
+    if (!photo?.started && !photo?.finished) return [];
+    const query = `?taskId=${encodeURIComponent(task.id)}`;
+    return [{
+      code: task.code,
+      startPhoto: photo.started ? `${base}/start${query}` : null,
+      completionPhoto: photo.finished ? `${base}/done${query}` : null,
+    }];
+  });
+  const latest = [...workPhotos].reverse();
+  const start = latest.find(photo => photo.startPhoto)?.startPhoto;
+  const done = latest.find(photo => photo.completionPhoto)?.completionPhoto;
   const [hasStart, hasDone] = await Promise.all([
-    exists(photoPath(requestId, "start")),
-    exists(photoPath(requestId, "done")),
+    !start && exists(photoPath(requestId, "start")),
+    !done && exists(photoPath(requestId, "done")),
   ]);
-  const encoded = encodeURIComponent(requestId);
   return {
-    startPhoto: hasStart ? `/api/mobile/service-photos/${encoded}/start` : null,
-    completionPhoto: hasDone ? `/api/mobile/service-photos/${encoded}/done` : null,
+    startPhoto: start ?? (hasStart ? `${base}/start` : null),
+    completionPhoto: done ?? (hasDone ? `${base}/done` : null),
+    workPhotos,
   };
 }
 
@@ -60,4 +80,11 @@ export async function readServicePhoto(
   stage: ServicePhotoStage,
 ) {
   return readFile(photoPath(requestId, stage)).catch(() => null);
+}
+
+export async function readServiceTaskPhoto(requestId: string, taskId: string, stage: ServicePhotoStage) {
+  const [photo] = await prisma.$queryRaw<{ data: Buffer | null }[]>`
+    SELECT CASE WHEN ${stage} = 'start' THEN "startPhoto" ELSE "completionPhoto" END AS data
+    FROM "WorkOrder" WHERE id = ${taskId} AND "requestId" = ${requestId}`;
+  return photo?.data ?? null;
 }

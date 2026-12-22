@@ -1,6 +1,8 @@
 "use client";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { bookingStatuses } from "@/lib/amenity-booking-status";
+import { BookingStatusBadge, BookingStatusDot, renderBookingStatusOption } from "@/components/crud/booking-status";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -127,7 +129,10 @@ export default function GymBookingPage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={['Pending', 'Confirmed', 'Approved', 'Cancelled', 'Completed', 'Rejected']}
+              data={[...bookingStatuses]}
+              renderOption={renderBookingStatusOption}
+              leftSection={statusFilter ? <BookingStatusDot status={statusFilter} /> : undefined}
+              leftSectionPointerEvents="none"
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
@@ -229,9 +234,7 @@ export default function GymBookingPage() {
                   </Badge>
                 </Table.Td>
                 <Table.Td>
-                  <Badge variant="light" color={item.status === 'Confirmed' ? 'green' : item.status === 'Cancelled' ? 'red' : 'orange'} fw={700}>
-                    {item.status}
-                  </Badge>
+                  <BookingStatusBadge status={item.status} />
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">

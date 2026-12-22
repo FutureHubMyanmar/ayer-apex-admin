@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { IconBuilding, IconChevronRight, IconClock, IconUsers } from "@tabler/icons-react";
-import { Alert, Badge, Button, Group, Paper, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "@/hooks/useTranslation";
 import { bookingDays, type CalendarBooking } from "@/lib/amenity-calendar";
+import { bookingStatusColors } from "@/lib/amenity-booking-status";
+import { BookingStatusBadge } from "@/components/crud/booking-status";
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import type { DashboardSource } from "@/lib/menu-dashboards";
@@ -16,8 +18,7 @@ import Link from "next/link";
 import styles from "./schedule.module.css";
 import overview from "./overview-style.module.css";
 
-const statusColors = { Pending: "orange", Approved: "grape", Confirmed: "teal", Completed: "green", Cancelled: "gray", Rejected: "red" };
-const statusNames = { Pending: "စောင့်ဆိုင်းဆဲ", Approved: "ခွင့်ပြုပြီး", Confirmed: "အတည်ပြုပြီး", Completed: "ပြီးဆုံး", Cancelled: "ပယ်ဖျက်ပြီး", Rejected: "ငြင်းပယ်ပြီး" };
+const statusNames: Record<string, string> = { Pending: "စောင့်ဆိုင်းဆဲ", Approved: "ခွင့်ပြုပြီး", Cancelled: "ပယ်ဖျက်ပြီး", Completed: "ပြီးဆုံး" };
 const words = {
   en: {
     title: "Booking Dashboard", calendar: "Booking calendar", today: "Today", month: "Month", previousMonth: "Previous month", nextMonth: "Next month",
@@ -101,13 +102,13 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
       <DashboardCard title={t.calendar} showHeader={false} className={styles.schedulePanel}>
         {query.isError && <Alert mb="sm" color="red" title={t.unavailable}><Button size="compact-xs" onClick={() => void query.refetch()}>{t.retry}</Button></Alert>}
         <MonthCalendar externalAgenda events={events} today={today} selectedDay={selectedDay} onSelectDay={selectDay}
-          legend={Object.entries(statusColors).filter(([status]) => events.some(event => event.status === status)).map(([status, color]) =>
+          legend={Object.entries(bookingStatusColors).filter(([status]) => events.some(event => event.status === status)).map(([status, color]) =>
             <span key={status} className={styles.legendItem}>
               <i style={{ background: `var(--mantine-color-${color}-6)` }} />
-              {lang === "mm" ? statusNames[status as keyof typeof statusNames] : status}
+              {mm ? statusNames[status] ?? status : status}
             </span>
           )}
-          agendaId="booking-day-agenda" locale={lang === "mm" ? "my" : "en"} statusColors={statusColors}
+          agendaId="booking-day-agenda" locale={lang === "mm" ? "my" : "en"} statusColors={bookingStatusColors}
           labels={{ ...t, emptyMonth: query.isLoading ? t.loading : query.isError ? t.unavailable : t.emptyMonth }}
         />
       </DashboardCard>
@@ -122,9 +123,7 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
               <Stack gap="xs">
                 <Group justify="space-between" gap="xs">
                   <Text fw={700}>{booking.facility}</Text>
-                  <Badge variant="light" color={statusColors[status as keyof typeof statusColors] ?? "gray"}>
-                    {mm ? statusNames[status as keyof typeof statusNames] ?? status : status}
-                  </Badge>
+                  <BookingStatusBadge status={status} label={mm ? statusNames[status] : undefined} />
                 </Group>
                 <Text size="xs" c="dimmed">{booking.code} · {t.resident} {booking.resident ?? "—"}</Text>
                 <Group gap="xs" wrap="nowrap"><IconClock size={17} aria-hidden />{time}</Group>

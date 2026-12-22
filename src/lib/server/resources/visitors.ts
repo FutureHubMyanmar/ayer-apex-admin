@@ -13,6 +13,7 @@ import { describeVisitorDoorQr, visitorDoorQrSelection } from "@/lib/visitor-doo
 import { guardVisitorDoorChange, visitorDoorCreate, wakeVisitorDoors } from "@/lib/server/hikcentral/visitor-door";
 import { validCalendarDate } from "@/lib/admin-ui/visitor-pass-create";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
+import { bookingStatusLabel } from "@/lib/amenity-booking-status";
 
 export const visitorResources: Record<string, ResourceDef> = {
   visitors: {
@@ -240,6 +241,12 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
   orderBy: { startAt: "desc" },
   label: (r) => r.code,
   toData: async (input, tx, existing) => {
+    if (input.status !== undefined) {
+      const status = bookingStatusLabel(input.status);
+      // Saving an unchanged legacy status must not trigger a second approval or cancellation.
+      if (existing && status === bookingStatusLabel(existing.status)) delete input.status;
+      else input.status = status;
+    }
     if (existing?.amenityId && input.room !== undefined && existing.room !== input.room) input.amenityId = null;
     if (input.residentId && !input.unitId) {
       const resident = await tx.resident.findUnique({ where: { id: input.residentId } });
@@ -265,7 +272,7 @@ const booking = (kind: string, prefix: string): ResourceDef => ({
       trainer: r.trainer ? "Yes" : "No",
       room: r.room ?? "-",
       note: r.note ?? "",
-      status: r.status,
+      status: bookingStatusLabel(r.status),
     };
   },
   afterWrite: async (tx, record, before) => {

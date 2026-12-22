@@ -70,7 +70,7 @@ export type OverviewCardData = {
   active?: boolean;
   description?: string;
   tone?: string;
-  iconColor?: "blue" | "green" | "red" | "amber" | "purple" | "slate" | "teal";
+  iconColor?: "blue" | "green" | "red" | "amber" | "purple" | "slate" | "teal" | "orange";
 };
 
 export function OverviewCard({ card, view, showChevron = false }: { card: OverviewCardData; view?: string; showChevron?: boolean }) {

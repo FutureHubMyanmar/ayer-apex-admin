@@ -113,7 +113,7 @@ export function useCrud(resource: string, params?: Record<string, string | undef
   const modal = (
     <>
       <ResourceFormModal resource={resource} opened={state.opened} onClose={close} row={state.row} overrides={state.overrides} />
-      <RecordViewModal row={viewing?.row ?? null} onClose={() => setViewing(null)} onEdit={viewing?.editable ? openEdit : undefined} visitorStyled={!pathname.startsWith("/dashboard/visitors")} />
+      <RecordViewModal resource={resource} row={viewing?.row ?? null} onClose={() => setViewing(null)} onEdit={viewing?.editable ? openEdit : undefined} visitorStyled={!pathname.startsWith("/dashboard/visitors")} />
       <ConfirmDeleteModal opened={!!deleteRow} onClose={() => setDeleteRow(null)}
         onConfirm={() => { if (deleteRow) remove.mutate(deleteRow.id, { onSuccess: () => setDeleteRow(null) }); }}
         title="Delete record" message="Are you sure you want to delete this record?" warning="This cannot be undone."

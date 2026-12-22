@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Button, Image } from "@mantine/core";
 import { IconEdit, IconInfoCircle, IconListDetails } from "@tabler/icons-react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -13,6 +14,8 @@ import { BookFacilityButton, bookingScreenFor } from "./book-facility-button";
 import { DetailLoader } from "./detail-loader";
 import { VisitorDetailLayout } from "./visitor-detail-layout";
 import { HIDDEN, label, renderValue } from "./record-view-modal";
+import { isAmenityBookingResource } from "@/lib/amenity-calendar";
+import { BookingStatusBadge } from "./booking-status";
 
 const names: Record<string, string> = {
   "access-logs": "Access Log", attendance: "Attendance", shifts: "Shift",
@@ -51,17 +54,22 @@ function recordUrl(resource: string, id: string, list: string) {
 
 function relatedPanel(relation: Relation, value: string, back: string) {
   const { resource, title, fields, path, filter } = relation;
+  const booking = isAmenityBookingResource(resource);
   return { id: resource, label: title, content: <RelatedRecords resource={resource} filters={{ [filter]: value }}
     title={title} icon={<IconListDetails size={18} />}
     note={filter === "room" ? "Bookings matching this room name and booking category." : undefined}
     columns={[
       ["code", "Code", row => <Link href={path ? `/dashboard/${path}/${encodeURIComponent(row.id)}` : recordUrl(resource, row.id, back)}>{row.code}</Link>],
-      ...fields.map((key): [string, string] => [key, labels[key] ?? label(key)]),
+      ...fields.map((key): [string, string, ((row: ResourceRow) => ReactNode)?] => [
+        key, labels[key] ?? label(key),
+        booking && key === "status" ? row => <BookingStatusBadge status={row.status} /> : undefined,
+      ]),
     ]} /> };
 }
 
 function fieldValue(key: string, row: ResourceRow, resource: string, back: string) {
   const raw = row._raw;
+  if (key === "status" && isAmenityBookingResource(resource)) return <BookingStatusBadge status={row.status} />;
   if (key === "resident") return <PropertyLink resource="residents/directory" id={raw.residentId} label={row.resident} />;
   if (key === "unit" && raw.unitId) return <PropertyLink resource="units" id={raw.unitId} label={row.unit} />;
   if (key === "name" && raw.staffId) return <PropertyLink resource="staff/list" id={raw.staffId} label={row.name} />;
@@ -114,7 +122,8 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
           <Button component={Link} href={editLink} color="#b0163f" variant="light" leftSection={<IconEdit size={16} />}>Edit {title}</Button>}
       </>}
       cards={keys.filter(key => row[key] != null).map(key => ({ metric: showCardIcons ? key : undefined, label: caption(key),
-        value: Array.isArray(row[key]) ? row[key].length : renderValue(row[key]) }))}
+        value: booking && key === "status" ? <BookingStatusBadge status={row.status} />
+          : Array.isArray(row[key]) ? row[key].length : renderValue(row[key]) }))}
       panels={panels}>
       <SectionCard title={title + " Information"} variant="detail" iconTone="pink" icon={<IconInfoCircle size={18} />}>
         {image && <Image src={image} alt={row.title || row.name} h={resource === "amenities" ? 240 : 64} fit="contain" mb="md" />}

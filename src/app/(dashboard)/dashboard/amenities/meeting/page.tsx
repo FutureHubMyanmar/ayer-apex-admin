@@ -1,6 +1,8 @@
 "use client";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { bookingStatuses } from "@/lib/amenity-booking-status";
+import { BookingStatusBadge, BookingStatusDot, renderBookingStatusOption } from "@/components/crud/booking-status";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -11,7 +13,7 @@ import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
-import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge , Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
+import {   Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Pagination , UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import {  IconArmchair, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus , IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
@@ -140,7 +142,10 @@ export default function MeetingRoomPage() {
             <Select
               label={<Text fw={700} size="xs" mb={5}>Status</Text>}
               placeholder="Select Status"
-              data={['Pending', 'Confirmed', 'Approved', 'Cancelled', 'Completed', 'Rejected']}
+              data={[...bookingStatuses]}
+              renderOption={renderBookingStatusOption}
+              leftSection={statusFilter ? <BookingStatusDot status={statusFilter} /> : undefined}
+              leftSectionPointerEvents="none"
               value={statusFilter}
               onChange={(value) => { setStatusFilter(value); setPage(1); }}
               clearable
@@ -240,9 +245,7 @@ export default function MeetingRoomPage() {
                   <Text size="sm">{item.room}</Text>
                 </Table.Td>
                 <Table.Td>
-                  <Badge variant="light" color={item.status === 'Approved' ? 'green' : item.status === 'Rejected' ? 'red' : 'blue'} fw={700}>
-                    {item.status}
-                  </Badge>
+                  <BookingStatusBadge status={item.status} />
                 </Table.Td>
                 <Table.Td>
                   <Group gap={4} justify="flex-end">

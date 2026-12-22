@@ -88,6 +88,37 @@ test("overview cards and trend share a request and a denied card fails independe
 });
 import { resources } from "../src/lib/server/resources";
 import { appDayjs } from "../src/lib/date-time";
+import { BOOKING_KINDS } from "../src/lib/amenity-calendar";
+import { bookingStatusColor, bookingStatuses } from "../src/lib/amenity-booking-status";
+import { visitorForms } from "../src/lib/client/fields/visitors";
+import { serializeRow } from "../src/lib/server/crud";
+import { filterMenuRows } from "../src/lib/server/menu-filter";
+
+test("amenity booking forms and filters use one status for each legacy booking outcome", async () => {
+  assert.deepEqual(bookingStatuses.map(bookingStatusColor), ["orange", "green", "red", "blue"]);
+  assert.equal(bookingStatusColor("Confirmed"), bookingStatusColor("Approved"));
+  assert.equal(bookingStatusColor("Rejected"), bookingStatusColor("Cancelled"));
+  for (const kind of BOOKING_KINDS) {
+    const resource = `${kind.toLowerCase()}-bookings`;
+    const def = resources[resource];
+    const statusField = visitorForms[resource].fields.find(field => field.name === "status");
+    assert.deepEqual(statusField?.options, ["Pending", "Approved", "Cancelled", "Completed"]);
+
+    const rows = ["Confirmed", "Approved", "Rejected", "Cancelled"].map(status => serializeRow(def, {
+      id: status, code: status, status, startAt: new Date("2026-12-22T00:00:00Z"),
+    }, { symbol: "$", position: "before" }));
+    const filter = (status: string) => filterMenuRows(rows, resource, new URLSearchParams({ "f.status": status })).map(row => row.id);
+    assert.deepEqual(filter("Approved"), ["Confirmed", "Approved"]);
+    assert.deepEqual(filter("Cancelled"), ["Rejected", "Cancelled"]);
+    assert.equal(rows[0]._raw.status, "Confirmed");
+
+    const tx = {} as Prisma.TransactionClient;
+    const save = def.toData!;
+    assert.deepEqual(await save({ status: "Approved", note: "Updated note" }, tx, { status: "Confirmed" }), { note: "Updated note" });
+    assert.deepEqual(await save({ status: "Cancelled" }, tx, { status: "Rejected" }), {});
+    assert.deepEqual(await save({ status: "Confirmed" }, tx, { status: "Pending" }), { status: "Approved" });
+  }
+});
 
 const session = (role = "Staff", permissions = ["maintenance"]): Session => ({
   user: { id: "dashboard-test-user", role, permissions, active: true }, expires: "2099-01-01",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { BOOKING_KINDS } from "@/lib/amenity-calendar";
+import { bookingStatusLabel } from "@/lib/amenity-booking-status";
 import { appDayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
@@ -38,6 +39,7 @@ export const GET = handle(async (request: Request) => {
   });
   return NextResponse.json(bookings.map((booking) => ({
     ...serializeBooking(booking),
+    status: bookingStatusLabel(booking.status),
     kind: booking.kind,
     endAt: booking.endAt ? appISOString(booking.endAt) : null,
     trainer: booking.trainer,

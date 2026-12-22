@@ -13,6 +13,8 @@ import { IconCalendar, IconCheck, IconPlus, IconX } from "@tabler/icons-react";
 import { visitorStyledResources } from "./visitor-styled-resources";
 import { DateInput, DateTimePicker, MonthPickerInput, TimeInput } from "@mantine/dates";
 import { billingMonth } from "@/lib/billing-month";
+import { isAmenityBookingResource } from "@/lib/amenity-calendar";
+import { bookingStatusLabel } from "@/lib/amenity-booking-status";
 import dayjs from "dayjs";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
@@ -46,12 +48,15 @@ const wideFormResources = new Set(["residents", "preventive-tasks", "invoices", 
 
 const isDateField = (f: Field) => f.type === "date" || f.type === "datetime";
 
-function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Values): Values {
+function initialValues(resource: string, fields: Field[], row?: ResourceRow | null, overrides?: Values): Values {
   const raw = row?._raw ?? {};
+  const isAmenityBooking = isAmenityBookingResource(resource);
   const values: Values = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
-    if (f.type === "month") {
+    if (isAmenityBooking && f.name === "status" && typeof v === "string") {
+      values[f.name] = bookingStatusLabel(v);
+    } else if (f.type === "month") {
       const month = typeof v === "string" && billingMonth(v);
       values[f.name] = month ? new Date(month.key + "-01T00:00:00") : null;
     } else if (isDateField(f)) {
@@ -122,7 +127,7 @@ export function ResourceFormModal({
     isPilotApproval && lang === "mm" ? PILOT_APPROVAL_LABELS_MM[f.name] ?? f.label : f.label;
 
   const form = useForm<Values>({
-    initialValues: initialValues(config.fields, row, overrides),
+    initialValues: initialValues(resource, config.fields, row, overrides),
     validate: Object.fromEntries(
       config.fields
         .filter((f) => f.required && f.type !== "password")
@@ -133,7 +138,7 @@ export function ResourceFormModal({
   // Reset whenever the modal opens for a different record
   useEffect(() => {
     if (opened) {
-      form.setValues(initialValues(config.fields, row, overrides));
+      form.setValues(initialValues(resource, config.fields, row, overrides));
       form.resetDirty();
       form.clearErrors();
     }

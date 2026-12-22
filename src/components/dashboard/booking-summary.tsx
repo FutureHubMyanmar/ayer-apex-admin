@@ -3,6 +3,7 @@ import { Button, Group, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCalendar, IconCalendarEvent, IconChartBar, IconCircleCheck, IconHourglass } from "@tabler/icons-react";
 import { BOOKING_KINDS, type CalendarBooking } from "@/lib/amenity-calendar";
+import { bookingStatusColors, bookingStatuses } from "@/lib/amenity-booking-status";
 import { appDayjs } from "@/lib/date-time";
 import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import { OverviewCards } from "./overview-cards";
@@ -102,7 +103,8 @@ export function BookingFilters({ mm, today, scheduled, data, filters, setFilters
             <optgroup label={mm ? "နေရာ" : "Facility"}>
               {[...options].sort().map(v => <option key={v} value={v}>{v}</option>)}
             </optgroup>
-          </> : [...options].sort().map(v => <option key={v} value={v}>{key === "status" ? statuses?.[v] ?? v : v}</option>)}
+          </> : (key === "status" ? bookingStatuses : [...options].sort())
+            .map(v => <option key={v} value={v}>{key === "status" ? statuses?.[v] ?? v : v}</option>)}
         </select>
       </label>;
     })}
@@ -165,8 +167,8 @@ export function BookingSummary({ scheduled, today, mm }: SummaryProps) {
   return <>
     <OverviewCards showChevron cards={[
       { href, label: mm ? "ဘွတ်ကင်စုစုပေါင်း" : "Total bookings", value: total, icon: IconCalendar, iconColor: "red" },
-      { href, label: mm ? "ခွင့်ပြုပြီး" : "Approved", value: scheduled.filter(b => b.status === "Approved").length, icon: IconCircleCheck, iconColor: "purple" },
-      { href, label: mm ? "ခွင့်ပြုချက်စောင့်ဆိုင်းဆဲ" : "Pending approval", value: scheduled.filter(b => b.status === "Pending").length, icon: IconHourglass, iconColor: "amber" },
+      { href, label: mm ? "ခွင့်ပြုပြီး" : "Approved", value: scheduled.filter(b => b.status === "Approved").length, icon: IconCircleCheck, iconColor: bookingStatusColors.Approved },
+      { href, label: mm ? "ခွင့်ပြုချက်စောင့်ဆိုင်းဆဲ" : "Pending approval", value: scheduled.filter(b => b.status === "Pending").length, icon: IconHourglass, iconColor: bookingStatusColors.Pending },
       { href, label: mm ? "ယနေ့ဘွတ်ကင်များ" : "Today’s bookings", value: days.get(today) ?? 0, note: appDayjs(today).format("D MMM YYYY"), icon: IconCalendarEvent, iconColor: "teal" },
     ]} />
     <div className={`${overview.panels} ${s.panels}`}>

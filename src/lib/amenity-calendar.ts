@@ -2,6 +2,10 @@ import { appDayjs } from "@/lib/date-time";
 
 export const BOOKING_KINDS = ["GYM", "POOL", "MEETING", "BBQ", "EVENT"] as const;
 
+export function isAmenityBookingResource(resource: string) {
+  return BOOKING_KINDS.some(kind => resource === `${kind.toLowerCase()}-bookings`);
+}
+
 export type CalendarBooking = {
   id: string;
   code: string;

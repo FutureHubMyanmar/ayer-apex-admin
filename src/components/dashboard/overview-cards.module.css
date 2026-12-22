@@ -40,6 +40,7 @@ a.card:hover { border-color: var(--ayer-accent); text-decoration: none; }
 .card [data-icon-color="green"] { color: light-dark(#087443, #89dfb1); background: light-dark(#e5f7ed, #1d4331); }
 .card [data-icon-color="red"] { color: light-dark(#b0163f, #ffa7ba); background: light-dark(#ffedf1, #522832); }
 .card [data-icon-color="amber"] { color: light-dark(#935500, #ffd18b); background: light-dark(#fff3dc, #50391e); }
+.card [data-icon-color="orange"] { color: var(--mantine-color-orange-light-color); background: var(--mantine-color-orange-light); }
 .card [data-icon-color="purple"] { color: light-dark(#703bb0, #d5b6ff); background: light-dark(#f3ecff, #3b2c50); }
 .card [data-icon-color="slate"] { color: light-dark(#425a70, #b9d1e8); background: light-dark(#eaf0f5, #303f4d); }
 .card [data-icon-color="teal"] { color: light-dark(#08766f, #8ce3d8); background: light-dark(#e1f7f3, #204743); }
@@ -65,6 +66,7 @@ a.card:hover { border-color: var(--ayer-accent); text-decoration: none; }
 .card .title[data-title-color="green"] { color: light-dark(#087443, #89dfb1); }
 .card .title[data-title-color="red"] { color: light-dark(#b0163f, #ffa7ba); }
 .card .title[data-title-color="amber"] { color: light-dark(#935500, #ffd18b); }
+.card .title[data-title-color="orange"] { color: var(--mantine-color-orange-light-color); }
 .card .title[data-title-color="purple"] { color: light-dark(#703bb0, #d5b6ff); }
 .card .title[data-title-color="slate"] { color: light-dark(#425a70, #b9d1e8); }
 .card .title[data-title-color="teal"] { color: light-dark(#08766f, #8ce3d8); }
