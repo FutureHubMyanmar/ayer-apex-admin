@@ -21,7 +21,7 @@ export type ListInput = {
   scope?: string | null;
 };
 type ListResult = { rows: ResourceRow[]; total: number; counts?: Record<string, number> };
-type ListMetadata = { rows: ResourceRow[] };
+type ListMetadata = { rows: ResourceRow[]; canReportServices?: boolean };
 
 function request(resource: string, input: ListInput, metadata = false) {
   const query = new URLSearchParams();

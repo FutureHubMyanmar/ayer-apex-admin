@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { money, num } from "@/lib/server/format";
-import { canManageServices } from "@/lib/service-permissions";
+import { canReportServices } from "@/lib/service-permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -177,7 +177,7 @@ const REPORTS: Record<string, () => Promise<Row[]>> = { occupancy, maintenance, 
 
 export const GET = handle(async (_req: Request, { params }: { params: { type: string } }) => {
   const session = await requireSession();
-  if (params.type === "maintenance" && (!canManageServices(session) || !session.user.permissions?.includes("reports"))) throw new HttpError(403, "Maintenance reporting permission required");
+  if (params.type === "maintenance" && !canReportServices(session)) throw new HttpError(403, "Maintenance reporting permission required");
   const report = REPORTS[params.type];
   if (!report) throw new HttpError(404, `Unknown report "${params.type}"`);
   const paramsList = new URL(_req.url).searchParams;

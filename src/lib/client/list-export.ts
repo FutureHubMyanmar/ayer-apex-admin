@@ -1,6 +1,7 @@
 import { exportBrand, exportLogo, exportPrimaryRed, exportSummary } from "./export-brand";
 
 export type ListSource = {
+  serviceSummary?: { from?: string; to?: string; tower?: string; months?: string[] };
   rows: readonly object[] | (() => Promise<readonly object[]>);
   rowId?: (row: object) => string;
   // Each entry corresponds to a displayed column. Split composite cells into separate export fields.

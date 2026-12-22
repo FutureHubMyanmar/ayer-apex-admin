@@ -1,5 +1,7 @@
 "use client";
 
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
+
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -56,13 +58,11 @@ function MaintenanceReportContent() {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { searchOpen, setSearchOpen, filterOpen, setFilterOpen } = useTablePanels();
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const selection = useExportSelection();
-  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
   const visibility = useTableColumnVisibility("reports.maintenance.v1", columnKeys);
   const query = useQuery({ queryKey: ["report", "maintenance", "all"], queryFn: () => api<MaintenanceReport[]>("/api/reports/maintenance") });
   const rows = useMemo(() => query.data ?? [], [query.data]);
@@ -97,7 +97,11 @@ function MaintenanceReportContent() {
     { key: "status", label: t.status, render: row => <ListStatusBadge status={row.status} /> },
     { key: "actions", label: t.actions, align: "right", render: reportAction },
   ];
-  const exportSource = { rows: filtered, columns: ["code", "title", "period", "cost", "status", null] };
+  const selectedMonths = filtered.filter(row => selection?.ids.has(row.id)).map(row => row.id).sort();
+  const exportSource = {
+    rows: filtered, columns: ["code", "title", "period", "cost", "status", null],
+    serviceSummary: { from: from || rows.at(-1)?.periodStart, to: to || rows[0]?.periodEnd, months: selectedMonths },
+  };
   const hidden = columnKeys.flatMap((key, index) => visibility.isVisible(key) ? [] : [index + 1]);
   const summary = [
     { metric: "records", label: t.total, value: rows.length, note: mm ? "အစီရင်ခံစာ" : "reports", tone: "neutral" },
@@ -130,11 +134,17 @@ function MaintenanceReportContent() {
             onClick={() => setFilterOpen(open => !open)}><IconFilter size={18} /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={t.search} title={t.search}
             aria-expanded={searchOpen} aria-controls="maintenance-report-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined}
-            onClick={() => setSearchOpen(open => !open)}><IconSearch size={18} /></ActionIcon>
+            onClick={() => { setSearchOpen(!searchOpen); if (!searchOpen) requestAnimationFrame(() => searchRef.current?.focus()); }}><IconSearch size={18} /></ActionIcon>
           <DataTableColumnVisibilityControl columns={columns} visibility={visibility} labels={labels} iconOnly className={styles.toolButton} />
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{t.storageError}</div>}
+      <div id="maintenance-report-search" className={styles.searchPanel} hidden={!searchOpen}>
+        <TextInput ref={searchRef} type="search" label={t.search} placeholder={t.search} leftSection={<IconSearch size={18} />}
+          classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
+          onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); searchButtonRef.current?.focus(); } }}
+          value={search} onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
+      </div>
       <div id="maintenance-report-filters" className={styles.filterPanel} style={{ "--filter-count": 2 } as React.CSSProperties} hidden={!filterOpen}>
         <TextInput type="date" label={t.from} value={from} classNames={{ label: styles.inputLabel, input: styles.filterInput }}
           onChange={event => { setFrom(event.currentTarget.value); setPage(1); }} />
@@ -153,12 +163,6 @@ function MaintenanceReportContent() {
         </div>
         <Button className={styles.resetButton} leftSection={<IconRefresh size={16} />} disabled={!dateActive && !search}
           onClick={() => { setFrom(""); setTo(""); setSearch(""); setPage(1); }}>{t.reset}</Button>
-      </div>
-      <div id="maintenance-report-search" className={styles.searchPanel} hidden={!searchOpen}>
-        <TextInput ref={searchRef} type="search" label={t.search} placeholder={t.search} leftSection={<IconSearch size={18} />}
-          classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
-          onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); searchButtonRef.current?.focus(); } }}
-          value={search} onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
       </div>
       <ResponsiveDataTable label={t.table} rows={visible} columns={columns} rowKey={row => row.id}
         sort={sort} onSort={changeSort} visibility={visibility} visibilityLabels={labels} visibilityControlPlacement="external"

@@ -4,6 +4,7 @@ import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { appDayjs } from "@/lib/date-time";
 import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
 import { metadataProjection } from "@/lib/server/menu-metadata";
+import { canReportServices } from "@/lib/service-permissions";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getResource, newestFirst, getFormatCtx, assertCan, serializeRow } from "@/lib/server/crud";
@@ -66,7 +67,8 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   const projection = metadata && metadataProjection(resource, def.model);
   if (projection && !charges.length) {
     const data: Row[] = await delegate.findMany({ where, orderBy, select: projection.select });
-    return NextResponse.json({ total: data.length, rows: projection.map ? data.map(projection.map) : data });
+    return NextResponse.json({ total: data.length, rows: projection.map ? data.map(projection.map) : data,
+      canReportServices: resource === "maintenance-requests" ? canReportServices(session) : undefined });
   }
   const select = menuSelect(def.model, include);
   const args = { where, orderBy, ...select };

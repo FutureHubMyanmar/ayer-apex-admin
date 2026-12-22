@@ -1,19 +1,23 @@
 "use client";
 
-import { Button, Group, Menu } from "@mantine/core";
+import { Button, Group } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconChevronDown, IconDownload, IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
+import { IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import styles from "./list-export-buttons.module.css";
 import type { ListSource } from "@/lib/client/list-export";
 import { exportFilename } from "@/lib/client/export-brand";
 import { ExportSelectionCount, useExportSelection } from "./export-selection";
+
+const ServiceSummaryExport = dynamic(() => import("./service-summary-export"));
 
 export function ListExportButtons({ title, source, hidden, disabled }: {
   title: string; source: ListSource; hidden?: number[]; disabled?: boolean;
 }) {
   const [busy, setBusy] = useState<"xlsx" | "pdf" | null>(null);
   const selection = useExportSelection();
+  const [summaryOpen, setSummaryOpen] = useState(false);
   async function download(format: "xlsx" | "pdf") {
     setBusy(format);
     try {
@@ -41,15 +45,12 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
   return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />
-    <Menu position="bottom-end" withinPortal>
-      <Menu.Target>
-        <Button type="button" variant="subtle" color="gray" size="xs" leftSection={<IconDownload size={16} />} rightSection={<IconChevronDown size={14} />}
-          disabled={inactive} loading={!!busy}>Export</Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item leftSection={<IconFileTypeXls size={19} className={styles.excel} aria-hidden />} onClick={() => download("xlsx")}>Export Excel</Menu.Item>
-        <Menu.Item leftSection={<IconFileTypePdf size={19} className={styles.pdf} aria-hidden />} onClick={() => download("pdf")}>Export PDF</Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+      <Button type="button" variant="outline" color="#21833a" size="xs" disabled={inactive} loading={busy === "xlsx"}
+        leftSection={<IconFileTypeXls size={19} className={styles.excel} aria-hidden />} onClick={() => download("xlsx")}>Export to Excel</Button>
+      <Button type="button" variant="outline" color="#c5222b" size="xs" disabled={inactive} loading={busy === "pdf"}
+        leftSection={<IconFileTypePdf size={19} className={styles.pdf} aria-hidden />} onClick={() => download("pdf")}>Export to PDF</Button>
+    {source.serviceSummary && <Button type="button" variant="outline" color="#21833a" size="xs" disabled={!!busy}
+      leftSection={<IconFileTypeXls size={19} className={styles.excel} aria-hidden />} onClick={() => setSummaryOpen(true)}>Monthly summary</Button>}
+    {summaryOpen && source.serviceSummary && <ServiceSummaryExport initial={source.serviceSummary} onClose={() => setSummaryOpen(false)} />}
   </Group>;
 }

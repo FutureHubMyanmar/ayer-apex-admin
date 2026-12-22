@@ -191,7 +191,8 @@ export default function MaintenancePage() {
         </Group>
       </Group>
 
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "unit", "category", "assignedStaff", "priority", "status", "requestDateTime"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "unit", "category", "assignedStaff", "priority", "status", "requestDateTime"],
+        serviceSummary: metadata.data?.canReportServices ? { from: dateRange.startDate, to: dateRange.endDate } : undefined }}
         title={t.title} search={searchQuery} onSearchChange={(value) => { setSearchQuery(value); setPage(1); }}>
         <ListFilterPanel mb="xl"
           onReset={() => {

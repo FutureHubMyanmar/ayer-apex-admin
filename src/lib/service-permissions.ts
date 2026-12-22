@@ -12,6 +12,10 @@ export function canManageServices(session?: Session | null) {
   return canReadServices(session) && ["Super Admin", "Admin", "Manager"].includes(session?.user.role ?? "");
 }
 
+export function canReportServices(session?: Session | null) {
+  return canManageServices(session) && session?.user.permissions?.includes("reports") === true;
+}
+
 export function taskAssignedToUser(userId: string) {
   const staff = { userId, status: "Active" };
   return { OR: [{ staff }, { assignees: { some: { staff } } }, { technician: { mobileStaff: staff } }] };
