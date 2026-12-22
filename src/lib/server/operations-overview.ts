@@ -30,7 +30,6 @@ function matrix(title: string, columns: string[], values: {label:string;counts:n
 
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0);
 const openStates = ["Done","Pending","Open","In Progress","Rework Requested","Overdue","Approved","Assigned"];
-const invited = ["Single Entry","Multiple Entry","Contractor","Invited"];
 const unitSelect = {unitNumber:true,buildingId:true,floor:{select:{level:true}},building:{select:{name:true}}} as const;
 
 export async function operationsOverview(session: Session, kind: Operation, input: Record<string,string>, now=appDayjs()) {
@@ -128,11 +127,11 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       registeredAt: { ...period, lte: now.toDate() },
       status: { notIn: ["Cancelled", "Declined", "Rejected"] },
     };
-    const [{names,bands,index,floorTable}, visits, records, passes, activePasses] = await Promise.all([
+    const [{names,bands,index,floorTable}, visits, records, generatedPasses, activePasses, unexpiredPasses] = await Promise.all([
       layout,
       prisma.visitor.findMany({
         where:{...byUnit,checkIn:{...period,lte:now.toDate()},status:where.status,unitId:{not:null}},
-        select:{name:true,type:true,phone:true,unitId:true,unit:{select:unitSelect}},
+        select:{name:true,phone:true,unitId:true,unit:{select:unitSelect}},
       }),
       prisma.vipVisitor.findMany({
         where, orderBy:[{registeredAt:"desc"},{createdAt:"desc"},{id:"desc"}],
@@ -140,9 +139,12 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
           unitId:true, unit:{select:unitSelect}, vipIdentityId:true,
           vipIdentity:{select:{displayName:true}}, visitorImage:{select:{fileName:true,path:true}} },
       }),
-      prisma.visitorPass.count({ where: { createdAt: { ...period, lte: now.toDate() },
-        hostUnit: tower || floor ? { is: unit } : undefined } }),
+      prisma.visitorPass.findMany({
+        where: { createdAt: { ...period, lte: now.toDate() }, hostUnit: { is: unit } },
+        select: { hostUnit: { select: { buildingId: true, floor: { select: { level: true } } } } },
+      }),
       prisma.visitorPass.count({ where: activeVisitorPassWhere(now.toDate()) }),
+      prisma.visitorPass.count({ where: { status: { not: "Expired" }, validTo: { gt: now.toDate() } } }),
     ]);
     const visitorLabel=(v:(typeof records)[number])=>
       v.description.match(/VIP:\s*([^·\n]+)/i)?.[1]?.trim() || visitorNameFromImage(v.visitorImage?.fileName,v.vipIdentity?.displayName) || v.code;
@@ -156,16 +158,15 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       activity.set(id,item);
     };
     const floorCounts=new Map<string,number>();
+    for (const { hostUnit } of generatedPasses) {
+      const level = hostUnit?.floor?.level;
+      const i = index.get(hostUnit?.buildingId ?? "");
+      if (level === undefined || level < 4 || i === undefined) continue;
+      bands.band(level).counts[i]++;
+      const key = names[i] + " · Floor " + level;
+      floorCounts.set(key, (floorCounts.get(key) ?? 0) + 1);
+    }
     for(const v of visits){
-      if(invited.includes(v.type)){
-        const level=v.unit?.floor?.level;
-        const i=index.get(v.unit?.buildingId??"");
-        if(level!==undefined&&level>=4&&i!==undefined){
-          bands.band(level).counts[i]++;
-          const key=names[i]+" · Floor "+level;
-          floorCounts.set(key,(floorCounts.get(key)??0)+1);
-        }
-      }
       add(v.unitId,v.unit,v.phone?.trim()||v.name.trim().toLowerCase());
     }
     const days = new Map<string,number>();
@@ -200,7 +201,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
     const href="/dashboard/visitors/vip-visitor";
     return {kind:"visitors",
       cards:[
-        {label:"Total Visitor Records",value:face+lpr+passes},
+        {label:"Total Visitor Records",value:face+lpr+unexpiredPasses},
         {label:"Walk-in Visitors",value:face,href:href+"?host=Face"},
         {label:"Vehicle Visitors",value:lpr,href:href+"?host=LPR"},
         {label:"Active Visitors",value:activePasses,href:"/dashboard/visitors/registration?status=Active"},
@@ -208,7 +209,7 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
       strip:[["In progress",inProgress],["Completed",completed],["Busiest day",peak(daily)],["Peak hour",peak(hourly)]],
       floors:floorTable(),
       activity:{headers:["Unit","Tower","Floor","Visits","Unique visitors"],rows:[...activity.values()].sort((a,b)=>b.visits-a.visits||a.number.localeCompare(b.number)).slice(0,5).map(t=>[t.number,t.tower,t.floor,t.visits,t.people.size])},
-      highlight:top?top[0]+" · "+top[1]+" invited arrivals":undefined,
+      highlight:top ? `${top[0]} · ${top[1]} generated visitor ${top[1] === 1 ? "pass" : "passes"}` : undefined,
       daily,hourly,distribution,
       recent:records.slice(0,5).map(v=>({
         id:v.id, name:visitorLabel(v),
@@ -216,8 +217,8 @@ export async function operationsOverview(session: Session, kind: Operation, inpu
         time:formatAppTime(v.registeredAt,"YYYY-MM-DD HH:mm:ss"),status:v.status,
         hasImage:!!v.visitorImage?.path && !v.visitorImage.path.startsWith("demo://"),
       })),
-      notes:["Total records combine VIP Face and LPR arrivals with visitor passes registered in the selected period and location. Active visitors are passes currently valid across the property.",
-        "Trends count VIP records. Floor totals use invited check-ins. Unit activity includes check-ins and VIP records. Times are in Myanmar time. Tied peaks show the earliest day or hour."],
+      notes:["Total records add Walk-in Visitors (VIP Face), Vehicle Visitors (VIP LPR), and unexpired visitor passes. The selected period and location apply to VIP arrivals. Active visitors are passes currently valid across the property.",
+        "Trends count VIP records. Floor totals count passes created in the selected period, grouped by the host unit’s floor. Unit activity includes check-ins and VIP records. Times are in Myanmar time. Tied peaks show the earliest day or hour."],
     };
   }
   const report = await (kind === "maintenance" ? maintenance() : visitors());
