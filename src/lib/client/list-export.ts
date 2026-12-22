@@ -1,4 +1,4 @@
-import { exportBrand, exportLogo, exportSummary } from "./export-brand";
+import { exportBrand, exportLogo, exportPrimaryRed, exportSummary } from "./export-brand";
 
 export type ListSource = {
   rows: readonly object[] | (() => Promise<readonly object[]>);
@@ -67,7 +67,7 @@ export async function workbook(data: ListData) {
     const cell = sheet.getCell(index, 1);
     sheet.getRow(index).height = [42, 27, 22][index - 1];
     cell.font = { bold: index !== 3, size: [18, 14, 10][index - 1],
-      color: { argb: ["FFB0163F", "FF301924", "FF665361"][index - 1] } };
+      color: { argb: [exportPrimaryRed, "FF301924", "FF665361"][index - 1] } };
     cell.alignment = { vertical: "middle", horizontal: "left", indent: index === 1 && logo ? 9 : 1 };
   }
   if (logo) {
@@ -77,7 +77,7 @@ export async function workbook(data: ListData) {
   const header = sheet.getRow(4);
   header.height = 24;
   header.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB0163F" } };
+  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: exportPrimaryRed } };
   for (let index = 6; index <= sheet.rowCount; index += 2) {
     sheet.getRow(index).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFAF6F8" } };
   }

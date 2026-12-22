@@ -15,7 +15,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { OverviewFilters } from "./overview-filters";
 import { api } from "@/lib/client/api";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { ResidentData } from "@/lib/server/resident-overview";
 import s from "./resident-dashboard.module.css";
 
@@ -103,11 +103,11 @@ export function ResidentDashboard({initial,dates}:{initial:ResidentData;dates:Da
   ];
   function download(format: ExportFormat) {
     return exportDashboard(format, [
-      ["Resident Dashboard",start,end],["Tower",d.buildings.find(b=>b.id===tower)?.name??"All","Resident type",d.types.find(t=>t.id===type)?.name??"All"],
+      heading("Resident Dashboard", { Start: start, End: end }),["Tower",d.buildings.find(b=>b.id===tower)?.name??"All","Resident type",d.types.find(t=>t.id===type)?.name??"All"],
       ...stats.map(c=>[c.label,c.value,c.note]),["Completed moves (all time)",d.completed],...d.moveTypes,
-      [],header("Tower","Primary residents","Owners","Tenants","Other","Linked family members"),
+      [],header("Tower totals", "Tower","Primary residents","Owners","Tenants","Other","Linked family members"),
       ...d.towers.map(t=>[t.name,total(t),t.owners,t.tenants,t.other,t.family]),["Total",count,owners,tenants,other,family],
-      [],header("Resident","Tower","Floor","Unit","Type","Status"),
+      [],header("Residents", "Resident","Tower","Floor","Unit","Type","Status"),
       ...matches.map(r=>[r.name,r.tower,r.floor,r.unit,r.type,r.status]),
     ],end,"residents");
   }

@@ -1,8 +1,8 @@
 "use client";
 
-import { ActionIcon, Group } from "@mantine/core";
+import { Button, Group, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconDownload, IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
+import { IconChevronDown, IconDownload, IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
 import { useState } from "react";
 import styles from "./list-export-buttons.module.css";
 import type { ListSource } from "@/lib/client/list-export";
@@ -41,13 +41,15 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
   return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />
-    <ActionIcon type="button" variant="subtle" className={`${styles.tool} ${styles.excel}`} aria-label="Export Excel" title="Download Excel"
-      disabled={inactive} loading={busy === "xlsx"} onClick={() => download("xlsx")}>
-      <span className={styles.fileIcon}><IconFileTypeXls size={19} aria-hidden /><IconDownload className={styles.downloadIcon} size={10} aria-hidden /></span>
-    </ActionIcon>
-    <ActionIcon type="button" variant="subtle" className={`${styles.tool} ${styles.pdf}`} aria-label="Export PDF" title="Download PDF"
-      disabled={inactive} loading={busy === "pdf"} onClick={() => download("pdf")}>
-      <span className={styles.fileIcon}><IconFileTypePdf size={19} aria-hidden /><IconDownload className={styles.downloadIcon} size={10} aria-hidden /></span>
-    </ActionIcon>
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <Button type="button" variant="subtle" color="gray" size="xs" leftSection={<IconDownload size={16} />} rightSection={<IconChevronDown size={14} />}
+          disabled={inactive} loading={!!busy}>Export</Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<IconFileTypeXls size={19} className={styles.excel} aria-hidden />} onClick={() => download("xlsx")}>Export Excel</Menu.Item>
+        <Menu.Item leftSection={<IconFileTypePdf size={19} className={styles.pdf} aria-hidden />} onClick={() => download("pdf")}>Export PDF</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   </Group>;
 }

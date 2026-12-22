@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useRef } from "react";
 import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ export const unitDirectoryQuery = {
   queryFn: () => api<ResourceRow[]>("/api/property-list/units?directory=1"),
 };
 
-export function propertyQueries(resource: string, params = "page=1&size=10") {
+export function propertyQueries(resource: string, params = `page=1&size=${DEFAULT_PAGE_SIZE}`) {
   const url = "/api/property-list/" + resource;
   return {
     metadata: { queryKey: [resource, "list", "metadata"], queryFn: () => api<Metadata>(url + "?metadata=1") },

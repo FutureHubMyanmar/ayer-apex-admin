@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useState } from "react";
 import Link from "next/link";
 import { ActionIcon, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
@@ -23,7 +24,7 @@ export type ParkingBill = {
 };
 
 const href = "/dashboard/billing/parking-bills";
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 const fields = [
   ["code", "Bill No."], ["plateNumber", "Vehicle No."], ["recordedBy", "Recorded By"],
   ["amount", "Amount"], ["date", "Recorded At"], ["status", "Status"],

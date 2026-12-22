@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
@@ -118,7 +119,7 @@ export default function MaintenancePage() {
   });
   const sortedData = pageData.rows;
 
-  const itemsPerPage = 5;
+  const itemsPerPage = DEFAULT_PAGE_SIZE;
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang];

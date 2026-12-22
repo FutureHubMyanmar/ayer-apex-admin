@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -102,7 +103,7 @@ export function DeliveryLogs() {
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const visibility = useTableColumnVisibility("visitors.delivery.logs", columnKeys, true);
-  const pageSize = 5;
+  const pageSize = DEFAULT_PAGE_SIZE;
 
   useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
   useEffect(() => {

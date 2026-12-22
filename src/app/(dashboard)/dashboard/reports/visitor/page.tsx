@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ type VisitorReport = {
   totalVisitors: number; mostVisited: string; status: string;
 };
 const columnKeys = ["code", "title", "period", "totalVisitors", "mostVisited", "status", "actions"] as const;
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 
 export default function VisitorReportPage() {
   return <ExportSelectionProvider><VisitorReportContent /></ExportSelectionProvider>;

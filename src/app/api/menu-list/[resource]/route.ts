@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { invoiceListCharges } from "@/lib/server/invoice-list-charges";
 import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { appDayjs } from "@/lib/date-time";
@@ -43,7 +44,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   }
   const metadata = query.has("metadata");
   const page = Math.max(1, Math.min(10000000, parseInt(query.get("page") ?? "", 10) || 1));
-  const take = Math.min(100, Math.max(1, parseInt(query.get("size") ?? "", 10) || 5));
+  const take = Math.min(100, Math.max(1, parseInt(query.get("size") ?? "", 10) || DEFAULT_PAGE_SIZE));
   const skip = (page - 1) * take;
   const where: Row = { ...def.where, ...def.whereForSession?.(session) };
   if (resource === "maintenance-requests") where.AND = [...[where.AND ?? []].flat(), { category: { not: "VIP-Visitor" } }];

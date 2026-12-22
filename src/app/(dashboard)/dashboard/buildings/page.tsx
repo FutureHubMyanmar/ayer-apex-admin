@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ListDateFields, useListDateRange } from "@/components/crud/list-date-range";
 
@@ -71,7 +72,7 @@ export default function BuildingsPage() {
     setSortConfig({ key, direction });
   };
 
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(DEFAULT_PAGE_SIZE);
   const list = usePropertyPage("buildings", activePage, search, sortConfig, dateRange, {
     name: buildingNameFilter, id: buildingIdFilter, status: statusFilter,
   }, itemsPerPage);

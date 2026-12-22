@@ -139,6 +139,7 @@ export const propertyResources: Record<string, ResourceDef> = {
       status: r.status,
       monthlyFee: fmtMoney(r.monthlyFee, ctx),
       resident: activeResident(r)?.name ?? "-",
+      hasActiveResident: !!activeResident(r),
       color: r.status === "Occupied" ? "blue" : r.status === "Available" ? "green" : "orange",
     }),
   },

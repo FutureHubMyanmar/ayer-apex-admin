@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -16,7 +17,7 @@ import { ResourceListPanel } from "./resource-list-panel";
 import { useCrud } from "./use-crud";
 import { useListFilters } from "./use-list-filters";
 
-const pageSize = 10;
+const pageSize = DEFAULT_PAGE_SIZE;
 const statuses = ["All", "Unpaid", "Overdue", "Paid", "Cancelled"];
 
 export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {

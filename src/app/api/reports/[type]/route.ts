@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { NextResponse } from "next/server";
 import type { Dayjs } from "dayjs";
 import { appDayjs as dayjs } from "@/lib/date-time";
@@ -32,7 +33,7 @@ async function occupancy(page?: number): Promise<Row[]> {
   const buildings = await prisma.building.findMany({
     select: { id: true, code: true, name: true, _count: { select: { units: true } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
-    ...(page ? { skip: (page - 1) * 5, take: 5 } : {}),
+    ...(page ? { skip: (page - 1) * DEFAULT_PAGE_SIZE, take: DEFAULT_PAGE_SIZE } : {}),
   });
   const counts = await prisma.unit.groupBy({
     by: ["buildingId"], where: { status: "Occupied", buildingId: { in: buildings.map(b => b.id) } },
@@ -207,5 +208,5 @@ export const GET = handle(async (_req: Request, { params }: { params: { type: st
     const sign = paramsList.get("direction") === "desc" ? -1 : 1;
     matched.sort((a, b) => a[key] < b[key] ? -sign : a[key] > b[key] ? sign : 0);
   }
-  return NextResponse.json({ rows: matched.slice((page - 1) * 5, page * 5), total: matched.length });
+  return NextResponse.json({ rows: matched.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE), total: matched.length });
 });

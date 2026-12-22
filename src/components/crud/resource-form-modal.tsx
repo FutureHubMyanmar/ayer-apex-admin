@@ -9,15 +9,18 @@ import residentStyles from "./resident-form-modal.module.css";
 import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
-import { IconCheck, IconPlus, IconX } from "@tabler/icons-react";
+import { IconCalendar, IconCheck, IconPlus, IconX } from "@tabler/icons-react";
 import { visitorStyledResources } from "./visitor-styled-resources";
-import { DateInput, DateTimePicker, TimeInput } from "@mantine/dates";
+import { DateInput, DateTimePicker, MonthPickerInput, TimeInput } from "@mantine/dates";
+import { billingMonth } from "@/lib/billing-month";
+import dayjs from "dayjs";
 import { useForm } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { forms, type Field } from "@/lib/client/fields";
 import { useResourceItem, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/client/api";
+import { billUnitError } from "@/lib/bill-unit";
 import { FileUploadField, LineItemsEditor, RelationSelect, StaffAssignmentSelect, TechnicianMobileAccountSelect } from "./field-inputs";
 import { invoiceLines, maintenance, visibleBills, type LineItem, type UnitBills } from "@/lib/client/invoice-items";
 import { appISOString, fromPickerDate, toPickerDate } from "@/lib/date-time";
@@ -48,7 +51,10 @@ function initialValues(fields: Field[], row?: ResourceRow | null, overrides?: Va
   const values: Values = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
-    if (isDateField(f)) {
+    if (f.type === "month") {
+      const month = typeof v === "string" && billingMonth(v);
+      values[f.name] = month ? new Date(month.key + "-01T00:00:00") : null;
+    } else if (isDateField(f)) {
       const useToday = !row && f.required && v === undefined;
       values[f.name] = v ? toPickerDate(v) : useToday ? toPickerDate(new Date()) : null;
     }
@@ -68,7 +74,9 @@ function toPayload(fields: Field[], values: Values, isEdit: boolean) {
   const out: Values = {};
   for (const f of fields) {
     let v = values[f.name];
-    if (v instanceof Date) {
+    if (f.type === "month" && v instanceof Date) {
+      v = dayjs(v).format("YYYY-MM");
+    } else if (v instanceof Date) {
       const instant = fromPickerDate(v);
       v = f.type === "date" ? appISOString(instant).slice(0, 10) : appISOString(instant);
     }
@@ -132,7 +140,13 @@ export function ResourceFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, row?.id]);
 
-  const unit = useResourceItem("units", resource === "invoices" && opened ? form.values.unitId : undefined);
+  const checkBillUnit = ["maintenance-fees", "utility-bills", "internet-bills", "entertainment-bills"].includes(resource);
+  const unit = useResourceItem("units", (resource === "invoices" || checkBillUnit) && opened ? form.values.unitId : undefined);
+  const unitError = checkBillUnit && form.values.unitId && unit.data
+    ? billUnitError(unit.data.status, unit.data.hasActiveResident, lang === "mm")
+    : null;
+  const checkingUnit = checkBillUnit && !!form.values.unitId && unit.isLoading;
+
   const monthlyFee = unit.data?._raw.monthlyFee;
   const loadBills = resource === "invoices" && opened && !!form.values.unitId;
   const autoBills = loadBills && !isEdit;
@@ -153,6 +167,11 @@ export function ResourceFormModal({
   const shownItems = [...imported, ...(resource === "invoices" ? form.values.items ?? [] : [])];
 
   const submit = async (values: Values) => {
+    if (unitError) {
+      form.setFieldError("unitId", unitError);
+      notifications.show({ color: "red", title: lang === "mm" ? "သိမ်း၍ မရပါ" : "Could not save", message: unitError });
+      return;
+    }
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
     if (resource === "invoices") {
       if (loadBills && !snapshot) {
@@ -204,6 +223,9 @@ export function ResourceFormModal({
         return <NumberInput min={0} decimalScale={2} thousandSeparator="," {...props} />;
       case "date":
         return <DateInput valueFormat="YYYY-MM-DD" clearable={!f.required} {...props} />;
+      case "month":
+        return <MonthPickerInput {...props} valueFormat="MMMM YYYY" clearable={!f.required}
+          rightSection={<IconCalendar size={17} aria-hidden />} rightSectionPointerEvents="none" />;
       case "datetime":
         return <DateTimePicker valueFormat="YYYY-MM-DD hh:mm A" clearable={!f.required} {...props} description="Myanmar Time (MMT)" />;
       case "time":
@@ -220,6 +242,10 @@ export function ResourceFormModal({
         }} />;
       }
       case "relation":
+        if (checkBillUnit && f.name === "unitId") {
+          return <RelationSelect resource="units" {...props}
+            description={checkingUnit ? (lang === "mm" ? "အခန်းကို စစ်ဆေးနေပါသည်…" : "Checking unit…") : undefined} />;
+        }
         if (resource === "invoices" && !isEdit && f.name === "residentId") {
           return <Select {...props} searchable disabled={!snapshot?.residents.length} value={residentId}
             data={snapshot?.residents.map(r => ({ value: r.id, label: r.name })) ?? []}
@@ -279,7 +305,9 @@ export function ResourceFormModal({
 
   if (!config.fields.length) return null;
 
-  const formContent = <form className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit)}>
+  const formContent = <form className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit, () => {
+    if (unitError) form.setFieldError("unitId", unitError);
+  })}>
         <Grid type="container" breakpoints={formBreakpoints}>
           {config.fields
             .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
@@ -290,10 +318,10 @@ export function ResourceFormModal({
         </Grid>
         {visitorStyled ? <div className={visitorStyles.actionBar}><div>
           <Button type="button" variant="default" className={visitorStyles.cancelButton} leftSection={<IconX size={18} aria-hidden="true" />} onClick={onClose}>Cancel</Button>
-          <Button type="submit" className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
+          <Button type="submit" disabled={checkingUnit} className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
         </div></div> : <Group justify="flex-end" mt="xl">
           <Button {...cancelButtonProps} type="button" onClick={onClose}>{isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
-          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" loading={create.isPending || update.isPending}>
+          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" disabled={checkingUnit} loading={create.isPending || update.isPending}>
             {isPilotApproval ? lang === "mm" ? isEdit ? "ပြောင်းလဲမှုများ သိမ်းရန်" : "တောင်းဆိုချက် ဖန်တီးရန်" : isEdit ? "Save changes" : "Create request" : isEdit ? "Save Changes" : "Create"}
           </Button>
         </Group>}

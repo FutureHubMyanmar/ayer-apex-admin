@@ -7,6 +7,7 @@ import type { ResourceDef, Row, Tx } from "./types";
 import { nextCode, PAYMENT_CODE_PREFIX } from "@/lib/server/codes";
 import { checkSources, markSources, matchesMonth, requireStandaloneBill } from "../invoice-bills";
 import { HttpError } from "../session";
+import { billUnitError } from "@/lib/bill-unit";
 import { paymentMethodLabel, portalCode, portalReference } from "../portal-payment";
 import { getResidentFcmToken, sendPushToResident } from "@/lib/server/push-notification";
 
@@ -110,6 +111,16 @@ export async function notifyResidentBillCreated(
   })();
 }
 
+async function requireBillableUnit(tx: Tx, unitId?: string | null, field: "unitId" | "invoiceId" = "unitId") {
+  const unit = unitId && await tx.unit.findUnique({
+    where: { id: unitId },
+    select: { status: true, residents: { where: { status: "Active" }, select: { id: true }, take: 1 } },
+  });
+  const error = unit ? billUnitError(unit.status, unit.residents.length > 0)
+    : field === "invoiceId" ? "Select an invoice linked to a valid unit." : "Select a valid unit.";
+  if (error) throw new HttpError(400, error, { fieldErrors: { [field]: [error] } });
+}
+
 const utilityBill: ResourceDef = {
   model: "utilityBill",
   prefix: "UTL",
@@ -125,7 +136,8 @@ const utilityBill: ResourceDef = {
   include: { type: true, unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
   orderBy: { dueDate: "desc" },
   label: (r) => r.code,
-  toData: async (input, tx) => {
+  toData: async (input, tx, existing) => {
+    await requireBillableUnit(tx, input.unitId === undefined ? existing?.unitId : input.unitId);
     // Price the bill from the meter reading when no amount was entered
     if (input.typeId && input.reading != null && !input.amount) {
       const type = await tx.utilityBillType.findUnique({ where: { id: input.typeId } });
@@ -170,6 +182,7 @@ function serviceBill(name: "Internet" | "Entertainment", prefix: string): Resour
       status: z.enum(["Unpaid", "Paid", "Overdue", "Cancelled"]).default("Unpaid"),
     }),
     async toData(input, tx, existing) {
+      await requireBillableUnit(tx, input.unitId ?? existing?.unitId);
       if (existing) return input;
       const billType = await tx.utilityBillType.findFirst({ where: type }) ??
         await tx.utilityBillType.upsert({
@@ -270,6 +283,10 @@ export const billingResources: Record<string, ResourceDef> = {
     model: "maintenanceFee",
     prefix: "MF-{YEAR}",
     schema: z.object({ unitId: ref, amount: money, month: str, dueDate: date, status: str.default("Unpaid") }),
+    async toData(input, tx, existing) {
+      await requireBillableUnit(tx, input.unitId === undefined ? existing?.unitId : input.unitId);
+      return input;
+    },
     include: { unit: { include: { residents: { where: { status: "Active" }, take: 1 } } } },
     orderBy: { dueDate: "desc" },
     label: (r) => r.code,
@@ -301,10 +318,14 @@ export const billingResources: Record<string, ResourceDef> = {
     include: { invoice: { include: { unit: true, resident: true } } },
     orderBy: { createdAt: "desc" },
     label: (r) => r.code,
-    toData: async (input, tx) => {
-      if (input.invoiceId && input.daysLate == null) {
-        const invoice = await tx.invoice.findUnique({ where: { id: input.invoiceId } });
-        if (invoice) input.daysLate = Math.max(dayjs().diff(invoice.dueDate, "day"), 0);
+    toData: async (input, tx, existing) => {
+      const invoiceId = input.invoiceId === undefined ? existing?.invoiceId : input.invoiceId;
+      const invoice = invoiceId ? await tx.invoice.findUnique({
+        where: { id: invoiceId }, select: { unitId: true, dueDate: true },
+      }) : null;
+      await requireBillableUnit(tx, invoice?.unitId, "invoiceId");
+      if (invoice && input.invoiceId && input.daysLate == null) {
+        input.daysLate = Math.max(dayjs().diff(invoice.dueDate, "day"), 0);
       }
       return input;
     },

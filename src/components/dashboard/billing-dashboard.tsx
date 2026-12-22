@@ -14,7 +14,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { appDayjs } from "@/lib/date-time";
 import { api } from "@/lib/client/api";
-import { exportDashboard, header, type ExportFormat } from "@/lib/client/dashboard-export";
+import { exportDashboard, heading, header, type ExportFormat } from "@/lib/client/dashboard-export";
 import type { BillingData } from "@/lib/server/billing-overview";
 import { OverviewFilters, type OverviewScope } from "./overview-filters";
 import { ElectricityGauges } from "./electricity-gauges";
@@ -33,16 +33,16 @@ const attention = [
 const recentHeaders=["Unit","Resident","Type","Amount","Method","Date","Status"];
 function download(d:BillingData,scope:OverviewScope, format: ExportFormat) {
   return exportDashboard(format, [
-    ["Billing & Finance Dashboard",d.currency],["Start",scope.start,"End",scope.end],
+    heading("Billing & Finance Dashboard", { Currency: d.currency }),["Start",scope.start,"End",scope.end],
     ["Tower",d.buildings.find(t=>t.id===scope.tower)?.name??"All","Floor",scope.floor||"All"],
     ["Total billed",d.totalBilled],["Collected from paid invoices",d.paidInvoices],
     ["Bills issued in the selected period",d.count],["Billed in the selected period",d.billed],
     ["Selected-period outstanding",d.outstanding],["Overdue",d.overdue],["Overdue units",d.units],
     ["All-period outstanding",d.allOutstanding],["All-period overdue",d.allOverdue],
-    [],header("Bill month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
-    [],header("Category","Billed"),...d.categories.map(c=>[c.label,c.value]),
-    [],header("Requires attention","Count"),...attention.map(a=>[a.label,d[a.key]]),
-    [],header(...recentHeaders),...d.recent.map(p=>[p.unit,p.resident,p.type,p.amount,p.method,p.date,p.status]),
+    [],header("Monthly billing", "Bill month","Billed","Collected by "+scope.end),...d.trend.map(m=>[m.month,m.billed,m.collected]),
+    [],header("Categories", "Category","Billed"),...d.categories.map(c=>[c.label,c.value]),
+    [],header("Requires attention", "Requires attention","Count"),...attention.map(a=>[a.label,d[a.key]]),
+    [],header("Recent payments", ...recentHeaders),...d.recent.map(p=>[p.unit,p.resident,p.type,p.amount,p.method,p.date,p.status]),
   ],scope.end,"billing");
 }
 

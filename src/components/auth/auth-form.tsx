@@ -3,8 +3,9 @@
 import { type FormEvent, useState } from "react";
 import { TextInput, PasswordInput, Button, Stack, Text, Anchor, Alert } from "@mantine/core";
 import { signIn } from "next-auth/react";
-import { IconAlertCircle } from "@tabler/icons-react";
+import { IconAlertCircle, IconLock, IconUser } from "@tabler/icons-react";
 import Link from "next/link";
+import styles from "./login.module.css";
 
 export function AuthForm({ destination }: { destination: string }) {
   const [loading, setLoading] = useState(false);
@@ -36,25 +37,31 @@ export function AuthForm({ destination }: { destination: string }) {
   return (
     <>
       <form method="post" onSubmit={handleSubmit}>
-        <Stack>
+        <Stack gap="lg">
           {error && (
-            <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light">
+            <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light"
+              classNames={{ message: styles.alertMessage, icon: styles.alertIcon }}>
               {error}
             </Alert>
           )}
-          <TextInput id="login-email" label="Email" name="email" type="email"
+          <TextInput id="login-email" aria-label="Email" name="email" type="email"
             autoComplete="username" autoCapitalize="none" spellCheck={false}
-            placeholder="your@email.com" required />
-          <PasswordInput id="login-password" label="Password" name="password"
-            autoComplete="current-password" placeholder="Your password" required />
-          <Button type="submit" fullWidth mt="sm" loading={loading}>
+            placeholder="Enter your email" variant="unstyled" size="lg" required withAsterisk={false}
+            leftSection={<IconUser size={22} stroke={1.5} aria-hidden />}
+            classNames={{ input: styles.input, section: styles.icon }} />
+          <PasswordInput id="login-password" aria-label="Password" name="password"
+            autoComplete="current-password" placeholder="Enter your password" variant="unstyled" size="lg" required withAsterisk={false}
+            leftSection={<IconLock size={22} stroke={1.5} aria-hidden />}
+            visibilityToggleButtonProps={{ "aria-label": "Toggle password visibility" }}
+            classNames={{ input: styles.input, innerInput: styles.password, section: styles.icon, visibilityToggle: styles.toggle }} />
+          <Button type="submit" fullWidth mt="sm" size="lg" loading={loading} className={styles.submit}>
             Sign in
           </Button>
         </Stack>
       </form>
-      <Text c="dimmed" size="sm" ta="center" mt="md">
+      <Text size="sm" ta="center" mt="xl">
         Don&apos;t have an account?{" "}
-        <Anchor component={Link} href="/register" size="sm" fw={500} c="var(--mantine-primary-color-filled)">
+        <Anchor component={Link} href="/register" size="sm" fw={600} className={styles.link}>
           Register
         </Anchor>
       </Text>

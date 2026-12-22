@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -103,7 +104,7 @@ export function ApprovalList() {
   });
   const visibility = useTableColumnVisibility("visitors.approval.requests", columnKeys, true);
   const context: ApprovalListContext = useMemo(() => ({ status, sort, dir: direction, page, unit, search }), [status, sort, direction, page, unit, search]);
-  const pageSize = 5;
+  const pageSize = DEFAULT_PAGE_SIZE;
 
   useEffect(() => {
     const stored = loadApprovalReturnContext();

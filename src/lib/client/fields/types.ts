@@ -6,6 +6,7 @@ export type FieldType =
   | "number"
   | "money"
   | "date"
+  | "month"
   | "datetime"
   | "time"
   | "select"

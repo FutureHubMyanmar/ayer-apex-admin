@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -129,7 +130,7 @@ export function VisitorRegistration() {
   const [reactivating, setReactivating] = useState(false);
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
   const deletingRef = useRef(false);
-  const pageSize = 5;
+  const pageSize = DEFAULT_PAGE_SIZE;
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();

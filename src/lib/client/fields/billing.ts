@@ -1,11 +1,14 @@
 import type { ResourceForm } from "./types";
 
 const BILL_STATUS = ["Unpaid", "Paid", "Overdue", "Cancelled"];
+const billingMonthField: ResourceForm["fields"][number] = {
+  name: "month", label: "Billing Month", type: "month", required: true, placeholder: "Select month",
+};
 
 const monthlyBillFields: ResourceForm["fields"] = [
   { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
   { name: "amount", label: "Amount", type: "money", required: true },
-  { name: "month", label: "Billing Month", type: "text", required: true, placeholder: "October 2024" },
+  billingMonthField,
   { name: "dueDate", label: "Due Date", type: "date", required: true },
   { name: "status", label: "Status", type: "select", options: BILL_STATUS, default: "Unpaid" },
 ];
@@ -75,7 +78,7 @@ export const billingForms: Record<string, ResourceForm> = {
       { name: "unitId", label: "Unit", type: "relation", resource: "units", required: true },
       { name: "reading", label: "Meter Reading", type: "number" },
       { name: "amount", label: "Amount (blank = reading × rate)", type: "money" },
-      { name: "month", label: "Billing Month", type: "text", required: true, placeholder: "Sep 2024" },
+      billingMonthField,
       { name: "dueDate", label: "Due Date", type: "date", required: true },
       { name: "status", label: "Status", type: "select", options: BILL_STATUS, default: "Unpaid" },
     ],

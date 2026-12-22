@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -124,7 +125,7 @@ export default function AnnouncementsPage() {
           ))}
         </Stack>
       </Paper></ExportSelectionProvider>
-      {pageData.total > 5 && <Pagination value={page} onChange={setPage} total={Math.ceil(pageData.total / 5)} />}
+      {pageData.total > DEFAULT_PAGE_SIZE && <Pagination value={page} onChange={setPage} total={Math.ceil(pageData.total / DEFAULT_PAGE_SIZE)} />}
     </Stack>
   );
 }

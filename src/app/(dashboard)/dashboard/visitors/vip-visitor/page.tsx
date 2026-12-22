@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
@@ -18,7 +19,7 @@ import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 
 type VipPage = Awaited<ReturnType<typeof vipPage>>;
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 type VipRow = VipPage["rows"][number];
 
 export default function VipVisitorPage() {

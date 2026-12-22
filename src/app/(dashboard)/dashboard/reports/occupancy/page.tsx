@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ type OccupancyReport = {
 };
 type Summary = { buildings: number; units: number; occupied: number; available: number };
 const columnKeys = ["code", "title", "totalUnits", "occupied", "rate", "status", "actions"] as const;
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 
 export default function OccupancyReportPage() {
   return <ExportSelectionProvider><OccupancyReportContent /></ExportSelectionProvider>;

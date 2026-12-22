@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useState, type ReactNode } from "react";
 import { Button, Select, SimpleGrid, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
@@ -11,7 +12,7 @@ import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
 import { ResponsiveDataTable, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 
 const filterKeys = ["category", "assignedTo", "priority", "status"];
-const pageSize = 10;
+const pageSize = DEFAULT_PAGE_SIZE;
 
 export function RequestTaskTable({ requestId, title, columns, renderActions }: {
   requestId: string;

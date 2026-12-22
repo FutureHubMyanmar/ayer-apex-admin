@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { appDayjs, formatAppTime } from "@/lib/date-time";
@@ -29,7 +30,7 @@ export async function visitorLogOptions() {
 }
 
 export async function visitorLog(params: URLSearchParams) {
-  const take = Number(params.get("take") ?? 5), skip = Number(params.get("skip") ?? 0);
+  const take = Number(params.get("take") ?? DEFAULT_PAGE_SIZE), skip = Number(params.get("skip") ?? 0);
   const start = params.get("start"), end = params.get("end");
   if (!Number.isInteger(take) || take < 1 || take > 250 || !Number.isSafeInteger(skip) || skip < 0 ||
       (start && !validCalendarDate(start)) || (end && !validCalendarDate(end))) {

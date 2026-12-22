@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { ExportSelectAll, ExportSelectRow } from "@/components/crud/export-selection";
 import type { ReactNode } from "react";
 import { Badge, Group, Pagination, Stack, Table, Text, UnstyledButton } from "@mantine/core";
@@ -14,7 +15,7 @@ type Labels = Record<SortKey | "status" | "actions" | "empty", string> & {
 };
 
 const COLUMNS: SortKey[] = ["code", "equipment", "frequency", "nextDue"];
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export function ScheduleList({ tasks, total, sort, setSort, page, onPageChange, labels, statusColors, renderActions }: {
   tasks: ResourceRow[];

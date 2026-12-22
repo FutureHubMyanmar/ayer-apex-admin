@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Button } from "@mantine/core";
-import { IconBuildingSkyscraper, IconCube, IconHome, IconStairs, IconView360 } from "@tabler/icons-react";
+import { IconBuildingSkyscraper, IconChevronRight, IconCube, IconHome, IconStairs, IconView360 } from "@tabler/icons-react";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { useRecordActions } from "@/components/crud/record-actions";
 import { useResourceItem, useResourceList, type ResourceRow } from "@/lib/client/use-resource";
@@ -51,7 +51,8 @@ export default function BuildingDetailPage() {
         <Fields entries={[["Building Code", item.code], ["Address", item.address], ["Construction Year", item.constructionYear], ["Building Manager", item.manager]]} />
       </SectionCard>
       <RelatedRecords resource="floors" filters={{ buildingId: id }} title="Floors in this building" icon={<IconStairs size={18} />}
-        actions={<Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} size="xs" variant="subtle" color="#b0163f">Floor Plan</Button>}
+        actions={<Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} size="xs" variant="subtle" color="#b0163f"
+          rightSection={<IconChevronRight size={14} aria-hidden />}>Floor Plan</Button>}
         columns={[
           ["floor", "Floor", row => <PropertyLink resource="floors" id={row.id} label={row.floor} />],
           ["level", "Level"], ["type", "Type"], ["units", "Units"], ["occupiedUnits", "Occupied"],

@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
 
@@ -47,7 +48,7 @@ const labels = {
 
 const columns = ["code", "name", "staffType", "role", "dept", "joinDate", "status"] as const;
 type SortKey = typeof columns[number];
-const pageSize = 5;
+const pageSize = DEFAULT_PAGE_SIZE;
 
 export default function EmployeeDirectoryPage() {
   const { lang } = useTranslation();

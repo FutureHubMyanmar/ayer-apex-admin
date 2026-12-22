@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 import { ListStatusBadge } from "@/components/admin-ui/list-status-badge";
@@ -129,7 +130,7 @@ export default function BillingPage() {
   });
 
   const [activePage, setPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = DEFAULT_PAGE_SIZE;
 
   const { lang, mounted } = useTranslation();
   const t = translations[lang];
