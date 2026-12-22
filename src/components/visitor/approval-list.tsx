@@ -1,4 +1,6 @@
 "use client";
+
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
@@ -88,8 +90,7 @@ export function ApprovalList() {
   const [unit, setUnit] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [contextReady, setContextReady] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { searchOpen, setSearchOpen, filterOpen, setFilterOpen } = useTablePanels();
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
   const deleting = useRef(false);
   const focusAfterDelete = useRef(false);
@@ -122,7 +123,6 @@ export function ApprovalList() {
     if ((href.split("?")[1] ?? "") !== searchParams.toString()) router.replace(href, { scroll: false });
   }, [context, contextReady, router, searchParams]);
 
-  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
   useEffect(() => {
     if (visibility.ready && sort && visibility.hidden.includes(sort)) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
@@ -217,11 +217,17 @@ export function ApprovalList() {
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="approval-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
-            aria-expanded={searchOpen} aria-controls="approval-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => setSearchOpen((open) => !open)}><IconSearch size={18} aria-hidden="true" /></ActionIcon>
+            aria-expanded={searchOpen} aria-controls="approval-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => { setSearchOpen(!searchOpen); if (!searchOpen) requestAnimationFrame(() => searchRef.current?.focus()); }}><IconSearch size={18} aria-hidden="true" /></ActionIcon>
           <DataTableColumnVisibilityControl columns={columns} serialNumber={serialNumber} visibility={visibility} labels={visibilityLabels} iconOnly className={styles.toolButton} />
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{visibilityLabels.storageError}</div>}
+      <div id="approval-search" className={styles.searchPanel} hidden={!searchOpen}>
+        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
+          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
+          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
+          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
+      </div>
       <div id="approval-filters" className={`${styles.filterPanel} ${approvalStyles.filterPanel}`} hidden={!filterOpen}>
         <Select label={t.unit} aria-label={t.unit} placeholder={t.allUnits} value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={hostOptions} searchable clearable
           classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }} />
@@ -241,12 +247,6 @@ export function ApprovalList() {
           </ActionIcon>
         </div>
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!hasFilters && !sort}>{t.reset}</Button>
-      </div>
-      <div id="approval-search" className={styles.searchPanel} hidden={!searchOpen}>
-        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
-          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
-          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
-          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
       </div>
       <ResponsiveDataTable label={t.table} rows={visible} columns={columns} rowKey={(row) => row.id}
         sort={sort ? { key: sort, direction } : null} onSort={changeSort} message={message} visibility={visibility}

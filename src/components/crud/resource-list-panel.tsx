@@ -8,6 +8,7 @@ import { IconColumns3, IconFilter, IconSearch } from "@tabler/icons-react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { ResourceRow } from "@/lib/client/use-resource";
 import { ResourceListFilterContext } from "./resource-list-context";
@@ -19,7 +20,7 @@ export function matchesResourceSearch(row: ResourceRow, query: string, fields: s
   return !term || fields.some((field) => String(row[field] ?? "").toLocaleLowerCase().includes(term));
 }
 
-export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, showExport = true, showSearch = true, showColumns = true, filtersActive = false, onFiltersOpenChange, defaultFiltersOpen = false, defaultSearchOpen = false }: {
+export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction, search, onSearchChange, filterTabs, children, showFilters = true, showExport = true, showSearch = true, showColumns = true, filtersActive = false, onFiltersOpenChange, defaultFiltersOpen = true, defaultSearchOpen = true }: {
   exportSource: ListSource;
   title: string;
   subtitle?: string;
@@ -37,8 +38,8 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   defaultSearchOpen?: boolean;
   children: ReactNode;
 }) {
-  const [filtersOpen, setFiltersOpen] = useState(defaultFiltersOpen);
-  const [searchOpen, setSearchOpen] = useState(defaultSearchOpen);
+  const { filterOpen: filtersOpen, setFilterOpen: setFiltersOpen, searchOpen, setSearchOpen } =
+    useTablePanels(defaultSearchOpen, defaultFiltersOpen);
   const [columns, setColumns] = useState<{ index: number; label: string }[]>([]);
   const pathname = usePathname();
   const { lang } = useTranslation();
@@ -90,7 +91,7 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
           {toolbarAction}
         </Group>
       </Group>
-      {searchOpen && <div className={styles.search}><TextInput aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}...`} value={search}
+      {showSearch && searchOpen && <div className={styles.search}><TextInput aria-label={`Search ${title}`} placeholder={`Search ${title.toLowerCase()}...`} value={search}
         onChange={(event) => onSearchChange(event.currentTarget.value)} leftSection={<IconSearch size={17} />} /></div>}
       {hidden.length > 0 && <style>{hidden.map((index) => `#${id} table > thead > tr > th:nth-child(${index} of :not([data-export-select])), #${id} table > tbody > tr > td:nth-child(${index} of :not([data-export-select])):not([colspan]), #${id} [data-list-column="${index}"] { display: none; }`).join("\n")}</style>}
       <div className={styles.content}>{children}</div>

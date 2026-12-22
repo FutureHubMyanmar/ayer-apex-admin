@@ -1,4 +1,6 @@
 "use client";
+
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
@@ -114,8 +116,7 @@ export function VisitorRegistration() {
   const { update, remove } = useResourceMutations("visitor-passes");
   const summary = useQuery({ queryKey: ["visitor-registration", "summary"], queryFn: () => api<Summary>("/api/visitor-dashboard/registration"), staleTime: 30_000 });
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { searchOpen, setSearchOpen, filterOpen, setFilterOpen } = useTablePanels();
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const [passId, setPassId] = useState("");
@@ -131,10 +132,6 @@ export function VisitorRegistration() {
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
   const deletingRef = useRef(false);
   const pageSize = DEFAULT_PAGE_SIZE;
-
-  useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
 
   useEffect(() => {
     if (visibility.ready && sort && visibility.hidden.includes(sortColumns[sort.key])) {
@@ -254,13 +251,23 @@ export function VisitorRegistration() {
           </ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton}
             title={search.trim() ? t.searchActive : t.searchButton} aria-expanded={searchOpen} aria-controls="visitor-registration-search"
-            data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => setSearchOpen((open) => !open)}>
+            data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => {
+              setSearchOpen(!searchOpen);
+              if (!searchOpen) requestAnimationFrame(() => searchRef.current?.focus());
+            }}>
             <IconSearch size={18} aria-hidden="true" />
           </ActionIcon>
           <DataTableColumnVisibilityControl columns={columns} serialNumber={serialNumber} visibility={visibility} labels={visibilityLabels} iconOnly className={styles.toolButton} />
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{visibilityLabels.storageError}</div>}
+      <div id="visitor-registration-search" className={styles.searchPanel} hidden={!searchOpen}>
+        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
+          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
+          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
+          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }}
+          onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
+      </div>
       <div id="visitor-registration-filters" className={`${styles.filterPanel} ${styles.passFilters}`} hidden={!filterOpen}>
         <TextInput label={t.passId} placeholder="VP-021" classNames={{ label: styles.inputLabel, input: styles.filterInput }}
           value={passId} onChange={event => { setPassId(event.currentTarget.value); setPage(1); }} />
@@ -286,13 +293,6 @@ export function VisitorRegistration() {
           </ActionIcon>
         </div>
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
-      </div>
-      <div id="visitor-registration-search" className={styles.searchPanel} hidden={!searchOpen}>
-        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
-          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
-          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
-          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }}
-          onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
       </div>
       <ResponsiveDataTable label={t.registered} rows={visible} columns={columns} rowKey={(row) => row.id} sort={sort} onSort={changeSort} message={message}
         visibility={visibility} visibilityLabels={visibilityLabels} visibilityControlPlacement="external"

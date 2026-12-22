@@ -1,5 +1,7 @@
 "use client";
 
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
+
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -60,14 +62,12 @@ function OccupancyReportContent() {
   const [term] = useDebouncedValue(search, 300);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { searchOpen, setSearchOpen, filterOpen, setFilterOpen } = useTablePanels();
   const [sort, setSort] = useState<DataTableSort | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const selection = useExportSelection();
   const visibility = useTableColumnVisibility("reports.occupancy.v1", columnKeys);
-  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
   const invalid = Boolean(from && to && from > to);
   const params = new URLSearchParams({ page: String(page) });
   if (term.trim()) params.set("q", term.trim());
@@ -151,11 +151,17 @@ function OccupancyReportContent() {
             onClick={() => setFilterOpen(open => !open)}><IconFilter size={18} /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={t.search} title={t.search}
             aria-expanded={searchOpen} aria-controls="occupancy-report-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined}
-            onClick={() => setSearchOpen(open => !open)}><IconSearch size={18} /></ActionIcon>
+            onClick={() => { setSearchOpen(!searchOpen); if (!searchOpen) requestAnimationFrame(() => searchRef.current?.focus()); }}><IconSearch size={18} /></ActionIcon>
           <DataTableColumnVisibilityControl columns={columns} visibility={visibility} labels={labels} iconOnly className={styles.toolButton} />
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{t.storageError}</div>}
+      <div id="occupancy-report-search" className={styles.searchPanel} hidden={!searchOpen}>
+        <TextInput ref={searchRef} type="search" label={t.search} placeholder={t.search} leftSection={<IconSearch size={18} />}
+          classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
+          onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); searchButtonRef.current?.focus(); } }}
+          value={search} onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
+      </div>
       <div id="occupancy-report-filters" className={styles.filterPanel} style={{ "--filter-count": 2 } as React.CSSProperties} hidden={!filterOpen}>
         <TextInput type="date" label={t.from} value={from} classNames={{ label: styles.inputLabel, input: styles.filterInput }}
           onChange={event => { setFrom(event.currentTarget.value); setPage(1); }} />
@@ -174,12 +180,6 @@ function OccupancyReportContent() {
         </div>
         <Button className={styles.resetButton} leftSection={<IconRefresh size={16} />} disabled={!dateActive && !search}
           onClick={() => { setFrom(""); setTo(""); setSearch(""); setPage(1); }}>{t.reset}</Button>
-      </div>
-      <div id="occupancy-report-search" className={styles.searchPanel} hidden={!searchOpen}>
-        <TextInput ref={searchRef} type="search" label={t.search} placeholder={t.search} leftSection={<IconSearch size={18} />}
-          classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
-          onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); searchButtonRef.current?.focus(); } }}
-          value={search} onChange={event => { setSearch(event.currentTarget.value); setPage(1); }} />
       </div>
       <ResponsiveDataTable label={t.table} rows={visible} columns={columns} rowKey={row => row.id}
         sort={sort} onSort={changeSort} visibility={visibility} visibilityLabels={labels} visibilityControlPlacement="external"

@@ -1,4 +1,6 @@
 "use client";
+
+import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
@@ -90,8 +92,7 @@ export function DeliveryLogs() {
   const { remove } = useResourceMutations("deliveries");
   const summary = useQuery({ queryKey: ["menu-summary", "/api/resources/deliveries/summary"], queryFn: () => api<DashboardSummary>("/api/resources/deliveries/summary"), staleTime: 30_000 });
   const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const { searchOpen, setSearchOpen, filterOpen, setFilterOpen } = useTablePanels();
   const [unit, setUnit] = useState<string | null>(null);
   const [item, setItem] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -105,7 +106,6 @@ export function DeliveryLogs() {
   const visibility = useTableColumnVisibility("visitors.delivery.logs", columnKeys, true);
   const pageSize = DEFAULT_PAGE_SIZE;
 
-  useEffect(() => { if (searchOpen) searchRef.current?.focus(); }, [searchOpen]);
   useEffect(() => {
     if (visibility.ready && sort && visibility.hidden.includes(sortColumns[sort.key])) { setSort(null); setPage(1); }
   }, [visibility.ready, visibility.hidden, sort]);
@@ -181,11 +181,17 @@ export function DeliveryLogs() {
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={hasSelectFilters ? t.filterActive : t.filterButton} title={hasSelectFilters ? t.filterActive : t.filterButton}
             aria-expanded={filterOpen} aria-controls="delivery-filters" data-open={filterOpen || undefined} data-active={hasSelectFilters || undefined} onClick={() => setFilterOpen((open) => !open)}><IconFilter size={18} aria-hidden="true" /></ActionIcon>
           <ActionIcon ref={searchButtonRef} type="button" variant="subtle" className={styles.toolButton} aria-label={search.trim() ? t.searchActive : t.searchButton} title={search.trim() ? t.searchActive : t.searchButton}
-            aria-expanded={searchOpen} aria-controls="delivery-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => setSearchOpen((open) => !open)}><IconSearch size={18} aria-hidden="true" /></ActionIcon>
+            aria-expanded={searchOpen} aria-controls="delivery-search" data-open={searchOpen || undefined} data-active={Boolean(search.trim()) || undefined} onClick={() => { setSearchOpen(!searchOpen); if (!searchOpen) requestAnimationFrame(() => searchRef.current?.focus()); }}><IconSearch size={18} aria-hidden="true" /></ActionIcon>
           <DataTableColumnVisibilityControl columns={columns} serialNumber={serialNumber} visibility={visibility} labels={visibilityLabels} iconOnly className={styles.toolButton} />
         </div>
       </div>
       {visibility.storageError && <div className={styles.storageMessage} role="status">{visibilityLabels.storageError}</div>}
+      <div id="delivery-search" className={styles.searchPanel} hidden={!searchOpen}>
+        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
+          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
+          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
+          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
+      </div>
       <div id="delivery-filters" className={styles.filterPanel} hidden={!filterOpen}>
         <Select label={t.unit} aria-label={t.unit} placeholder={t.allUnits} classNames={{ label: styles.inputLabel, input: styles.filterInput, dropdown: styles.dropdown, option: styles.option }}
           value={unit} onChange={(next) => { setUnit(next); setPage(1); }} data={options(metadata.rows, "unit")} searchable clearable />
@@ -204,12 +210,6 @@ export function DeliveryLogs() {
           </ActionIcon>
         </div>
         <Button type="button" variant="default" className={styles.resetButton} leftSection={<IconRefresh size={16} />} aria-label={t.resetFilters} onClick={resetFilters} disabled={!search && !hasSelectFilters}>{t.reset}</Button>
-      </div>
-      <div id="delivery-search" className={styles.searchPanel} hidden={!searchOpen}>
-        <TextInput ref={searchRef} label={t.searchLabel} aria-label={t.searchLabel} placeholder={t.searchPlaceholder} type="search" leftSection={<IconSearch size={18} />} leftSectionWidth={36}
-          rightSection={search ? <ActionIcon type="button" variant="subtle" color="gray" aria-label={t.clearSearch} title={t.clearSearch} onClick={() => { setSearch(""); setPage(1); searchRef.current?.focus(); }}><IconX size={16} aria-hidden="true" /></ActionIcon> : undefined}
-          rightSectionPointerEvents={search ? "all" : "none"} classNames={{ label: styles.inputLabel, input: styles.filterInput, section: styles.inputSection }}
-          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); searchButtonRef.current?.focus(); } }} />
       </div>
       <ResponsiveDataTable label={t.table} rows={visible} columns={columns} rowKey={(row) => row.id} sort={sort} onSort={changeSort} message={message}
         visibility={visibility} visibilityLabels={visibilityLabels} visibilityControlPlacement="external" serialNumber={serialNumber}

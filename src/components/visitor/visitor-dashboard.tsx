@@ -94,7 +94,7 @@ export function VisitorDashboard() {
   const [metric, setMetric] = useState<Resource>("visitors");
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(true);
 
   const summaries = useQueries({ queries: resources.map((resource) => ({
     queryKey: ["menu-summary", `/api/resources/${resource}/summary`],
