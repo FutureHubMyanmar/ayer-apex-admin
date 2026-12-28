@@ -230,7 +230,12 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
           <div className={styles.utilities}>
             {now && <span className={styles.clock}><IconClock size={16} />{appDayjs(now).format("DD MMM · HH:mm")} MMT</span>}
             <Menu shadow="md" width={150} position="bottom-end">
-              <Menu.Target><ActionIcon type="button" variant="default" className={styles.language} aria-label={`Language: ${lang === "mm" ? "Myanmar" : "English"}`}><LanguageFlag language={lang} size={18} /></ActionIcon></Menu.Target>
+              <Menu.Target>
+                <UnstyledButton type="button" className={styles.language} aria-label={`Language: ${lang === "mm" ? "Myanmar" : "English"}`}>
+                  <LanguageFlag language={lang} />
+                  <span>{lang === "mm" ? "Myanmar" : "English"}</span>
+                </UnstyledButton>
+              </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item leftSection={<LanguageFlag language="en" size={20} />} onClick={() => setLang("en")}>English</Menu.Item>
                 <Menu.Item leftSection={<LanguageFlag language="mm" size={20} />} onClick={() => setLang("mm")}>Myanmar</Menu.Item>

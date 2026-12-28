@@ -444,8 +444,9 @@ export function DashboardAppShell({
             <NavClock />
             <Menu shadow="md" width={150}>
               <Menu.Target>
-                <Button variant="subtle" color="gray" px={8} radius="md" aria-label={`Language: ${languages[safeLang].label}`}>
-                  <LanguageFlag language={safeLang} />
+                <Button variant="default" color="gray" px={8} radius="xl" aria-label={`Language: ${languages[safeLang].label}`}
+                  leftSection={<LanguageFlag language={safeLang} />}>
+                  {safeLang === "mm" ? "Myanmar" : "English"}
                 </Button>
               </Menu.Target>
               <Menu.Dropdown>
