@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import type { Row, Tx } from "./resources/types";
 import type { Prisma } from "@prisma/client";
 import { HttpError } from "./session";
@@ -124,10 +125,7 @@ export async function afterRequestWrite(tx: Tx, record: Row | null, before?: Row
     const managers = await tx.staff.findMany({
       where: {
         status: "Active",
-        OR: [
-          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
-          { position: { contains: "manager", mode: "insensitive" } },
-        ],
+        ...employeeRoleWhere({ equals: "Manager", mode: "insensitive" }),
       },
       select: { id: true },
     });
@@ -278,9 +276,7 @@ export async function prepareTask(input: Row, tx: Tx, existing?: Row) {
     const staff = await tx.staff.findMany({
       where: {
         id: { in: checkIds }, status: "Active",
-        staffType: vipId ? { is: { status: "Active", name: {
-          in: vipStaffTypes, mode: "insensitive",
-        } } } : undefined,
+        ...(vipId ? employeeRoleWhere({ in: vipStaffTypes, mode: "insensitive" }) : {}),
       },
       select: { id: true, department: true },
     });
@@ -409,10 +405,7 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
     const managers = await tx.staff.findMany({
       where: {
         status: "Active",
-        OR: [
-          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
-          { position: { contains: "manager", mode: "insensitive" } },
-        ],
+        ...employeeRoleWhere({ equals: "Manager", mode: "insensitive" }),
       },
       select: { id: true },
     });
@@ -496,10 +489,10 @@ export function serializeTask(r: Row) {
     date: d(r.date), createdAt: dt(r.createdAt) };
 }
 
-export async function updateStaffTask(tx: Tx, staffId: string, id: string, status: string, push = sendPushToStaff) {
+export async function updateStaffTask(tx: Tx, staffId: string, id: string, status: string, push = sendPushToStaff, changes:Row={}) {
   const task = await tx.workOrder.findFirst({ where: { id, ...taskAssignedTo(staffId) } });
   if (!task) throw new HttpError(404, "Assigned task not found");
-  const data = await prepareTask({ status }, tx, task);
+  const data = await prepareTask({ ...changes,status }, tx, task);
   const updated = await tx.workOrder.update({ where: { id }, data });
   await afterTaskWrite(tx, updated, task, push, staffId);
   return updated;

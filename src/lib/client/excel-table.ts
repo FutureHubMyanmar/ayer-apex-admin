@@ -1,5 +1,5 @@
 import type { Worksheet } from "exceljs";
-import { exportPrimaryRed } from "./export-brand";
+import { exportFont, exportPrimaryRed } from "./export-brand";
 
 type Cells = (string | number)[];
 export type Table = { name: string; columns: Cells; rows: Cells[] };
@@ -25,7 +25,7 @@ export function styleExcelTable(sheet: Worksheet, { name, columns, rows }: Table
       const wide = /[\u1000-\u109F]/.test(text);
       lines = Math.max(lines, Math.ceil(text.length * (wide ? 1.6 : 1.12) / (widths[i] - (isHeader && !summary ? 5 : 2))));
       cell.font = {
-        name: wide ? "Myanmar Text" : "Calibri", size: summary && numeric ? 13 : 11,
+        name: wide ? "Myanmar Text" : exportFont, size: summary && numeric ? 13 : 11,
         bold: isHeader || total || (summary && numeric),
         color: { argb: isHeader ? "FFFFFFFF" : total || (summary && numeric) ? "FF10675F" : "FF263B50" },
       };

@@ -43,7 +43,7 @@ export function ConfirmDeleteModal({
     </div>
     <AdminModalFooter className={styles.footer}>
       <Button type="button" variant="default" className={styles.cancel} onClick={onClose} disabled={loading}>{cancelLabel}</Button>
-      <Button type="button" className={styles.confirm} leftSection={<IconTrash size={18} />} disabled={confirmDisabled} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
+      <Button data-page-action="delete" type="button" className={styles.confirm} leftSection={<IconTrash size={18} />} disabled={confirmDisabled} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
     </AdminModalFooter>
   </AdminModal>;
 }

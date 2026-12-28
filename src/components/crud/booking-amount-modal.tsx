@@ -39,7 +39,7 @@ export function BookingAmountModal({ title, subtitle, label, description, value,
         <Button type="button" variant="default" radius="md" leftSection={<IconX size={16} />}
           onClick={onClose} disabled={pending}>Cancel</Button>
         <Button type="submit" radius="md" leftSection={<IconCheck size={16} />} loading={pending}
-          variant="gradient" gradient={{ from: "#ce214b", to: "#b0163f", deg: 90 }} disabled={!valid}>
+          variant="gradient" gradient={{ from: "apex.4", to: "apex.6", deg: 90 }} disabled={!valid}>
           {removing ? "Remove price" : saveLabel}
         </Button>
       </AdminModalFooter>

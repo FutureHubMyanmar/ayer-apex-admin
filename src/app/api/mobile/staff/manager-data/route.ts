@@ -1,3 +1,6 @@
+import {mobileModuleWhere,mobileDomainWrite} from "@/lib/server/native-modules";
+import {staffModuleActor} from "@/lib/server/mobile-auth";
+import { activeEmployeeRole, employeeRoleInclude, employeeRoleWhere } from "@/lib/server/employee-role";
 import { isVipStaff, vipMobileInclude } from "@/lib/server/vip-visit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -34,9 +37,11 @@ export const GET = handle(async (req: Request) => {
     throw new HttpError(403, "Manager permission required");
   }
 
+  const actor=staffModuleActor(staff);
+  const [requests,tasks]=await Promise.all([mobileModuleWhere("maintenance-requests",actor),mobileModuleWhere("work-orders",actor)]);
   const [maintenanceRows, bookingRows, vipRows, servicerRows] = await Promise.all([
     prisma.maintenanceRequest.findMany({
-      where: { category: { not: "VIP-Visitor" } },
+      where: {id:requests, category: { not: "VIP-Visitor" } },
       include: {
         unit: {
           include: {
@@ -46,7 +51,7 @@ export const GET = handle(async (req: Request) => {
         },
         technician: { select: { name: true } },
         staff: { select: { name: true } },
-        workOrders: {
+        workOrders: {where:{id:tasks},
           include: { ...taskStaffInclude, technician: { select: { name: true } } },
           orderBy: { createdAt: "asc" },
         },
@@ -69,14 +74,9 @@ export const GET = handle(async (req: Request) => {
     prisma.staff.findMany({
       where: {
         status: "Active",
-        staffType: {
-          is: {
-            status: "Active",
-            name: { notIn: ["Security", "Security Guard", "Parking"], mode: "insensitive" },
-          },
-        },
+        ...employeeRoleWhere({ notIn: ["Security", "Security Guard", "Parking"], mode: "insensitive" }),
       },
-      include: { staffType: { select: { name: true } } },
+      include: employeeRoleInclude,
       orderBy: { name: "asc" },
       take: 100,
     }),
@@ -162,7 +162,7 @@ export const GET = handle(async (req: Request) => {
     name: s.name,
     department: s.department ?? null,
     position: s.position ?? null,
-    staffType: s.staffType?.name ?? null,
+    staffType: activeEmployeeRole(s)?.name ?? null,
   }));
 
   return NextResponse.json({
@@ -293,9 +293,11 @@ export const PATCH = handle(async (req: Request) => {
     });
     if (!targetServicer) throw new HttpError(400, "Selected servicer is not active");
 
+    const actor=staffModuleActor(staff);
+    const patch=await mobileDomainWrite(tx,"maintenance-requests",actor,existing,existing.approvedAt?"edit":"transition",[],existing.approvedAt?undefined:"Pending",existing.approvedAt?undefined:"approve");
     let currentRequest = existing;
     if (!existing.approvedAt) {
-      const prepared = await prepareRequest({ approve: true }, tx, existing);
+      const prepared = await prepareRequest({ ...patch,approve: true }, tx, existing);
       currentRequest = await tx.maintenanceRequest.update({
         where: { id: existing.id },
         data: prepared,
@@ -327,10 +329,12 @@ export const PATCH = handle(async (req: Request) => {
         },
         include: { assignees: { select: { staffId: true } } },
       });
+      await mobileDomainWrite(tx,"work-orders",actor,createdTask,"create",["task","request-id","location"]);
       tasks = [createdTask];
     }
 
     for (const wo of tasks) {
+      await mobileDomainWrite(tx,"work-orders",actor,wo,"edit",["staff-id","staff-ids"]);
       const existingIds = wo.assignees.map((a) => a.staffId);
       const nextIds = [...new Set([...existingIds, targetServicer.id])];
       const beforeSnapshot = { ...wo };

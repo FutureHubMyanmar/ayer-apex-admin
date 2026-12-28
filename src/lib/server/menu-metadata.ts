@@ -35,8 +35,8 @@ const projections: Record<string, Projection> = {
     map: r => ({ ...r, unit: unitNumber(r) }),
   },
   staff: {
-    select: { ...status, staffType: name, department: true },
-    map: r => ({ status: r.status, staffType: r.staffType?.name ?? "-", dept: r.department ?? "-" }),
+    select: { ...status, role: name, user: { select: { role: name } }, department: true },
+    map: r => ({ status: r.status, accountRole: (r.user ? r.user.role : r.role)?.name ?? "-", dept: r.department ?? "-" }),
   },
   user: { select: { ...status, role: name }, map: r => ({ status: r.status, role: r.role?.name ?? "-" }) },
   role: { select: { ...status, name: true } },

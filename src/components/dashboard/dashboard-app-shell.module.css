@@ -57,14 +57,14 @@
 }
 
 .navLink:hover:not([data-active]) {
-  background-color: #FDF0F3;
-  color: #B31942;
+  background-color: var(--ayer-accent-tint);
+  color: var(--ayer-accent);
   border-radius: 10px;
 }
 
 .navLink[data-active] {
-  background: #ffeced;
-  color: #b0163f;
+  background: var(--ayer-accent-tint);
+  color: var(--ayer-accent);
   font-weight: 600;
   box-shadow: none;
 }
@@ -112,8 +112,8 @@
 }
 
 .main :global(.mantine-Button-root[data-variant='filled']) {
-  --button-bg: #b0163f;
-  --button-hover: #941236;
+  --button-bg: var(--ayer-accent);
+  --button-hover: var(--ayer-accent-hover);
   --button-radius: 8px;
 }
 

@@ -2,6 +2,7 @@
 
 import { IconBath, IconBed, IconChevronLeft, IconChevronRight, IconMapPin, IconPlayerPause, IconPlayerPlay, IconPlus, IconRulerMeasure } from "@tabler/icons-react";
 import Image from "next/image";
+import { BrandImage, BrandName } from "@/components/branding";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -720,8 +721,8 @@ export function CondoHome() {
         <div className={`${styles.shell} ${styles.footerGrid}`}>
           <div className={styles.footerBrand}>
             <a href="#top" className={styles.brand} aria-label={copy.home}>
-              <Image src="/ayar-apex-emblem.svg" alt="" width={108} height={72} />
-              <span className="ayer-wordmark">Ayer Apex</span>
+              <BrandImage alt="" width={108} height={72} />
+              <span className="ayer-wordmark"><BrandName /></span>
             </a>
           </div>
           <div>
@@ -743,7 +744,7 @@ export function CondoHome() {
             <a href={contactUrl}>skyhaven.com</a>
           </div>
         </div>
-        <p className={`${styles.shell} ${styles.footerCopyright}`}>© {new Date().getFullYear()} Ayer Apex</p>
+        <p className={`${styles.shell} ${styles.footerCopyright}`}>© {new Date().getFullYear()} <BrandName /></p>
       </footer>
     </div>
   );

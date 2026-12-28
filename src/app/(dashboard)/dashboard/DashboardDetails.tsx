@@ -254,7 +254,7 @@ export default function DashboardDetails() {
           <Group justify="space-between" wrap="nowrap">
             <Text fw={700} fz="sm">{children}</Text>
             <Center>
-              <Icon size={14} color={sorted ? "#b0163f" : "currentColor"} />
+              <Icon size={14} color={sorted ? "var(--ayer-accent)" : "currentColor"} />
             </Center>
           </Group>
         </UnstyledButton>
@@ -435,7 +435,7 @@ export default function DashboardDetails() {
           <Text size="sm" c="dimmed">
             Showing {sortedVisitors.length === 0 ? 0 : (activePage - 1) * itemsPerPage + 1} to {Math.min(activePage * itemsPerPage, sortedVisitors.length)} of {sortedVisitors.length} entries
           </Text>
-          <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.ceil(sortedVisitors.length / itemsPerPage)} value={activePage} onChange={setPage} color="apex" />
         </Group>
       </ResourceListPanel>
     </Stack>

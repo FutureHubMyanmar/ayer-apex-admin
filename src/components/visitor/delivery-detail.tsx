@@ -139,8 +139,8 @@ export function DeliveryDetail({ id }: { id: string }) {
     }
   };
   const actionButtons = <>
-    <Button component={Link} href="/dashboard/visitors/delivery/create" className={`${styles.createButton} ${deliveryStyles.createAction}`} variant="default" leftSection={<IconTruck size={18} />}>{t.create}</Button>
-    <Button component={Link} href={`/dashboard/visitors/delivery/${encodeURIComponent(id)}/edit`} className={`${styles.editButton} ${deliveryStyles.editAction}`} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
+    <Button data-page-action="create" component={Link} href="/dashboard/visitors/delivery/create" className={`${styles.createButton} ${deliveryStyles.createAction}`} variant="default" leftSection={<IconTruck size={18} />}>{t.create}</Button>
+    <Button data-page-action="edit" component={Link} href={`/dashboard/visitors/delivery/${encodeURIComponent(id)}/edit`} className={`${styles.editButton} ${deliveryStyles.editAction}`} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
     {status && <Button className={`${styles.primaryButton} ${deliveryStyles.statusAction}`} data-delivery-status-action
       leftSection={status === "Arrived" ? <IconCircleCheck size={18} /> : <IconRefresh size={18} />}
       loading={update.isPending && !confirmReturn} disabled={update.isPending && confirmReturn}

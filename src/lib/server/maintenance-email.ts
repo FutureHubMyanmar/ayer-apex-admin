@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { nextCode } from "./codes";
@@ -22,10 +23,7 @@ export async function notifyMaintenanceSubmitted(
     tx.staff.findMany({
       where: {
         status: "Active",
-        OR: [
-          { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
-          { position: { contains: "manager", mode: "insensitive" } },
-        ],
+        ...employeeRoleWhere({ equals: "Manager", mode: "insensitive" }),
       },
       select: { id: true },
     }),

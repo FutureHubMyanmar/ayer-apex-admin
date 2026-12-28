@@ -1,22 +1,24 @@
 .page {
-  --login-gold: #ffdc91;
+  --login-highlight: color-mix(in srgb, var(--ayer-accent) 32%, white);
+  --login-surface: color-mix(in srgb, var(--ayer-accent) 30%, #121419);
   display: grid;
   place-items: center;
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(16px, 4vw, 48px);
-  color: #fff9f6;
+  color: white;
   color-scheme: dark;
-  background: #50182a url('/ayar-apex-login/skyline.png') center / cover no-repeat;
+  background: var(--ayer-accent) url('/ayar-apex-login/skyline.png') center / cover no-repeat;
+  background-blend-mode: luminosity;
 }
 
 .panel {
   width: min(100%, 43rem);
   padding: clamp(22px, 5vw, 58px);
-  border: 1px solid #f2c995;
+  border: 1px solid var(--login-highlight);
   border-radius: clamp(16px, 3vw, 26px);
-  background: linear-gradient(150deg, #50182acc, #35111ebf);
-  box-shadow: 0 22px 70px #21081245;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--login-surface) 90%, transparent), color-mix(in srgb, var(--login-surface) 94%, black));
+  box-shadow: 0 22px 70px #0004;
   backdrop-filter: blur(5px);
 }
 
@@ -25,7 +27,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(6px, 1vw, 12px);
-  font: clamp(1.15rem, 5vw, 2.9rem) / 1.1 Georgia, 'Times New Roman', serif;
+  font: clamp(1.15rem, 5vw, 2.9rem) / 1.1 var(--ayer-ui-font);
   letter-spacing: .18em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -34,7 +36,7 @@
 .brand img {
   width: clamp(58px, 15vw, 128px);
   height: auto;
-  filter: brightness(0) invert(1);
+  object-fit: contain;
 }
 
 .heading {
@@ -48,18 +50,18 @@
 .panel .input {
   color: inherit;
   border: 0;
-  border-bottom: 1px solid #f0d9ca;
+  border-bottom: 1px solid var(--login-highlight);
   border-radius: 0;
   background: transparent;
 }
 
 .panel .input:focus-within {
-  border-bottom-color: var(--login-gold);
-  box-shadow: 0 1px var(--login-gold);
+  border-bottom-color: white;
+  box-shadow: 0 1px var(--login-highlight);
 }
 
 .panel :is(.input, .password)::placeholder {
-  color: #f8e9e7;
+  color: #fffd;
 }
 
 .panel :is(.error, .alertMessage, .alertIcon) {
@@ -77,8 +79,8 @@
 }
 
 .panel input:is(:autofill, :-webkit-autofill) {
-  box-shadow: inset 0 0 0 1000px #451827;
-  -webkit-text-fill-color: #fff9f6;
+  box-shadow: inset 0 0 0 1000px var(--login-surface);
+  -webkit-text-fill-color: white;
 }
 
 .panel .toggle:hover {
@@ -88,10 +90,10 @@
 .panel .submit {
   min-height: 50px;
   border: 1px solid;
-  border-color: #8f1233 !important;
+  border-color: var(--ayer-accent) !important;
   border-radius: 4px;
-  background: #8f1233 !important;
-  color: #fff9f6;
+  background: var(--ayer-accent) !important;
+  color: var(--mantine-primary-color-contrast);
 }
 
 .panel .submit[data-loading]::before {
@@ -99,11 +101,11 @@
 }
 
 .panel .link {
-  color: var(--login-gold);
+  color: var(--login-highlight);
 }
 
 .panel :is(.link, .submit, .toggle):focus-visible {
-  outline: 2px solid var(--login-gold);
+  outline: 2px solid var(--login-highlight);
   outline-offset: 3px;
 }
 

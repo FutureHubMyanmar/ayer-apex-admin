@@ -1,11 +1,12 @@
+import { activeEmployeeRole } from "./employee-role";
 import { nextCode } from "./codes";
 import type { Tx } from "./resources/types";
 
 export const vipStaffTypes = ["Manager", "Security"];
 
-export function isVipStaff(staff: { staffType: { status: string; name: string } | null }) {
-  return staff.staffType?.status === "Active" &&
-    vipStaffTypes.some(name => name.toLowerCase() === staff.staffType?.name.toLowerCase());
+export function isVipStaff(staff: Parameters<typeof activeEmployeeRole>[0]) {
+  const role = activeEmployeeRole(staff)?.name.toLowerCase();
+  return vipStaffTypes.some(name => name.toLowerCase() === role);
 }
 
 export async function createVipVisit(tx: Tx, data: {

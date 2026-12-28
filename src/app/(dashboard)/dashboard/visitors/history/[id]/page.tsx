@@ -27,7 +27,7 @@ export default function VisitorHistoryDetailPage() {
         { label: "Visitor History", href: "/dashboard/visitors/history" }, { label: item.code }]}
       actions={<>
         {item.status === 'Inside' && (
-          <Button variant="light" color="#b0163f"  loading={busy === "Checked Out"} onClick={() => update({ status: "Checked Out" }, { confirm: "Check this visitor out now?", success: "Visitor checked out" })}>Force Checkout</Button>
+          <Button data-page-action="edit" variant="light" color="apex"  loading={busy === "Checked Out"} onClick={() => update({ status: "Checked Out" }, { confirm: "Check this visitor out now?", success: "Visitor checked out" })}>Force Checkout</Button>
         )}
         <EditRecordButton resource="visitors" row={found} variant="light" color="gray" >Edit Visitor / ID Details</EditRecordButton>
       </>}

@@ -128,8 +128,8 @@ export default function StaffPage() {
         <Group gap={4} justify="flex-end">
           <ActionIcon title="View details" onClick={() => crud.openView(element)} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           <ActionIcon component={Link} href="/dashboard/user-management/roles" variant="subtle" color="blue"><IconShieldLock size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
+          <ActionIcon data-page-action="edit" data-action-resource="users" variant="subtle" color="blue" onClick={() => crud.openEdit(element)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon data-page-action="delete" data-action-resource="users" variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -141,12 +141,12 @@ export default function StaffPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
+          <Title order={2} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group>
           <Button component={Link} href="/dashboard/overview/staff" variant="light">{t.employees}</Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#b0163f">{t.addBtn}</Button>
+          <Button data-page-action="create" data-action-resource="users" onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="apex">{t.addBtn}</Button>
         </Group>
       </Group>
 
@@ -188,7 +188,7 @@ export default function StaffPage() {
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
@@ -243,7 +243,7 @@ export default function StaffPage() {
           <Text size="sm" c="dimmed">
             Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
       
       </ResourceListPanel>

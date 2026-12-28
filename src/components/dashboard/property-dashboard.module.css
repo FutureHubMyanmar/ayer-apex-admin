@@ -1,10 +1,10 @@
 .container {
   container-type: inline-size;
-  --red: light-dark(#b0163f,#ff8ca9);
+  --red: light-dark(var(--ayer-accent),var(--mantine-color-apex-3));
   --surface: light-dark(#fff,#252426);
   --line: light-dark(#e6e1df,#494348);
   --muted: light-dark(#655d60,#c2babc);
-  --tint: light-dark(#fbecee,#492830);
+  --tint: light-dark(var(--ayer-accent-tint),var(--ayer-accent-dark-tint));
 }
 .page {
   composes: overview panels from "./overview-style.module.css";

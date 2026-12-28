@@ -1,6 +1,6 @@
 .page { --statistic-label-weight: 600; width: 100%; display: flex; flex-direction: column; gap: 24px; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
 .page :is(h1, h2, p, dl, dd, ol) { margin: 0; }
-.page :is(button, a, input):focus-visible { outline-color: #b0163f; }
+.page :is(button, a, input):focus-visible { outline-color: var(--ayer-accent); }
 .hero { display: flex; flex-direction: column; gap: 12px; }
 .heading { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .headingText { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -12,7 +12,7 @@
 .createButton, .editButton, .primaryButton { min-height: 36px; height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px var(--ayer-ui-font); }
 .createButton, .editButton { border: 1px solid #e2e2e2; background: white; color: #1a1c1c; }
 .createButton:hover, .editButton:hover { background: #f1f1f1; color: #1a1c1c; }
-.primaryButton, .primaryButton:hover { border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; }
+.primaryButton, .primaryButton:hover { border: 0; background: var(--ayer-primary-gradient); color: white; }
 .primaryButton:hover { opacity: .95; }
 .createButton :global(.mantine-Button-section), .editButton :global(.mantine-Button-section), .primaryButton :global(.mantine-Button-section), .utilityButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .status { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
@@ -61,8 +61,8 @@
 .phoneActions { gap: 4px; }
 .phoneActions .phoneCopy, .phoneActions .phoneCall { height: 24px; min-height: 24px; padding: 4px 8px; border-radius: 8px; font: 600 11px/16px var(--ayer-ui-font); }
 .phoneActions .phoneCopy { border: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; }
-.phoneActions .phoneCall { border: 0; background: #ffeced; color: #b0163f; }
-.phoneActions .phoneCall:hover { background: #ffeced; color: #b0163f; opacity: .9; }
+.phoneActions .phoneCall { border: 0; background: var(--ayer-accent-tint); color: var(--ayer-accent); }
+.phoneActions .phoneCall:hover { background: var(--ayer-accent-tint); color: var(--ayer-accent); opacity: .9; }
 .phoneActions :global(.mantine-Button-section) { margin-inline-end: 4px; }
 .vehicleValue { padding: 2px 8px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; }
 .purpose { display: inline-block; padding: 2px 8px; border-radius: 8px; background: #f1f1f1; font-size: 12px; line-height: 16px; font-weight: 400; }

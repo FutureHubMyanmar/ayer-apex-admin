@@ -17,8 +17,9 @@ const path = "/api/mobile/staff/requests";
 
 async function test() {
   const mobilePassword = await hash(randomUUID(), 4);
+  const role = await db.role.create({ data: { code, name: code, permissions: ["maintenance"] } });
   for (const name of ["assigned", "other"]) {
-    const staff = await db.staff.create({ data: { name, code: code + name, mobilePassword } });
+    const staff = await db.staff.create({ data: { name, code: code + name, roleId: role.id, mobilePassword } });
     staffIds.push(staff.id);
   }
   const { id } = await db.workOrder.create({ data: { code, task: "Photo check", location: "Test", staffId: staffIds[0] } });
@@ -86,5 +87,6 @@ async function test() {
 test().finally(async () => {
   await db.workOrder.deleteMany({ where: { code } });
   await db.staff.deleteMany({ where: { id: { in: staffIds } } });
+  await db.role.deleteMany({ where: { code } });
   await db.$disconnect();
 }).catch(error => { console.error(error); process.exitCode = 1; });

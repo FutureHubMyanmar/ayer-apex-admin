@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
 import { createHub, hubInclude, hubSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
@@ -20,6 +21,7 @@ export const GET = handle(async () => {
 });
 
 export const POST = handle(async (request: Request) => {
-  await requireAquaraAdmin();
+  const session = await requireAquaraAdmin();
+  assertPageAction(session, "aquara", "create");
   return Response.json({ hub: matterHubView(await createHub(prisma, hubSchema.parse(await request.json()))) }, { status: 201 });
 });

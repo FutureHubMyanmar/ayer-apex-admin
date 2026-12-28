@@ -115,7 +115,7 @@ test("demo checkout against PostgreSQL (temporary fixtures are removed)", async 
       assert.equal(admin.simulated, true);
       assert.equal(admin.reference, results[0].transactionId);
       assert.match(admin.note, /DEMO/);
-      assert.equal((await unitBills(unit.id)).bills.find((b) => b.id === invoice.id)?.status, "Paid");
+      assert.equal((await unitBills(unit.id,resident)).bills.find((b) => b.id === invoice.id)?.status, "Paid");
       const status = await checkoutStatus(request("/api/mobile/payment-portal/id", undefined, bearer), { params: { id: checkout.sessionId } });
       assert.equal(status.status, 200);
       assert.equal((await status.json()).transactionId, results[0].transactionId);

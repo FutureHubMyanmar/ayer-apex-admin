@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { vipStaffTypes } from "./vip-visit";
 import { randomUUID } from "node:crypto";
 import type { PrismaClient, PushDelivery } from "@prisma/client";
@@ -37,9 +38,7 @@ export async function deliverNextTaskPush(db: PrismaClient, send = sendPushToSta
   } else if (data?.type?.startsWith("VIP_")) {
     const allowed = data.location === "Parking" ? ["Parking"] : vipStaffTypes;
     const recipient = await db.staff.findFirst({
-      where: { id: job.staffId, status: "Active", staffType: { is: {
-        status: "Active", name: { in: allowed, mode: "insensitive" },
-      } } }, select: { id: true },
+      where: { id: job.staffId, status: "Active", ...employeeRoleWhere({ in: allowed, mode: "insensitive" }) }, select: { id: true },
     });
     if (!recipient) {
       await db.pushDelivery.updateMany({ where: { id: job.id, leaseToken: lease },

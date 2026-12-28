@@ -25,7 +25,7 @@ export type ResourceDef = {
   /** Label used by relation Selects in forms */
   label: (r: Row) => string;
   /** Converts validated input into Prisma data. Defaults to identity. */
-  toData?: (input: Row, tx: Tx, existing?: Row) => Promise<Row> | Row;
+  toData?: (input: Row, tx: Tx, existing?: Row, session?: import("next-auth").Session) => Promise<Row> | Row;
   /** Converts a record into the row shape the page renders */
   serialize: (r: Row, ctx: FormatCtx) => Row;
   /** Side effects after create/update/delete (inside the same transaction) */

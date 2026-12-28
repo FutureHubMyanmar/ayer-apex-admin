@@ -1,10 +1,11 @@
+import { utilityReportIds,reportModuleWhere } from "./native-modules";
 import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appDayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { canManageServices } from "@/lib/service-permissions";
-import { billingLedger } from "./billing-ledger";
+import { allowedIds, billingLedger, type LedgerScope } from "./billing-ledger";
 import { utilityChargeNames } from "./invoice-list-charges";
 import { financialSummary, type LedgerRow } from "./management-finance";
 import { HttpError } from "./session";
@@ -14,13 +15,13 @@ const filters = z.object({
   tower: z.string().max(100).default(""),
 });
 
-function ledger(from: Date, until: Date, end: string, tower: string) {
+function ledger(from: Date, until: Date, end: string, tower: string,scope:LedgerScope) {
   const first = Prisma.sql`(${appDayjs(from).subtract(5, "month").toDate()} AT TIME ZONE 'UTC')`;
   const monthStart = Prisma.sql`(${from} AT TIME ZONE 'UTC')`;
   // Keep current invoices separate for category allocation. Earlier balances
   // only need an issue month and age. Cash is grouped by payment date.
   return prisma.$queryRaw<LedgerRow[]>`
-    WITH ${billingLedger(until, tower, "")}, lines AS (
+    WITH ${billingLedger(until, tower, "",scope)}, lines AS (
       SELECT i.id, jsonb_agg(jsonb_build_object('description', x.description,
         'cents', x.quantity * x."unitPrice" * 100) ORDER BY x.id) AS items
       FROM issued i JOIN "InvoiceItem" x ON x."invoiceId" = i.id
@@ -46,7 +47,7 @@ function ledger(from: Date, until: Date, end: string, tower: string) {
 
 type Traffic = { day: string; checkIns: number; checkOuts: number; passes: number; deliveries: number };
 
-function traffic(from: Date, until: Date, tower: string) {
+function traffic(from: Date, until: Date, tower: string,scope:LedgerScope) {
   const start = Prisma.sql`(${from} AT TIME ZONE 'UTC')`;
   const cutoff = Prisma.sql`(${until} AT TIME ZONE 'UTC')`;
   return prisma.$queryRaw<Traffic[]>`
@@ -66,7 +67,7 @@ function traffic(from: Date, until: Date, tower: string) {
       count(*) FILTER (WHERE kind='pass')::int AS passes,
       count(*) FILTER (WHERE kind='delivery')::int AS deliveries
     FROM events
-    ${tower ? Prisma.sql`JOIN "Unit" u ON u.id = events."unitId" WHERE u."buildingId" = ${tower}` : Prisma.empty}
+    LEFT JOIN "Unit" u ON u.id = events."unitId" WHERE true ${allowedIds(Prisma.sql`u.id`,scope.units)} ${allowedIds(Prisma.sql`u."buildingId"`,scope.buildings)} ${tower ? Prisma.sql`AND u."buildingId" = ${tower}` : Prisma.empty}
     GROUP BY 1 ORDER BY 1`;
 }
 
@@ -78,27 +79,33 @@ export async function reportScope(session: Session, input: Record<string, string
   const last = start.isSame(now, "month") ? now : start.endOf("month");
   const end = last.format("YYYY-MM-DD");
   const from = start.toDate(), until = last.add(1, "millisecond").toDate();
-  const buildings = await prisma.building.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const [buildingPolicy,unitPolicy,feePolicy,latePolicy]=await Promise.all([
+    reportModuleWhere("buildings",session,["name"],input.export==="1"),reportModuleWhere("units",session,["building-id","unit-number"],input.export==="1"),
+    reportModuleWhere("maintenance-fees",session,["amount","due-date","month","unit-id"],input.export==="1"),reportModuleWhere("late-fees",session,["amount","invoice-id"],input.export==="1")
+  ]);
+  const [invoices,payments,utilities]=await Promise.all([reportModuleWhere("invoices",session,["amount","issue-date","due-date","items","unit-id"],input.export==="1"),reportModuleWhere("payments",session,["amount","date"],input.export==="1"),utilityReportIds(session,input.export==="1")]);
+  const scope:LedgerScope={invoices:invoices.id?.in,payments:payments.id?.in,utilities,buildings:buildingPolicy.id?.in,units:unitPolicy.id?.in,fees:feePolicy.id?.in,late:latePolicy.id?.in};
+  const buildings = await prisma.building.findMany({ where:buildingPolicy, select: { id: true, name: true }, orderBy: { name: "asc" } });
   const selected = new Map(buildings.filter(b => !tower || b.id === tower).map(b => [b.id, b.name]));
   if (tower && !selected.size) throw new HttpError(400, "Unknown tower");
-  return { tower, last, end, start, from, until, buildings, selected };
+  return { tower, last, end, start, from, until, buildings, selected,scope };
 }
 
 export async function managementReport(session: Session, input: Record<string, string>, now = appDayjs()) {
-  const { tower, last, end, start, from, until, buildings, selected } = await reportScope(session, input, now);
+  const { tower, last, end, start, from, until, buildings, selected,scope } = await reportScope(session, input, now);
   const [currency, rows, types, units, requests, visits, preventiveSchedules] = await Promise.all([
     prisma.setting.findUnique({ where: { key: "currency-tax" }, select: { value: true } }),
-    ledger(from, until, end, tower),
+    ledger(from, until, end, tower,scope),
     utilityChargeNames(prisma),
-    prisma.unit.groupBy({ by: ["buildingId", "status"], where: { buildingId: tower || undefined }, _count: true }),
+    prisma.unit.groupBy({ by: ["buildingId", "status"], where: {id:scope.units ? {in:scope.units} : undefined, buildingId: tower || (scope.buildings ? {in:scope.buildings} : undefined) }, _count: true }),
     canManageServices(session) ? prisma.maintenanceRequest.groupBy({
       by: ["category", "status"], _count: true, _sum: { cost: true },
-      where: { category: { not: "VIP-Visitor" }, date: { gte: from, lt: until },
-        status: { notIn: ["Cancelled", "Declined"] }, unit: tower ? { buildingId: tower } : undefined },
+      where: {...await reportModuleWhere("maintenance-requests",session,["category","date","cost"]), category: { not: "VIP-Visitor" }, date: { gte: from, lt: until },
+        status: { notIn: ["Cancelled", "Declined"] }, unit: tower || scope.units || scope.buildings ? {id: scope.units ? {in:scope.units} : undefined,buildingId:tower || (scope.buildings ? {in:scope.buildings} : undefined)} : undefined },
     }) : null,
-    traffic(from, until, tower),
+    traffic(from, until, tower,scope),
     canManageServices(session) && !tower
-      ? prisma.preventiveTask.count({ where: { nextDue: { gte: from, lt: until } } })
+      ? prisma.preventiveTask.count({ where: { ...await reportModuleWhere("preventive-tasks",session,["next-due"]),nextDue: { gte: from, lt: until } } })
       : null,
   ]);
   const occupancy = new Map([...selected].map(([id,tower]) => [id, { tower, units: 0, occupied: 0, available: 0, other: 0 }]));

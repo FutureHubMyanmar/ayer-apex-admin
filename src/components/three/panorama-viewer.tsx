@@ -40,7 +40,7 @@ export default function PanoramaViewer({ url, height = 520 }: { url: string; hei
         </Suspense>
       </Canvas>
       <Group gap={6} pos="absolute" bottom={12} right={12}>
-        <Tooltip label="Auto rotate"><ActionIcon variant={autoRotate ? "filled" : "white"} color="#014F86" onClick={() => setAutoRotate((v) => !v)}><IconRotate360 size={18} /></ActionIcon></Tooltip>
+        <Tooltip label="Auto rotate"><ActionIcon variant={autoRotate ? "filled" : "white"} color="apex" onClick={() => setAutoRotate((v) => !v)}><IconRotate360 size={18} /></ActionIcon></Tooltip>
         <Tooltip label="Zoom in"><ActionIcon variant="white" color="dark" onClick={() => zoom(-10)}><IconZoomIn size={18} /></ActionIcon></Tooltip>
         <Tooltip label="Zoom out"><ActionIcon variant="white" color="dark" onClick={() => zoom(10)}><IconZoomOut size={18} /></ActionIcon></Tooltip>
         <Tooltip label="Full screen"><ActionIcon variant="white" color="dark" onClick={() => container.current?.requestFullscreen?.()}><IconMaximize size={18} /></ActionIcon></Tooltip>

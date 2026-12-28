@@ -26,6 +26,11 @@ export const POST = handle(async (req: Request) => {
 
   const mobilePassword = await hash(next, 10);
   await prisma.$transaction(async (tx) => {
+    if (staff.userId) {
+      await tx.user.updateMany({
+        where: { id: staff.userId, password: staff.mobilePassword }, data: { password: mobilePassword },
+      });
+    }
     await tx.staff.update({
       where: { id: staff.id },
       data: { mobilePassword },

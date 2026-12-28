@@ -121,9 +121,9 @@ export default function UnitsPage() {
     { key: "status", label: t.thStatus, sortKey: "status", render: (item) => <ListStatusBadge status={item.status}>{t.status[item.status as keyof typeof t.status] || item.status}</ListStatusBadge> },
     { key: "resident", label: t.thResident, render: (item) => <Text size="sm" c={item.resident === "-" ? "dimmed" : "inherit"}>{item.resident}</Text> },
     { key: "actions", label: t.thActions, align: "right", render: (item) => <Group gap={4} justify="flex-end" wrap="nowrap">
-      <ActionIcon component={Link} href={`/dashboard/units/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
-      <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(item, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
-      <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+      <ActionIcon component={Link} href={`/dashboard/units/${item.id}`} aria-label="View details" variant="light" color="apex"><IconEye size={16} /></ActionIcon>
+      <ActionIcon data-page-action="edit" data-action-resource="units" aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(item, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
+      <ActionIcon data-page-action="delete" data-action-resource="units" aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
     </Group> },
   ];
 
@@ -133,7 +133,7 @@ export default function UnitsPage() {
       <Stack gap={16}>
       <PageHeading title={t.title} subtitle={t.subtitle}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
-        action={<Button component={Link} href="/dashboard/units/create" leftSection={<IconPlus size={16} />} className={styles.createButton}>{t.addBtn}</Button>} />
+        action={<Button data-page-action="create" component={Link} href="/dashboard/units/create" leftSection={<IconPlus size={16} />} className={styles.createButton}>{t.addBtn}</Button>} />
 
       <ResourceListSummary resource="units" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Occupied", "Available", "Maintenance"]} />
       </Stack>

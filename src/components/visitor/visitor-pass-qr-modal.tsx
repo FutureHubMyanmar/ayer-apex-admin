@@ -96,7 +96,7 @@ export function VisitorPassQrModal({ opened, onClose, pass: initialPass, onReact
       {(code || canReactivate) && <AdminModalFooter className={styles.footer}>
         {code && <div className={styles.utilities}>
           <Button type="button" variant="default" className={styles.utilityButton} leftSection={<IconCopy size={16} />} onClick={copyId}>{t.copy}</Button>
-          {(!doorQr || doorQr.status === "ready") && <Button type="button" variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
+          {(!doorQr || doorQr.status === "ready") && <Button data-action-resource="visitor-passes" data-page-action="export" type="button" variant="default" className={styles.utilityButton} leftSection={<IconDownload size={16} />} onClick={downloadQr}>{t.download}</Button>}
         </div>}
         {canReactivate && <Button type="button" className={styles.reactivateButton} leftSection={<IconRefresh size={18} />} loading={reactivating} onClick={onReactivate}>{t.reactivate}</Button>}
       </AdminModalFooter>}

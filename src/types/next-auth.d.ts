@@ -13,6 +13,7 @@ declare module "next-auth" {
       image?: string | null;
       role?: string;
       permissions?: string[];
+      hiddenSidebar?: string[];
       active?: boolean;
     };
   }

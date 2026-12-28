@@ -108,7 +108,7 @@ export default function PreventiveDetailPage() {
           </Button>
           <DatePickButton
 
-            color="#b0163f"
+            color="apex"
             variant="light"
             radius="md"
             leftSection={<IconCalendar size={16} />}
@@ -122,7 +122,7 @@ export default function PreventiveDetailPage() {
           >
             {t.reschedule}
           </DatePickButton>
-          <Button  variant="outline" color="red" radius="md" disabled={finished} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Cancel this maintenance schedule?" })}>
+          <Button data-page-action="edit"  variant="outline" color="red" radius="md" disabled={finished} loading={busy === "Cancelled"} onClick={() => update({ status: "Cancelled" }, { confirm: "Cancel this maintenance schedule?" })}>
             {t.cancel}
           </Button>
         </Group>

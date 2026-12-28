@@ -2,7 +2,7 @@
   --ink: #1d3045;
   --muted: #606d7d;
   --border: #e2e6eb;
-  --accent: #b0163f;
+  --accent: var(--ayer-accent);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   min-width: 0;
@@ -59,7 +59,7 @@
 .scroll { overflow: auto; max-height: 470px; }
 .scroll table { border-spacing: 0; font-size: 14px; width: 100%; }
 .scroll th, .scroll td { text-align: right; padding: 12px 16px; white-space: nowrap; border-top: 1px solid var(--border); }
-.scroll th { background: #f4eef0; position: sticky; top: 0; font-size: 12px; color: #650020; font-weight: 600; }
+.scroll th { background: var(--ayer-accent-tint); position: sticky; top: 0; font-size: 12px; color: var(--ayer-accent-hover); font-weight: 600; }
 .scroll tr:hover td { background: #fafbfc; }
 .scroll tr > :first-child { text-align: left; font-weight: 600; }
 @media (max-width: 1120px) {

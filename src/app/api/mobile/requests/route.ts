@@ -1,3 +1,4 @@
+import {mobileModuleWhere,mobileDomainWrite} from "@/lib/server/native-modules";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -34,11 +35,12 @@ export const GET = handle(async (req: Request) => {
   const resident = await requireResident(req);
   const unitId = requireUnit(resident);
   const group = groups.parse(new URL(req.url).searchParams.get("group") ?? "maintenance");
+  const [requests,tasks]=await Promise.all([mobileModuleWhere("maintenance-requests",resident),mobileModuleWhere("work-orders",resident)]);
   const rows = await prisma.maintenanceRequest.findMany({
-    where: { unitId, ...categoryFilter(group) },
+    where: { id:requests, unitId, ...categoryFilter(group) },
     include: {
       unit: { select: { unitNumber: true } },
-      workOrders: { include: { ...taskStaffInclude, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+      workOrders: {where:{id:tasks}, include: { ...taskStaffInclude, technician: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
     },
     orderBy: { date: "desc" },
     take: 100,
@@ -107,6 +109,7 @@ export const POST = handle(async (req: Request) => {
 
   const created = await prisma.$transaction(async (tx) => {
     const request = await tx.maintenanceRequest.create({ data: { code: await nextCode(tx, "REQ"), unitId, category, categories: [...new Set([category, ...(input.categories ?? [])])], description, status: "Pending" } });
+    await mobileDomainWrite(tx,"maintenance-requests",{...resident,department:null},request,"create",["category","categories","description"]);
     await notifyMaintenanceSubmitted(tx, request, resident.unit?.unitNumber);
     if (input.group !== "maintenance") {
       await queueRequestEmails(tx, request.id);

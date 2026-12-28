@@ -2,6 +2,8 @@ import { z } from "zod";
 import { hash } from "bcryptjs";
 import { str, optStr, ref, date, optDate, optInt } from "@/lib/server/zod";
 import { d } from "@/lib/server/format";
+import { nextCode } from "../codes";
+import { HttpError } from "../session";
 import type { ResourceDef, Tx } from "./types";
 import { residentQrEnabled, syncResidentDoor } from "../hikcentral/resident-door";
 import { canManageHikCentral } from "../hikcentral-access";
@@ -9,8 +11,24 @@ import { canManageHikCentral } from "../hikcentral-access";
 const residentInclude = {
   unit: { include: { building: true, floor: { select: { building: { select: { name: true } } } } } },
   residentType: true,
+  role: { select: { name: true } },
   _count: { select: { family: true } },
 };
+
+async function defaultResidentRoleId(tx: Tx) {
+  const where = { name: "Resident" };
+  const select = { id: true, status: true };
+  let role = await tx.role.findUnique({ where, select });
+  if (!role) {
+    await tx.role.createMany({
+      data: [{ ...where, code: await nextCode(tx, "ROL"), permissions: [] }],
+      skipDuplicates: true,
+    });
+    role = await tx.role.findUniqueOrThrow({ where, select });
+  }
+  if (role.status !== "Active") throw new HttpError(409, "Activate the Resident role before creating a resident.");
+  return role.id;
+}
 
 /** A unit is Occupied while it has at least one active resident. */
 export async function syncUnitOccupancy(tx: Tx, unitId?: string | null) {
@@ -47,8 +65,9 @@ export const residentResources: Record<string, ResourceDef> = {
       ? { ...residentInclude, doorCredential: { select: { status: true } } } : residentInclude,
     orderBy: { name: "asc" },
     label: (r) => (r.unit ? `${r.name} (${r.unit.unitNumber})` : r.name),
-    toData: async (input) => {
+    toData: async (input, tx, existing) => {
       const { appPassword, revokeApp, ...rest } = input;
+      if (!existing) rest.roleId = await defaultResidentRoleId(tx);
       if (revokeApp) return { ...rest, appPassword: null };
       if (appPassword) return { ...rest, appPassword: await hash(appPassword, 10) };
       return rest;
@@ -62,6 +81,7 @@ export const residentResources: Record<string, ResourceDef> = {
       email: r.email ?? "-",
       nrc: r.nrc ?? "-",
       type: r.residentType?.name ?? "-",
+      accountRole: r.role?.name ?? "-",
       residentType: r.residentType?.name ?? "-",
       moveInDate: d(r.moveInDate),
       moveOutDate: d(r.moveOutDate),
@@ -140,9 +160,9 @@ export const residentResources: Record<string, ResourceDef> = {
       if (record.type === "Move In") {
         const exists = await tx.resident.findFirst({ where: { name: record.residentName, unitId: record.unitId } });
         if (!exists) {
-          const { nextCode } = await import("@/lib/server/codes");
           const created = await tx.resident.create({
             data: {
+              roleId: await defaultResidentRoleId(tx),
               code: await nextCode(tx, "RES"),
               name: record.residentName,
               phone: record.phone,

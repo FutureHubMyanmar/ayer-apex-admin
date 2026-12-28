@@ -1,3 +1,6 @@
+import {staffModuleActor} from "@/lib/server/mobile-auth";
+import {mobileRecordViews,mobileModuleWhere,mobileDomainWrite} from "@/lib/server/native-modules";
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { taskPhotoLinks, taskPhotoFlags } from "@/lib/server/task-photo-links";
@@ -27,6 +30,10 @@ export const GET = handle(async (req: Request) => {
 
   const whereClause: Prisma.WorkOrderWhereInput = { ...taskAssignedTo(staff.id), parkingId: null };
 
+  const actor=staffModuleActor(staff);
+  const [tasks,requests]=await Promise.all([mobileModuleWhere("work-orders",actor,prisma,[]),mobileModuleWhere("maintenance-requests",actor,prisma,["unit-id","description"])]);
+  if(tasks) whereClause.id=tasks;
+  if(requests) whereClause.AND=[{OR:[{requestId:null},{requestId:requests}]}];
   if (!isVipStaff(staff)) whereClause.vipId = null;
   // Status Filter: "All", "Pending", "In Progress", "Completed"
   if (statusParam && statusParam !== "All") {
@@ -74,7 +81,9 @@ export const GET = handle(async (req: Request) => {
   });
 
   const flags = await taskPhotoFlags(prisma, rows.map(row => row.id));
-  const formatted = rows.map((r) => {
+  const view=await mobileRecordViews("work-orders",actor,rows);
+  if(view && ((categoryParam && !view.readable.has("category")) || (dateParam && dateParam!=="all" && !view.readable.has("date")))) throw new HttpError(403,"Filter field is restricted");
+  const formatted = rows.filter(r=>!view || view.values.has(r.id)).map((r) => {
     const assignment = serializeTask(r);
     const buildingName = r.request?.unit?.building?.name;
     const unitNumber = r.request?.unit?.unitNumber;
@@ -83,7 +92,7 @@ export const GET = handle(async (req: Request) => {
       : (unitNumber ? `Unit ${unitNumber}` : r.location);
     const activeResident = r.request?.unit?.residents?.[0];
 
-    return {
+    const card = {
       id: r.id,
       ...taskPhotoLinks(r.id, flags.get(r.id)),
       code: r.code,
@@ -113,14 +122,26 @@ export const GET = handle(async (req: Request) => {
       requestedAt: dt(r.date),
       updatedAt: dt(r.updatedAt),
     };
+    if(!view)return card;
+    const dependencies:Record<string,string[]>={
+      title:["location","request-id"],unit:["request-id","location"],building:["request-id"],floor:["request-id"],
+      location:["location"],category:["category"],task:["task"],description:["request-id","task"],issue:["request-id","task"],
+      requestId:["request-id"],requestCode:["request-id"],department:["department"],staffIds:["staff-ids"],
+      assignedStaff:["staff-ids"],assignedStaffMembers:["staff-ids"],assignedTo:["staff-ids","technician-id"],
+      complaintReason:["complaint-reason"],priority:["priority"],technician:["technician-id"],
+      residentName:["request-id"],residentPhone:["request-id"],date:["date"],requestedAt:["date"],
+    };
+    const projected:Partial<typeof card>&{values?:Record<string,string|number>}={...card,values:view.values.get(r.id)};
+    for(const [key,needs] of Object.entries(dependencies)) if(needs.some(k=>!view.readable.has(k))) delete projected[key as keyof typeof card];
+    return projected;
   });
 
   const filtered = searchParam
     ? formatted.filter(item => 
-        item.title.toLowerCase().includes(searchParam) ||
-        item.description.toLowerCase().includes(searchParam) ||
-        item.category.toLowerCase().includes(searchParam) ||
-        item.code.toLowerCase().includes(searchParam) ||
+        (item.title??"").toLowerCase().includes(searchParam) ||
+        (item.description??"").toLowerCase().includes(searchParam) ||
+        (item.category??"").toLowerCase().includes(searchParam) ||
+        (item.code??"").toLowerCase().includes(searchParam) ||
         (item.requestCode && item.requestCode.toLowerCase().includes(searchParam))
       )
     : formatted;
@@ -143,9 +164,14 @@ export const PATCH = handle(async (req: Request) => {
   const { body, photos } = await readTaskUpdate(req);
   const input = statusBody.parse(body);
   const { task: updated, previousStatus, links, isReworkStart, reworkStart } = await prisma.$transaction(async (tx) => {
-    const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, select: { status: true } });
+    const previous = await tx.workOrder.findFirst({ where: { id: input.id, ...taskAssignedTo(staff.id) }, include:{assignees:{select:{staffId:true}}} });
+    if(!previous) throw new HttpError(404,"Assigned task not found");
+    const actor=staffModuleActor(staff);
+    const requestScope=await mobileModuleWhere("maintenance-requests",actor,tx);
+    if(requestScope && previous.requestId && !requestScope.in.includes(previous.requestId)) throw new HttpError(403,"Request access denied");
+    const patch=await mobileDomainWrite(tx,"work-orders",actor,previous,previous.status===input.status?"edit":"transition",input.resolutionNote?["complaint-reason"]:[],input.status);
     if (!isVipStaff(staff) && await tx.workOrder.count({ where: { id: input.id, vipId: { not: null } } })) throw new HttpError(403, "VIP access required");
-    const task = await updateStaffTask(tx, staff.id, input.id, input.status);
+    const task = await updateStaffTask(tx, staff.id, input.id, input.status,undefined,patch);
     const isReworkStart = previous?.status === "Pending" && task.status === "In Progress" && isResidentReworkTask(task);
     let reworkStart: Awaited<ReturnType<typeof saveReworkStartNotification>> = null;
     for (const { stage, data } of photos) {
@@ -192,7 +218,7 @@ export const PATCH = handle(async (req: Request) => {
       const now = new Date();
       const [users, managerStaff] = await Promise.all([
         tx.user.findMany({ where: { status: "Active", role: { is: { status: "Active", name: { in: ["Super Admin", "Admin", "Manager"] } } } }, include: { role: true } }),
-        tx.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } }, select: { id: true } }),
+        tx.staff.findMany({ where: { status: "Active", ...employeeRoleWhere({ in: ["Manager"], mode: "insensitive" }) }, select: { id: true } }),
       ]);
       for (const user of users) {
         if (!rolePermissions(user.role?.permissions).includes("maintenance")) continue;

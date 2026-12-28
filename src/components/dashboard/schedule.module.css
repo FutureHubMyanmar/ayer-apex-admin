@@ -1,8 +1,8 @@
 .schedulePage {
-  --schedule-accent: light-dark(#b0163f, #ffb3c3);
+  --schedule-accent: light-dark(var(--ayer-accent), var(--mantine-color-apex-2));
   --schedule-surface: light-dark(#f6f6f6, #292429);
   --schedule-border: light-dark(#e2e2e2, #52454b);
-  --schedule-inset: light-dark(#ffeced, #3d252d);
+  --schedule-inset: light-dark(var(--ayer-accent-tint), var(--ayer-accent-dark-tint));
   min-width: 0;
   width: 100%;
 }
@@ -379,12 +379,12 @@
 .booking .dayButton:hover { background: transparent; }
 .booking .dayNumber { width: 26px; height: 26px; font-variant-numeric: tabular-nums; }
 .booking .dayButton[aria-current="date"] .dayNumber {
-  background: linear-gradient(140deg, #d91a50, #a80f39);
+  background: var(--ayer-primary-gradient);
   color: white;
-  box-shadow: 0 2px 6px #b0163f33;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ayer-accent) 20%, transparent);
 }
 .booking .calendar .day[data-selected] {
-  background: light-dark(#fff1f4, #412732);
+  background: light-dark(var(--ayer-accent-tint), var(--ayer-accent-dark-tint));
   box-shadow: inset 0 0 0 1.5px var(--schedule-accent);
 }
 .booking .dayButton[aria-pressed="true"]:not([aria-current]) .dayNumber { color: var(--schedule-accent); }

@@ -121,7 +121,7 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
           <Button {...cancelButtonProps} type="button" disabled={busy} onClick={onClose}>
             {mm ? "မလုပ်တော့ပါ" : "Cancel"}
           </Button>
-          <Button {...(editing ? saveButtonProps : createButtonProps)} color="#b0163f" type="submit" loading={busy}
+          <Button data-page-action={editing ? "edit" : "create"} data-action-resource="work-orders" {...(editing ? saveButtonProps : createButtonProps)} color="apex" type="submit" loading={busy}
             disabled={(!editing && !standalone && !draft.requestId) || !draft.name.trim() || !draft.category || !draft.location.trim() || !!followUp && !draft.reason.trim()}>
             {editing ? (mm ? "သိမ်းရန်" : "Save task") : (mm ? "ဖန်တီးရန်" : "Create task")}
           </Button>

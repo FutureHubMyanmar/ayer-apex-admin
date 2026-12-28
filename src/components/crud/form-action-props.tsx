@@ -8,7 +8,7 @@ export const cancelButtonProps = {
 } satisfies ButtonProps;
 
 export const createButtonProps = {
-  color: "#014F86",
+  color: "var(--ayer-accent)",
   radius: "md",
   leftSection: <IconPlus size={16} aria-hidden="true" />,
 } satisfies ButtonProps;

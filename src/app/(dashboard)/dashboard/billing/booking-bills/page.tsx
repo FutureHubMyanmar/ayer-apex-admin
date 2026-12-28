@@ -110,11 +110,11 @@ export default function BookingBillsPage() {
           aria-label={"View bill " + row.billCode} href={"/dashboard/billing/booking-bills/" + row.id}>
           <IconEye size={16} />
         </ActionIcon>}
-        {!row.invoice && <ActionIcon variant="subtle" color="blue" aria-label={"Edit amount " + (row.billCode ?? row.code)}
+        {!row.invoice && <ActionIcon data-page-action="edit" variant="subtle" color="blue" aria-label={"Edit amount " + (row.billCode ?? row.code)}
           onClick={() => { save.reset(); setEditing(row); setAmount(row.value ?? ""); }}>
           <IconEdit size={16} />
         </ActionIcon>}
-        {row.billCode && !row.invoice && data?.canDelete && <ActionIcon variant="subtle" color="red"
+        {row.billCode && !row.invoice && data?.canDelete && <ActionIcon data-page-action="delete" variant="subtle" color="red"
           aria-label={"Delete bill " + row.billCode} onClick={() => { remove.reset(); setDeleting(row); }}>
           <IconTrash size={16} />
         </ActionIcon>}

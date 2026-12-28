@@ -39,7 +39,7 @@ test("a work order photo is served only to a manager or the resident of its requ
 
   replace(prisma.staff, "findUnique", async ({ where }: { where: { id: string } }) => ({
     status: "Active", mobilePassword: password,
-    staffType: { status: "Active", name: where.id === "manager" ? "Manager" : "Servicer" },
+    role: { status: "Active", name: where.id === "manager" ? "Manager" : "Servicer" },
   }));
   replace(prisma.resident, "findUnique", async ({ where }: { where: { id: string } }) => ({
     status: "Active", appPassword: password, unitId: where.id === "owner" ? "unit-1" : "unit-2",

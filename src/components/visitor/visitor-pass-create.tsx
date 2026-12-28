@@ -350,7 +350,7 @@ export function VisitorPassCreate({ userId, edit }: { userId: string; edit?: { i
     <div className={styles.actionBar}><div>
       {hasDraft && !storageFailed && <span className={styles.draftStatus} role="status"><IconCircleCheck size={16} aria-hidden="true" />{extra.draftSaved}</span>}
       <Button type="button" onClick={cancel} disabled={disabled} variant="default" className={styles.cancelButton} leftSection={<IconX size={18} />}>{hasDraft || hasChanges ? extra.cancelDraft : t.cancel}</Button>
-      <Button type="submit" form="create-visitor-pass" className={styles.createButton} leftSection={<IconUserPlus size={18} />}
+      <Button data-action-resource="visitor-passes" data-page-action={edit ? "edit" : "create"} type="submit" form="create-visitor-pass" className={styles.createButton} leftSection={<IconUserPlus size={18} />}
         loading={create.isPending} disabled={!ready || units.isPending || units.isError || create.isSuccess}>{edit ? editText.save : t.create}</Button>
     </div></div>
     <ConfirmDeleteModal opened={confirmDiscard} onClose={() => setConfirmDiscard(false)} onConfirm={discard}

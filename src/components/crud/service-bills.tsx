@@ -57,15 +57,15 @@ export function ServiceBills({ kind }: { kind: "internet" | "entertainment" }) {
     { key: "actions", label: "Actions", align: "right", render: row => (
       <Group gap={4} wrap="nowrap" justify="flex-end">
         <ActionIcon component={Link} href={row.invoiceId ? `/dashboard/billing/invoice/${row.invoiceId}` : `/dashboard/billing/${kind}/${row.id}`} aria-label={`View ${row.code}`} variant="subtle"><IconEye size={16} /></ActionIcon>
-        {!row.invoiceId && <ActionIcon onClick={() => crud.openEdit(row)} aria-label={`Edit ${row.code}`} variant="subtle"><IconEdit size={16} /></ActionIcon>}
-        {!row.invoiceId && <ActionIcon onClick={() => crud.confirmDelete(row)} aria-label={`Delete ${row.code}`} variant="subtle"><IconTrash size={16} /></ActionIcon>}
+        {!row.invoiceId && <ActionIcon data-page-action="edit" onClick={() => crud.openEdit(row)} aria-label={`Edit ${row.code}`} variant="subtle"><IconEdit size={16} /></ActionIcon>}
+        {!row.invoiceId && <ActionIcon data-page-action="delete" onClick={() => crud.confirmDelete(row)} aria-label={`Delete ${row.code}`} variant="subtle"><IconTrash size={16} /></ActionIcon>}
       </Group>
     ) },
   ];
   return <Stack gap="md">
     {crud.modal}
     <PageHeading breadcrumb={<VisitorBreadcrumb title={title} />} title={title} subtitle={subtitle}
-      action={<Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>} />
+      action={<Button data-page-action="create" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{mm ? "ဘေလ်အသစ်ထည့်ရန်" : "Add bill"}</Button>} />
     <ResourceListPanel title={title} search={search} onSearchChange={value => { setSearch(value); setPage(1); }}
       filtersActive={filters.active} exportSource={{ rows: pageData.exportRows, columns: columns.map(col => col.key === "actions" ? null : col.key) }}
       filterTabs={{ value: status, onChange: value => { setStatus(value); setPage(1); },

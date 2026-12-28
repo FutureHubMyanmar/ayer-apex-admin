@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
@@ -68,6 +69,7 @@ export const GET = handle(async (request: Request) => {
 
 export const POST = handle(async (request: Request) => {
   const session = await requireSession();
+  assertPageAction(session, "ev-charging", "create");
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "You do not have permission to access this resource");
   const body = await request.json();
   const input = evChargingBillSchema.parse({ ...body, paymentMethod: body.paymentMethod === undefined ? "AYA Pay" : body.paymentMethod });

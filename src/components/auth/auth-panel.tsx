@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
+import { BrandImage, BrandName } from "@/components/branding";
 import styles from "./login.module.css";
 
 export function AuthPanel({ title, children }: { title: string; children: ReactNode }) {
@@ -7,9 +7,9 @@ export function AuthPanel({ title, children }: { title: string; children: ReactN
     <main className={styles.page}>
       <section className={styles.panel} aria-labelledby="auth-heading">
         <div className={styles.brand}>
-          <Image src="/ayar-apex-login/ayer-apex-emblem.png" alt="" width={1536} height={1024}
+          <BrandImage fallback="/ayar-apex-login/ayer-apex-emblem.png" alt="" width={1536} height={1024}
             priority unoptimized />
-          <span>Ayar Apex</span>
+          <span><BrandName /></span>
         </div>
         <h1 id="auth-heading" className={styles.heading}>{title}</h1>
         {children}

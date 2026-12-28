@@ -1,3 +1,4 @@
+import { activeEmployeeRole, employeeLoginInclude } from "./employee-role";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { HttpError, MANAGER_ROLES } from "@/lib/server/session";
@@ -81,64 +82,41 @@ export async function requireStaff(req: Request) {
 
   const staff = await prisma.staff.findUnique({
     where: { id: payload.sub },
-    include: { staffType: true, user: { include: { role: true } } },
+    include: employeeLoginInclude,
   });
-  if (!staff || staff.status !== "Active" || !staff.mobilePassword || fingerprint(staff.mobilePassword) !== payload.pv || (staff.mobileLogoutAt && (!payload.iat || payload.iat <= Math.floor(staff.mobileLogoutAt.getTime() / 1000)))) {
+  const password = staff?.mobilePassword ?? staff?.user?.password;
+  if (!staff || !activeEmployeeRole(staff) || !password || fingerprint(password) !== payload.pv || (staff.mobileLogoutAt && (!payload.iat || payload.iat <= Math.floor(staff.mobileLogoutAt.getTime() / 1000)))) {
     throw new HttpError(401, "Please sign in again");
   }
-  return { staff };
+  const user = staff.user && { status: staff.user.status, role: staff.user.role };
+  return { staff: { ...staff, user, mobilePassword: password } };
 }
 
 export function isManagerStaff(staff: MobileStaff["staff"]) {
-  const typeName = staff.staffType?.status === "Active" ? staff.staffType.name.trim().toLowerCase() : "";
-  if (typeName === "manager") return true;
-  const roleName = staff.user?.status === "Active" && staff.user.role?.status === "Active" ? staff.user.role.name : "";
-  return ["Super Admin", "Admin", "Manager"].includes(roleName);
+  return MANAGER_ROLES.includes(activeEmployeeRole(staff)?.name ?? "");
 }
 
 export function isSecurityStaff(staff: MobileStaff["staff"]) {
-  const typeName = staff.staffType?.status === "Active" ? staff.staffType.name.trim().toLowerCase() : "";
-  return typeName === "security" || typeName === "security guard";
+  return ["security", "security guard"].includes(activeEmployeeRole(staff)?.name.trim().toLowerCase() ?? "");
 }
 
 export type MobileStaff = Awaited<ReturnType<typeof requireStaff>>;
 
 export async function canReadMobileManagerData(staff: MobileStaff["staff"]) {
-  if (!staff.staffTypeId) return false;
-  const type = await prisma.staffType.findUnique({
-    where: { id: staff.staffTypeId },
-    select: { name: true, status: true },
-  });
-  if (type?.status !== "Active" || type.name.trim().toLowerCase() !== "manager") return false;
-  if (!staff.userId) return true;
-
-  const user = await prisma.user.findUnique({
-    where: { id: staff.userId },
-    select: { status: true, role: { select: { status: true, name: true, permissions: true } } },
-  });
-  return user?.status === "Active" && user.role?.status === "Active" &&
-    MANAGER_ROLES.includes(user.role.name) && rolePermissions(user.role.permissions).includes("maintenance");
+  return isManagerStaff(staff) && rolePermissions(activeEmployeeRole(staff)?.permissions).includes("maintenance");
 }
 
-/** A linked web account must still have current service permission. Unlinked
- * staff authenticate through their active Staff profile and own-task scope. */
 export async function requireServiceStaff(req: Request) {
   const context = await requireStaff(req);
-  if (context.staff.userId) {
-    const user = await prisma.user.findUnique({ where: { id: context.staff.userId }, include: { role: true } });
-    if (user?.status !== "Active" || user.role?.status !== "Active" || !rolePermissions(user.role.permissions).includes("maintenance")) throw new HttpError(403, "Service permission required");
+  if (!rolePermissions(activeEmployeeRole(context.staff)?.permissions).includes("maintenance")) {
+    throw new HttpError(403, "Service permission required");
   }
   return context;
 }
 
-type StaffProfileSource = Omit<MobileStaff["staff"], "user" | "staffType"> & {
-  staffType: { name: string; status: string } | null;
-};
-
-export function staffProfileOf(staff: StaffProfileSource) {
-  const staffTypeName = staff.staffType?.status === "Active" ? staff.staffType.name : null;
-  // The mobile app uses its Service dashboard for maintenance technicians.
-  const staffType = staffTypeName?.trim().toLowerCase() === "technician" ? "Service" : staffTypeName;
+export function staffProfileOf(staff: MobileStaff["staff"]) {
+  const role = activeEmployeeRole(staff)?.name ?? null;
+  const staffType = role?.toLowerCase() === "technician" ? "Service" : role;
   return {
     id: staff.id,
     code: staff.code,
@@ -148,7 +126,7 @@ export function staffProfileOf(staff: StaffProfileSource) {
     position: staff.position,
     department: staff.department,
     status: staff.status,
-    staffType,
+    role, staffType,
   };
 }
 
@@ -160,7 +138,11 @@ export function requireUnit(resident: MobileResident) {
   return resident.unitId;
 }
 
-export function profileOf(r: MobileResident) {
+export async function profileOf(r: MobileResident) {
+  const {residentModuleRows}=await import("./native-modules");
+  const [unit]=await residentModuleRows("units",r,r.unit ? [r.unit] : [],["unit-number","floor-id","building-id"]);
+  const [floor]=await residentModuleRows("floors",r,unit?.floor ? [unit.floor] : [],["name"]);
+  const [building]=await residentModuleRows("buildings",r,unit?.building ? [unit.building] : [],["name"]);
   return {
     qrUrl: r.unitId && process.env.INTEGRATION_HIKCENTRAL_PERSON_ENABLED === "true" &&
       process.env.INTEGRATION_HIKCENTRAL_RESIDENT_ORG_ID?.trim() ? "/api/mobile/me/qr" : null,
@@ -170,8 +152,10 @@ export function profileOf(r: MobileResident) {
     phone: r.phone,
     email: r.email,
     type: r.residentType?.name ?? null,
-    unit: r.unit
-      ? { id: r.unit.id, number: r.unit.unitNumber, floor: r.unit.floor?.name ?? null, building: r.unit.building?.name ?? null }
+    unit: unit
+      ? { id: unit.id, number: unit.unitNumber, floor: floor?.name ?? null, building: building?.name ?? null }
       : null,
   };
 }
+
+export function staffModuleActor(staff:MobileStaff["staff"]) {return {id:staff.userId ?? staff.id,roleId:activeEmployeeRole(staff)?.id ?? null,department:staff.department};}

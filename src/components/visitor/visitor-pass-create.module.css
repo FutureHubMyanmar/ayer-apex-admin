@@ -9,15 +9,15 @@
 .draftStatus { display: inline-flex; align-items: center; gap: 6px; color: #367252; font-size: 12px; white-space: nowrap; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 .form { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
-.requiredNote { flex-shrink: 0; color: #b0163f; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.requiredNote { flex-shrink: 0; color: var(--ayer-accent); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
 .identityGrid, .visitGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .identityGrid > *, .visitGrid > *, .validityGrid > * { min-width: 0; }
 .fullWidth { grid-column: 1 / -1; }
 .form .inputLabel { display: block; margin-bottom: 6px; color: #1a1c1c; font: 500 14px/20px var(--ayer-ui-font); letter-spacing: .1px; }
-.form .required { color: #b0163f; }
+.form .required { color: var(--ayer-accent); }
 .form .input { width: 100%; height: 38px; min-height: 38px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
 .form .input::placeholder { color: #5d5f5f; opacity: 1; }
-.form .input:focus, .form .input:focus-visible, .form .input[data-expanded] { border-color: #b0163f; outline: 2px solid rgb(176 22 63 / 20%); outline-offset: 0; }
+.form .input:focus, .form .input:focus-visible, .form .input[data-expanded] { border-color: var(--ayer-accent); outline: 2px solid color-mix(in srgb, var(--ayer-accent) 20%, transparent); outline-offset: 0; }
 .form .input[data-error] { border-color: #ba1a1a; }
 .form .input:disabled { opacity: .65; }
 .form .description { margin-top: 4px; color: #5d5f5f; font: 400 12px/16px var(--ayer-ui-font); }
@@ -27,23 +27,23 @@
 .form .inputSection { color: #5d5f5f; }
 .dropdown { border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); box-shadow: 0 4px 14px #00000014; }
 .option { border-radius: 4px; font: 400 14px/20px var(--ayer-ui-font); }
-.option[data-combobox-selected], .option[data-combobox-active] { background: #ffeced; color: #b0163f; }
-.unitError .retry { height: auto; min-height: 0; padding: 0 4px; color: #b0163f; font: inherit; font-weight: 600; }
+.option[data-combobox-selected], .option[data-combobox-active] { background: var(--ayer-accent-tint); color: var(--ayer-accent); }
+.unitError .retry { height: auto; min-height: 0; padding: 0 4px; color: var(--ayer-accent); font: inherit; font-weight: 600; }
 .purposeChips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-top: 6px; }
 .purposeChips .purposeChip { height: 22px; min-height: 22px; padding: 2px 10px; border: 1px solid #e2e2e2; border-radius: 999px; background: #f6f6f6; color: #5d5f5f; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; }
-.purposeChips .purposeChip:hover { border-color: #b0163f; color: #b0163f; }
+.purposeChips .purposeChip:hover { border-color: var(--ayer-accent); color: var(--ayer-accent); }
 .typeGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .typeGrid .typeCard { min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; text-align: left; cursor: pointer; }
-.typeGrid .typeCard:hover { border-color: #b0163f; }
-.typeGrid .typeCard[data-checked] { padding: 11px; border: 2px solid #b0163f; background: #ffeced; color: #400010; }
+.typeGrid .typeCard:hover { border-color: var(--ayer-accent); }
+.typeGrid .typeCard[data-checked] { padding: 11px; border: 2px solid var(--ayer-accent); background: var(--ayer-accent-tint); color: var(--ayer-accent-hover); }
 .typeCard .typeIcon { flex-shrink: 0; color: #5d5f5f; }
-.typeCard[data-checked] .typeIcon { color: #b0163f; }
+.typeCard[data-checked] .typeIcon { color: var(--ayer-accent); }
 .typeCard strong { font: 600 15px/22px var(--ayer-ui-font); }
 .typeCard small { display: block; color: #5d5f5f; font: 400 12px/16px var(--ayer-ui-font); }
 .durationButtons { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .durationButtons .durationButton { height: 24px; min-height: 24px; padding: 4px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #5d5f5f; font: 600 11px/16px var(--ayer-ui-font); letter-spacing: .4px; }
-.durationButtons .durationButton:hover { border-color: #b0163f; color: #b0163f; }
-.durationButtons .durationButton[aria-pressed="true"] { border-color: transparent; background: #ffeced; color: #b0163f; }
+.durationButtons .durationButton:hover { border-color: var(--ayer-accent); color: var(--ayer-accent); }
+.durationButtons .durationButton[aria-pressed="true"] { border-color: transparent; background: var(--ayer-accent-tint); color: var(--ayer-accent); }
 .validityGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .validityGrid :global(.mantine-DateTimePicker-input) { font: 500 12px/16px var(--ayer-code-font); font-variant-numeric: tabular-nums; }
 .storageError { padding: 12px 16px; border: 1px solid #e2bb9a; border-radius: 8px; background: #fff3d6; color: #3d2200; font-size: 13px; }
@@ -53,7 +53,7 @@
 .actionBar .cancelButton, .actionBar .createButton { height: 36px; min-height: 36px; padding: 8px 16px; border-radius: 8px; font: 600 14px/20px var(--ayer-ui-font); letter-spacing: .1px; }
 .actionBar .cancelButton { border: 1px solid #e2e2e2; background: #fff; color: #1a1c1c; }
 .actionBar .cancelButton:hover { background: #f1f1f1; color: #1a1c1c; }
-.actionBar .createButton, .actionBar .createButton:hover { border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+.actionBar .createButton, .actionBar .createButton:hover { border: 0; background: var(--ayer-primary-gradient); color: #fff; }
 .actionBar .createButton:hover { opacity: .95; }
 .actionBar .createButton:disabled { opacity: .55; }
 .cancelButton :global(.mantine-Button-section), .createButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
@@ -80,7 +80,7 @@
   .statusField { grid-column: 1 / -1; }
   .typeGrid { gap: 6px; }
   .typeGrid .typeCard, .typeGrid .typeCard[data-checked] { min-height: 34px; justify-content: center; align-items: center; padding: 7px 6px; text-align: center; }
-  .typeGrid .typeCard[data-checked] { padding: 6px 5px; color: #b0163f; }
+  .typeGrid .typeCard[data-checked] { padding: 6px 5px; color: var(--ayer-accent); }
   .typeCard strong { font-size: 11px; line-height: 16px; letter-spacing: .4px; }
   .typeCard small, .typeIcon { display: none; }
   .actionBar { padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }

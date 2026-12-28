@@ -27,8 +27,8 @@
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  color: #b0163f;
-  background: #fff0f3;
+  color: var(--ayer-accent);
+  background: var(--ayer-accent-tint);
 }
 .metric .icon {
   grid-row: span 2;

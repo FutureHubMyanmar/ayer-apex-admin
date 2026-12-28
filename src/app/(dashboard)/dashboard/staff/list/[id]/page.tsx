@@ -32,7 +32,7 @@ function EmployeeHistory({ staffId, resource }: { staffId: string; resource: His
 
   const back = "/dashboard/staff/list/" + encodeURIComponent(staffId);
   return <RelatedRecords resource={resource} filters={{ staffId }} title={title} icon={<IconCalendar size={18} />}
-    actions={canManage && <Button component={Link} href={`/dashboard/resource-form/${resource}/create?staffId=${encodeURIComponent(staffId)}&returnTo=${encodeURIComponent(`/dashboard/staff/list/${staffId}`)}`} variant="light" size="xs" leftSection={<IconPlus size={15} />}>{addLabel}</Button>}
+    actions={canManage && <Button data-page-action="create" component={Link} href={`/dashboard/resource-form/${resource}/create?staffId=${encodeURIComponent(staffId)}&returnTo=${encodeURIComponent(`/dashboard/staff/list/${staffId}`)}`} variant="light" size="xs" leftSection={<IconPlus size={15} />}>{addLabel}</Button>}
     columns={[
       ["code", "Code", row => <Link href={`/dashboard/resource-form/${resource}/${encodeURIComponent(row.id)}?returnTo=${encodeURIComponent(back)}${canManage ? "" : "&readonly=1"}`}>{row.code}</Link>],
       ["date", mm ? "ရက်စွဲ" : "Date"], [attendance ? "time" : "shiftTime", mm ? "အလုပ်ချိန်" : "Time"],
@@ -70,7 +70,7 @@ export default function EmployeeProfilePage() {
     [mm ? "ဝန်ထမ်းအမှတ်" : "Employee ID", employee.code],
     [mm ? "ဌာန" : "Department", employee.dept],
     [mm ? "ရာထူး" : "Position", employee.role],
-    [mm ? "ဝန်ထမ်းအမျိုးအစား" : "Employee type", employee.staffType],
+    [mm ? "အခန်းကဏ္ဍ" : "Role", employee.accountRole],
     [mm ? "အလုပ်စဝင်သည့်နေ့" : "Join date", employee.joinDate],
     [mm ? "ဖုန်း" : "Phone", employee.phone],
     [mm ? "အီးမေးလ်" : "Email", employee.email],
@@ -82,7 +82,7 @@ export default function EmployeeProfilePage() {
   return <VisitorDetailLayout>
     <DetailPanels key={id} title={employee.name} subtitle={employee.code}
       breadcrumbs={[{ label: mm ? "ဝန်ထမ်းစာရင်း" : "Employee List", href: "/dashboard/staff/list" }, { label: employee.code || employee.name }]}
-      actions={canManage && <Button component={Link} href={`/dashboard/resource-form/staff/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(`/dashboard/staff/list/${id}`)}`} variant="light" leftSection={<IconEdit size={16} />}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
+      actions={canManage && <Button data-page-action="edit" component={Link} href={`/dashboard/resource-form/staff/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(`/dashboard/staff/list/${id}`)}`} variant="light" leftSection={<IconEdit size={16} />}>{mm ? "ကိုယ်ရေးဖိုင် ပြင်ဆင်ရန်" : "Edit profile"}</Button>}
       cards={[
         { metric: "department", label: details[1][0], value: employee.dept },
         { metric: "position", label: details[2][0], value: employee.role },

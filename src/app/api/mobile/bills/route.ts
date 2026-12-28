@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const GET = handle(async (req: Request) => {
   const resident = await requireResident(req);
   const page = mobilePageOptions(new URL(req.url).searchParams);
-  const data = await unitBills(requireUnit(resident));
+  const data = await unitBills(requireUnit(resident),resident);
   if (!page) return NextResponse.json(data);
 
   const bills = data.bills;

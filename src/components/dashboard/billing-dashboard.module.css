@@ -2,9 +2,9 @@
   --received: light-dark(#526d87,#9db6d4);
   --surface: light-dark(#fff,#252426);
   --line: light-dark(#e6e1df,#494348);
-  --gauge-low: #eed3da;
-  --gauge-mid: #de9cae;
-  --gauge-high: #c96784;
+  --gauge-low: var(--mantine-color-apex-1);
+  --gauge-mid: var(--mantine-color-apex-3);
+  --gauge-high: var(--mantine-color-apex-5);
   border-radius: 14px;
 }
 .subtitle { color: var(--overview-muted); margin: 3px 2px 0; }

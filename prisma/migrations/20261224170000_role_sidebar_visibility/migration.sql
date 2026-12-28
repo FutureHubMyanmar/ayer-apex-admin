@@ -1,0 +1,1 @@
+ALTER TABLE "Role" ADD COLUMN "hiddenSidebar" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

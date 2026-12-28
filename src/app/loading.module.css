@@ -23,7 +23,7 @@
   width: 7rem;
   height: 2px;
   overflow: hidden;
-  background: #f4dce3;
+  background: var(--mantine-color-apex-1);
 }
 
 .progress span {

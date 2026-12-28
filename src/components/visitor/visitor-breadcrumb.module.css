@@ -2,6 +2,6 @@
 .breadcrumb:lang(my) { line-height: 1.8; }
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #667085; font: 500 14px/1.55 var(--ayer-ui-font); }
 .breadcrumb a { color: inherit; text-decoration: none; }
-.breadcrumb a:hover { color: #b0163f; }
+.breadcrumb a:hover { color: var(--ayer-accent); }
 .breadcrumb svg { color: #767777; flex-shrink: 0; }
 .breadcrumb [aria-current="page"] { color: var(--ayer-ink); font-weight: 600; }

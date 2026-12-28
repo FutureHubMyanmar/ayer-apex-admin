@@ -69,6 +69,7 @@ const icons: Record<string, typeof IconChartPie> = {
   "/dashboard/reports/visitor": IconUsers,
   "/dashboard/master-setting/unit-types": IconLayoutGrid,
   "/dashboard/master-setting/booking-prices": IconCalendarCheck,
+  "/dashboard/developer-setting/api-endpoints": IconPlug,
   "/dashboard/master-setting/payment-method": IconCreditCard,
   "/dashboard/master-setting/payment-type": IconCoins,
   "/dashboard/master-setting/document-type": IconFileText,

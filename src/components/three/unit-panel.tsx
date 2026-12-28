@@ -148,14 +148,14 @@ export function UnitPanel({
       </ScrollArea>
 
       <Stack gap="xs" p="md" style={{ borderTop: "1px solid var(--mantine-color-gray-3)" }}>
-        <Button component={Link} href={`/dashboard/units/${unit.id}`} color="#014F86" leftSection={<IconExternalLink size={16} />} fullWidth>
+        <Button component={Link} href={`/dashboard/units/${unit.id}`} color="apex" leftSection={<IconExternalLink size={16} />} fullWidth>
           {t.details}
         </Button>
         <SimpleGrid cols={2} spacing="xs">
-          <Button size="xs" variant="light" color="teal" leftSection={<IconUserPlus size={14} />} onClick={() => onCreate("residents", unit.id)}>{t.addResident}</Button>
-          <Button size="xs" variant="light" color="gray" leftSection={<IconEdit size={14} />} onClick={() => onEditUnit(unit.id)}>{t.editUnit}</Button>
-          <Button size="xs" variant="light" color="orange" leftSection={<IconPlus size={14} />} onClick={() => onCreate("maintenance-requests", unit.id)}>{t.newRequest}</Button>
-          {canCreate && <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => onCreate("invoices", unit.id)}>{t.newInvoice}</Button>}
+          <Button data-page-action="create" data-action-resource="residents" size="xs" variant="light" color="teal" leftSection={<IconUserPlus size={14} />} onClick={() => onCreate("residents", unit.id)}>{t.addResident}</Button>
+          <Button data-page-action="edit" size="xs" variant="light" color="gray" leftSection={<IconEdit size={14} />} onClick={() => onEditUnit(unit.id)}>{t.editUnit}</Button>
+          <Button data-page-action="create" data-action-resource="maintenance-requests" size="xs" variant="light" color="orange" leftSection={<IconPlus size={14} />} onClick={() => onCreate("maintenance-requests", unit.id)}>{t.newRequest}</Button>
+          {canCreate && <Button data-page-action="create" data-action-resource="invoices" size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => onCreate("invoices", unit.id)}>{t.newInvoice}</Button>}
         </SimpleGrid>
       </Stack>
     </Paper>

@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { appDayjs } from "@/lib/date-time";
-import { exportBrand, exportPrimaryRed } from "@/lib/client/export-brand";
+import { publicBranding } from "@/lib/branding";
 import type { serviceSummary } from "./service-summary";
 
 type Report = Awaited<ReturnType<typeof serviceSummary>>;
@@ -19,7 +19,9 @@ function missingNote(count: number) {
   return count ? `${count} missing cost${count === 1 ? "" : "s"} excluded` : "";
 }
 
-export async function serviceWorkbook(report: Report) {
+export async function serviceWorkbook(report: Report, brandSettings = publicBranding(null)) {
+  const exportBrand = brandSettings.companyName;
+  const exportPrimaryRed = "FF" + brandSettings.primaryColor.slice(1).toUpperCase();
   const book = new ExcelJS.Workbook();
   book.title = title;
   book.creator = exportBrand;
@@ -38,7 +40,7 @@ export async function serviceWorkbook(report: Report) {
       sheet.mergeCells(index, 1, index, index === 1 ? 6 : headings.length);
       const cell = sheet.getCell(index, 1);
       cell.value = text;
-      cell.font = { size: index === 1 ? 16 : 11, bold: index < 3, color: { argb: index === 1 ? "FF650020" : "FF364960" } };
+      cell.font = { size: index === 1 ? 16 : 11, bold: index < 3, color: { argb: index === 1 ? exportPrimaryRed : "FF364960" } };
       cell.alignment = { vertical: "middle", wrapText: true };
       sheet.getRow(index).height = index === 1 ? 34 : 22 * Math.ceil(text.length / 130);
     }
@@ -46,13 +48,13 @@ export async function serviceWorkbook(report: Report) {
     sheet.mergeCells("G1:H1");
     const brand = sheet.getCell("G1");
     brand.value = exportBrand;
-    brand.font = { size: 16, bold: true, color: { argb: exportPrimaryRed } };
+    brand.font = { name: brandSettings.fontFamily === "Default" ? "Calibri" : brandSettings.fontFamily, size: 16, bold: true, color: { argb: exportPrimaryRed } };
     brand.alignment = { horizontal: "right", vertical: "middle" };
     banner(2, `${start.format("MMMM YYYY")}   ·   ${from} to ${to}   ·   Generated ${generated}`);
     banner(3, [report.tower, report.type, period.status, currency].join("   ·   "));
     banner(4, "Amounts use recorded request costs. Rates appear only for uniform costs. Payment status is unavailable.");
     const header = sheet.addRow(headings);
-    shade(header, "FFF4EEF0");
+    shade(header, "FFF4EEF0", exportPrimaryRed);
     header.height = 28;
     const widths = [7, 18, 20, 23, 18, 23, 24, 30];
     const caps = [11, 34, 32, 48, 18, 32, 32, 48];
@@ -60,7 +62,7 @@ export async function serviceWorkbook(report: Report) {
 
     function add(values: (string | number | null)[], color?: string) {
       const row = sheet.addRow(values);
-      if (color) shade(row, color, color === "FF80052C" ? "FFFFFFFF" : "FF263A50");
+      if (color) shade(row, color, color === exportPrimaryRed ? "FFFFFFFF" : "FF263A50");
       row.getCell(5).numFmt = "#,##0";
       for (const col of [6, 7]) row.getCell(col).numFmt = `#,##0.00 "${currency}"`;
       let lines = 1;
@@ -90,7 +92,7 @@ export async function serviceWorkbook(report: Report) {
       total("Tower Total · " + tower.name, tower, "FFF3DEE5");
     }
     if (!summary.count) add([null, null, null, "No matching requests"]);
-    total("Grand Total", summary, "FF80052C");
+    total("Grand Total", summary, exportPrimaryRed);
     widths.forEach((width, i) => { sheet.getColumn(i + 1).width = width; });
     sheet.eachRow((row, index) => {
       if (index < 5) return;

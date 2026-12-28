@@ -46,14 +46,14 @@ export function BillingActions({ resource, id, item, onViewPayments }: { onViewP
       <>
         {payments.modal}
         {settled ? (
-          <Button onClick={onViewPayments} size="sm" radius="md" color="#b0163f" leftSection={<IconReceipt size={20} />}>
+          <Button onClick={onViewPayments} size="sm" radius="md" color="apex" leftSection={<IconReceipt size={20} />}>
             View Payments
           </Button>
         ) : (
-          <Button
+          <Button data-page-action="create" data-action-resource="payments"
             size="sm"
             radius="md"
-            color="#b0163f"
+            color="apex"
             leftSection={<IconCreditCard size={20} />}
             // Opens the payment form pre-filled for this bill; saving it as Completed marks the bill Paid
             onClick={() => payments.openCreate({ [payField]: id, amount: item.outstandingAmount ?? amountOf(item.balance ?? item.amount), status: "Completed" })}
@@ -79,11 +79,11 @@ export function BillingActions({ resource, id, item, onViewPayments }: { onViewP
         </Button>
       ) : (
         steps.map(step => (
-          <Button
+          <Button data-page-action="edit"
             key={step.status}
             size="sm"
             radius="md"
-            color={step.color ?? "#b0163f"}
+            color={step.color ?? "var(--ayer-accent)"}
             variant={step.variant ?? "filled"}
             leftSection={step.variant === "outline" ? <IconX size={18} /> : <IconCheck size={20} />}
             loading={busy === step.status}

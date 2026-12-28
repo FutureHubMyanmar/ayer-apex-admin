@@ -1,5 +1,5 @@
 import { styleExcelTable, type Table } from "./excel-table";
-import { exportBrand, exportFilename, exportLogo, exportPrimaryRed } from "./export-brand";
+import { exportFont, exportBrand, exportFilename, exportLogo, exportPrimaryRed } from "./export-brand";
 
 export type ExportFormat = "csv" | "xlsx";
 type Cells = (string | number)[];
@@ -71,7 +71,7 @@ export async function dashboardExcel(report: ReportRow[], logo?: string) {
       sheet.addRow([exportBrand]).height = 42;
       sheet.mergeCells("A1:B1");
       const brand = sheet.getCell("A1");
-      brand.font = { name: "Calibri", size: 18, bold: true, color: { argb: exportPrimaryRed } };
+      brand.font = { name: exportFont, size: 18, bold: true, color: { argb: exportPrimaryRed } };
       brand.alignment = { vertical: "middle", horizontal: "left", indent: 9 };
       sheet.addImage(logoId, { tl: { col: 0, row: 0 }, ext: { width: 81, height: 54 }, editAs: "absolute" });
     }

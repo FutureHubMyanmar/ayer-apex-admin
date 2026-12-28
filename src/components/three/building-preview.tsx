@@ -12,7 +12,7 @@ import styles from "./unit-inspection.module.css";
 
 const BuildingScene = dynamic(() => import("./building-scene"), {
   ssr: false,
-  loading: () => <Center h="100%"><Loader color="#b0163f" /></Center>,
+  loading: () => <Center h="100%"><Loader color="apex" /></Center>,
 });
 
 type Props = {

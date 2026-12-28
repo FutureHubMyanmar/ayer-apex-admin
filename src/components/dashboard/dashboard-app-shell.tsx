@@ -1,4 +1,5 @@
 "use client";
+import { useBranding } from "@/components/branding";
 
 import { AppShell, Group, NavLink, Text, Button, Menu, Box, Image, Stack, Avatar, Divider, Burger, FocusTrap } from "@mantine/core";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
@@ -123,6 +124,7 @@ export function DashboardAppShell({
 }) {
   const pathname = usePathname();
   const can = (permission: string) => session?.user.permissions?.includes(permission) === true;
+  const branding = useBranding();
 
   const [propertyOpened, setPropertyOpened] = useState(false);
   const [residentOpened, setResidentOpened] = useState(false);
@@ -431,7 +433,7 @@ export function DashboardAppShell({
       <AppShell.Header className={classes.header}>
         <Group h="100%" px={{ base: "xs", sm: "md" }} justify="space-between" wrap="nowrap" gap="xs">
           <Group gap="xs" wrap="nowrap">
-            <Image src="/ayar-apex-emblem.svg" alt="Ayer Apex logo" h={52} w={82} fit="contain" />
+            <Image src={branding.logoUrl} alt="Company logo" h={52} w={82} fit="contain" />
             <Text fw={700} size="lg" className="ayer-wordmark" visibleFrom="sm">
               Ayer Apex CMS
             </Text>
@@ -495,7 +497,7 @@ export function DashboardAppShell({
           if (isMobile && event.target instanceof Element && event.target.closest('a[href]')) closeMobile();
         }}>
           <Box className={classes.mobileDrawerHeader}>
-            <Image src="/ayar-apex-emblem.svg" alt="Ayer Apex" h={52} w={90} fit="contain" />
+            <Image src={branding.logoUrl} alt="Company logo" h={52} w={90} fit="contain" />
             <Button variant="subtle" className={classes.mobileClose} onClick={closeMobile} aria-label="Close navigation"><IconX size={22} /></Button>
           </Box>
           <NavLink
@@ -757,7 +759,6 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/master-setting/payment-method" label="Payment Methods" leftSection={<IconCreditCard size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/payment-method")} />
             <NavLink component={Link} href="/dashboard/master-setting/payment-type" label="Payment Types" leftSection={<IconCoin size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/payment-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/document-type" label="Document Types" leftSection={<IconFileText size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/document-type")} />
-            <NavLink component={Link} href="/dashboard/master-setting/staff-type" label="Staff Types" leftSection={<IconUsers size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/staff-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/resident-type" label="Resident Types" leftSection={<IconUser size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/resident-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/utility-bills-type" label={t.utilityBillsType} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/utility-bills-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/request-type" label={t.requestType} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/request-type")} />

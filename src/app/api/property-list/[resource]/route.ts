@@ -1,3 +1,4 @@
+import { nativeScope, nativeScreen, legacyNativeRow } from "@/lib/server/native-modules";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { appISOString } from "@/lib/date-time";
 import { Prisma } from "@prisma/client";
@@ -64,6 +65,34 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   if (def.where || def.whereForSession) throw new HttpError(403, "Scoped resource");
   const spec = lists[resource as keyof typeof lists];
   const query = new URL(request.url).searchParams;
+  const policy = await nativeScope(resource, session);
+  if (policy) {
+    const screen = await nativeScreen(policy, query.get("export") === "1");
+    const rows = screen.rows.map((row) => legacyNativeRow(resource, row));
+    if (query.has("directory")) return NextResponse.json(rows.slice(0, 100));
+    if (query.has("metadata")) {
+      const counts: Record<string, number> = Object.create(null);
+      for (const row of rows) counts[row._raw.status] = (counts[row._raw.status] ?? 0) + 1;
+      return NextResponse.json({
+        total: rows.length,
+        counts,
+        options: Object.fromEntries(
+          spec.facets.map((k) => [k, [...new Set(rows.map((r) => r._raw[k]).filter((v) => v != null))]]),
+        ),
+      });
+    }
+    const q = query.get("q")?.trim().toLowerCase();
+    const filtered = rows.filter(
+      (row) =>
+        (!q || Object.values(row._raw).some((v) => String(v).toLowerCase().includes(q))) &&
+        [...spec.facets, "status"].every((k) => !query.get(k) || String(row._raw[k]) === query.get(k)),
+    );
+    const page = Math.max(1, Number(query.get("page")) || 1);
+    return NextResponse.json({
+      total: filtered.length,
+      rows: filtered.slice((page - 1) * DEFAULT_PAGE_SIZE, page * DEFAULT_PAGE_SIZE),
+    });
+  }
   const order = Prisma.raw(spec.order);
   if (resource === "units" && query.has("directory")) {
     const units = await prisma.unit.findMany({

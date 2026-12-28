@@ -1,12 +1,12 @@
 .container {
   container-type: inline-size;
-  --owner: light-dark(#b0163f,#f47595);
+  --owner: light-dark(var(--ayer-accent),var(--mantine-color-apex-3));
   --tenant: light-dark(#547784,#85afbe);
   --other: #d39748;
   --paper: light-dark(white,#252527);
   --border: light-dark(#e2e2e2,#444448);
   --subtle: light-dark(#55595c,#c0c3c8);
-  --rose: light-dark(#fcecef,#442d34);
+  --rose: light-dark(var(--ayer-accent-tint),var(--ayer-accent-dark-tint));
   --gray: light-dark(#f1f1f2,#363639);
 }
 .page {

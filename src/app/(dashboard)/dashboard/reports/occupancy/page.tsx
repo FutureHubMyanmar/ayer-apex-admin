@@ -1,5 +1,7 @@
 "use client";
 
+import { allowExport } from "@/lib/client/allow-export";
+
 import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
@@ -125,6 +127,7 @@ function OccupancyReportContent() {
     { metric: "Available", label: t.available, value: summary.data?.available, tone: "warning" },
   ].map(card => ({ ...card, value: card.value?.toLocaleString() ?? "—" }));
   const exportCsv = async () => {
+    if (!(await allowExport("occupancy-report"))) return;
     try {
       const all = await exportRows();
       const source = selection?.ids.size ? all.filter(row => selection.ids.has(row.id)) : all;
@@ -144,7 +147,7 @@ function OccupancyReportContent() {
         <h2 id="occupancy-report-table-title">{t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} source={exportSource} hidden={hidden} disabled={!visibility.ready || invalid || query.isLoading || query.isError} />
-          <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label="Export CSV" title="Export CSV"
+          <ActionIcon type="button" variant="subtle" className={styles.toolButton} data-page-action="export" aria-label="Export CSV" title="Export CSV"
             disabled={invalid || query.isLoading || query.isError || !total} onClick={() => void exportCsv()}><IconDownload size={18} /></ActionIcon>
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={t.filter} title={t.filter}
             aria-expanded={filterOpen} aria-controls="occupancy-report-filters" data-open={filterOpen || undefined} data-active={dateActive || undefined}

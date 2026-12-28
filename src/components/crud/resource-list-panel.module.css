@@ -17,7 +17,7 @@
 }
 .tool:global(.mantine-ActionIcon-root) { width: 32px; height: 32px; color: #5d5f5f; border-radius: 8px; }
 .tool svg { width: 16px; height: 16px; }
-.tool:global(.mantine-ActionIcon-root[data-active]) { background: #fdebee; color: #b0163f; }
+.tool:global(.mantine-ActionIcon-root[data-active]) { background: #fdebee; color: var(--ayer-accent); }
 .search { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .content { min-width: 0; }
 .content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { container: listFilters / inline-size; padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
@@ -55,9 +55,9 @@
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label > .mantine-Text-root) { color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font) !important; letter-spacing: .4px; text-transform: uppercase; }
 .panel .content :global(.dashboard-filter-panel .mantine-InputWrapper-label) { margin-bottom: 4px !important; }
 .panel .content :global(.dashboard-filter-panel .mantine-Input-input) { min-height: var(--ayer-control-height); background: #f6f6f6 !important; border-color: #e2e2e2 !important; font: 400 14px/20px var(--ayer-ui-font); }
-:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: var(--ayer-control-height); height: var(--ayer-control-height); padding: 6px 10px; border: 1px solid #b0163f; border-radius: 8px; background: #b0163f; color: #fff; font: 600 13px/18px var(--ayer-ui-font); }
+:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button) { width: auto !important; min-width: 0; min-height: var(--ayer-control-height); height: var(--ayer-control-height); padding: 6px 10px; border: 1px solid var(--ayer-accent); border-radius: 8px; background: var(--ayer-accent); color: #fff; font: 600 13px/18px var(--ayer-ui-font); }
 :is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button .mantine-Button-section) { margin-inline-end: 4px; }
-:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) { border-color: #8f1233; background: #8f1233; color: #fff; }
+:is(.panel .content, .compactFilters) :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) { border-color: var(--ayer-accent-hover); background: var(--ayer-accent-hover); color: #fff; }
 .panel .content :global(.mantine-Table-scrollContainer),
 .panel .content :global(.mantine-TableScrollContainer-scrollContainer) { width: 100%; margin: 0 !important; }
 .panel .content :global(table) { --table-horizontal-spacing: 16px; width: 100%; min-width: 900px; border-collapse: collapse; font: 400 14px/20px var(--ayer-ui-font); }
@@ -89,7 +89,7 @@
 .panel .content :global(tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-edit, .tabler-icon-pencil))) { color: #3d2200; background: #fff3d6; }
 .panel .content :global(tbody td .mantine-ActionIcon-root:has(.tabler-icon-trash)) { color: #410002; background: #ffdad6; }
 .content > :global(.mantine-Group-root:last-child) { margin-top: 0; min-height: 52px; padding: 9px 16px; border-top: 1px solid #eaecf0; background: #fff; }
-.content :global(.mantine-Pagination-control[data-active]) { background: #b0163f; }
+.content :global(.mantine-Pagination-control[data-active]) { background: var(--ayer-accent); }
 @media (max-width: 800px) {
   .toolbar[data-with-middle] { grid-template-columns: minmax(0, 1fr) auto; }
   .toolbar[data-with-middle] [data-filter-tabs] { grid-column: 1 / -1; grid-row: 2; }
@@ -102,8 +102,8 @@
 
 .panel[data-density="comfortable"] { --list-cell-padding: 14px; --list-row-height: 56px; }
 .panel .content :global(tbody > tr:hover) { background: #f9fafb; }
-.panel .content :global(tbody > tr:has(> [data-export-select] input:checked)) { background: #fff1f3; }
+.panel .content :global(tbody > tr:has(> [data-export-select] input:checked)) { background: var(--ayer-accent-tint); }
 .panel .content :global(tbody > tr > td:has(.mantine-ActionIcon-root)) { padding-block: calc(var(--list-cell-padding, 10px) - 3px) !important; }
-.panel .content :global(thead .mantine-UnstyledButton-root[data-sorted="true"]) { color: #b0163f !important; }
+.panel .content :global(thead .mantine-UnstyledButton-root[data-sorted="true"]) { color: var(--ayer-accent) !important; }
 .panel .content :global(tbody > tr > td:not([colspan])) { color: #344054; }
 .title { color: #1d2939 !important; }

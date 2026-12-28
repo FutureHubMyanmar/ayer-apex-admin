@@ -1,9 +1,11 @@
+import { employeeWebAccount } from "@/lib/server/employee-web-account";
 import { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { rolePermissions } from "@/lib/service-permissions";
+import { sidebarVisibilityKeys } from "@/lib/sidebar-visibility";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -19,8 +21,8 @@ export const authOptions: AuthOptions = {
         if (!email || !password) return null;
 
         const ip = (req?.headers?.["x-forwarded-for"] as string | undefined)?.split(",")[0] ?? null;
-        const user = await prisma.user.findUnique({ where: { email }, include: { role: true } });
-        const valid = user && user.status === "Active" && user.role?.status === "Active"
+        const user = await prisma.user.findUnique({ where: { email }, include: { role: true, staff: { select: { status: true } } } }) ?? await employeeWebAccount(email, password);
+        const valid = user && (!user.staff || user.staff.status === "Active") && user.status === "Active" && user.role?.status === "Active"
           && await compare(password, user.password);
 
         if (!user || !valid) {
@@ -56,11 +58,12 @@ export const authOptions: AuthOptions = {
         // changing a role takes effect without waiting for its JWT to expire.
         const current = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { status: true, role: { select: { name: true, status: true, permissions: true } } },
+          select: { status: true, staff: { select: { status: true } }, role: { select: { name: true, status: true, permissions: true, hiddenSidebar: true } } },
         });
         session.user.id = token.id as string;
-        session.user.active = token.passwordLogin === true && current?.status === "Active" && current.role?.status === "Active";
+        session.user.active = token.passwordLogin === true && current?.status === "Active" && (!current.staff || current.staff.status === "Active") && current.role?.status === "Active";
         session.user.role = session.user.active ? current?.role?.name : undefined;
+        session.user.hiddenSidebar = sidebarVisibilityKeys(current?.role?.hiddenSidebar ?? []);
         session.user.permissions = session.user.active ? rolePermissions(current?.role?.permissions) : [];
       }
       return session;

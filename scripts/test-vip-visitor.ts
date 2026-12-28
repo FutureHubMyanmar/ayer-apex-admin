@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "../src/lib/server/employee-role";
 // Run with node --env-file=.env --import tsx --test scripts/test-vip-visitor.ts
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -82,8 +83,8 @@ test("VIP LPR cutoff, assignment and distinct web/mobile titles for VIP, Allowli
     counter: { upsert: async () => ({ value: 1 }) },
     staff: { findMany: async ({ where }: any) => {
       assert.equal(where.status, "Active");
-      assert.equal(where.staffType.is.status, "Active");
-      assert.deepEqual(where.staffType.is.name.in, expectedRoles);
+      assert.equal(where.OR[0].role.is.status, "Active");
+      assert.deepEqual(where.OR[0].role.is.name.in, expectedRoles);
       return staff;
     } },
     parkingArrival: { findUnique: async () => null, create: async ({ data }: any) => { stored = true; return { ...data, id: "parking" }; } },
@@ -195,7 +196,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         console.log(row.host, notices.length, "staff notifications queued in test transaction");
       }
       const expected = await tx.staff.findMany({
-        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager", "Security"], mode: "insensitive" } } } },
+        where: { status: "Active", ...employeeRoleWhere({ in: ["Manager", "Security"], mode: "insensitive" }) },
         select: { id: true },
       });
       for (const [index, kind] of (["face-image", "lpr-image"] as const).entries()) {
@@ -238,12 +239,12 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
         await tx.vipVisitor.update({ where: { id: row.id }, data: { status: "Completed" } });
         assert.equal((await tx.vipVisitor.findUniqueOrThrow({ where: { id: link.requestId } })).host, row.host);
       }
-      const parkingType = await tx.staffType.upsert({
+      const parkingRole = await tx.role.upsert({
         where: { name: "Parking" }, create: { code: name, name: "Parking" }, update: { status: "Active" },
       });
-      const person = await tx.staff.create({ data: { name, code: name, staffTypeId: parkingType.id } });
+      const person = await tx.staff.create({ data: { name, code: name, roleId: parkingRole.id } });
       const parkingStaff = await tx.staff.findMany({
-        where: { status: "Active", staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
+        where: { status: "Active", ...employeeRoleWhere({ equals: "Parking", mode: "insensitive" }) },
       });
       const capture = "3I3295_20261217_171033_485_04d52a50";
       const path = join(folder, capture + "_FULL.jpg");
@@ -284,7 +285,7 @@ test("VIP camera imports, deduplication and assignment notifications (rollback)"
       assert.match(jobs[0].body, /3I3295 .*2026-12-17 17:10:33 MMT/);
       assert.equal(task.vipId, null);
       assert.equal(task.requestId, null);
-      const completed = await updateParkingTask(tx, { ...person, staffType: parkingType }, task.id, "Completed");
+      const completed = await updateParkingTask(tx, { ...person, user: null, role: parkingRole }, task.id, "Completed");
       assert.equal(completed.result.status, "Completed");
       assert.equal(completed.bill?.amount.toNumber(), 2000);
       throw rollback;

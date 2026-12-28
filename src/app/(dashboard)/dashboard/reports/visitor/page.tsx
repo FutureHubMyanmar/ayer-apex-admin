@@ -1,5 +1,7 @@
 "use client";
 
+import { allowExport } from "@/lib/client/allow-export";
+
 import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
@@ -106,7 +108,8 @@ function VisitorReportContent() {
     { metric: "deliveries", label: t.deliveries, value: rows.filter(row => row.id.startsWith("deliveries-")).reduce((sum, row) => sum + row.totalVisitors, 0), tone: "neutral" },
     { metric: "Pending", label: t.ongoing, value: rows.filter(row => row.status === "Ongoing").length, tone: "warning" },
   ].map(card => ({ ...card, value: query.data ? card.value.toLocaleString() : "—" }));
-  const exportCsv = () => {
+  const exportCsv = async () => {
+    if (!(await allowExport("visitor-report"))) return;
     const selected = selection?.ids;
     const source = selected?.size ? filtered.filter(row => selected.has(row.id)) : filtered;
     downloadCsv("visitor-report.csv", source.map(({ code, title, period, totalVisitors, mostVisited, status }) => ({ code, title, period, totalVisitors, mostVisited, status })));
@@ -124,7 +127,7 @@ function VisitorReportContent() {
         <h2 id="visitor-report-table-title">{t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} source={exportSource} hidden={hidden} disabled={!visibility.ready || invalid || query.isLoading || query.isError} />
-          <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label="Export CSV" title="Export CSV"
+          <ActionIcon type="button" variant="subtle" className={styles.toolButton} data-page-action="export" aria-label="Export CSV" title="Export CSV"
             disabled={invalid || query.isLoading || query.isError || !filtered.length} onClick={exportCsv}><IconDownload size={18} /></ActionIcon>
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={t.filter} title={t.filter}
             aria-expanded={filterOpen} aria-controls="visitor-report-filters" data-open={filterOpen || undefined} data-active={dateActive || undefined}

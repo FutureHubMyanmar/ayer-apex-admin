@@ -4,7 +4,10 @@
   --ayer-code-font: 'Reddit Mono Variable', 'Noto Sans Myanmar Variable', monospace;
   --ayer-ink: #1d2939;
   --ayer-accent: #b0163f;
-  --ayer-primary-gradient: linear-gradient(90deg, #ce214b, var(--ayer-accent));
+  --ayer-accent-dark-tint: color-mix(in srgb, var(--ayer-accent) 16%, #242326);
+  --ayer-accent-tint: color-mix(in srgb, var(--ayer-accent) 8%, white);
+  --ayer-accent-hover: color-mix(in srgb, var(--ayer-accent) 84%, black);
+  --ayer-primary-gradient: linear-gradient(90deg, color-mix(in srgb, var(--ayer-accent), white 14%), var(--ayer-accent));
   --sidebar-blue-dark: #013a63;
   --sidebar-blue: #014f86;
   --sidebar-background: linear-gradient(180deg, var(--sidebar-blue-dark), var(--sidebar-blue));
@@ -19,8 +22,7 @@
 }
 
 body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--ayer-ui-font);
 }
 
 :is(.mantine-Select-section, .mantine-MultiSelect-section) [data-combobox-chevron] path {
@@ -165,7 +167,7 @@ body {
 }
 
 body:has([data-dashboard-overview], [data-dashboard-loading]) {
-  --navigation-progress: #b0163f;
+  --navigation-progress: var(--ayer-accent);
 }
 
 .mantine-AppShell-main tbody td .mantine-ActionIcon-root:has(:is(.tabler-icon-edit, .tabler-icon-pencil)) {
@@ -370,7 +372,7 @@ body:has([data-dashboard-main]) :is(h1, strong:not([data-statistic-value])) {
   border-color: #eaecf0;
 }
 .mantine-AppShell-main :is(.mantine-Paper-root, .mantine-Card-root):has(.visitor-list-filter) .mantine-Pagination-control[data-active] {
-  background: #b0163f;
+  background: var(--ayer-accent);
 }
 
 /* Match the visitor list workspace and heading on shared resource lists. */
@@ -445,12 +447,12 @@ body:has([data-dashboard-main]) {
   button:is([data-export-button], .dashboard-filter-reset-button) .mantine-Button-section { margin-inline-end: 4px; }
   button[data-export-button] svg { width: 16px !important; height: 16px !important; flex: none; }
   button:is([data-export-button], .dashboard-filter-reset-button):hover:not(:disabled, [data-disabled], [data-loading], [data-export-button="outline"]) {
-    background: #8f1233 !important;
-    border-color: #8f1233 !important;
+    background: var(--ayer-accent-hover) !important;
+    border-color: var(--ayer-accent-hover) !important;
   }
   button[data-export-button="outline"]:hover:not(:disabled, [data-disabled], [data-loading]) {
-    color: #8f1233 !important;
-    border-color: #8f1233 !important;
+    color: var(--ayer-accent-hover) !important;
+    border-color: var(--ayer-accent-hover) !important;
   }
   button[data-export-button]:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 3px; }
   button[data-export-button]:is(:disabled, [data-disabled], [data-loading]) {

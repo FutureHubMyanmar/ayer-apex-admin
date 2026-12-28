@@ -67,7 +67,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       <Table.Th c="white">
         <UnstyledButton onClick={() => handleSort(sortKey)} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "8px" }}>
           <Text fw={600} size="sm">{children}</Text>
-          <Icon size={14} stroke={1.5} style={{ color: sorted ? "#b0163f" : "gray" }} />
+          <Icon size={14} stroke={1.5} style={{ color: sorted ? "var(--ayer-accent)" : "gray" }} />
         </UnstyledButton>
       </Table.Th>
     );
@@ -166,7 +166,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
             <IconEye size={16} />
           </ActionIcon>
           {canManage && (
-            <ActionIcon variant="subtle" color="blue" onClick={() => openEditor(row)}>
+            <ActionIcon data-page-action="edit" variant="subtle" color="blue" onClick={() => openEditor(row)}>
               <IconEdit size={16} />
             </ActionIcon>
           )}
@@ -181,7 +181,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
       {/* Page Header */}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#b0163f">
+          <Title order={2} fz={28} fw={700} c="apex">
             {mm ? "လုပ်ငန်းတာဝန်ပေးရန်" : "Assign Tasks"}
           </Title>
           <Text c="dimmed" size="sm">
@@ -189,7 +189,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           </Text>
         </Stack>
         {canManage && (
-          <Button leftSection={<IconPlus size={16} />} color="#b0163f" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
+          <Button data-page-action="create" leftSection={<IconPlus size={16} />} color="apex" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
             {mm ? "လုပ်ငန်းတာဝန်အသစ် ဖန်တီးရန်" : "Create New Task"}
           </Button>
         )}
@@ -251,7 +251,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           <>
             <Table.ScrollContainer minWidth={1220} mt="sm">
               <Table verticalSpacing="sm" highlightOnHover>
-                <Table.Thead bg="#b0163f">
+                <Table.Thead bg="apex">
                   <Table.Tr>
                     <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedRows.map(record => String(record.id))} /></Table.Th>
                     <Th sortKey="code">{mm ? "တာဝန်နံပါတ် (Task ID)" : "Task ID"}</Th>
@@ -286,7 +286,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
               <Text size="sm" c="dimmed">
                 Showing {list.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, list.total)} of {list.total} entries
               </Text>
-              <Pagination total={Math.max(1, Math.ceil(list.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+              <Pagination total={Math.max(1, Math.ceil(list.total / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
             </Group>
           </>
         )}

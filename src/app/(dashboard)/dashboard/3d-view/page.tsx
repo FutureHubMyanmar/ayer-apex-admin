@@ -36,7 +36,7 @@ import { RESIDENCE_MODEL, useBuildingModel } from "@/components/three/use-buildi
 // WebGL only runs in the browser
 const BuildingScene = dynamic(() => import("@/components/three/building-scene"), {
   ssr: false,
-  loading: () => <Center h="100%"><Loader color="#b0163f" /></Center>,
+  loading: () => <Center h="100%"><Loader color="apex" /></Center>,
 });
 const PanoramaViewer = dynamic(() => import("@/components/three/panorama-viewer"), { ssr: false });
 
@@ -91,7 +91,7 @@ const T = {
 
 export default function ThreeDViewPage() {
   return (
-    <Suspense fallback={<Center py={120}><Loader color="#b0163f" /></Center>}>
+    <Suspense fallback={<Center py={120}><Loader color="apex" /></Center>}>
       <ThreeDView />
     </Suspense>
   );
@@ -272,8 +272,8 @@ function ThreeDView() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: l === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={
           <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
-            <Button component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="filled" color="#b0163f" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
-            <Button component={Link} href="/dashboard/3d-view/tours" variant="filled" color="#b0163f" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
+            <Button data-page-action="edit" component={Link} href={`/dashboard/3d-view/editor${buildingId && buildingId !== "all" ? `?building=${buildingId}` : ""}`} variant="filled" color="apex" leftSection={<IconLayoutGrid size={16} />}>{t.editor}</Button>
+            <Button component={Link} href="/dashboard/3d-view/tours" variant="filled" color="apex" leftSection={<IconView360 size={16} />}>{t.tours}</Button>
           </Group>
         }
       />
@@ -318,7 +318,7 @@ function ThreeDView() {
                   { label: t.blocks, value: "blocks" },
                   { label: t.model, value: "model", disabled: !hasModel },
                 ]}
-                color="#b0163f"
+                color="apex"
               />
               </div>
               {buildingId === "all" && options.mode === "model" && siteModels.length > 0 && (
@@ -345,7 +345,7 @@ function ThreeDView() {
               />
               <Box className={visualStyles.spacingControl}>
                 <Text className={visualStyles.spacingLabel}>{t.explode}</Text>
-                <Slider aria-label={t.explode} min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="#b0163f" />
+                <Slider aria-label={t.explode} min={0} max={2} step={0.05} value={options.explode} onChange={(v) => set("explode", v)} label={null} color="apex" />
               </Box>
               <TextInput className={visualStyles.searchControl} size="sm" label={l === "mm" ? "ရှာဖွေရန်" : "Search"} aria-label={t.search} leftSection={<IconSearch size={14} />} placeholder={t.search} value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
@@ -360,10 +360,10 @@ function ThreeDView() {
                   style={{ background: STATUS_COLOR[option.value] }} />{option.label}</Group>} />
             </div>
             <Group className={visualStyles.switchControls} gap="lg">
-              <Switch size="xs" color="#b0163f" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
-              <Switch size="xs" color="#b0163f" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
-              <Switch size="xs" color="#b0163f" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
-              <Switch size="xs" color="#b0163f" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
+              <Switch size="xs" color="apex" label={t.markers} checked={options.showMarkers} onChange={(e) => set("showMarkers", e.currentTarget.checked)} />
+              <Switch size="xs" color="apex" label={t.labels} checked={options.showLabels} onChange={(e) => set("showLabels", e.currentTarget.checked)} />
+              <Switch size="xs" color="apex" label={t.rotate} checked={options.autoRotate} onChange={(e) => set("autoRotate", e.currentTarget.checked)} />
+              <Switch size="xs" color="apex" label={t.ghost} checked={options.ghostModel} onChange={(e) => set("ghostModel", e.currentTarget.checked)} />
             </Group>
             </div>
           </SectionCard>
@@ -397,7 +397,7 @@ function ThreeDView() {
                   fullscreenButton={fullscreenButton}
                   onShowInfo={async () => { await exitViewer(); setShowInfo(true); }}
                   unitActions={selected.status === "Available" && <>
-                    <Button size="xs" color="#b0163f" leftSection={<IconCalendarPlus size={15} />}
+                    <Button size="xs" color="apex" leftSection={<IconCalendarPlus size={15} />}
                       onClick={async () => { await exitViewer(); setBooking({ id: selected.id, unitNumber: selected.unitNumber }); }}>
                       {l === "mm" ? "ကြိုတင်ယူရန်" : "Booking"}
                     </Button>
@@ -408,7 +408,7 @@ function ThreeDView() {
                   </>} />
               ) : <Box className={styles.overview}>
                 {isLoading || !data ? (
-                  <Center h="100%"><Loader color="#b0163f" /></Center>
+                  <Center h="100%"><Loader color="apex" /></Center>
                 ) : data.floors.length === 0 && !hasModel ? (
                   <Center h="100%"><Text c="dimmed">{t.noFloors}</Text></Center>
                 ) : (
@@ -486,7 +486,7 @@ function ThreeDView() {
             <Text>{l === "mm" ? `အခန်း ${booking.unitNumber} ကို Reserved အဖြစ် သတ်မှတ်မလား။` : `Mark unit ${booking.unitNumber} as Reserved?`}</Text>
             <Group justify="flex-end">
               <Button variant="default" disabled={reserve.isPending} onClick={() => setBooking(null)}>{l === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
-              <Button color="#b0163f" loading={reserve.isPending} onClick={() => reserve.mutate(booking.id)}>{l === "mm" ? "အတည်ပြုရန်" : "Confirm booking"}</Button>
+              <Button data-page-action="edit" color="apex" loading={reserve.isPending} onClick={() => reserve.mutate(booking.id)}>{l === "mm" ? "အတည်ပြုရန်" : "Confirm booking"}</Button>
             </Group>
           </Stack>
         </AdminModal>

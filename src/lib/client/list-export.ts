@@ -1,4 +1,4 @@
-import { exportBrand, exportLogo, exportPrimaryRed, exportSummary } from "./export-brand";
+import { exportFont, exportBrand, exportLogo, exportPrimaryRed, exportSummary } from "./export-brand";
 
 export type ListSource = {
   serviceSummary?: { from?: string; to?: string; tower?: string; months?: string[] };
@@ -67,7 +67,7 @@ export async function workbook(data: ListData) {
     if (data.headers.length > 1) sheet.mergeCells(index, 1, index, data.headers.length);
     const cell = sheet.getCell(index, 1);
     sheet.getRow(index).height = [42, 27, 22][index - 1];
-    cell.font = { bold: index !== 3, size: [18, 14, 10][index - 1],
+    cell.font = { name: exportFont, bold: index !== 3, size: [18, 14, 10][index - 1],
       color: { argb: [exportPrimaryRed, "FF301924", "FF665361"][index - 1] } };
     cell.alignment = { vertical: "middle", horizontal: "left", indent: index === 1 && logo ? 9 : 1 };
   }

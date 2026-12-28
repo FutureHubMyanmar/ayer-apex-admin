@@ -21,7 +21,7 @@ const labels: Record<string, string> = {
 
 function SectionTitle({ icon: Icon, title }: { icon: typeof IconCoins; title: string }) {
   return <Group gap="xs" wrap="nowrap">
-    <ThemeIcon size={30} radius="md" bg="#fff0f3" c="#b0163f"><Icon size={18} stroke={1.8} aria-hidden /></ThemeIcon>
+    <ThemeIcon size={30} radius="md" bg="#fff0f3" c="apex"><Icon size={18} stroke={1.8} aria-hidden /></ThemeIcon>
     <Text component="h3" size="md" fw={600}>{title}</Text>
   </Group>;
 }
@@ -65,7 +65,7 @@ export default function CurrencyTaxPage() {
           <SectionTitle icon={IconCoins} title={mm ? "ငွေကြေးဖော်ပြပုံ" : "Currency format"} />
           <Group gap="xs" aria-live="polite">
             <Text size="sm" c="dimmed">{mm ? "နမူနာ" : "Preview"}</Text>
-            <Text size="md" fw={700} c="#b0163f" style={{ overflowWrap: "anywhere" }}>{sample}</Text>
+            <Text size="md" fw={700} c="apex" style={{ overflowWrap: "anywhere" }}>{sample}</Text>
           </Group>
         </Group>
         {section(0, 3)}

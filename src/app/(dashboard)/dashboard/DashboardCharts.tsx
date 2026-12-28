@@ -25,7 +25,7 @@ import {
 import { DashboardChartContainer } from "@/components/dashboard/dashboard-chart-container";
 
 
-const COLORS = ['#b0163f', '#FF6B6B', '#FFA94D', '#607697'];
+const COLORS = ['var(--ayer-accent)', '#FF6B6B', '#FFA94D', '#607697'];
 const BILLING_KEYS = ['utilities', 'bills', 'maintenance', 'other'] as const;
 
 type ChartRow = Record<string, string | number>;
@@ -118,7 +118,7 @@ export function DashboardCharts({
                   cursor={false}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                <Bar dataKey="income" name={t.labels.income} fill="#b0163f" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                <Bar dataKey="income" name={t.labels.income} fill="var(--ayer-accent)" radius={[4, 4, 0, 0]} maxBarSize={40} />
                 <Bar dataKey="expense" name={t.labels.expense} fill={theme.colors.red[5]} radius={[4, 4, 0, 0]} maxBarSize={40} />
               </BarChart>
             </DashboardChartContainer>
@@ -257,7 +257,7 @@ export function ExpenseChart({ monthlyExpenseData, categories }: {
         formatter={(value, name) => [`$${value}`, categories[name as keyof typeof categories] || name]}
       />
       <Legend iconType="square" wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-      <Bar dataKey="maintenance" name={categories.maintenance} stackId="1" fill="#b0163f" maxBarSize={40} />
+      <Bar dataKey="maintenance" name={categories.maintenance} stackId="1" fill="var(--ayer-accent)" maxBarSize={40} />
       <Bar dataKey="utilities" name={categories.utilities} stackId="1" fill="#FF6B6B" maxBarSize={40} />
       <Bar dataKey="salary" name={categories.salary} stackId="1" fill="#607697" maxBarSize={40} />
       <Bar dataKey="marketing" name={categories.marketing} stackId="1" fill="#FFA94D" maxBarSize={40} />

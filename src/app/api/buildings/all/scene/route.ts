@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { handle, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
-import { sceneUnits } from "@/lib/server/scene-units";
+import { sceneScope, sceneUnits } from "@/lib/server/scene-units";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
  */
 export const GET = handle(async (_req: Request) => {
   const session = await requireSession();
+  const scope=await sceneScope(session);
   const query = new URL(_req.url).searchParams;
   const summary = query.get("view") === "summary";
   const unitId = query.get("unit");
@@ -27,11 +28,11 @@ export const GET = handle(async (_req: Request) => {
   const today = dayjs().startOf("day");
 
   const buildings = await prisma.building.findMany({
-    orderBy: buildingOrder,
+    where:scope.buildings,orderBy: buildingOrder,
     include: {
       modelFile: { select: { id: true, name: true } },
-      floors: { select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
-      units: sceneUnits(session, summary, unitId),
+      floors: { where:scope.floors,select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
+      units: sceneUnits(session, summary, unitId,scope),
     },
   });
 

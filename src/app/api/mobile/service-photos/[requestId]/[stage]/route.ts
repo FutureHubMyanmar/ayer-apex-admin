@@ -1,3 +1,5 @@
+import {mobileModuleWhere,nativeScope,nativeScreen} from "@/lib/server/native-modules";
+import {staffModuleActor} from "@/lib/server/mobile-auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isManagerStaff, requireResident, requireStaff } from "@/lib/server/mobile-auth";
@@ -21,6 +23,9 @@ export const GET = handle(
         if (error instanceof HttpError && error.status === 401) return null;
         throw error;
       });
+      const actor=staffSession?staffModuleActor(staffSession.staff):await requireResident(req);
+      const [requests,tasks]=await Promise.all([mobileModuleWhere("maintenance-requests",actor),mobileModuleWhere("work-orders",actor)]);
+      if((requests && !requests.in.includes(requestId)) || (tasks && (!taskId || !tasks.in.includes(taskId)))) throw new HttpError(404,"Service photo not found");
       if (staffSession) {
         if (taskId !== null && !isManagerStaff(staffSession.staff)) {
           throw new HttpError(403, "Manager permission required");
@@ -35,7 +40,10 @@ export const GET = handle(
       }
     } else {
       if (taskId !== null) throw new HttpError(401, "Please sign in again");
-      await requireSession();
+      const session=await requireSession();
+      const scope=await nativeScope("maintenance-requests",session);
+      if(scope && !(await nativeScreen(scope,false,requestId)).rows.length) throw new HttpError(404,"Service photo not found");
+      if(await nativeScope("work-orders",session)) throw new HttpError(404,"Use the authorized task photo endpoint");
     }
 
     const bytes = taskId === null

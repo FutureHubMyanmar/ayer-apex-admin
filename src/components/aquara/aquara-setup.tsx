@@ -54,7 +54,7 @@ function RenameCell({ device, busy, save }: {
           onChange={event => setValue(event.currentTarget.value)}
           onKeyDown={event => { if (event.key === "Escape") setValue(initial); }} />
         {value.trim() !== initial && (
-          <Button size="sm" type="submit" disabled={busy} style={{ flexShrink: 0 }}>Save</Button>
+          <Button data-page-action="edit" size="sm" type="submit" disabled={busy} style={{ flexShrink: 0 }}>Save</Button>
         )}
       </Group>
     </form>
@@ -151,7 +151,7 @@ function MobileGroups({ hub, busy, run }: {
           required data-autofocus disabled={busy} onChange={event => { if (edit) setEdit({ ...edit, newName: event.currentTarget.value }); }} />
         <AdminModalFooter>
           <Button type="button" variant="default" radius="md" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button>
-          <Button type="submit" radius="md" loading={busy} disabled={!edit?.newName?.trim() || edit.newName.trim() === currentName}>Save</Button>
+          <Button data-page-action="edit" type="submit" radius="md" loading={busy} disabled={!edit?.newName?.trim() || edit.newName.trim() === currentName}>Save</Button>
         </AdminModalFooter>
       </form>
     </AdminModal>
@@ -333,7 +333,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
           <Text size="md" className={dashboard.heroDescription}>Connect Aqara Hub M3 over Matter and assign devices to rooms.</Text>
         </Stack>
         <Group>
-          <Button leftSection={<IconPlus size={16} />} onClick={() => openHubForm()}>Add Hub</Button>
+          <Button data-page-action="create" leftSection={<IconPlus size={16} />} onClick={() => openHubForm()}>Add Hub</Button>
         </Group>
       </Group>
       {data.error && <Alert color="red">{data.error.message}</Alert>}
@@ -382,7 +382,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
               aria-expanded={activityOpen} aria-controls="hub-activity" onClick={() => setActivityOpen(open => !open)}>
               {activityOpen ? "Hide Activity" : "Activity"}
             </Button>
-            <Button variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove" && !forget} disabled={!!busy || hub.busy}
+            <Button data-page-action="delete" variant="subtle" color="red" leftSection={<IconTrash size={15} />} loading={busy === "remove" && !forget} disabled={!!busy || hub.busy}
               onClick={() => openRemoval(hub)}>
               {hub.hasPairing || hub.commissionedAt ? "Unpair" : "Remove"}
             </Button>
@@ -398,7 +398,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
           <div className={styles.entry}>
             <PasswordInput name="setupCode" label="Matter Setup Code" placeholder="11 or 21 digits, or MT: QR payload"
               radius="md" required autoComplete="off" disabled={!!busy || hub.busy || pairing} />
-            <Button type="submit" radius="md" leftSection={<IconLink size={16} />} loading={busy === "pair" || pairing}
+            <Button data-page-action="edit" type="submit" radius="md" leftSection={<IconLink size={16} />} loading={busy === "pair" || pairing}
               disabled={!!busy || hub.busy}>Pair Hub</Button>
           </div>
         </form>}

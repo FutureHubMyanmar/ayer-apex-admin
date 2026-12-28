@@ -90,7 +90,7 @@ export default function ReportsPage() {
     <Stack gap="xl">
       <VisitorBreadcrumb title={t.title} />
       <Stack gap={0}>
-        <Title order={2} c="#b0163f">{t.title}</Title>
+        <Title order={2} c="apex">{t.title}</Title>
         <Text c="dimmed" size="sm">{t.subtitle}</Text>
       </Stack>
 

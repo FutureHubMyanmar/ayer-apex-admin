@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
-import { sceneUnits } from "@/lib/server/scene-units";
+import { sceneScope, sceneUnits } from "@/lib/server/scene-units";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export const GET = handle(async (_req: Request, { params }: { params: { id: string } }) => {
   const session = await requireSession();
+  const scope=await sceneScope(session);
   const query = new URL(_req.url).searchParams;
   const summary = query.get("view") === "summary";
   const unitId = query.get("unit");
@@ -24,18 +25,18 @@ export const GET = handle(async (_req: Request, { params }: { params: { id: stri
   const today = dayjs().startOf("day");
 
   const building = await prisma.building.findUnique({
-    where: { id: params.id },
+    where: { id: params.id,AND:scope.buildings },
     include: {
       modelFile: { select: { id: true, name: true } },
       panoramas: { where: { unitId: null }, select: { id: true, title: true, fileId: true } },
-      floors: { select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
-      units: sceneUnits(session, summary, unitId),
+      floors: { where:scope.floors,select: { id: true, name: true, level: true, type: true }, orderBy: { level: "asc" } },
+      units: sceneUnits(session, summary, unitId,scope),
     },
   });
   if (!building) throw new HttpError(404, "Building not found");
   // Use the same tower order as All Buildings, including in the editor preview.
   const siteTower = building.modelKind === "building" && building.modelFile
-    ? siteTowerFor(building.id, await prisma.building.findMany({ orderBy: buildingOrder, select: { id: true } }))
+    ? siteTowerFor(building.id, await prisma.building.findMany({ where:scope.buildings, orderBy: buildingOrder, select: { id: true } }))
     : undefined;
 
   const bill = (kind: string, b: { id: string; code: string; amount: unknown; dueDate: Date; status: string }, label: string) => {

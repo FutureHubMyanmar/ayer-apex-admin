@@ -1,3 +1,7 @@
+import {effectiveUtilityResource} from "./utility-module-partition";
+import { legacyNativeRow, legacyNativeWrite, mutateNative, nativeScope, nativeScreen } from "./native-modules";
+import { decisionAction } from "../page-actions";
+import { assertPageAction } from "./page-action-access";
 import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +41,7 @@ export async function getFormatCtx(): Promise<FormatCtx> {
 
 export function serializeRow(def: ResourceDef, record: Row, ctx: FormatCtx) {
   const raw = toRaw(record);
+  if (def.model === "staff" && record.user) raw.roleId = record.user.roleId;
   for (const k of def.hidden ?? []) delete raw[k];
   return { id: record.id as string, ...def.serialize(record, ctx), _raw: raw } as Row & { id: string; _raw: Row };
 }
@@ -54,8 +59,11 @@ function filterFromParams(def: ResourceDef, params: URLSearchParams) {
 }
 
 export async function pendingCount(def: ResourceDef, session: Session): Promise<number> {
+  def=await effectiveUtilityResource(def);
   try {
     assertCan(def, session, "read");
+    const scope = await nativeScope(actionResource(def), session);
+    if (scope) return (await nativeScreen(scope)).rows.filter(row => row.state === "Pending").length;
   } catch (error) {
     if (error instanceof HttpError && error.status === 403) return 0;
     throw error;
@@ -84,9 +92,18 @@ function vipRow(row: Row) {
 }
 
 export async function listRecords(def: ResourceDef, params: URLSearchParams, session?: Session) {
+  def=await effectiveUtilityResource(def);
   if (def.permission) {
     if (!session) throw new HttpError(401, "Unauthorized");
     assertCan(def, session, "read");
+  }
+  const configured=await nativeScope(actionResource(def),session);
+  if(configured) {
+    const result=await nativeScreen(configured);
+    const filters=filterFromParams(def,params);
+    const rows=result.rows.map(row=>legacyNativeRow(configured.resource,row)).filter(row=>
+      Object.entries(filters).every(([k,v])=>row._raw[k]===v)).slice(0,Math.min(Math.max(0,Number(params.get("take")) || 5000),5000));
+    return params.get("options") ? rows.map(r=>({value:r.id,label:r._raw.name ?? r._raw.title ?? r._raw.code})) : rows;
   }
   const filters = filterFromParams(def, params);
   const vipList = def.model === "maintenanceRequest" && filters.category === "VIP-Visitor";
@@ -120,9 +137,16 @@ export async function listRecords(def: ResourceDef, params: URLSearchParams, ses
 }
 
 export async function getRecord(def: ResourceDef, id: string, session?: Session) {
+  def=await effectiveUtilityResource(def);
   if (def.permission) {
     if (!session) throw new HttpError(401, "Unauthorized");
     assertCan(def, session, "read");
+  }
+  const configured=await nativeScope(actionResource(def),session);
+  if(configured) {
+    const row=(await nativeScreen(configured,false,id)).rows[0];
+    if(!row) throw new HttpError(404,"Record unavailable");
+    return legacyNativeRow(configured.resource,row) as Row & {id:string;_raw:Row};
   }
   const record = await delegate(prisma, def).findFirst({ where: { id, ...def.where, ...(session && def.whereForSession?.(session)) }, include: session && def.includeForSession ? def.includeForSession(session) : def.include });
   if (!record && def.model === "maintenanceRequest") {
@@ -136,9 +160,23 @@ export async function getRecord(def: ResourceDef, id: string, session?: Session)
   return serializeRow(def, record, await getFormatCtx());
 }
 
+function actionResource(def: ResourceDef) {
+  if(def.model==="utilityBill" && def.prefix==="UTL") return "utility-bills";
+  if (def.model === "unitType") return "unit-types";
+  return Object.keys(resources).find(key => resources[key] === def) ?? def.model;
+}
+
 export async function createRecord(def: ResourceDef, body: unknown, session: Session) {
+  def=await effectiveUtilityResource(def);
   assertCan(def, session, "write");
+  if (def.model === "staff") assertCan(getResource("users"), session, "write");
+  const configured=await nativeScope(actionResource(def),session);
+  if(configured) return await legacyNativeWrite(configured,body) as Row & {id:string;_raw:Row};
   const input: Row = def.schema.parse(body);
+  const resource = actionResource(def);
+  assertPageAction(session, resource, "create");
+  const decision = decisionAction(resource, input);
+  if (decision) assertPageAction(session, resource, decision);
   if (def.stampUser) input[def.stampUser] = session.user.name ?? "System";
 
   if (def.model === "maintenanceRequest" && (input.category === "VIP-Visitor" || input.categories?.[0]?.toLowerCase() === "vip-visitor")) {
@@ -153,7 +191,7 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
     return getRecord(def, visit.id, session);
   }
   const created = await prisma.$transaction(async (tx) => {
-    const data: Row = { ...(def.toData ? await def.toData(input, tx) : input), ...def.defaults };
+    const data: Row = { ...(def.toData ? await def.toData(input, tx,undefined,session) : input), ...def.defaults };
     if (!def.manualCode) data.code = await nextCode(tx, def.prefix);
     const created = await delegate(tx, def).create({ data });
     await def.afterWrite?.(tx, created, null);
@@ -164,13 +202,26 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
 }
 
 export async function updateRecord(def: ResourceDef, id: string, body: unknown, session: Session) {
+  def=await effectiveUtilityResource(def);
   assertCan(def, session, "write");
+  const configured=await nativeScope(actionResource(def),session);
+  if(configured) return await legacyNativeWrite(configured,body,id) as Row & {id:string;_raw:Row};
   const input: Row = def.schema.partial().parse(body);
+  if (def.model === "staff" && ["email", "mobilePassword", "roleId"].some(key => key in input)) assertCan(getResource("users"), session, "write");
 
+  const resource = actionResource(def);
+  const guardUpdate = (prior: Row) => {
+    const decision = decisionAction(resource, input, prior.status);
+    if (decision) assertPageAction(session, resource, decision);
+    if (!decision || Object.keys(input).some(key => !["status", "approve", "declineReason"].includes(key))) {
+      assertPageAction(session, resource, "edit");
+    }
+  };
   if (def.model === "maintenanceRequest" && await prisma.vipVisitor.findFirst({ where: { id, ...def.whereForSession?.(session) } })) {
     await prisma.$transaction(async tx => {
       await lockVip(tx, id);
       const previous = await tx.vipVisitor.findUniqueOrThrow({ where: { id } });
+      guardUpdate(previous);
       const status = input.approve ? "Pending" : input.status === "Done" ? "Completed" : input.status;
       const vip = await tx.vipVisitor.update({ where: { id }, data: {
         status, description: input.description, registeredAt: input.date, unitId: input.unitId, priority: input.priority,
@@ -187,8 +238,10 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
   const { updated, before } = await prisma.$transaction(async (tx) => {
     const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
-    const data = def.toData ? await def.toData(input, tx, before) : input;
-    const updated = await delegate(tx, def).update({ where: { id }, data });
+    guardUpdate(before);
+    const data = def.toData ? await def.toData(input, tx, before,session) : input;
+    const where = def.model === "role" ? { id, updatedAt: before.updatedAt } : { id };
+    const updated = await delegate(tx, def).update({ where, data });
     await def.afterWrite?.(tx, updated, before);
     return { updated, before };
   });
@@ -197,10 +250,15 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
 }
 
 export async function deleteRecord(def: ResourceDef, id: string, session: Session) {
+  def=await effectiveUtilityResource(def);
   assertCan(def, session, "delete");
+  assertPageAction(session, actionResource(def), "delete");
+  const configured=await nativeScope(actionResource(def),session);
+  if(configured) { await mutateNative(configured.resource,session,{operation:"delete",id}); return {id} as Row; }
   return prisma.$transaction(async (tx) => {
     const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
+    if (def.model === "user") await tx.staff.updateMany({ where: { userId: id }, data: { roleId: null, mobilePassword: null } });
     await delegate(tx, def).delete({ where: { id } });
     await def.afterWrite?.(tx, null, before);
     return before as Row;

@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appISOString } from "@/lib/date-time";
@@ -68,7 +69,7 @@ export const POST = handle(async (req: Request) => {
         select: { id: true },
       }),
       tx.staff.findMany({
-        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } },
+        where: { status: "Active", ...employeeRoleWhere({ in: ["Manager"], mode: "insensitive" }) },
         select: { id: true },
       }),
     ]);

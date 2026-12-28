@@ -24,5 +24,5 @@ export const POST = handle(async (req: Request) => {
 
   await prisma.resident.update({ where: { id: resident.id }, data: { lastAppLogin: new Date() } });
   await writeAccessLog(resident.name, "Mobile Login", ip, "Success");
-  return NextResponse.json({ token: issueToken(resident.id, resident.appPassword!), resident: profileOf(resident) });
+  return NextResponse.json({ token: issueToken(resident.id, resident.appPassword!), resident: await profileOf(resident) });
 });

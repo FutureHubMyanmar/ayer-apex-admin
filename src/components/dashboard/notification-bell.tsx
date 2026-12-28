@@ -20,7 +20,7 @@ function showWebPush(store: NotificationsStore, { id, title, message, color, aut
   id: string;
   title: string;
   message: ReactNode;
-  color: "green" | "orange" | "blue" | "#b0163f";
+  color: "green" | "orange" | "blue" | "var(--ayer-accent)";
   autoClose?: number;
 }) {
   notifications.show({
@@ -90,7 +90,7 @@ export function NotificationBell() {
         } catch { /* Storage may be disabled. Mantine still deduplicates visible IDs. */ }
         const href = item.parkingId ? parkingHref(item.parkingBillId) : item.requestId ? vipVisitor.href + "/" + encodeURIComponent(item.requestId) : vipVisitor.href;
         showWebPush(alertStore, {
-          id, title: item.title, color: "#b0163f", autoClose: 15000,
+          id, title: item.title, color: "var(--ayer-accent)", autoClose: 15000,
           message: <Link href={href} style={{ color: "inherit", overflowWrap: "anywhere" }}
             onClick={() => {
               notifications.hide(id, alertStore);
@@ -188,7 +188,7 @@ export function NotificationBell() {
       >
         {updates.length > 0 && <>
           <Menu.Label>Service &amp; visitor updates ({unreadCount} unread)</Menu.Label>
-          <Menu.Item leftSection={<IconCheck size={16} />} color="#b0163f" closeMenuOnClick={false}
+          <Menu.Item leftSection={<IconCheck size={16} />} color="apex" closeMenuOnClick={false}
             disabled={!unreadCount || markingAll} onClick={() => void markRead()}>
             {markingAll ? "Marking as read…" : "Mark all as read"}
           </Menu.Item>

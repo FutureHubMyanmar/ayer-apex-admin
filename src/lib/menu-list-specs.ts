@@ -38,7 +38,7 @@ export const menuSpecs: Record<string, MenuSpec> = {
   "event-bookings": { date: "date", search: ["room", "resident", "code"], meta: ["status", "unit"] },
   "access-logs": { date: "timestamp", search: ["code","user","action","ipAddress","timestamp","status"], meta: ["user","action","status"], trim: true },
   "roles": { date: "createdAt", search: ["code","name","description"], meta: ["name","status"], trim: true },
-  "staff": { date: "joinDate", search: ["code","name","email","phone","role","dept"], meta: ["staffType","dept","status"], trim: true },
+  "staff": { date: "joinDate", search: ["code","name","email","phone","role","accountRole","dept"], meta: ["accountRole","dept","status"], trim: true },
   "announcements": { date: "date", search: ["code","title","content","priority","date"], meta: [], trim: true },
   "visitors": { date: "date", search: ["visitor","code"], meta: ["hostUnit"], trim: true },
   "visitor-passes": { date: "validFrom", search: ["code","visitor"], meta: ["id","hostUnit","type","status"], trim: true },

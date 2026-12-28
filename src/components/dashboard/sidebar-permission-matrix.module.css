@@ -1,0 +1,14 @@
+.panel { display: grid; container-type: inline-size; gap: 1rem; min-width: 0; }
+.role { width: min(100%, 24rem); }
+.tabBar { display: flex; align-items: stretch; position: relative; min-width: 0; box-shadow: inset 0 -2px var(--mantine-color-default-border); }
+.tabBar .tabs { min-width: 0; flex-wrap: nowrap; }
+.tabBar .tab, .tabBar .more { box-sizing: border-box; padding: .65rem .85rem; font: inherit; font-size: .875rem; font-weight: 500; line-height: 1.4; white-space: nowrap; border-inline: 0; }
+.tabBar .tab { min-width: 0; overflow: hidden; }
+.tab > span { overflow: hidden; text-overflow: ellipsis; }
+.tabBar .more { flex: none; display: inline-flex; align-items: center; gap: .3rem; }
+.tabBar button.more:hover { background: var(--mantine-color-default-hover); }
+.ruler { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; display: flex; pointer-events: none; }
+.ruler .tab { flex: none; }
+.dropdown { max-height: min(24rem, 55vh); overflow-y: auto; }
+.groupControl { margin-inline-end: auto; }
+.footer { position: sticky; bottom: 0; z-index: 1; background: var(--mantine-color-body); border-top: 1px solid var(--mantine-color-default-border); padding-block: .75rem; }

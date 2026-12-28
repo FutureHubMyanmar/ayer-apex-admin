@@ -1,4 +1,6 @@
 "use client";
+import { SidebarPermissionMatrix } from "@/components/dashboard/sidebar-permission-matrix";
+import { SegmentedControl } from "@mantine/core";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 
@@ -17,6 +19,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import Link from "next/link";
 
 export default function RolesPage() {
+  const [tab, setTab] = useState("sidebar");
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
   const handleSort = (key: string) => {
@@ -67,8 +70,7 @@ export default function RolesPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
-          <Text c="dimmed" size="sm">{t.subtitle}</Text>
+          <Title order={2} c="apex">{t.title}</Title>
         </Stack>
         <Group>
         <Button 
@@ -80,19 +82,24 @@ export default function RolesPage() {
         >
           {t.back}
         </Button>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
-          Create Role
+        <Button data-page-action="create" data-action-resource="roles" onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="apex" radius="md">
+          {lang === "mm" ? "Role အသစ်ထည့်ရန်" : "Create Role"}
         </Button>
         </Group>
       </Group>
 
       
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "description"], "users", "status"] }}
+      <SegmentedControl value={tab} onChange={setTab} style={{ alignSelf: "flex-start" }} data={[
+        { value: "sidebar", label: lang === "mm" ? "အသုံးပြုခွင့်များ" : "Access Rights" },
+        { value: "roles", label: lang === "mm" ? "Role စာရင်း" : "Role list" },
+      ]} />
+      <div hidden={tab === "roles"}><SidebarPermissionMatrix /></div>
+      {tab === "roles" && <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "description"], "users", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}>
         {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
@@ -187,8 +194,8 @@ export default function RolesPage() {
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
                     <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="edit" data-action-resource="roles" variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="delete" data-action-resource="roles" variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>
@@ -200,10 +207,10 @@ export default function RolesPage() {
           <Text size="sm" c="dimmed">
             Showing {pageData.total ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
       
-      </ResourceListPanel>
+      </ResourceListPanel>}
     </Stack>
   );
 }

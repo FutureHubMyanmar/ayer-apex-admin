@@ -61,14 +61,14 @@ export function MoveRequestDetail() {
       <ResponsiveDataTable label="Move Request Information" rows={fields} columns={columns} rowKey={row => row.key} serialNumber={{ label: "No." }} />
     </SectionCard>
       <div className={styles.side}><SectionCard title="Request actions" variant="detail" icon={<IconCheck size={18} />} iconTone="pink"><div className={styles.actions}>
-        {item.status === "Pending" && <><Button variant="light" color="red" leftSection={<IconX size={16} />} loading={busy === "Rejected"} onClick={() => setConfirmReject(true)}>Reject</Button><Button color="#b0163f" leftSection={<IconCheck size={16} />} loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button></>}
-        {item.status === "Approved" && <Button color="green" leftSection={<IconCheck size={16} />} loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>}
+        {item.status === "Pending" && <><Button data-page-action="reject" variant="light" color="red" leftSection={<IconX size={16} />} loading={busy === "Rejected"} onClick={() => setConfirmReject(true)}>Reject</Button><Button data-page-action="approve" color="apex" leftSection={<IconCheck size={16} />} loading={busy === "Approved"} onClick={() => update({ status: "Approved" })}>Approve</Button></>}
+        {item.status === "Approved" && <Button data-page-action="edit" color="green" leftSection={<IconCheck size={16} />} loading={busy === "Completed"} onClick={() => update({ status: "Completed" })}>Mark as Completed</Button>}
         {!["Pending", "Approved"].includes(item.status) && <span>No actions available for this status.</span>}
       </div></SectionCard></div>
     </div>
     <AdminModal opened={confirmReject} onClose={() => setConfirmReject(false)} title="Reject move request?" closeDisabled={busy === "Rejected"}>
       <div style={{ padding: "24px", color: "#1a1c1c" }}>Are you sure you want to reject this move request?</div>
-      <AdminModalFooter><Button variant="default" onClick={() => setConfirmReject(false)} disabled={busy === "Rejected"}>Cancel</Button><Button color="red" loading={busy === "Rejected"} onClick={() => { setConfirmReject(false); update({ status: "Rejected" }); }}>Reject</Button></AdminModalFooter>
+      <AdminModalFooter><Button variant="default" onClick={() => setConfirmReject(false)} disabled={busy === "Rejected"}>Cancel</Button><Button data-page-action="reject" color="red" loading={busy === "Rejected"} onClick={() => { setConfirmReject(false); update({ status: "Rejected" }); }}>Reject</Button></AdminModalFooter>
     </AdminModal>
   </div>;
 }

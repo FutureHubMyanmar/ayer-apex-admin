@@ -54,6 +54,7 @@ export function TechnicianMobileAccountSelect(props: Omit<React.ComponentProps<t
 }
 
 export function LineItemsEditor({
+  label = "Line Items",
   value,
   monthlyFee,
   notice,
@@ -63,6 +64,7 @@ export function LineItemsEditor({
   onChange,
   error,
 }: {
+  label?: string;
   value: LineItem[];
   monthlyFee?: number;
   notice?: string;
@@ -81,7 +83,7 @@ export function LineItemsEditor({
 
   return (
     <Stack gap="xs">
-      <Text size="sm" fw={500}>Line Items</Text>
+      <Text size="sm" fw={500}>{label}</Text>
       {notice && <Group gap="xs">
         <Text size="sm" c={retry ? "red" : "dimmed"}>{notice}</Text>
         {retry && <Button size="compact-xs" variant="light" onClick={retry}>Retry</Button>}

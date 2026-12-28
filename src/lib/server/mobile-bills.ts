@@ -1,3 +1,6 @@
+import {visibleResidentInvoices} from "./invoice-source-visibility";
+import { residentModuleRows,visibleMobileUtilities,mobileModuleWhere } from "@/lib/server/native-modules";
+import type { MobileResident } from "./mobile-auth";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { getFormatCtx } from "@/lib/server/crud";
@@ -14,18 +17,20 @@ const OPEN = ["Unpaid", "Overdue", "Partial"];
  * All bills of a unit for the mobile app: anything still open, plus the last 12 months of
  * paid ones. A bill with a payment waiting for the office to confirm shows "Pending Review".
  */
-export async function unitBills(unitId: string) {
+export async function unitBills(unitId: string,resident:Pick<MobileResident,"id"|"roleId">) {
   const since = dayjs().subtract(12, "month").toDate();
   const recentOrOpen = (dateField: string) => ({ unitId, OR: [{ status: { in: OPEN } }, { [dateField]: { gte: since } }], NOT: { status: "Cancelled" } });
+  const paymentIds=await mobileModuleWhere("payments",resident,prisma,["amount"]);
+  const paymentSafe=paymentIds?{payments:{none:{status:{in:["Completed","Pending"]},id:{notIn:paymentIds.in}}}}:{};
   const pending = { where: { status: "Pending" }, select: { id: true } };
   const [invoices, fees, utilities, ctx, linked] = await Promise.all([
     prisma.invoice.findMany({
-      where: recentOrOpen("issueDate"),
+      where: {...recentOrOpen("issueDate"),...paymentSafe},
       include: { items: true, payments: { where: { status: { in: ["Completed", "Pending"] } }, select: { amount: true, status: true } } },
       orderBy: { dueDate: "desc" },
     }),
-    prisma.maintenanceFee.findMany({ where: recentOrOpen("dueDate"), include: { payments: pending }, orderBy: { dueDate: "desc" } }),
-    prisma.utilityBill.findMany({ where: recentOrOpen("dueDate"), include: { type: true, payments: pending }, orderBy: { dueDate: "desc" } }),
+    prisma.maintenanceFee.findMany({ where: {...recentOrOpen("dueDate"),...paymentSafe}, include: { payments: pending }, orderBy: { dueDate: "desc" } }),
+    prisma.utilityBill.findMany({ where: {...recentOrOpen("dueDate"),...paymentSafe}, include: { type: true, payments: pending }, orderBy: { dueDate: "desc" } }),
     getFormatCtx(),
     linkedSources(prisma, unitId),
   ]);
@@ -35,7 +40,7 @@ export async function unitBills(unitId: string) {
     s === "Paid" ? "Paid" : pendingReview ? "Pending Review" : dayjs(dueDate).isBefore(today) ? "Overdue" : s;
 
   const bills = [
-    ...invoices.map((i) => {
+    ...(await visibleResidentInvoices(resident,unitId,invoices)).map((i) => {
       const paid = i.payments.filter((p) => p.status === "Completed").reduce((s, p) => s + num(p.amount), 0);
       const due = Math.max(num(i.amount) - paid, 0);
       return {
@@ -51,7 +56,7 @@ export async function unitBills(unitId: string) {
         items: i.items.map((it) => ({ description: it.description, quantity: it.quantity, amount: money(num(it.unitPrice) * it.quantity, ctx) })),
       };
     }),
-    ...fees.filter(f => !linked.has("maintenanceFee:" + f.id)).map((f) => ({
+    ...(await residentModuleRows("maintenance-fees",resident,fees,["amount","month","due-date"])).filter(f => !linked.has("maintenanceFee:" + f.id)).map((f) => ({
       kind: "maintenance-fee" as BillKind,
       id: f.id,
       code: f.code,
@@ -63,7 +68,7 @@ export async function unitBills(unitId: string) {
       status: status(f.status, f.dueDate, f.payments.length > 0),
       items: [] as { description: string; quantity: number; amount: string }[],
     })),
-    ...utilities.filter(u => !linked.has("utilityBill:" + u.id)).map((u) => ({
+    ...(await visibleMobileUtilities(resident,utilities)).filter(u => !linked.has("utilityBill:" + u.id)).map((u) => ({
       kind: "utility-bill" as BillKind,
       id: u.id,
       code: u.code,
@@ -85,15 +90,18 @@ export async function unitBills(unitId: string) {
 }
 
 /** Loads one open bill of the unit, so a resident can only pay their own bills. */
-export async function findUnitBill(unitId: string, kind: BillKind, id: string) {
-  const where = { id, unitId };
+export async function findUnitBill(unitId: string, kind: BillKind, id: string,resident:Pick<MobileResident,"id"|"roleId">) {
+  const paymentIds=await mobileModuleWhere("payments",resident,prisma,["amount"]);
+  const where = { id, unitId,...(paymentIds && {payments:{none:{id:{notIn:paymentIds.in},status:{in:["Completed","Pending"]}}}}) };
   const bill =
     kind === "invoice"
       ? await prisma.invoice.findFirst({ where })
       : kind === "maintenance-fee"
         ? await prisma.maintenanceFee.findFirst({ where })
-        : await prisma.utilityBill.findFirst({ where });
-  if (!bill) throw new HttpError(404, "Bill not found");
+        : await prisma.utilityBill.findFirst({ where,include:{type:true} });
+  if (!bill || (kind === "maintenance-fee" && !(await residentModuleRows("maintenance-fees",resident,[bill],["amount"])).length)) throw new HttpError(404, "Bill not found");
+  if(kind==="invoice" && !(await visibleResidentInvoices(resident,unitId,[bill])).length) throw new HttpError(404,"Bill not found");
+  if(kind==="utility-bill" && !(await visibleMobileUtilities(resident,[bill])).length) throw new HttpError(404,"Bill not found");
   await requireStandaloneBill(prisma, kind, id);
   if (bill.status === "Paid" || bill.status === "Cancelled") throw new HttpError(400, "This bill is already settled");
   return bill;

@@ -114,9 +114,9 @@ export default function FloorsPage() {
       </> },
     { key: "actions", label: t.thActions, align: "right", render: (element) => <>
         <Group gap={4} justify="flex-end">
-          <ActionIcon component={Link} href={`/dashboard/floors/${element.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
-          <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(element, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
+          <ActionIcon component={Link} href={`/dashboard/floors/${element.id}`} aria-label="View details" variant="light" color="apex"><IconEye size={16} /></ActionIcon>
+          <ActionIcon data-page-action="edit" data-action-resource="floors" aria-label="Edit" variant="light" color="yellow" onClick={() => list.edit(element, crud.openEdit)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon data-page-action="delete" data-action-resource="floors" aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </> },
   ];
@@ -127,7 +127,7 @@ export default function FloorsPage() {
       <Stack gap={16}>
       <PageHeading title={t.title} subtitle={t.subtitle}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />}
-        action={<Button component={Link} href="/dashboard/floors/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">{t.addBtn}</Button>} />
+        action={<Button data-page-action="create" component={Link} href="/dashboard/floors/create" leftSection={<IconPlus size={16} />} color="apex" radius="md">{t.addBtn}</Button>} />
 
       <ResourceListSummary resource="floors" rows={list.rows} stats={list.stats} loading={list.isLoading} error={list.error} statuses={["Active", "Empty"]} />
       </Stack>

@@ -39,7 +39,7 @@ export function ResidentCard({ row, title }: { row: ResourceRow; title: string }
   const { lang } = useTranslation();
   const phone = row.residentPhone;
   return <SectionCard variant="detail" iconTone="pink" icon={<IconUser size={18} />} title={title}
-    actions={phone && phone !== "-" && <ContactButton phone={phone} size="xs" variant="light" color="#b0163f">{lang === "mm" ? "ဆက်သွယ်ရန်" : "Contact Resident"}</ContactButton>}>
+    actions={phone && phone !== "-" && <ContactButton phone={phone} size="xs" variant="light" color="apex">{lang === "mm" ? "ဆက်သွယ်ရန်" : "Contact Resident"}</ContactButton>}>
     <Fields entries={[
       [lang === "mm" ? "အမည်" : "Name", <PropertyLink key="resident" resource="residents/directory" id={row._raw.residentId ?? row.currentResidentId} label={row.residentName} />],
       [lang === "mm" ? "ဖုန်း" : "Phone", phone],

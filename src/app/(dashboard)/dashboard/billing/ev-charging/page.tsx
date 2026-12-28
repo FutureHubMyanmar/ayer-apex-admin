@@ -64,7 +64,7 @@ export default function EvChargingBillsPage() {
 
   return <Stack gap="xl" p="md">
     <VisitorBreadcrumb />
-    <Group justify="space-between"><Stack gap={4}><Title order={2} c="#b0163f">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">Add New</Button></Group>
+    <Group justify="space-between"><Stack gap={4}><Title order={2} c="apex">EV Charging Bills</Title><Text c="dimmed" size="sm">View EV charging records.</Text></Stack><Button data-page-action="create" component={Link} href="/dashboard/billing/ev-charging/create" leftSection={<IconPlus size={16} />} color="apex" radius="md">Add New</Button></Group>
     <ResourceListPanel exportSource={{ rows: exportRecords, columns: ["chargingNo", "resident", "vehicleNo", "chargerNo", "energy", ["amount", "status"]] }}
         title="EV Charging Bills" search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
       filterTabs={{
@@ -96,16 +96,16 @@ export default function EvChargingBillsPage() {
         <ListDateFields range={dateRange} />
       </SimpleGrid></ListFilterPanel>
       {metadataError && <Text size="sm" c="red" mb="md">Could not load filter options. Please refresh the page.</Text>}
-      <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="#b0163f"><Table.Tr>
+      <Table.ScrollContainer minWidth={900}><Table verticalSpacing="md" highlightOnHover><Table.Thead bg="apex"><Table.Tr>
         <Table.Th data-export-select w={44}><ExportSelectAll ids={rows.map(record => String(record.id))} /></Table.Th>
         {columns.map(({ key, label }) => <Table.Th key={key} c="white" fz="sm" style={{ whiteSpace: "nowrap" }} aria-sort={sort?.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><UnstyledButton onClick={() => toggleSort(key)} style={{ width: "100%", color: "inherit" }}><Group justify="space-between" gap="xs" wrap="nowrap"><span>{label}</span>{sort?.key === key ? sort.direction === "asc" ? <IconChevronUp size={14} /> : <IconChevronDown size={14} /> : <IconSelector size={14} color="#adb5bd" />}</Group></UnstyledButton></Table.Th>)}
         <Table.Th data-actions-column c="white" fz="sm" ta="right">Actions</Table.Th>
       </Table.Tr></Table.Thead><Table.Tbody>
         {rows.map((row) => <Table.Tr key={row.id}>
-          <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td><Stack gap={4} align="flex-start"><span>{row.amount.toLocaleString()} MMK</span><ListStatusBadge status={row.status} /></Stack></Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}/edit`} variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
+          <Table.Td data-export-select onClick={event => event.stopPropagation()}><ExportSelectRow id={String(row.id)} /></Table.Td><Table.Td fw={700}>{row.chargingNo}</Table.Td><Table.Td>{row.resident ? "Yes" : "No"}</Table.Td><Table.Td>{row.vehicleNo}</Table.Td><Table.Td>{row.chargerNo}</Table.Td><Table.Td>{row.energy.toFixed(2)}</Table.Td><Table.Td><Stack gap={4} align="flex-start"><span>{row.amount.toLocaleString()} MMK</span><ListStatusBadge status={row.status} /></Stack></Table.Td><Table.Td><Group gap={4} justify="flex-end"><ActionIcon component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}`} variant="subtle" color="gray" aria-label={`View ${row.chargingNo}`}><IconEye size={16} /></ActionIcon><ActionIcon data-page-action="edit" component={Link} href={`/dashboard/billing/ev-charging/${encodeURIComponent(row.id)}/edit`} variant="subtle" color="blue" aria-label={`Edit ${row.chargingNo}`}><IconEdit size={16} /></ActionIcon></Group></Table.Td></Table.Tr>)}
         {rows.length === 0 && <Table.Tr><Table.Td colSpan={columns.length + 2}><Text ta="center" c="dimmed" py="xl">{isLoading ? "Loading records..." : isError ? "Could not load EV charging records." : "No records found."}</Text></Table.Td></Table.Tr>}
       </Table.Tbody></Table></Table.ScrollContainer>
-      <Group justify="space-between" mt="md"><Text size="sm" c="dimmed">{isLoading ? "Loading records..." : isError ? "Unable to load records." : `Showing ${rows.length ? (page - 1) * (data?.pageSize ?? 25) + 1 : 0} to ${(page - 1) * (data?.pageSize ?? 25) + rows.length} of ${data?.total ?? 0} records`}</Text>{data && data.total > data.pageSize && <Pagination total={Math.ceil(data.total / data.pageSize)} value={page} onChange={setPage} color="#b0163f" />}</Group>
+      <Group justify="space-between" mt="md"><Text size="sm" c="dimmed">{isLoading ? "Loading records..." : isError ? "Unable to load records." : `Showing ${rows.length ? (page - 1) * (data?.pageSize ?? 25) + 1 : 0} to ${(page - 1) * (data?.pageSize ?? 25) + rows.length} of ${data?.total ?? 0} records`}</Text>{data && data.total > data.pageSize && <Pagination total={Math.ceil(data.total / data.pageSize)} value={page} onChange={setPage} color="apex" />}</Group>
     </ResourceListPanel>
   </Stack>;
 }

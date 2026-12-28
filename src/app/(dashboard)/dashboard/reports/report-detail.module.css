@@ -10,7 +10,7 @@
   box-shadow: 0 1px 2px #0000000d;
   text-align: center;
 }
-.icon, .noticeIcon { display: grid; place-items: center; flex: none; color: #b0163f; background: #fff0f3; }
+.icon, .noticeIcon { display: grid; place-items: center; flex: none; color: var(--ayer-accent); background: var(--ayer-accent-tint); }
 .icon { width: 56px; height: 56px; margin-bottom: 16px; border-radius: 16px; }
 .empty h2, .notice h2 { margin: 0; color: #1d2939; font: 600 18px/26px var(--ayer-ui-font); }
 .empty p, .notice p { margin: 6px 0 0; color: #667085; font: 400 14px/21px var(--ayer-ui-font); }

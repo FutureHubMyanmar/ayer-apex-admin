@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -119,6 +120,7 @@ async function lockUninvoicedBooking(tx: Prisma.TransactionClient, id: string, u
 
 export const PATCH = handle(async (req: Request) => {
   const user = await requireBilling();
+  assertPageAction({ user: user }, "booking-bills", "edit");
   const { id, updatedAt, amount } = update.parse(await req.json());
   await prisma.$transaction(async tx => {
     await lockUninvoicedBooking(tx, id, updatedAt);
@@ -130,6 +132,7 @@ export const PATCH = handle(async (req: Request) => {
 
 export const DELETE = handle(async (req: Request) => {
   const user = await requireBilling(MANAGER_ROLES);
+  assertPageAction({ user: user }, "booking-bills", "delete");
   const { id, updatedAt } = version.parse(await req.json());
   const bill = await prisma.$transaction(async tx => {
     await lockUninvoicedBooking(tx, id, updatedAt);

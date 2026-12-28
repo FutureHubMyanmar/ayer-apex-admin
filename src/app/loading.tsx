@@ -1,12 +1,11 @@
-import Image from "next/image";
+import { BrandImage } from "@/components/branding";
 import styles from "./loading.module.css";
 
 export default function RootLoading() {
   return (
     <main className={styles.screen} role="status" aria-label="Loading application">
       <div className={styles.content}>
-        <Image
-          src="/ayar-apex-emblem.svg"
+        <BrandImage
           alt="Ayer Apex"
           width={200}
           height={134}

@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { d } from "@/lib/server/format";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -57,6 +58,7 @@ export const GET = handle(async (req: Request) => {
 
 export const POST = handle(async (req: Request) => {
   const session = await requireSession();
+  assertPageAction(session, "unit-models", "create");
   assertCan(getResource("units"), session, "write");
 
   const file = (await req.formData()).get("file");
@@ -83,6 +85,7 @@ export const POST = handle(async (req: Request) => {
 
 export const PATCH = handle(async (req: Request) => {
   const session = await requireSession();
+  assertPageAction(session, "unit-models", "edit");
   assertCan(getResource("units"), session, "write");
   const { buildingId, unitIds, modelFileId } = assignment.parse(await req.json());
   const ids = [...new Set(unitIds)];

@@ -1,12 +1,12 @@
 .root {
-  --gauge-low: #eed3da;
-  --gauge-mid: #de9cae;
-  --gauge-high: #c96784;
-  --accent: light-dark(#ad143b,#ff86a0);
+  --gauge-low: var(--mantine-color-apex-1);
+  --gauge-mid: var(--mantine-color-apex-3);
+  --gauge-high: var(--mantine-color-apex-5);
+  --accent: light-dark(var(--ayer-accent), color-mix(in srgb, var(--ayer-accent) 50%, white));
   --line: light-dark(#e6e0df,#464145);
   --surface: light-dark(#fff,#242326);
   --muted: light-dark(#625c60,#bfb8bc);
-  --pink: light-dark(#fcf0f0,#412f35);
+  --pink: light-dark(var(--ayer-accent-tint), var(--ayer-accent-dark-tint));
   container-type: inline-size;
 }
 .frame, .layout {
@@ -132,7 +132,7 @@
 .gridline span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); }
 .month { position: relative; display: flex; align-items: flex-end; justify-content: center; flex: 1; }
 .month > div { width: 39%; position: relative; background: #e4bfc0; border-radius: 2px 2px 0 0; }
-.month > div:nth-child(2),.legend span:nth-child(2)::before { background: #b0163f; }
+.month > div:nth-child(2),.legend span:nth-child(2)::before { background: var(--ayer-accent); }
 .month span,.month b { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-weight: 600; }
 .month b { bottom: -21px; }
 .legend { justify-content: center; gap: 18px; }

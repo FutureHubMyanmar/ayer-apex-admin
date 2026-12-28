@@ -1,12 +1,12 @@
 .page { width: 100%; display: flex; flex-direction: column; gap: 24px; color: #1a1c1c; }
-.page :is(button, a, input):focus-visible { outline-color: #b0163f; }
+.page :is(button, a, input):focus-visible { outline-color: var(--ayer-accent); }
 .hero { display: flex; flex-direction: column; gap: 16px; }
 .heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .heading > div { min-width: 0; }
 .heading h1 { font: 600 28px/36px var(--ayer-ui-font); letter-spacing: -.5px; overflow-wrap: anywhere; }
 .heading p { color: #5d5f5f; font-size: 14px; line-height: 20px; }
-.heading .createButton { height: 36px; min-height: 36px; flex-shrink: 0; padding: 8px 16px; border: 0; border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; font: 600 14px/20px var(--ayer-ui-font); white-space: nowrap; }
-.heading .createButton:hover { background: linear-gradient(90deg, #ce214b, #b0163f); color: white; opacity: .95; }
+.heading .createButton { height: 36px; min-height: 36px; flex-shrink: 0; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--ayer-primary-gradient); color: white; font: 600 14px/20px var(--ayer-ui-font); white-space: nowrap; }
+.heading .createButton:hover { background: var(--ayer-primary-gradient); color: white; opacity: .95; }
 .createButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .mobileCreate { display: none; }
 .telemetry { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
@@ -23,7 +23,7 @@
 .error { background: #ffdad6; color: #410002; }
 .info { background: #e8f1fa; color: #102a43; }
 .summaryError { padding: 12px 16px; border: 1px solid #e2bb9a; border-radius: 8px; background: #fff3d6; color: #3d2200; font-size: 13px; }
-.retry { color: #b0163f; font: inherit; font-weight: 600; }
+.retry { color: var(--ayer-accent); font: inherit; font-weight: 600; }
 .directory { container: visitor-directory / inline-size; min-width: 0; overflow: hidden; border: 1px solid #e2e2e2; border-radius: 12px; background: white; box-shadow: 0 1px 2px #0000000d; }
 .directoryHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-bottom: 1px solid #e2e2e2; }
 .directoryHeader h2 { min-width: 0; margin: 0; overflow: hidden; color: #1a1c1c; font: 600 18px/24px var(--ayer-ui-font); text-overflow: ellipsis; white-space: nowrap; }
@@ -32,10 +32,10 @@
 .toolbarActions { display: flex; align-items: center; flex-wrap: wrap; max-width: 100%; gap: 8px; }
 .toolbarActions .toolButton { position: relative; width: 32px; height: 32px; min-width: 32px; border: 0; border-radius: 8px; background: transparent; color: #5d5f5f; }
 .toolbarActions .toolButton svg { width: 16px; height: 16px; }
-.toolbarActions .toolButton[data-open], .toolbarActions .toolButton[aria-expanded="true"] { background: #ffeced; color: #b0163f; }
+.toolbarActions .toolButton[data-open], .toolbarActions .toolButton[aria-expanded="true"] { background: var(--ayer-accent-tint); color: var(--ayer-accent); }
 .toolbarActions .toolButton:hover { background: #f1f1f1; color: #1a1c1c; }
-.toolbarActions .toolButton:focus-visible { outline: 2px solid #b0163f; outline-offset: 2px; }
-.toolbarActions .toolButton[data-active]::after { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: #b0163f; content: ""; }
+.toolbarActions .toolButton:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: 2px; }
+.toolbarActions .toolButton[data-active]::after { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border: 1px solid #fff; border-radius: 50%; background: var(--ayer-accent); content: ""; }
 .storageMessage { padding: 10px 16px; border-bottom: 1px solid #e2e2e2; color: #a03e00; font-size: 12px; }
 .filterPanel, .searchPanel { padding: 12px 16px; border-bottom: 1px solid #e2e2e2; }
 .filterPanel { display: grid; grid-template-columns: repeat(var(--filter-count, 5), minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
@@ -46,16 +46,16 @@
 .filterPanel .filterInput, .searchPanel .filterInput { width: 100%; min-height: var(--ayer-control-height); height: var(--ayer-control-height); border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
 .filterPanel:lang(my) .filterInput, .searchPanel:lang(my) .filterInput { height: 38px; min-height: 38px; line-height: 22px; }
 .filterPanel .datePlaceholder, .filterInput::placeholder { color: #5d5f5f; opacity: 1; }
-.filterInput:focus { border-color: #b0163f; outline: 1px solid #b0163f; }
+.filterInput:focus { border-color: var(--ayer-accent); outline: 1px solid var(--ayer-accent); }
 .filterInput[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .searchPanel .inputSection { color: #5d5f5f; }
 .dropdown { border: 1px solid #e2e2e2; border-radius: 8px; background: white; color: #1a1c1c; font: 400 12px/16px var(--ayer-ui-font); box-shadow: 0 4px 14px #00000014; }
 .option { border-radius: 4px; font: 400 12px/16px var(--ayer-ui-font); }
-.option[data-combobox-selected], .option[data-combobox-active] { background: #ffeced; color: #b0163f; }
+.option[data-combobox-selected], .option[data-combobox-active] { background: var(--ayer-accent-tint); color: var(--ayer-accent); }
 .filterPanel .resetButton { height: var(--ayer-control-height); min-height: var(--ayer-control-height); padding: 6px 10px; border-radius: 8px; font: 600 13px/18px var(--ayer-ui-font); }
-.filterPanel .resetButton:not(:disabled) { border: 1px solid #b0163f; background: #b0163f; color: #fff; }
+.filterPanel .resetButton:not(:disabled) { border: 1px solid var(--ayer-accent); background: var(--ayer-accent); color: #fff; }
 .filterPanel:lang(my) .resetButton { height: 38px; min-height: 38px; line-height: 22px; }
-.filterPanel .resetButton:not(:disabled):hover { border-color: #8f1233; background: #8f1233; color: #fff; }
+.filterPanel .resetButton:not(:disabled):hover { border-color: var(--ayer-accent-hover); background: var(--ayer-accent-hover); color: #fff; }
 .mobileSort { display: none; }
 .resetButton :global(.mantine-Button-section) { margin-inline-end: 4px; }
 .mono { font: 500 12px/16px var(--ayer-code-font); font-variant-numeric: tabular-nums; }
@@ -65,10 +65,10 @@
 .personDetails { min-width: 0; max-width: 220px; }
 .personDetails strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 22px; font-weight: 600; }
 .personDetails small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #5d5f5f; font-size: 12px; line-height: 16px; }
-.hostValue { color: #b0163f; }
+.hostValue { color: var(--ayer-accent); }
 .hostLink { text-decoration: none; }
 .hostLink:hover { text-decoration: underline; }
-.avatar { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: #ffeced; color: #b0163f; font-size: 11px; line-height: 16px; font-weight: 600; }
+.avatar { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: var(--ayer-accent-tint); color: var(--ayer-accent); font-size: 11px; line-height: 16px; font-weight: 600; }
 .avatarNeutral { background: #f1f1f1; color: #1a1c1c; }
 .actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; }
 .actions .action { width: 32px; height: 32px; min-width: 32px; border: 0; border-radius: 8px; }
@@ -120,7 +120,7 @@
   .mobileSort { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 8px; }
   .mobileSortSelect { flex: 1; min-width: 0; }
   .mobileSort .mobileSortDirection { width: 34px; height: 34px; min-width: 34px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #5d5f5f; }
-  .mobileSort .mobileSortDirection:not(:disabled):hover { border-color: #b0163f; color: #b0163f; }
+  .mobileSort .mobileSortDirection:not(:disabled):hover { border-color: var(--ayer-accent); color: var(--ayer-accent); }
   .mobileSort .mobileSortDirection:disabled { opacity: .5; }
   .mobileSort:lang(my) .filterInput { height: 38px; min-height: 38px; line-height: 22px; }
   .mobileSort:lang(my) .mobileSortDirection { width: 38px; height: 38px; min-width: 38px; }

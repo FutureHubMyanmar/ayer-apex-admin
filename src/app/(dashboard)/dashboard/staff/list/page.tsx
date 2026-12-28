@@ -26,7 +26,7 @@ const labels = {
     title: "Employee List", subtitle: "View employee profiles, departments and employment status.", add: "Add Employee",
     search: "Search employees", searchHint: "Name, employee ID, contact or position",
     all: "All", unassigned: "Unassigned", department: "Department", status: "Status",
-    code: "Employee ID", name: "Name", staffType: "Employee type", role: "Position", joinDate: "Join date",
+    code: "Employee ID", name: "Name", accountRole: "Role", role: "Position", joinDate: "Join date",
     actions: "Actions", view: "View profile", edit: "Edit employee", remove: "Delete employee",
     loading: "Loading employees…", error: "Could not load the employee list.", retry: "Try again",
     empty: "No employees have been added.", noMatches: "No employees match these filters.", clear: "Clear filters",
@@ -37,7 +37,7 @@ const labels = {
     title: "ဝန်ထမ်းစာရင်း", subtitle: "ဝန်ထမ်းအချက်အလက်၊ ဌာနနှင့် အလုပ်အခြေအနေကို ကြည့်ရှုပါ။", add: "ဝန်ထမ်းထည့်ရန်",
     search: "ဝန်ထမ်း ရှာရန်", searchHint: "အမည်၊ ဝန်ထမ်းအမှတ်၊ ဆက်သွယ်ရန် သို့မဟုတ် ရာထူး",
     all: "အားလုံး", unassigned: "မသတ်မှတ်ရသေး", department: "ဌာန", status: "အခြေအနေ",
-    code: "ဝန်ထမ်းအမှတ်", name: "အမည်", staffType: "ဝန်ထမ်းအမျိုးအစား", role: "ရာထူး", joinDate: "အလုပ်ဝင်ရက်",
+    code: "ဝန်ထမ်းအမှတ်", name: "အမည်", accountRole: "အခန်းကဏ္ဍ", role: "ရာထူး", joinDate: "အလုပ်ဝင်ရက်",
     actions: "လုပ်ဆောင်ချက်များ", view: "ကိုယ်ရေးဖိုင် ကြည့်ရန်", edit: "ဝန်ထမ်းအချက်အလက် ပြင်ရန်", remove: "ဝန်ထမ်း ဖျက်ရန်",
     loading: "ဝန်ထမ်းစာရင်း ရယူနေသည်…", error: "ဝန်ထမ်းစာရင်းကို ရယူ၍ မရပါ။", retry: "ပြန်လည်ကြိုးစားရန်",
     empty: "ဝန်ထမ်း မထည့်ရသေးပါ။", noMatches: "ရွေးထားသည့် စံနှုန်းများနှင့် ကိုက်ညီသော ဝန်ထမ်း မရှိပါ။", clear: "စစ်ထုတ်ချက်များ ဖယ်ရှားရန်",
@@ -46,7 +46,7 @@ const labels = {
   },
 };
 
-const columns = ["code", "name", "staffType", "role", "dept", "joinDate", "status"] as const;
+const columns = ["code", "name", "accountRole", "role", "dept", "joinDate", "status"] as const;
 type SortKey = typeof columns[number];
 const pageSize = DEFAULT_PAGE_SIZE;
 
@@ -59,29 +59,29 @@ export default function EmployeeDirectoryPage() {
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [type, setType] = useState<string | null>(null);
+  const [selectedRole, setRole] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [sort, setSort] = useState<{ key: SortKey; ascending: boolean } | null>(null);
 
-  const typeCounts = new Map<string, number>();
+  const roleCounts = new Map<string, number>();
   for (const employee of metadata.rows) {
-    typeCounts.set(employee.staffType, (typeCounts.get(employee.staffType) ?? 0) + 1);
+    roleCounts.set(employee.accountRole, (roleCounts.get(employee.accountRole) ?? 0) + 1);
   }
   const departments = Array.from(new Set<string>(metadata.rows.map(employee => employee.dept))).sort();
   const statuses = Array.from(new Set<string>(["Active", "On Leave", "Inactive", ...metadata.rows.map(employee => employee.status)]));
   const statusLabels: Record<string, string> = { Active: t.active, "On Leave": t.leave, Inactive: t.inactive, Resigned: t.resigned };
-  const typeColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
+  const roleColors: Record<string, string> = { "Security Guard": "red", "Cleaning Staff": "teal", Technician: "orange", Manager: "grape" };
   const query = search.trim().toLowerCase();
   const pageData = useMenuPage("staff", { page, search: query, lang, start: dateRange.startDate, end: dateRange.endDate,
-    sort: sort && { key: sort.key, direction: sort.ascending ? "asc" : "desc" }, filters: { staffType: type, dept: department, status } });
+    sort: sort && { key: sort.key, direction: sort.ascending ? "asc" : "desc" }, filters: { accountRole: selectedRole, dept: department, status } });
   const filtered = pageData.rows;
   const pages = Math.ceil(pageData.total / pageSize);
   const currentPage = Math.min(page, Math.max(1, pages));
   const offset = (currentPage - 1) * pageSize;
 
   function clearFilters() {
-    setType(null);
+    setRole(null);
     setDepartment(null);
     setStatus(null);
     setSearch("");
@@ -92,21 +92,21 @@ export default function EmployeeDirectoryPage() {
     <Stack gap="lg" p="md">
       {canManage && crud.modal}
       <PageHeading breadcrumb={<VisitorBreadcrumb title={t.title} />} title={t.title} subtitle={t.subtitle}
-        action={canManage && <Button color="#b0163f" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
+        action={canManage && <Button data-page-action="create" data-action-resource="staff" color="apex" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate()}>{t.add}</Button>}
       />
       {(pageData.error || metadata.error) && <Alert color="red" title={t.error}>
         <Button variant="light" size="compact-sm" color="red" onClick={() => void Promise.all([pageData.refetch(), metadata.refetch()])}>{t.retry}</Button>
       </Alert>}
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "email"], "staffType", "role", "dept", "joinDate", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: ["code", ["name", "email"], "accountRole", "role", "dept", "joinDate", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
-          label: t.staffType,
-          value: type === null ? "all" : "type:" + type,
-          onChange: value => { setType(value.startsWith("type:") ? value.slice(5) : null); setPage(1); },
+          label: t.accountRole,
+          value: selectedRole === null ? "all" : "role:" + selectedRole,
+          onChange: value => { setRole(value.startsWith("role:") ? value.slice(5) : null); setPage(1); },
           items: [
             { value: "all", label: t.all, count: metadata.rows.length },
-            ...Array.from(typeCounts, ([name, count]) => ({
-              value: "type:" + name, label: name === "-" ? t.unassigned : name, count,
+            ...Array.from(roleCounts, ([name, count]) => ({
+              value: "role:" + name, label: name === "-" ? t.unassigned : name, count,
             })),
           ],
         }}
@@ -115,6 +115,7 @@ export default function EmployeeDirectoryPage() {
         <ListFilterPanel mb="md"
           onReset={() => {
             dateRange.reset();
+            setRole(null);
             setSearch("");
             setDepartment(null);
             setStatus(null);
@@ -156,7 +157,7 @@ export default function EmployeeDirectoryPage() {
 
         <Table.ScrollContainer minWidth={800}>
           <Table verticalSpacing="md" highlightOnHover>
-            <Table.Thead bg="#b0163f">
+            <Table.Thead bg="apex">
               <Table.Tr>
                 <Table.Th data-export-select w={44}><ExportSelectAll ids={filtered.map(record => String(record.id))} /></Table.Th>
                 {columns.map(key => {
@@ -184,7 +185,7 @@ export default function EmployeeDirectoryPage() {
                     <Text component={Link} href={href} fw={600} c="#000000" size="sm">{employee.name}</Text>
                     {employee.email !== "-" && <Text c="dimmed" size="xs">{employee.email}</Text>}
                   </Table.Td>
-                  <Table.Td><Badge variant="light" color={typeColors[employee.staffType] ?? "blue"}>{employee.staffType === "-" ? t.unassigned : employee.staffType}</Badge></Table.Td>
+                  <Table.Td><Badge variant="light" color={roleColors[employee.accountRole] ?? "blue"}>{employee.accountRole === "-" ? t.unassigned : employee.accountRole}</Badge></Table.Td>
                   <Table.Td>{employee.role}</Table.Td>
                   <Table.Td>{employee.dept}</Table.Td>
                   <Table.Td style={{ whiteSpace: "nowrap" }}>{employee.joinDate}</Table.Td>
@@ -193,8 +194,8 @@ export default function EmployeeDirectoryPage() {
                     <Group gap={6} wrap="nowrap">
                       <ActionIcon component={Link} href={href} variant="light" aria-label={t.view} title={t.view}><IconEye size={16} /></ActionIcon>
                       {canManage && <>
-                        <ActionIcon variant="light" color="orange" aria-label={t.edit} title={t.edit} onClick={() => crud.openEdit(employee)}><IconEdit size={16} /></ActionIcon>
-                        <ActionIcon variant="light" color="red" aria-label={t.remove} title={t.remove} onClick={() => crud.confirmDelete(employee)}><IconTrash size={16} /></ActionIcon>
+                        <ActionIcon data-page-action="edit" data-action-resource="staff" variant="light" color="orange" aria-label={t.edit} title={t.edit} onClick={() => crud.openEdit(employee)}><IconEdit size={16} /></ActionIcon>
+                        <ActionIcon data-page-action="delete" data-action-resource="staff" variant="light" color="red" aria-label={t.remove} title={t.remove} onClick={() => crud.confirmDelete(employee)}><IconTrash size={16} /></ActionIcon>
                       </>}
                     </Group>
                   </Table.Td>
@@ -210,7 +211,7 @@ export default function EmployeeDirectoryPage() {
         </Stack>}
         {!!pageData.total && <Group justify="space-between" mt="md">
           <Text size="sm" c="dimmed">{t.range(offset + 1, Math.min(offset + pageSize, pageData.total), pageData.total)}</Text>
-          {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="#b0163f" radius="md" />}
+          {pages > 1 && <Pagination value={currentPage} onChange={setPage} total={pages} color="apex" radius="md" />}
         </Group>}
       </ResourceListPanel>
     </Stack>

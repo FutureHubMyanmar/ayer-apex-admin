@@ -24,7 +24,7 @@ export function RecordDetail({ breadcrumbs, title, subtitle, actions, cards, tab
     <PageHeading breadcrumb={<VisitorBreadcrumb items={breadcrumbs} />} title={title} subtitle={subtitle}
       action={actions && <div className={styles.headerActions}>{actions}</div>} />
     <StatisticCards cards={cards} />
-    {tabs && tabs.length > 1 && <Tabs value={tab} onChange={value => value && onChange?.(value)} color="#b0163f"
+    {tabs && tabs.length > 1 && <Tabs value={tab} onChange={value => value && onChange?.(value)} color="apex"
       classNames={{ list: styles.tabList, tab: styles.tab }}>
       <Tabs.List>{tabs.map(entry => <Tabs.Tab key={entry.id} value={entry.id}>{entry.label}</Tabs.Tab>)}</Tabs.List>
     </Tabs>}

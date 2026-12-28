@@ -136,8 +136,8 @@ export function DeliveryLogs() {
   };
   const actions = (row: ResourceRow) => <div className={styles.actions}>
     <ActionIcon component={Link} href={`/dashboard/visitors/delivery/${encodeURIComponent(row.id)}`} variant="light" className={`${styles.action} ${styles.viewAction}`} title={`${t.view}: ${value(row.code)}`} aria-label={`${t.view}: ${value(row.code)}`}><IconEye size={16} /></ActionIcon>
-    <ActionIcon component={Link} href={`/dashboard/visitors/delivery/${encodeURIComponent(row.id)}/edit`} variant="light" className={`${styles.action} ${styles.editAction}`} title={`${t.edit}: ${value(row.code)}`} aria-label={`${t.edit}: ${value(row.code)}`}><IconEdit size={16} /></ActionIcon>
-    <ActionIcon type="button" variant="light" className={`${styles.action} ${styles.deleteAction}`} title={`${t.remove}: ${value(row.code)}`} aria-label={`${t.remove}: ${value(row.code)}`} onClick={() => setDeleteRow(row)}><IconTrash size={16} /></ActionIcon>
+    <ActionIcon data-page-action="edit" component={Link} href={`/dashboard/visitors/delivery/${encodeURIComponent(row.id)}/edit`} variant="light" className={`${styles.action} ${styles.editAction}`} title={`${t.edit}: ${value(row.code)}`} aria-label={`${t.edit}: ${value(row.code)}`}><IconEdit size={16} /></ActionIcon>
+    <ActionIcon data-page-action="delete" type="button" variant="light" className={`${styles.action} ${styles.deleteAction}`} title={`${t.remove}: ${value(row.code)}`} aria-label={`${t.remove}: ${value(row.code)}`} onClick={() => setDeleteRow(row)}><IconTrash size={16} /></ActionIcon>
   </div>;
   const company = (row: ResourceRow) => <div className={styles.person}>
     <span className={deliveryStyles.companyIcon} aria-hidden="true"><IconTruck size={18} /></span>
@@ -162,7 +162,7 @@ export function DeliveryLogs() {
       <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: t.title }]} />
       <div className={styles.heading}>
         <div><h1 id="delivery-page-title">{t.title}</h1><p>{t.subtitle}</p></div>
-        <Button component={Link} href="/dashboard/visitors/delivery/create" className={styles.createButton} leftSection={<IconTruck size={18} />}><span className={styles.desktopCreate}>{t.log}</span><span className={styles.mobileCreate}>{t.logMobile}</span></Button>
+        <Button data-page-action="create" component={Link} href="/dashboard/visitors/delivery/create" className={styles.createButton} leftSection={<IconTruck size={18} />}><span className={styles.desktopCreate}>{t.log}</span><span className={styles.mobileCreate}>{t.logMobile}</span></Button>
       </div>
       <StatisticCards cards={[
         { metric: "deliveries", label: t.total, value: summary.data?.total.toLocaleString() ?? "—", note: summary.data ? `${summary.data.total} ${t.entries}` : "—", tone: "neutral" },

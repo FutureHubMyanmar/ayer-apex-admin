@@ -169,8 +169,8 @@ export default function PreventiveMaintenancePage() {
   const taskActions = (task: ResourceRow, includeView = true) => (
     <Group gap={4} justify="flex-end" wrap="nowrap">
       {includeView && <ActionIcon component={Link} href={taskHref(task)} variant="subtle" color="gray" aria-label={`${t.view} ${task.equipment}`}><IconEye size={16} /></ActionIcon>}
-      <ActionIcon variant="subtle" color="blue" aria-label={`${t.edit} ${task.equipment}`} onClick={() => crud.openEdit(task)}><IconEdit size={16} /></ActionIcon>
-      <ActionIcon variant="subtle" color="red" aria-label={`${t.delete} ${task.equipment}`} onClick={() => crud.confirmDelete(task)}><IconTrash size={16} /></ActionIcon>
+      <ActionIcon data-page-action="edit" data-action-resource="preventive-tasks" variant="subtle" color="blue" aria-label={`${t.edit} ${task.equipment}`} onClick={() => crud.openEdit(task)}><IconEdit size={16} /></ActionIcon>
+      <ActionIcon data-page-action="delete" data-action-resource="preventive-tasks" variant="subtle" color="red" aria-label={`${t.delete} ${task.equipment}`} onClick={() => crud.confirmDelete(task)}><IconTrash size={16} /></ActionIcon>
     </Group>
   );
 
@@ -183,13 +183,13 @@ export default function PreventiveMaintenancePage() {
               <IconChevronLeft size={16} aria-hidden />
               {t.back}
             </Anchor>
-            <Button leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
+            <Button data-page-action="create" data-action-resource="preventive-tasks" leftSection={<IconPlus size={16} />} onClick={() => crud.openCreate(view === "list" ? undefined : { nextDue: toPickerDate(selectedDay) })}>
               {t.add}
             </Button>
         </Group>} />
 
       <Paper radius="md" withBorder className={styles.schedulePanel}>
-        <Tabs value={view} onChange={value => value && setView(value)} color="#b0163f" classNames={{ list: styles.scheduleTabs }}>
+        <Tabs value={view} onChange={value => value && setView(value)} color="apex" classNames={{ list: styles.scheduleTabs }}>
           <Tabs.List aria-label={t.viewMode}>
             <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} aria-hidden />}>{t.calendarView}</Tabs.Tab>
             <Tabs.Tab value="timeline" leftSection={<IconTimeline size={16} aria-hidden />}>{t.timelineView}</Tabs.Tab>

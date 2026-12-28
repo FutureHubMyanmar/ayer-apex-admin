@@ -3,12 +3,12 @@
 .heading { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .heading h2 { margin: 0; overflow-wrap: anywhere; }
 .description { margin: 0; color: #5d5f5f; font-size: 12px; line-height: 16px; }
-.icon { display: grid; place-items: center; flex-shrink: 0; color: #b0163f; }
+.icon { display: grid; place-items: center; flex-shrink: 0; color: var(--ayer-accent); }
 .body { padding: 24px; }
 .detail .header { min-height: 65px; gap: 12px; padding: 16px 24px; background: #fff; }
 .detail .heading { gap: 10px; }
 .detail .icon { width: 32px; height: 32px; border-radius: 8px; }
-.detail .icon[data-tone="pink"] { background: #ffeced; color: #b0163f; }
+.detail .icon[data-tone="pink"] { background: var(--ayer-accent-tint); color: var(--ayer-accent); }
 .detail .icon[data-tone="blue"] { background: #e8f1fa; color: #2a5885; }
 .detail .icon[data-tone="gray"] { background: #f1f1f1; color: #1a1c1c; }
 :lang(my) .heading h2, :lang(my) .description { line-height: 1.65; }

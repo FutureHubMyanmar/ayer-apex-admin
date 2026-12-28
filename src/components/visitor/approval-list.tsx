@@ -174,7 +174,7 @@ export function ApprovalList() {
   };
   const actions = (row: ResourceRow) => <div className={styles.actions}>
     <ActionIcon component={Link} href={`/dashboard/visitors/approval/${encodeURIComponent(row.id)}`} onClick={saveContext} variant="light" className={`${styles.action} ${styles.viewAction}`} aria-label={`${t.review}: ${value(row.code)}`} title={`${t.review}: ${value(row.code)}`}><IconEye size={16} /></ActionIcon>
-    <ActionIcon type="button" onClick={() => { saveContext(); setDeleteRow(row); }} variant="light" className={`${styles.action} ${styles.deleteAction}`} aria-label={`${t.remove}: ${value(row.code)}`} title={`${t.remove}: ${value(row.code)}`}><IconTrash size={16} /></ActionIcon>
+    <ActionIcon data-page-action="delete" type="button" onClick={() => { saveContext(); setDeleteRow(row); }} variant="light" className={`${styles.action} ${styles.deleteAction}`} aria-label={`${t.remove}: ${value(row.code)}`} title={`${t.remove}: ${value(row.code)}`}><IconTrash size={16} /></ActionIcon>
   </div>;
   const columns: DataTableColumn<ResourceRow>[] = [
     { key: "code", label: t.code, sortKey: "code", render: (row) => <span className={styles.mono}>{value(row.code)}</span> },

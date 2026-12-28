@@ -1,3 +1,5 @@
+import {visibleResidentInvoices} from "./invoice-source-visibility";
+import { mobileModuleWhere,mobileDomainWrite,residentModuleRows,visibleMobileUtilities } from "@/lib/server/native-modules";
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { appISOString } from "@/lib/date-time";
 import { Prisma, type DemoPaymentSession } from "@prisma/client";
@@ -25,17 +27,23 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 const linkOf = (kind: string, id: string) => kind === "invoice" ? { invoiceId: id } :
   kind === "maintenance-fee" ? { maintenanceFeeId: id } : { utilityBillId: id };
 
-async function billOf(tx: Tx, unitId: string, kind: string, id: string) {
-  const where = { id, unitId };
+async function billOf(tx: Tx, unitId: string, kind: string, id: string,residentId:string) {
+  const resident=await tx.resident.findFirst({where:{id:residentId,status:"Active",unitId}});
+  if(!resident) throw new HttpError(404,"Bill not found");
+  const paymentIds=await mobileModuleWhere("payments",resident,tx,["amount"]);
+  const where={id,unitId,...(paymentIds && {payments:{none:{id:{notIn:paymentIds.in},status:{in:["Completed","Pending"]}}}})};
   const bill = kind === "invoice" ? await tx.invoice.findFirst({ where }) :
     kind === "maintenance-fee" ? await tx.maintenanceFee.findFirst({ where }) :
-    await tx.utilityBill.findFirst({ where });
+    await tx.utilityBill.findFirst({ where,include:{type:true} });
   if (!bill) throw new HttpError(404, "Bill not found");
+  {
+    if (!(kind==="invoice" ? await visibleResidentInvoices(resident,unitId,[bill],tx) : kind==="utility-bill"?await visibleMobileUtilities(resident,[bill],tx):await residentModuleRows("maintenance-fees",resident,[bill],["amount"],tx)).length) throw new HttpError(404,"Bill not found");
+  }
   return bill;
 }
 
-async function outstanding(tx: Tx, session: Pick<DemoPaymentSession, "unitId" | "kind" | "billId">) {
-  const bill = await billOf(tx, session.unitId, session.kind, session.billId);
+async function outstanding(tx: Tx, session: Pick<DemoPaymentSession, "unitId" | "kind" | "billId" | "residentId">) {
+  const bill = await billOf(tx, session.unitId, session.kind, session.billId,session.residentId);
   await requireStandaloneBill(tx, session.kind, bill.id);
   if (["Paid", "Cancelled"].includes(bill.status)) throw new HttpError(409, "This bill is already settled");
   const link = linkOf(session.kind, bill.id);
@@ -51,7 +59,7 @@ async function outstanding(tx: Tx, session: Pick<DemoPaymentSession, "unitId" | 
 export async function createDemoCheckout(resident: MobileResident, kind: BillKind, billId: string) {
   requireDemoPayments();
   const unitId = requireUnit(resident);
-  const { amount } = await prisma.$transaction((tx) => outstanding(tx, { unitId, kind, billId }));
+  const { amount } = await prisma.$transaction((tx) => outstanding(tx, { unitId, kind, billId, residentId:resident.id }));
   const token = randomBytes(32).toString("hex");
   const session = await prisma.demoPaymentSession.create({
     data: { residentId: resident.id, unitId, kind, billId, amount, tokenHash: hash(token), expiresAt: new Date(Date.now() + 15 * 60_000) },
@@ -62,7 +70,7 @@ export async function createDemoCheckout(resident: MobileResident, kind: BillKin
 
 export async function demoSessionResult(session: DemoPaymentSession) {
   const payment = session.paymentId ? await prisma.payment.findUnique({ where: { id: session.paymentId } }) : null;
-  const bill = await prisma.$transaction((tx) => billOf(tx, session.unitId, session.kind, session.billId));
+  const bill = await prisma.$transaction((tx) => billOf(tx, session.unitId, session.kind, session.billId,session.residentId));
   return {
     sessionId: session.id, status: session.status, billStatus: bill.status,
     billCode: bill.code, amount: num(session.amount), amountText: money(session.amount, await getFormatCtx()),
@@ -83,6 +91,7 @@ export async function actOnDemoSession(token: string, action: "view" | "otp" | "
     if (!resident?.appPassword || resident.status !== "Active" || resident.unitId !== session.unitId) {
       throw new HttpError(403, "This checkout is no longer available");
     }
+    await billOf(tx,session.unitId,session.kind,session.billId,session.residentId);
     // Repeated confirmation returns the same persisted transaction, even after expiry.
     if (session.status === "Completed") return { session };
     if (session.status === "Cancelled") throw new HttpError(409, "Checkout was cancelled");
@@ -128,6 +137,7 @@ export async function actOnDemoSession(token: string, action: "view" | "otp" | "
       reference: randomUUID().toUpperCase(), status: "Completed",
       note: "DEMO: simulated payment from mobile app. No money moved.",
     } });
+    await mobileDomainWrite(tx,"payments",{...resident,department:null},payment,"create",["payment-method-id"]);
     await billingResources.payments.afterWrite!(tx, payment);
     const updated = await tx.demoPaymentSession.update({ where: { id: session.id }, data: {
       status: "Completed", paymentId: payment.id, otpHash: null,

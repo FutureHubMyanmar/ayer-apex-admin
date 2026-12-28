@@ -130,7 +130,7 @@ export function DatePickButton({
           <DatePicker value={value} onChange={(v) => setValue(v ? new Date(v as unknown as string) : null)} minDate={minDate} />
           <Group justify="flex-end" gap="xs">
             <Button {...cancelButtonProps} type="button" size="xs" onClick={() => setOpened(false)}>Cancel</Button>
-            <Button size="xs" color="#014F86" disabled={!value} onClick={() => { if (value) onPick(value); setOpened(false); }}>Save</Button>
+            <Button size="xs" color="apex" disabled={!value} onClick={() => { if (value) onPick(value); setOpened(false); }}>Save</Button>
           </Group>
         </Stack>
       </Popover.Dropdown>

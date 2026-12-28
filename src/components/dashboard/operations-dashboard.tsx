@@ -25,7 +25,7 @@ import o from "./operations-dashboard.module.css";
 type Report = OperationsData["report"];
 type Grid = Extract<Report,{kind:"maintenance"}>["floors"];
 type Counts = Report["distribution"];
-const colors = ["#b0163f","#ef9daf","#f1bd73","#a8a7ad","#748bad","#8e68a1"];
+const colors = ["var(--ayer-accent)","var(--mantine-color-apex-3)","#f1bd73","#a8a7ad","#748bad","#8e68a1"];
 const translations: Record<string,string> = {
   "Maintenance Dashboard":"ပြုပြင်ထိန်းသိမ်းမှု ဒက်ရှ်ဘုတ်","Visitor Dashboard":"ဧည့်သည် ဒက်ရှ်ဘုတ်",
   "Service requests":"ဝန်ဆောင်မှု တောင်းဆိုချက်များ","Completed":"ပြီးစီး","Open":"ဆောင်ရွက်ရန်","Overdue":"ရက်လွန်",
@@ -87,7 +87,7 @@ function VisitorChart({items,empty,label}:{items:Counts;empty:string;label:strin
         minTickGap={14} tickLine={false} axisLine={false} fontSize={12}/>
       <YAxis allowDecimals={false} width={38} tickLine={false} axisLine={false} fontSize={12}/>
       <Tooltip cursor={{fill:"var(--tint)"}} contentStyle={{background:"var(--surface)",borderRadius:8}}/>
-      <Bar dataKey="count" name={label} fill="#b0163f" radius={[4,4,0,0]} maxBarSize={36}/>
+      <Bar dataKey="count" name={label} fill="var(--ayer-accent)" radius={[4,4,0,0]} maxBarSize={36}/>
     </BarChart>
   </ResponsiveContainer>;
 }

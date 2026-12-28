@@ -1,5 +1,7 @@
 "use client";
 
+import { allowExport } from "@/lib/client/allow-export";
+
 import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
@@ -106,7 +108,8 @@ function PaymentReportContent() {
     { metric: "Closed", label: t.closed, value: rows.filter(row => row.status === "Closed").length, tone: "success" },
     { metric: "records", label: t.records, value: rows.reduce((sum, row) => sum + (Number(row.records) || 0), 0), tone: "info" },
   ].map(card => ({ ...card, value: query.data ? card.value.toLocaleString() : "—" }));
-  const exportCsv = () => {
+  const exportCsv = async () => {
+    if (!(await allowExport("payment-report"))) return;
     const selected = selection?.ids;
     const source = selected?.size ? filtered.filter(row => selected.has(row.id)) : filtered;
     downloadCsv("payment-report.csv", source.map(({ code, title, period, records, totalAmount, collected, status }) => ({ code, title, period, records, totalAmount, collected, status })));
@@ -124,7 +127,7 @@ function PaymentReportContent() {
         <h2 id="payment-report-table-title">{t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} source={exportSource} hidden={hidden} disabled={!visibility.ready || invalid || query.isLoading || query.isError} />
-          <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label="Export CSV" title="Export CSV"
+          <ActionIcon type="button" variant="subtle" className={styles.toolButton} data-page-action="export" aria-label="Export CSV" title="Export CSV"
             disabled={invalid || query.isLoading || query.isError || !filtered.length} onClick={exportCsv}><IconDownload size={18} /></ActionIcon>
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={t.filter} title={t.filter}
             aria-expanded={filterOpen} aria-controls="payment-report-filters" data-open={filterOpen || undefined} data-active={dateActive || undefined}

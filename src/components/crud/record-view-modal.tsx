@@ -66,7 +66,7 @@ export function RecordViewModal({ resource, row, onClose, onEdit, visitorStyled 
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>Close</Button>
             {onEdit && (
-              <Button color="#014F86" leftSection={<IconEdit size={16} />} onClick={() => { onEdit(row); onClose(); }}>
+              <Button data-page-action="edit" color="apex" leftSection={<IconEdit size={16} />} onClick={() => { onEdit(row); onClose(); }}>
                 Edit
               </Button>
             )}

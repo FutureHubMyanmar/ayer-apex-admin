@@ -218,7 +218,7 @@ function Trend({ data: d, end }: { data: ExecutiveData; end: string }) {
 }
 
 function Occupancy({ data: d }: { data: ExecutiveData }) {
-  const colors = ["#b0163f","#dedede","#d69c38","#7498b8","#9268a1"];
+  const colors = ["var(--ayer-accent)","#dedede","#d69c38","#7498b8","#9268a1"];
   const names = ["Occupied","Available",...Object.keys(d.statuses).filter(k => !["Occupied","Available"].includes(k))];
   let offset = 0;
   const slices = names.map((name,i) => {

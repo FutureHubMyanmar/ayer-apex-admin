@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { createVipVisit, vipStaffTypes } from "./vip-visit";
 import { readdir, stat, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
@@ -177,9 +178,7 @@ export function createVisitorScanner(sources: Source[], db = prisma) {
           const plate = parking ? parkingPlate(entry.name) : "";
           const description = parking ? "Parking: " + (plate || "Unknown plate") : "vip visitor";
           const staff = await tx.staff.findMany({
-            where: { status: "Active", staffType: { is: {
-              status: "Active", name: { in: parking ? ["Parking"] : vipStaffTypes, mode: "insensitive" },
-            } } },
+            where: { status: "Active", ...employeeRoleWhere({ in: parking ? ["Parking"] : vipStaffTypes, mode: "insensitive" }) },
             select: { id: true, userId: true }, orderBy: { id: "asc" },
           });
           const visit = parking ? await tx.parkingArrival.create({ data: {

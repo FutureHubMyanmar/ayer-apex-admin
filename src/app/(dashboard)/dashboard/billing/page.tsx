@@ -173,10 +173,10 @@ export default function BillingPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
+          <Title order={2} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        {canCreate && <Button color="#b0163f" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>}
+        {canCreate && <Button data-page-action="create" data-action-resource="invoices" color="apex" loading={generating} onClick={generateInvoices}>{t.generateBtn}</Button>}
       </Group>
 
       <ElectricityGauges language={lang} linkToRecords liveMeter dense />
@@ -186,7 +186,7 @@ export default function BillingPage() {
         {filters.panel}
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
@@ -257,7 +257,7 @@ export default function BillingPage() {
           <Text size="sm" c="dimmed">
             Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
 
       </ResourceListPanel>

@@ -207,10 +207,10 @@ export default function AmenitiesPage() {
             >
               <IconExternalLink size={18} />
             </ActionIcon>
-            <ActionIcon variant="light" color="blue" radius="md" size="lg" title="Edit" onClick={() => crud.openEdit(item)}>
+            <ActionIcon data-page-action="edit" data-action-resource="amenities" variant="light" color="blue" radius="md" size="lg" title="Edit" onClick={() => crud.openEdit(item)}>
               <IconEdit size={18} />
             </ActionIcon>
-            <ActionIcon variant="light" color="red" radius="md" size="lg" title="Delete" onClick={() => crud.confirmDelete(item)}>
+            <ActionIcon data-page-action="delete" data-action-resource="amenities" variant="light" color="red" radius="md" size="lg" title="Delete" onClick={() => crud.confirmDelete(item)}>
               <IconTrash size={18} />
             </ActionIcon>
           </Group>
@@ -225,12 +225,12 @@ export default function AmenitiesPage() {
       {crud.modal}
       <Group justify="space-between" align="flex-end">
         <Stack gap={4}>
-          <Title order={2} c="#b0163f" style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '-1px' }}>{t.title}</Title>
+          <Title order={2} c="apex" style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '-1px' }}>{t.title}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} 
+        <Button data-page-action="create" data-action-resource="amenities" onClick={() => crud.openCreate()}
           leftSection={<IconPlus size={18} />} 
-          color="#b0163f" 
+          color="apex" 
           radius="md" 
           size="md"
           style={{ boxShadow: '0 4px 15px rgba(1, 79, 134, 0.25)' }}
@@ -266,7 +266,7 @@ export default function AmenitiesPage() {
 
         <Table.ScrollContainer minWidth={800} mt="xs">
           <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover>
-            <Table.Thead bg="#b0163f">
+            <Table.Thead bg="apex">
               <Table.Tr>
                 <Table.Th data-export-select w={44}><ExportSelectAll ids={filteredAmenities.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
                 <Table.Th fw={700} fz="sm" c="white">{t.tableHeaders.amenity}</Table.Th>
@@ -282,7 +282,7 @@ export default function AmenitiesPage() {
           <Text size="sm" c="dimmed">
             Showing {rows.length ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(rows.length / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
       
         </Table.ScrollContainer>

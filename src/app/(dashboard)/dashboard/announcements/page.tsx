@@ -67,7 +67,7 @@ export default function AnnouncementsPage() {
       {crud.modal}
       <PageHeading breadcrumb={<VisitorBreadcrumb />}
         title={t.title} subtitle={t.subtitle}
-        action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
+        action={<Button data-page-action="create" data-action-resource="announcements" onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.addBtn}</Button>} />
 
       <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
         <Group justify="space-between" gap="xs">
@@ -116,8 +116,8 @@ export default function AnnouncementsPage() {
                     {t.priorities[item.priority as keyof typeof t.priorities] || item.priority} {t.priorityLabel}
                   </Badge>
                   <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon>
-                  <ActionIcon variant="subtle" color="gray" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                  <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                  <ActionIcon data-page-action="edit" data-action-resource="announcements" variant="subtle" color="gray" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                  <ActionIcon data-page-action="delete" data-action-resource="announcements" variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                 </Group>
               </Group>
               <Text size="sm" mt="sm" style={{ lineHeight: 1.6 }}>{item.content}</Text>

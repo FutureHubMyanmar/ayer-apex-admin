@@ -54,7 +54,7 @@ export default function ToursPage() {
     <ExportSelectionProvider><Stack gap="xl" className={visualStyles.page} lang={lang === "mm" ? "my" : "en"}>
       {crud.modal}
       <PageHeading breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
-        action={<Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
+        action={<Button data-page-action="create" data-action-resource="panoramas" onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />}>{t.add}</Button>} />
 
       <SectionCard
         title={t.title} icon={<IconView360 size={18} />} iconTone="pink" variant="detail"
@@ -84,8 +84,8 @@ export default function ToursPage() {
             <SectionCard key={r.id} title={r.title} actions={<Group className={visitorStyles.actions} gap={4} wrap="nowrap">
               <ExportSelectRow id={String(r.id)} />
               <ActionIcon className={`${visitorStyles.action} ${visitorStyles.viewAction}`} onClick={() => setViewing(r)} aria-label={t.view}><IconView360 size={16} /></ActionIcon>
-              <ActionIcon className={`${visitorStyles.action} ${visitorStyles.editAction}`} onClick={() => crud.openEdit(r)} aria-label={lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit"}><IconEdit size={16} /></ActionIcon>
-              <ActionIcon className={`${visitorStyles.action} ${visitorStyles.deleteAction}`} onClick={() => crud.confirmDelete(r)} aria-label={lang === "mm" ? "ဖျက်ရန်" : "Delete"}><IconTrash size={16} /></ActionIcon>
+              <ActionIcon data-page-action="edit" data-action-resource="panoramas" className={`${visitorStyles.action} ${visitorStyles.editAction}`} onClick={() => crud.openEdit(r)} aria-label={lang === "mm" ? "ပြင်ဆင်ရန်" : "Edit"}><IconEdit size={16} /></ActionIcon>
+              <ActionIcon data-page-action="delete" data-action-resource="panoramas" className={`${visitorStyles.action} ${visitorStyles.deleteAction}`} onClick={() => crud.confirmDelete(r)} aria-label={lang === "mm" ? "ဖျက်ရန်" : "Delete"}><IconTrash size={16} /></ActionIcon>
             </Group>}>
                 <Box
                   component="button"

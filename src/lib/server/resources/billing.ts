@@ -1,3 +1,4 @@
+import {publishedServiceTypes} from "../utility-module-partition";
 import { queueInvoiceEmails } from "@/lib/server/invoice-email";
 import { z } from "zod";
 import { appDayjs as dayjs } from "@/lib/date-time";
@@ -138,6 +139,8 @@ const utilityBill: ResourceDef = {
   label: (r) => r.code,
   toData: async (input, tx, existing) => {
     await requireBillableUnit(tx, input.unitId === undefined ? existing?.unitId : input.unitId);
+    if(input.typeId && await tx.utilityBillType.count({where:{id:input.typeId,name:{in:await publishedServiceTypes(tx),mode:"insensitive"}}}))
+      throw new HttpError(400,"Use the Internet or Entertainment billing module for this bill type");
     // Price the bill from the meter reading when no amount was entered
     if (input.typeId && input.reading != null && !input.amount) {
       const type = await tx.utilityBillType.findUnique({ where: { id: input.typeId } });
@@ -464,18 +467,23 @@ export const billingResources: Record<string, ResourceDef> = {
     stampUser: "generatedBy",
     orderBy: { date: "desc" },
     label: (r) => r.name,
-    toData: async (input, tx) => {
+    toData: async (input, tx,_existing,session) => {
       // Snapshot the figures for the period so the report stays stable over time
       if (input.periodStart || input.periodEnd) {
         const range = {
           gte: input.periodStart ?? new Date(0),
           lte: input.periodEnd ?? new Date(),
         };
+        if(!session) throw new HttpError(401,"An authenticated report author is required");
+        const {reportModuleWhere}=await import("../native-modules");
+        const [invoiceScope,paymentScope,expenseScope,refundScope]=await Promise.all([
+          reportModuleWhere("invoices",session,["amount","issue-date"]),reportModuleWhere("payments",session,["amount","date"]),reportModuleWhere("expenses",session,["amount","date"]),reportModuleWhere("refunds",session,["amount","date"])
+        ]);
         const [invoiced, collected, expenses, refunds] = await Promise.all([
-          tx.invoice.aggregate({ where: { issueDate: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
-          tx.payment.aggregate({ where: { date: range, status: "Completed" }, _sum: { amount: true } }),
-          tx.expense.aggregate({ where: { date: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
-          tx.refund.aggregate({ where: { date: range, status: "Completed" }, _sum: { amount: true } }),
+          tx.invoice.aggregate({ where: { ...invoiceScope,issueDate: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
+          tx.payment.aggregate({ where: { ...paymentScope,date: range, status: "Completed" }, _sum: { amount: true } }),
+          tx.expense.aggregate({ where: { ...expenseScope,date: range, status: { not: "Cancelled" } }, _sum: { amount: true } }),
+          tx.refund.aggregate({ where: { ...refundScope,date: range, status: "Completed" }, _sum: { amount: true } }),
         ]);
         input.summary = {
           invoiced: num(invoiced._sum.amount),

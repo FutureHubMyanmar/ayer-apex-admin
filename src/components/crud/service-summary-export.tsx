@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { api } from "@/lib/client/api";
-import { exportFilename } from "@/lib/client/export-brand";
+import { exportFilename, exportLogo } from "@/lib/client/export-brand";
 import type { ListSource } from "@/lib/client/list-export";
 import { appDayjs } from "@/lib/date-time";
 import type { summaryOptions } from "@/lib/server/service-summary";
@@ -46,7 +46,19 @@ export default function ServiceSummaryExport({ initial, onClose }: {
       if (!response.ok) throw new Error((await response.json()).error || "Export failed.");
       if (!response.headers.get("content-type")?.includes("spreadsheetml")) throw new Error("Sign in again to export this report.");
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(await response.blob());
+      let file = await response.blob();
+      const logo = await exportLogo();
+      if (logo) {
+        const { Workbook } = await import("exceljs");
+        const book = new Workbook();
+        await book.xlsx.load(await file.arrayBuffer());
+        const logoId = book.addImage({ base64: logo, extension: "jpeg" });
+        for (const sheet of book.worksheets) {
+          sheet.addImage(logoId, { tl: { col: 6, row: 0 }, ext: { width: 54, height: 36 } });
+        }
+        file = new Blob([new Uint8Array(await book.xlsx.writeBuffer())], { type: file.type });
+      }
+      link.href = URL.createObjectURL(file);
       link.download = exportFilename(`service-requests-${start}-to-${end}.xlsx`);
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);

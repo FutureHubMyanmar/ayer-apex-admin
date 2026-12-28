@@ -96,9 +96,9 @@ export default function FamilyMembersPage() {
                 </> },
     { key: "actions", label: "Actions", align: "right", render: (item) => <>
                   <Group gap={4} justify="flex-end">
-                    <ActionIcon component={Link} href={`/dashboard/residents/family/${item.id}`} aria-label="View details" variant="light" color="blue"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon component={Link} href={`/dashboard/residents/family/${item.id}`} aria-label="View details" variant="light" color="apex"><IconEye size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="edit" data-action-resource="family-members" aria-label="Edit" variant="light" color="yellow" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="delete" data-action-resource="family-members" aria-label="Delete" variant="light" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>
                 </> },
   ];
@@ -109,7 +109,7 @@ export default function FamilyMembersPage() {
       <Stack gap={16}>
       <PageHeading title={t.title} subtitle={t.subtitle}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
-        action={<Button component={Link} href="/dashboard/residents/family/create" leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+        action={<Button data-page-action="create" component={Link} href="/dashboard/residents/family/create" leftSection={<IconPlus size={16} />} color="apex" radius="md">
           Create Family Member
         </Button>} />
 

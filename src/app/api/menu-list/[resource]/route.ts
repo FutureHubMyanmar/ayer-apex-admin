@@ -1,8 +1,11 @@
+import {effectiveUtilityResource} from "@/lib/server/utility-module-partition";
+import { nativeScope, nativeScreen, legacyNativeRow } from "@/lib/server/native-modules";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { invoiceListCharges } from "@/lib/server/invoice-list-charges";
 import { addTaskPhotoLinks } from "@/lib/server/task-photo-links";
 import { appDayjs } from "@/lib/date-time";
 import { billingStatusWhere, pushMenuFilters } from "@/lib/server/menu-query";
+import { userDirectory } from "@/lib/server/user-directory";
 import { metadataProjection } from "@/lib/server/menu-metadata";
 import { canReportServices } from "@/lib/service-permissions";
 import { NextResponse } from "next/server";
@@ -22,7 +25,7 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   const resource = params.resource;
   if (!Object.hasOwn(menuSpecs, resource)) throw new HttpError(404, "Unknown list");
   const spec = menuSpecs[resource];
-  const def = getResource(resource);
+  const def = await effectiveUtilityResource(getResource(resource));
   assertCan(def, session, "read");
   const serviceBill = resource === "internet-bills" || resource === "entertainment-bills";
   const format = () => ["invoice", "payment", "utilityBill", "maintenanceFee", "expense", "financialReport",
@@ -47,6 +50,15 @@ export const GET = handle(async (request: Request, { params }: { params: { resou
   const page = Math.max(1, Math.min(10000000, parseInt(query.get("page") ?? "", 10) || 1));
   const take = Math.min(100, Math.max(1, parseInt(query.get("size") ?? "", 10) || DEFAULT_PAGE_SIZE));
   const skip = (page - 1) * take;
+  const configured=await nativeScope(resource,session);
+  if(configured) {
+    const screen=await nativeScreen(configured,query.get("export")==="1");
+    const visible=screen.rows.map(row=>legacyNativeRow(resource,row));
+    if(metadata) return NextResponse.json({total:visible.length,rows:visible.map(row=>Object.fromEntries(spec.meta.filter(k=>Object.hasOwn(row._raw,k)).map(k=>[k,row._raw[k]])))});
+    const rows=filterMenuRows(visible,resource,query);
+    return NextResponse.json({total:rows.length,rows:rows.slice(skip,skip+take)});
+  }
+  if (resource === "users") return NextResponse.json(await userDirectory(query, skip, take));
   const where: Row = { ...def.where, ...def.whereForSession?.(session) };
   if (resource === "maintenance-requests") where.AND = [...[where.AND ?? []].flat(), { category: { not: "VIP-Visitor" } }];
   if (resource === "utility-bills" && query.get("scope") === "sample") where.code = { startsWith: DEMO_UTILITY_BILL_PREFIX };

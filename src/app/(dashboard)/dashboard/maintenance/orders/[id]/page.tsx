@@ -117,7 +117,7 @@ export default function TaskDetailPage() {
       breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
         { label: "Assign Tasks", href: "/dashboard/maintenance/orders" }, { label: task.code }]}
       actions={canManage && <>
-          {!isClosed && <Button leftSection={<IconPlus size={16} />} onClick={() => openTaskForm("edit")}>
+          {!isClosed && <Button data-page-action="create" leftSection={<IconPlus size={16} />} onClick={() => openTaskForm("edit")}>
             {lang === "mm" ? "တာဝန်ပေးရန်" : "Assign Task"}
           </Button>}
           {canCreateTask && <Button variant="light" onClick={() => openTaskForm(followUp ? "follow-up" : "create")}>
@@ -155,7 +155,7 @@ export default function TaskDetailPage() {
         </SimpleGrid>
       </SectionCard>
       {task.requestId && <SectionCard variant="detail" iconTone="pink" title={t.relatedRequest} icon={<IconClipboardList size={18} />}
-        actions={<Button component={Link} href={`/dashboard/maintenance/${task.requestId}`} size="xs" variant="light" color="#b0163f">{t.viewRequest}</Button>}>
+        actions={<Button component={Link} href={`/dashboard/maintenance/${task.requestId}`} size="xs" variant="light" color="apex">{t.viewRequest}</Button>}>
         {loadingRequest ? <DetailLoader /> : request ? <Fields entries={[
           ["Request ID", request.code], [t.status, request.status], [t.serviceType, request.category], [t.description, request.description],
         ]} /> : <p role="alert">Request unavailable.</p>}
@@ -179,7 +179,7 @@ function TaskPhoto({ src, stage, mm }: { src?: string | null; stage: "start" | "
           <UnstyledButton display="block" w="100%" aria-label={view + " - " + label} onClick={() => setOpened(true)}>
             <Image src={src} alt={label} h={200} fit="contain" radius="md" bg="var(--mantine-color-default-hover)"
               onError={() => setFailed(true)} />
-            <Group gap={5} mt="xs" c="#b0163f">
+            <Group gap={5} mt="xs" c="apex">
               <IconMaximize size={15} aria-hidden />
               <Text size="sm" fw={500}>{view}</Text>
             </Group>

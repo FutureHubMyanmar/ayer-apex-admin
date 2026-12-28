@@ -64,7 +64,7 @@ export default function ShiftSchedulePage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#b0163f">{t.title}</Title>
+          <Title order={2} fz={28} fw={700} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group>
@@ -77,7 +77,7 @@ export default function ShiftSchedulePage() {
           >
             {t.back}
           </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+          <Button data-page-action="create" data-action-resource="shifts" onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="apex" radius="md">
             Add New
           </Button>
         </Group>
@@ -117,7 +117,7 @@ export default function ShiftSchedulePage() {
 
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
@@ -212,8 +212,8 @@ export default function ShiftSchedulePage() {
                 <Table.Td>
                   <Group gap={4} justify="flex-end">
                     <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="edit" data-action-resource="shifts" variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="delete" data-action-resource="shifts" variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>
                 </Table.Td>
               </Table.Tr>
@@ -225,7 +225,7 @@ export default function ShiftSchedulePage() {
           <Text size="sm" c="dimmed">
             Showing {pageData.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
       
       </ResourceListPanel>

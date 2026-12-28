@@ -1,8 +1,8 @@
 .frame {
-  --explore-border: #efcbd2;
+  --explore-border: var(--mantine-color-apex-2);
   --explore-muted: #5d5f5f;
-  --explore-accent: #b0163f;
-  --explore-accent-hover: #921235;
+  --explore-accent: var(--ayer-accent);
+  --explore-accent-hover: var(--ayer-accent-hover);
   position: relative;
   container-type: inline-size;
   overflow: hidden;
@@ -12,12 +12,12 @@
 }
 
 .frame :global(.scene-floor-label) {
-  color: #b0163f !important;
+  color: var(--ayer-accent) !important;
   font-family: var(--ayer-ui-font);
 }
 
 .frame :global(.scene-floor-line) {
-  border-top-color: rgb(176 22 63 / 55%) !important;
+  border-top-color: color-mix(in srgb, var(--ayer-accent) 55%, transparent) !important;
 }
 
 .layout {
@@ -96,7 +96,7 @@
   overflow: auto;
   padding: 1rem;
   color: #1a1c1c;
-  background: #ffeced;
+  background: var(--ayer-accent-tint);
   border: 1px solid var(--explore-border);
   border-radius: 12px;
   box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
@@ -224,8 +224,8 @@
 }
 
 .frame .secondaryButton {
-  --button-bg: #ffeced;
-  --button-hover: #ffdce2;
+  --button-bg: var(--ayer-accent-tint);
+  --button-hover: var(--mantine-color-apex-1);
   --button-color: #000;
   --button-hover-color: #000;
   --button-bd: 1px solid var(--explore-border);
@@ -248,7 +248,7 @@
 .frame .viewSwitch {
   --sc-color: var(--explore-accent);
   --sc-shadow: none;
-  background: #ffeced;
+  background: var(--ayer-accent-tint);
   box-shadow: inset 0 0 0 1px var(--explore-border);
 }
 
@@ -395,7 +395,7 @@
   gap: .4rem;
   padding: .5rem .65rem;
   color: var(--explore-accent);
-  background: #ffeced;
+  background: var(--ayer-accent-tint);
   border: 1px solid var(--explore-border);
   border-radius: 7px;
   text-align: start;

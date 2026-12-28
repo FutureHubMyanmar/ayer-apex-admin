@@ -1,11 +1,11 @@
 .page { width: 100%; color: #1a1c1c; font-family: var(--ayer-ui-font); }
-.page :is(button, a, input, textarea):focus-visible { outline-color: #b0163f; }
+.page :is(button, a, input, textarea):focus-visible { outline-color: var(--ayer-accent); }
 .page :global(.mantine-Input-input) { border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font-family: var(--ayer-ui-font); }
-.page :global(.mantine-Input-input:focus) { border-color: #b0163f; }
+.page :global(.mantine-Input-input:focus) { border-color: var(--ayer-accent); }
 .page :global(.mantine-InputWrapper-label) { color: #5d5f5f; font: 500 14px/20px var(--ayer-ui-font); }
 .page :global(.mantine-Switch-label), .page :global(.mantine-SegmentedControl-label) { font-family: var(--ayer-ui-font); }
 .page :global(.mantine-Button-root) { font-family: var(--ayer-ui-font); }
-.page :global(.mantine-SegmentedControl-indicator) { background: #b0163f; }
+.page :global(.mantine-SegmentedControl-indicator) { background: var(--ayer-accent); }
 .page :global(.mantine-SegmentedControl-label[data-active]) { color: #fff; }
 .page .settingsBody { padding: 12px; }
 .page .filters :global(.mantine-InputWrapper-label),
@@ -62,10 +62,10 @@
 .editorHeading { max-width: 520px; }
 .editorHeadingRow { align-items: center; }
 .page .editorActionBar { margin-inline: calc(-1 * var(--dashboard-page-padding, 24px)); }
-.toolbar :global(.mantine-Button-root[data-variant="light"]) { background: #ffeced; color: #b0163f; }
-.toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled)) { background: #fff; border: 1px solid #b0163f; color: #b0163f; }
-.toolbar :global(.mantine-Button-root[data-variant="light"]:hover) { background: #ffdce2; }
-.toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled):hover) { border-color: #921235; color: #921235; }
+.toolbar :global(.mantine-Button-root[data-variant="light"]) { background: var(--ayer-accent-tint); color: var(--ayer-accent); }
+.toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled)) { background: #fff; border: 1px solid var(--ayer-accent); color: var(--ayer-accent); }
+.toolbar :global(.mantine-Button-root[data-variant="light"]:hover) { background: var(--mantine-color-apex-1); }
+.toolbar :global(.mantine-Button-root[data-variant="outline"]:not([data-disabled]):not(:disabled):hover) { border-color: var(--ayer-accent-hover); color: var(--ayer-accent-hover); }
 .previewColumn { display: flex; }
 .editorPreview { flex: 1; min-width: 0; min-height: 400px; }
 .editorFields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -80,10 +80,10 @@
 @media (max-width: 380px) {
   .editorFields, .page .editorActions { grid-template-columns: minmax(0, 1fr); }
 }
-.editorPreview :global(.scene-floor-label) { color: #b0163f !important; font-family: var(--ayer-ui-font); }
-.editorPreview :global(.scene-floor-line) { border-top-color: rgb(176 22 63 / 55%) !important; }
-.colorLink { color: #b0163f; }
-.colorLink:hover { color: #921235; }
+.editorPreview :global(.scene-floor-label) { color: var(--ayer-accent) !important; font-family: var(--ayer-ui-font); }
+.editorPreview :global(.scene-floor-line) { border-top-color: color-mix(in srgb, var(--ayer-accent) 55%, transparent) !important; }
+.colorLink { color: var(--ayer-accent); }
+.colorLink:hover { color: var(--ayer-accent-hover); }
 .summaryGrid > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .summaryGrid > div > div { border-right: 1px solid #e2e2e2; border-top: 0; }
 .summaryGrid > div > div:nth-child(3n) { border-right: 0; }

@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "../src/lib/server/employee-role";
 // Run only on a disposable migrated test database, with no background workers.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -20,9 +21,9 @@ test("independent VIP mobile contract, recipients, read receipts and status", as
   const session = { user: { id: "test", name: "Test", role: "Admin", active: true, permissions: ["maintenance"] } } as any;
   const key = randomUUID();
   const staff = await Promise.all(["Security", "Manager", "Security Guard"].map(async name => {
-    const type = await prisma.staffType.findFirst({ where: { name } }) ??
-      await prisma.staffType.create({ data: { name, code: randomUUID() } });
-    return prisma.staff.create({ data: { name, code: randomUUID(), mobilePassword: key, staffTypeId: type.id } });
+    const type = await prisma.role.findFirst({ where: { name } }) ??
+      await prisma.role.create({ data: { name, code: randomUUID() } });
+    return prisma.staff.create({ data: { name, code: randomUUID(), mobilePassword: key, roleId: type.id } });
   }));
   const [guard, mgr, other] = staff;
   const req = (person: typeof guard, body?: object) => new Request("http://localhost/api/test", {
@@ -58,7 +59,7 @@ test("independent VIP mobile contract, recipients, read receipts and status", as
     assert.equal((await res.json()).status, status);
   }
   const jobs = await prisma.pushDelivery.findMany({ where: { data: { path: ["requestId"], equals: id } } });
-  const recipients = await prisma.staff.findMany({ where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager", "Security"], mode: "insensitive" } } } } });
+  const recipients = await prisma.staff.findMany({ where: { status: "Active", ...employeeRoleWhere({ in: ["Manager", "Security"], mode: "insensitive" }) } });
   for (const type of ["VIP_ARRIVAL", "VIP_IN_PROGRESS", "VIP_COMPLETED"]) {
     assert.deepEqual(jobs.filter(j => (j.data as any).type === type).map(j => j.staffId).sort(), recipients.map(p => p.id).sort());
   }
@@ -80,11 +81,11 @@ test("independent VIP mobile contract, recipients, read receipts and status", as
     assert.equal(res.status, 200);
   }
   assert.equal((await prisma.vipVisitor.findUniqueOrThrow({ where: { id: manual.id } })).status, "Completed");
-  const parkingType = await prisma.staffType.upsert({
+  const parkingRole = await prisma.role.upsert({
     where: { name: "Parking" }, create: { name: "Parking", code: randomUUID() }, update: { status: "Active" },
   });
   const [driver, peer] = await Promise.all(["A", "B"].map(name => prisma.staff.create({
-    data: { name, code: randomUUID(), staffTypeId: parkingType.id, mobilePassword: key },
+    data: { name, code: randomUUID(), roleId: parkingRole.id, mobilePassword: key },
   })));
   const originalVisits = await prisma.vipVisitor.count();
   for (const [folder, amount] of [["Allowlist", 2000], ["VIP", 0]] as const) {

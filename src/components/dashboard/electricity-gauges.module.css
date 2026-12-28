@@ -1,5 +1,5 @@
 .panel {
-  --gauge-accent: light-dark(var(--ayer-accent), #fbb5c7);
+  --gauge-accent: light-dark(var(--ayer-accent), var(--mantine-color-apex-2));
   background: var(--overview-surface, light-dark(#fff, #252527));
 }
 
@@ -8,7 +8,7 @@
 }
 
 .panel .icon, .panel .scopeIndicator {
-  background: light-dark(#fff0f3, #422630);
+  background: light-dark(var(--ayer-accent-tint), var(--ayer-accent-dark-tint));
 }
 
 .panel .icon, .panel .scopeLabel[data-active] {

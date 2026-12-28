@@ -63,7 +63,7 @@ export function StatusColorsSettings() {
           ))}
         </Group>
         <Group gap="xs">
-          <Button color="#014F86" leftSection={<IconDeviceFloppy size={16} />} disabled={!dirty || !valid} loading={saving} onClick={() => save(draft)}>
+          <Button color="apex" leftSection={<IconDeviceFloppy size={16} />} disabled={!dirty || !valid} loading={saving} onClick={() => save(draft)}>
             Save colours
           </Button>
           <Button variant="subtle" color="gray" leftSection={<IconRefresh size={16} />} onClick={() => save({ ...STATUS_COLORS })} disabled={saving}>

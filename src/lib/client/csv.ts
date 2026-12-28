@@ -5,6 +5,7 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r)))).filter((k) => k !== "id" && k !== "_raw");
   const cell = (v: unknown) => {
     const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    if (typeof v === "string" && /^\s*[=+@-]/.test(s)) return `"'` + s.replace(/"/g, '""') + '"';
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const title = filename.replace(/\.csv$/i, "").replace(/-(?=[a-z])/gi, " ").replace(/\b[a-z]/g, c => c.toUpperCase());

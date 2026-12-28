@@ -102,7 +102,7 @@ export default function VisitorHistoryPage() {
     <div className={styles.actions}>
       <ActionIcon component={Link} href={`/dashboard/visitors/history/${encodeURIComponent(row.id)}`}
         className={`${styles.action} ${styles.viewAction}`} title={t.view} aria-label={`${t.view} ${row.code}`}><IconEye size={16} /></ActionIcon>
-      <ActionIcon className={`${styles.action} ${styles.deleteAction}`} title={t.remove} aria-label={`${t.remove} ${row.code}`}
+      <ActionIcon data-page-action="delete" data-action-resource="visitors" className={`${styles.action} ${styles.deleteAction}`} title={t.remove} aria-label={`${t.remove} ${row.code}`}
         onClick={() => crud.confirmDelete(row)}><IconTrash size={16} /></ActionIcon>
     </div>
   );

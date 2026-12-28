@@ -21,7 +21,7 @@ export function StatusTabs({ label, items, value, onChange }: StatusTabsProps) {
   const overflow = items.slice(visible);
   const more = <>{lang === "mm" ? "နောက်ထပ်" : "More"}<IconChevronDown size={14} aria-hidden /></>;
   const count = (item: FilterItem) => (
-    <Badge size="xs" variant="filled" color={value === item.value ? "#b0163f" : "gray"}>{item.count}</Badge>
+    <Badge size="xs" variant="filled" color={value === item.value ? "var(--ayer-accent)" : "gray"}>{item.count}</Badge>
   );
 
   return (

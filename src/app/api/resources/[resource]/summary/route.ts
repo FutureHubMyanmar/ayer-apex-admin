@@ -1,3 +1,5 @@
+import {effectiveUtilityResource} from "@/lib/server/utility-module-partition";
+import { nativeScope, nativeScreen } from "@/lib/server/native-modules";
 import { chargeResources, invoiceListCharges } from "@/lib/server/invoice-list-charges";
 import { effectiveStatus } from "@/lib/server/resources/billing";
 import { appDayjs } from "@/lib/date-time";
@@ -11,8 +13,9 @@ import { handle, HttpError, requireSession } from "@/lib/server/session";
 export const dynamic = "force-dynamic";
 
 async function summary(resource: string, session: Session, trend: boolean, period: ReturnType<typeof summaryPeriod>) {
-  const def = getResource(resource);
-  const where = dashboardScope(def, session);
+  const def = await effectiveUtilityResource(getResource(resource));
+  const configured=await nativeScope(resource,session);
+  const where=configured ? {AND:[dashboardScope(def,session),{id:{in:(await nativeScreen(configured)).rows.map(row=>row.id)}}]} : dashboardScope(def,session);
   // Derive only aggregate-capable fields from the installed model, never from URL input.
   const model = Prisma.dmmf.datamodel.models.find(item =>
     item.name.charAt(0).toLowerCase() + item.name.slice(1) === def.model);
@@ -28,7 +31,7 @@ async function summary(resource: string, session: Session, trend: boolean, perio
     trend,
     period,
   });
-  if (chargeResources.has(resource)) {
+  if (!configured && chargeResources.has(resource)) {
     const charges = await invoiceListCharges(prisma, resource, dashboardScope(getResource("invoices"), session));
     const dated = def.model === "utilityBill" || def.model === "maintenanceFee";
     if (dated) {

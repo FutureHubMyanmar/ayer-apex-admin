@@ -1,6 +1,8 @@
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
 import { readFileSync } from 'node:fs';
 import tls from 'node:tls';
+import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
 
 process.env.TZ = 'Asia/Yangon';
 
@@ -29,8 +31,22 @@ const nextConfig = (phase) => ({
   eslint: {
     ignoreDuringBuilds: true,
   },
-  webpack(config, { isServer, nextRuntime }) {
+  webpack(config, { isServer, nextRuntime, webpack }) {
     if (isServer && nextRuntime === 'nodejs') {
+      const { scanApiRoutes } = createRequire(import.meta.url)('./scripts/api-route-catalog.cjs');
+      const root = resolve('src/app/api');
+      config.plugins.push(new webpack.DefinePlugin({
+        PROJECT_API_ROUTES: webpack.DefinePlugin.runtimeValue(({ module }) => {
+          const { routes, files, directories } = scanApiRoutes(root);
+          for (const file of files) module.buildInfo.fileDependencies.add(file);
+          for (const dir of directories) module.buildInfo.contextDependencies.add(dir);
+          return JSON.stringify(routes);
+        }, {
+          version: 'api-contracts-with-json-samples-v2',
+          contextDependencies: [root],
+          buildDependencies: [resolve('scripts/api-route-catalog.cjs'), resolve('scripts/api-route-contracts.cjs')],
+        }),
+      }));
       // Matter only loads this optional SQLite driver when running under Bun.
       config.externals.push({ 'bun:sqlite': 'commonjs bun:sqlite' });
     }

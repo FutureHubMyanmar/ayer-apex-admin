@@ -75,7 +75,7 @@ export default function PaymentMethodPage() {
       <Table.Th c="white">
         <UnstyledButton onClick={onSort} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '8px' }}>
           <Text fw={600} size="sm">{children}</Text>
-          <Icon size={14} stroke={1.5} style={{ color: sorted ? '#b0163f' : 'gray' }} />
+          <Icon size={14} stroke={1.5} style={{ color: sorted ? 'var(--ayer-accent)' : 'gray' }} />
         </UnstyledButton>
       </Table.Th>
     );
@@ -118,8 +118,8 @@ export default function PaymentMethodPage() {
       <Table.Td>
         <Group gap={8}>
           <ActionIcon variant="subtle" color="gray" title="View details" aria-label="View details" onClick={() => crud.openView(method)}><IconEye size={16} /></ActionIcon>
-          <ActionIcon variant="light" color="orange" size="sm" onClick={() => crud.openEdit(method)}><IconEdit size={16} /></ActionIcon>
-          <ActionIcon variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(method)}><IconTrash size={16} /></ActionIcon>
+          <ActionIcon data-page-action="edit" data-action-resource="payment-methods" variant="light" color="orange" size="sm" onClick={() => crud.openEdit(method)}><IconEdit size={16} /></ActionIcon>
+          <ActionIcon data-page-action="delete" data-action-resource="payment-methods" variant="light" color="red" size="sm" onClick={() => crud.confirmDelete(method)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -131,10 +131,10 @@ export default function PaymentMethodPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} fz={28} fw={700} c="#b0163f">{t.title}</Title>
+          <Title order={2} fz={28} fw={700} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm" fw={500}>{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} color="#b0163f" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
+        <Button data-page-action="create" data-action-resource="payment-methods" onClick={() => crud.openCreate()} color="apex" leftSection={<IconPlus size={18} />} radius="md">{t.addBtn}</Button>
       </Group>
 
       <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "name", "type", "account", "status"] }}
@@ -161,7 +161,7 @@ export default function PaymentMethodPage() {
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white" style={{ padding: '8px' }}><Text fw={600} size="sm">{t.thLogo}</Text></Table.Th>
@@ -179,7 +179,7 @@ export default function PaymentMethodPage() {
           <Text size="sm" c="dimmed">
             Showing {pageData.total > 0 ? ((activePage - 1) * itemsPerPage) + 1 : 0} to {Math.min(activePage * itemsPerPage, pageData.total)} of {pageData.total} entries
           </Text>
-          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="#b0163f" />
+          <Pagination total={Math.max(1, Math.ceil(pageData.total / itemsPerPage))} value={activePage} onChange={setPage} color="apex" />
         </Group>
       </ResourceListPanel>
     </Stack>

@@ -20,9 +20,9 @@
 }
 .actions :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .actions .primary { background: var(--ayer-accent); border: 0; color: white; }
-.actions .primary:hover { background: #941236; color: white; }
+.actions .primary:hover { background: var(--ayer-accent-hover); color: white; }
 .actions .secondary { border: 1px solid var(--ayer-accent); color: var(--ayer-accent); background: white; }
-.actions .secondary:hover { background: #fff1f4; }
+.actions .secondary:hover { background: var(--ayer-accent-tint); }
 @media (pointer: coarse) { .actions .primary, .actions .secondary { min-height: 40px; } }
 .metadata { display: flex; flex-wrap: wrap; gap: 12px 0; margin-top: 27px; font-size: 13px; font-weight: 500; }
 .metadata span { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; gap: 10px; padding: 0 10px; border-right: 1px solid #dadbdd; overflow-wrap: anywhere; }
@@ -35,19 +35,19 @@
   .metadata span { justify-content: flex-start; }
   .metadata span:last-child { width: 100%; }
 }
-.metadata svg, .household svg { width: 18px; height: 18px; flex: none; color: #b0163f; }
+.metadata svg, .household svg { width: 18px; height: 18px; flex: none; color: var(--ayer-accent); }
 .tabList { display: flex; border: 1px solid #e2e2e2; border-radius: 10px; background: #fff; overflow: hidden; }
 .tab { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 11px 6px; border: 0; background: transparent; cursor: pointer; white-space: nowrap; color: #5d5f5f; font: 600 13px/20px var(--ayer-ui-font); }
 .tab:last-child { flex-grow: 0; padding-inline: 14px; }
 .tab:hover { background: #f8f8f8; }
-.tab:focus-visible { outline: 2px solid #b0163f; outline-offset: -3px; }
-.tab[aria-pressed="true"], .tab[data-active="true"] { color: #b0163f; box-shadow: inset 0 -3px #b0163f; }
+.tab:focus-visible { outline: 2px solid var(--ayer-accent); outline-offset: -3px; }
+.tab[aria-pressed="true"], .tab[data-active="true"] { color: var(--ayer-accent); box-shadow: inset 0 -3px var(--ayer-accent); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stat { min-width: 0; display: flex; align-items: center; gap: 16px; padding: 18px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
-.statIcon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: 10px; background: #ffeced; color: #b0163f; }
+.statIcon { display: grid; place-items: center; flex: 0 0 52px; height: 52px; border-radius: 10px; background: var(--ayer-accent-tint); color: var(--ayer-accent); }
 .stat span:not(.statIcon), .stat small { display: block; color: #5d5f5f; }.stat strong { display: block; font: 600 24px/30px var(--ayer-ui-font); }.stat small { font-size: 12px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }.side { display: grid; gap: 16px; }
-.billing button { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; padding: 12px 0; border: 0; border-bottom: 1px solid #e2e2e2; background: transparent; color: #1a1c1c; text-align: left; cursor: pointer; font: inherit; }.billing button:last-child { border: 0; }.billing button span:last-child, .household button { color: #b0163f; }.billing strong { font-size: 12px; }
+.billing button { width: 100%; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; padding: 12px 0; border: 0; border-bottom: 1px solid #e2e2e2; background: transparent; color: #1a1c1c; text-align: left; cursor: pointer; font: inherit; }.billing button:last-child { border: 0; }.billing button span:last-child, .household button { color: var(--ayer-accent); }.billing strong { font-size: 12px; }
 .household p { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }.household button { padding: 0; border: 0; background: none; font: 600 13px/20px var(--ayer-ui-font); cursor: pointer; }
 .note { margin: 12px 0 0; color: #5d5f5f; font-size: 12px; line-height: 18px; }.remove { display: flex; justify-content: flex-end; }
 .tableBody { padding: 0 !important; }

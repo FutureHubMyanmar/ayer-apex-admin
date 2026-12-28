@@ -83,7 +83,7 @@ export default function BroadcastPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={4}>
-          <Title order={2} c="#b0163f">{t.title}</Title>
+          <Title order={2} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
         <Group gap="sm">
@@ -96,7 +96,7 @@ export default function BroadcastPage() {
           >
             {t.back}
           </Button>
-          <Button onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="#b0163f" radius="md">
+          <Button data-page-action="create" data-action-resource="broadcasts" onClick={() => crud.openCreate()} leftSection={<IconPlus size={16} />} color="apex" radius="md">
             Add New
           </Button>
         </Group>
@@ -147,7 +147,7 @@ export default function BroadcastPage() {
 
         <Table.ScrollContainer minWidth={860} mt="sm">
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={pageRows.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">
@@ -247,8 +247,8 @@ export default function BroadcastPage() {
                 <Table.Td>
                   <Group gap={4} justify="flex-end" wrap="nowrap">
                     <Tooltip label="View"><ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)}><IconEye size={16} /></ActionIcon></Tooltip>
-                    <Tooltip label="Edit"><ActionIcon variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon></Tooltip>
-                    <Tooltip label="Delete"><ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon></Tooltip>
+                    <Tooltip label="Edit"><ActionIcon data-page-action="edit" data-action-resource="broadcasts" variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon></Tooltip>
+                    <Tooltip label="Delete"><ActionIcon data-page-action="delete" data-action-resource="broadcasts" variant="subtle" color="red" onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon></Tooltip>
                   </Group>
                 </Table.Td>
               </Table.Tr>
@@ -260,7 +260,7 @@ export default function BroadcastPage() {
           <Text size="sm" c="dimmed">
             {pageData.total === 0 ? "No entries" : `Showing ${(page - 1) * itemsPerPage + 1} to ${Math.min(page * itemsPerPage, pageData.total)} of ${pageData.total} entries`}
           </Text>
-          <Pagination total={pageCount} value={page} onChange={setPage} color="#b0163f" />
+          <Pagination total={pageCount} value={page} onChange={setPage} color="apex" />
         </Group>
       
       </ResourceListPanel>

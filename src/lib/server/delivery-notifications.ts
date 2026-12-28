@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import type { Tx } from "@/lib/server/resources/types";
 import { nextCode } from "@/lib/server/codes";
 
@@ -96,12 +97,7 @@ export async function notifyDeliveryStatus(
     tx.staff.findMany({
       where: {
         status: "Active",
-        staffType: {
-          is: {
-            status: "Active",
-            name: { in: ["Security", "Security Guard"], mode: "insensitive" },
-          },
-        },
+        ...employeeRoleWhere({ in: ["Security", "Security Guard"], mode: "insensitive" }),
       },
       select: { id: true },
     }),

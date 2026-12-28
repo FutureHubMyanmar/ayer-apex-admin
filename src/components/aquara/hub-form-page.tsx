@@ -45,7 +45,7 @@ function HubForm({ hub, units, returnUrl }: { returnUrl: string; hub?: MatterHub
       description="Residents of this room will be able to use enabled, available controls on mobile."
       checked={assignUnassigned} onChange={event => setAssignUnassigned(event.currentTarget.checked)}
     />}
-    <Group justify="flex-end"><Button variant="default" onClick={() => router.push(returnUrl)}>Cancel</Button><Button type="submit" loading={save.isPending}>{hub ? "Save" : "Add Hub"}</Button></Group>
+    <Group justify="flex-end"><Button variant="default" onClick={() => router.push(returnUrl)}>Cancel</Button><Button data-page-action={hub ? "edit" : "create"} type="submit" loading={save.isPending}>{hub ? "Save" : "Add Hub"}</Button></Group>
   </Stack></form>;
 }
 

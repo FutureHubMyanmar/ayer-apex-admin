@@ -157,6 +157,12 @@ export const menuDashboards: Record<string, MenuDashboard> = {
       { ...visitors, href: "/dashboard/reports/visitor" },
     ],
   },
+  "developer-setting": {
+    title: ["Developer Setting", "Developer ဆက်တင်"],
+    description: ["Project API endpoints.", "Project ၏ API လမ်းကြောင်းများ။"],
+    sources: [],
+    links: [{ label: ["API Endpoints", "API လမ်းကြောင်းများ"], href: "/dashboard/developer-setting/api-endpoints" }],
+  },
   "master-setting": {
     links: [
       { label: ["Electricity meter", "လျှပ်စစ်မီတာ"], href: "/dashboard/master-setting/electricity-meter" },
@@ -165,11 +171,10 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     title: ["Master Setting Dashboard", "အခြေခံဆက်တင် ဒက်ရှ်ဘုတ်"],
     description: ["Reference-data coverage across property, staff, billing and services.", "အိမ်ခြံမြေ၊ ဝန်ထမ်း၊ ဘဏ္ဍာရေးနှင့် ဝန်ဆောင်မှု အခြေခံစာရင်းများ။"],
     sources: [
-      resource("unit-types", "Unit types", "ယူနစ်အမျိုးအစားများ", "/dashboard/master-setting/unit-types"),
+      resource("unit-types", "Unit types", "ယူနစ်အမျိုးအစားများ", "/dashboard/master-setting/unit-types", { permission: "property" }),
       resource("payment-methods", "Payment methods", "ငွေပေးချေမှုနည်းလမ်းများ", "/dashboard/master-setting/payment-method"),
       resource("payment-types", "Payment types", "ငွေပေးချေမှုအမျိုးအစားများ", "/dashboard/master-setting/payment-type"),
       resource("document-types", "Document types", "စာရွက်စာတမ်းအမျိုးအစားများ", "/dashboard/master-setting/document-type"),
-      resource("staff-types", "Staff types", "ဝန်ထမ်းအမျိုးအစားများ", "/dashboard/master-setting/staff-type"),
       resource("resident-types", "Resident types", "နေထိုင်သူအမျိုးအစားများ", "/dashboard/master-setting/resident-type"),
       resource("utility-bill-types", "Utility bill types", "ယူတီလီတီဘေလ်အမျိုးအစားများ", "/dashboard/master-setting/utility-bills-type"),
       resource("request-types", "Request types", "တောင်းဆိုမှုအမျိုးအစားများ", "/dashboard/master-setting/request-type"),

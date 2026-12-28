@@ -81,7 +81,7 @@ function LogAction({ row, checkoutLabel, busy, onCheckout }: {
 }) {
   if (row.kind === "visitor" && row.status === "Checked In") {
     return <Button type="button" variant="default" className={styles.outlineButton} disabled={busy}
-      aria-label={`${checkoutLabel}: ${row.name}`} onClick={() => onCheckout(row)}>{checkoutLabel}</Button>;
+      data-action-resource="visitors" data-page-action="edit" aria-label={`${checkoutLabel}: ${row.name}`} onClick={() => onCheckout(row)}>{checkoutLabel}</Button>;
   }
   const href = row.kind === "delivery" ? `/dashboard/visitors/delivery/${row.id}` : `/dashboard/visitors/history/${row.id}`;
   return <RecordViewLink href={href} record={row.name} />;
@@ -218,8 +218,8 @@ export function VisitorDashboard() {
           {pendingApprovals.isLoading ? <p className={styles.muted}>{t.loading}</p> : pendingApprovals.isError ? <p className={styles.muted}>{t.pendingError}</p> : spotlight ? <div className={styles.approvalItem}>
             <div className={styles.approvalDetails}><div><Link href={`/dashboard/visitors/approval/${spotlight.id}`} className={styles.approvalName}>{spotlight.visitor}</Link><p>{[spotlight.purpose !== "-" ? spotlight.purpose : null, spotlight.hostUnit].filter(Boolean).join(" · ")}</p></div><span className={styles.mono}>{logTime(spotlight._raw.requestedAt)}</span></div>
             <div className={styles.approvalActions}>
-              <Button type="button" className={styles.approveButton} onClick={() => void changeApproval("Approved")} disabled={approvalMutation.update.isPending}>{t.approve}</Button>
-              <Button type="button" variant="default" className={styles.declineButton} onClick={decline} disabled={approvalMutation.update.isPending}>{t.decline}</Button>
+              <Button data-page-action="approve" data-action-resource="visitor-approvals" type="button" className={styles.approveButton} onClick={() => void changeApproval("Approved")} disabled={approvalMutation.update.isPending}>{t.approve}</Button>
+              <Button data-action-resource="visitor-approvals" data-page-action="reject" type="button" variant="default" className={styles.declineButton} onClick={decline} disabled={approvalMutation.update.isPending}>{t.decline}</Button>
             </div>
           </div> : <p className={styles.muted}>{t.noApprovals}</p>}
         </section>
@@ -266,7 +266,7 @@ export function VisitorDashboard() {
           </div>
           <div className={styles.analyticsBody}>
             <div className={styles.chart} role="img" aria-label={trend.data?.trend.map((item) => `${item.month}: ${item.value}`).join(", ") || t.chartUnavailable}>
-              {trend.data ? <><div className={styles.chartAxis}><span>{maxTrend}</span><span>{Math.ceil(maxTrend / 2)}</span><span>0</span></div><div className={styles.bars}>{trend.data.trend.map((item) => <div className={styles.barColumn} key={item.month}><div className={styles.bar} style={{ height: `${Math.max(item.value ? 4 : 1, item.value / maxTrend * 100)}%`, background: item.value ? "#b0163f" : "#f1f1f1" }} title={`${item.month}: ${item.value}`} /><span>{appDayjs(`${item.month}-01`).format("MMM")}</span></div>)}</div></> : <p>{trend.isLoading ? t.loading : t.chartUnavailable}</p>}
+              {trend.data ? <><div className={styles.chartAxis}><span>{maxTrend}</span><span>{Math.ceil(maxTrend / 2)}</span><span>0</span></div><div className={styles.bars}>{trend.data.trend.map((item) => <div className={styles.barColumn} key={item.month}><div className={styles.bar} style={{ height: `${Math.max(item.value ? 4 : 1, item.value / maxTrend * 100)}%`, background: item.value ? "var(--ayer-accent)" : "#f1f1f1" }} title={`${item.month}: ${item.value}`} /><span>{appDayjs(`${item.month}-01`).format("MMM")}</span></div>)}</div></> : <p>{trend.isLoading ? t.loading : t.chartUnavailable}</p>}
             </div>
             <div className={styles.statusBox}><div className={styles.statusHeading}><span className={styles.desktopStatusTitle}>{t.distribution}</span><h2 className={styles.mobileStatusTitle}>{lang === "mm" ? "အခြေအနေအလိုက်" : "Status Breakdown"}</h2><span className={styles.mono}>{focusSummary ? `${statusTotal} ${t.total}` : "—"}</span></div><div className={styles.statusBar}>{focusSummary?.statuses.map(item => <span key={item.name} className={statusTone(item.name)} style={{ width: `${statusTotal ? item.value / statusTotal * 100 : 0}%` }} title={`${item.name}: ${item.value}`} />)}</div><div className={styles.legend}>{focusSummary?.statuses.length ? focusSummary.statuses.map(item => <span key={item.name}><i className={statusTone(item.name)} />{lang === "mm" && item.name === "Checked In" ? t.checkedIn : lang === "mm" && item.name === "Checked Out" ? t.checkedOut : item.name} ({item.value})</span>) : <span>{focusSummary ? t.noStatus : t.statusUnavailable}</span>}</div></div>
           </div>

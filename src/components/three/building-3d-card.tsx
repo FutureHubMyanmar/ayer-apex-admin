@@ -102,8 +102,8 @@ export function Building3DCard() {
             }}
             allowDeselect={false}
           />
-          <Button component={Link} href={href} variant="light" size="xs" h={38} color="#b0163f" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
-            <span style={{ color: "var(--mantine-color-apex-light-color, #b0163f)" }}>{t.open}</span>
+          <Button component={Link} href={href} variant="light" size="xs" h={38} color="apex" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
+            <span style={{ color: "var(--ayer-accent)" }}>{t.open}</span>
           </Button>
         </Group>
       </Group>
@@ -117,7 +117,7 @@ export function Building3DCard() {
           <Grid.Col span={{ base: 12, md: 8 }} miw={0}>
             <Box h={{ base: 360, md: 440 }} pos="relative">
                 {!visible || !sceneData || isLoading ? (
-                  <Center h="100%"><Loader color="#b0163f" /></Center>
+                  <Center h="100%"><Loader color="apex" /></Center>
                 ) : sceneData.floors.length === 0 && !(mode === "model" && sceneData.building.modelKind === "building") ? (
                   <Center h="100%"><Text c="dimmed" size="sm">{t.noFloors}</Text></Center>
                 ) : (
@@ -133,7 +133,7 @@ export function Building3DCard() {
                       <SegmentedControl pos="absolute" top={10} left={10} size="xs"
                         value={mode} onChange={(v) => setPreferredMode(v === "model" ? "model" : "blocks")}
                         data={[{ value: "blocks", label: t.blocks }, { value: "model", label: t.model }]}
-                        color="#b0163f"
+                        color="apex"
                       />
                     )}
                   </BuildingPreview>
@@ -179,7 +179,7 @@ export function Building3DCard() {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <Paper withBorder radius="md" p="xs" ta="center">
-      <Text className="dashboard-chart-value" c="#b0163f">{value}</Text>
+      <Text className="dashboard-chart-value" c="apex">{value}</Text>
       <Text size="xs" c="dimmed" fw={600}>{label}</Text>
     </Paper>
   );

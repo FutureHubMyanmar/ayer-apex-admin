@@ -80,10 +80,10 @@ export default function BuildingScene(props: Props) {
   const fallback = (
     <Center h="100%" p="md" bg="#eef3f8">
       <Stack gap="xs" align="center">
-        <Text size="sm" c="#014f86" ta="center" role="status">
+        <Text size="sm" c="apex" ta="center" role="status">
           {lang === "mm" ? "3D မြင်ကွင်းကို လောလောဆယ် ဖွင့်မရပါ။" : "The 3D preview is unavailable."}
         </Text>
-        <Button size="xs" color="#014f86" onClick={() => setAttempt((value) => value + 1)}>
+        <Button size="xs" color="apex" onClick={() => setAttempt((value) => value + 1)}>
           {lang === "mm" ? "3D ပြန်ဖွင့်ရန်" : "Retry 3D preview"}
         </Button>
       </Stack>
@@ -345,7 +345,7 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
           ref={labelRef}
           className="scene-floor-label"
           title={name}
-          style={{ fontSize: 11, fontWeight: 700, color: "#014F86", whiteSpace: "nowrap", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", background: "rgba(255,255,255,.9)", padding: "1px 6px", borderRadius: 4, boxShadow: "0 1px 2px rgba(0,0,0,.12)" }}
+          style={{ fontSize: 11, fontWeight: 700, color: "var(--ayer-accent)", whiteSpace: "nowrap", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", background: "rgba(255,255,255,.9)", padding: "1px 6px", borderRadius: 4, boxShadow: "0 1px 2px rgba(0,0,0,.12)" }}
         >
           {name}
         </div>
@@ -459,7 +459,7 @@ function PlacedBuilding({ group, x, reportWidth, reportMatch, ...props }: Props 
           : <BuildingContent {...props} data={data} onModelMatch={onMatch} />}
       </group>
       {group.scenes.length === 1 && <Html position={[0, -2, 0]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-        <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
+        <div style={{ fontSize: 12, fontWeight: 800, color: "var(--ayer-accent)", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
           {group.scenes[0].building.name}
         </div>
       </Html>}
@@ -689,7 +689,7 @@ function UnitBlock({
 function UnitNumberLabel({ unitNumber, position }: { unitNumber: string; position: [number, number, number] }) {
   return (
     <Html position={position} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-      <div role="tooltip" style={{ background: "#014F86", color: "white", padding: "4px 8px", borderRadius: 6, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+      <div role="tooltip" style={{ background: "var(--ayer-accent)", color: "white", padding: "4px 8px", borderRadius: 6, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
         {unitNumber}
       </div>
     </Html>
@@ -1072,7 +1072,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
       {showBuildingNames && authoredLayout && modeledTowers.map((tower) => {
         const center = tower.floors[0].bounds.getCenter(new THREE.Vector3());
         return <Html key={tower.key} position={[center.x, -2, center.z]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--ayer-accent)", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
             {tower.scene?.building.name ?? `Tower ${tower.key}`}
           </div>
         </Html>;
@@ -1081,7 +1081,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         const overlay = scene.building.modelOverlay ?? autoOverlay;
         return (
           <Html key={scene.building.id} position={[(overlay.left - overlay.right) * size.x * scale / 2, -2, (overlay.back - overlay.front) * size.z * scale / 2]} center zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#014F86", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>{scene.building.name}</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "var(--ayer-accent)", background: "rgba(255,255,255,.9)", padding: "3px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>{scene.building.name}</div>
           </Html>
         );
       })}

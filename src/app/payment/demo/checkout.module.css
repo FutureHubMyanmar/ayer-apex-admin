@@ -18,7 +18,7 @@
   min-height: calc(56px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 18px 0 10px;
   color: white;
-  background: linear-gradient(165deg,#aa133b,#990a33);
+  background: var(--ayer-primary-gradient);
   font-size: 22px;
 }
 .header button { display: grid; place-items: center; width: 44px; height: 44px; }
@@ -38,8 +38,8 @@
   width: fit-content;
   margin: 8px auto -6px;
   padding: 3px 10px;
-  background: #fce9ee;
-  color: #990a33;
+  background: var(--ayer-accent-tint);
+  color: var(--ayer-accent-hover);
   border-radius: 16px;
   font-size: 13px;
   font-weight: 600;
@@ -47,7 +47,7 @@
 .amount {
   display: grid;
   gap: 5px;
-  background: #fce9ee;
+  background: var(--ayer-accent-tint);
   margin: 20px -5px 24px;
   padding: 14px 4px;
   border-radius: 12px;
@@ -55,7 +55,7 @@
   font-size: clamp(16px,4.6vw,20px);
   overflow-wrap: anywhere;
 }
-.amount strong { color: #bd001c; font-size: clamp(28px,9.4vw,44px); letter-spacing: -.035em; line-height: 1.3; }
+.amount strong { color: var(--ayer-accent); font-size: clamp(28px,9.4vw,44px); letter-spacing: -.035em; line-height: 1.3; }
 .card h1 { font-size: clamp(23px,7.1vw,32px); line-height: 1.2; letter-spacing: -.035em; font-weight: 750; }
 .card label { display: block; margin: 21px 0 8px; font-size: 17px; font-weight: 500; }
 .input, .reference, .card .secondary {
@@ -67,14 +67,14 @@
   border: 1px solid #aeb4ce;
 }
 .input { gap: 12px; color: #60616a; }
-.input:focus-within { border-color: #ac0a30; box-shadow: 0 0 0 2px #aa12311a; }
+.input:focus-within { border-color: var(--ayer-accent); box-shadow: 0 0 0 2px var(--ayer-accent-tint); }
 .input input { width: 100%; min-width: 0; height: 44px; border: none; background: white; color: #111; outline: 0; }
 .input svg { flex: none; }
 .card .primary, .card .secondary { width: 100%; border-radius: 9px; min-height: 50px; font-size: 18px; font-weight: 600; justify-content: center; }
-.card .primary { display: block; margin-top: 26px; color: white; background: linear-gradient(110deg,#ad0024,#a60725); font-weight: 700; font-size: 19px; }
-.card .primary:active { background: #900521; }
+.card .primary { display: block; margin-top: 26px; color: white; background: var(--ayer-primary-gradient); font-weight: 700; font-size: 19px; }
+.card .primary:active { background: var(--ayer-accent-hover); }
 .card .secondary { margin-top: 16px; }
-.card .change { width: 100%; margin-top: 14px; font-size: 14px; color: #a60725; }
+.card .change { width: 100%; margin-top: 14px; font-size: 14px; color: var(--ayer-accent); }
 .result { text-align: center; }
 .check { width: 66px; height: 66px; display: grid; place-items: center; margin: -4px auto 12px; border-radius: 50%; color: #00b88a; background: #d6f6e7; }
 .result p, .help { margin-top: 9px; color: #50515b; }

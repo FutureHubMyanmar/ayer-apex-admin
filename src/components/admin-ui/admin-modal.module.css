@@ -7,7 +7,7 @@
 .content .header .close:hover { background: #f1f1f1; color: #1a1c1c; }
 .content .body:global(.mantine-Modal-body) { padding: 0; }
 .footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid #e2e2e2; background: rgb(246 246 246 / 60%); }
-.content :is(button, input):focus-visible { outline-color: #b0163f; }
+.content :is(button, input):focus-visible { outline-color: var(--ayer-accent); }
 .content:lang(my) .titleText { line-height: 32px; }
 .content:lang(my) .subtitle { line-height: 21px; }
 @media (max-width: 400px) {

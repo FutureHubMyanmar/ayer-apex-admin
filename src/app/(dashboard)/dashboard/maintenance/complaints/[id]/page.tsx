@@ -72,13 +72,13 @@ export default function ComplaintDetailPage() {
       breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
         { label: "Complaints", href: "/dashboard/maintenance/complaints" }, { label: complaint.code ?? id }]}
       actions={<>
-        <Button color="#b0163f" radius="md" disabled={complaint.status !== "Pending"} loading={busy === "In Progress"} onClick={() => update({ status: "In Progress" })}>
+        <Button data-page-action="edit" color="apex" radius="md" disabled={complaint.status !== "Pending"} loading={busy === "In Progress"} onClick={() => update({ status: "In Progress" })}>
           {t.investigate}
         </Button>
-        <Button color="green" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Resolved"} onClick={() => update({ status: "Resolved" })}>
+        <Button data-page-action="edit" color="green" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Resolved"} onClick={() => update({ status: "Resolved" })}>
           {t.resolve}
         </Button>
-        <Button variant="outline" color="red" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Closed"} onClick={() => update({ status: "Closed" }, { confirm: "Close this complaint without resolving it?" })}>
+        <Button data-page-action="reject" variant="outline" color="red" radius="md" disabled={["Resolved", "Closed"].includes(complaint.status)} loading={busy === "Closed"} onClick={() => update({ status: "Closed" }, { confirm: "Close this complaint without resolving it?" })}>
           {t.reject}
         </Button>
       </>}
@@ -106,7 +106,7 @@ export default function ComplaintDetailPage() {
         />
         <Button
           leftSection={<IconSend size={16} />}
-          color="#b0163f"
+          color="apex"
           disabled={!response.trim() || response === (complaint.response ?? "")}
           loading={busy !== null && busy !== "Resolved" && busy !== "Closed"}
           onClick={() =>

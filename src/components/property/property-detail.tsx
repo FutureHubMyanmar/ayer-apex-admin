@@ -30,7 +30,7 @@ export function PropertyDetail({ resource, item, label, actions, title, ...props
     { label },
   ]} title={title ?? name + " Details"} actions={<>
     {actions}
-    <EditRecordButton resource={resource} row={item} variant="light" color="#b0163f" leftSection={<IconEdit size={16} />}>Edit {name}</EditRecordButton>
+    <EditRecordButton resource={resource} row={item} variant="light" color="apex" leftSection={<IconEdit size={16} />}>Edit {name}</EditRecordButton>
   </>} />;
 }
 

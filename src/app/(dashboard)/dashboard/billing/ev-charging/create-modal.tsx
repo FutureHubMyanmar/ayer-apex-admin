@@ -72,7 +72,7 @@ export function EvChargingForm({ bill, onClose }: { bill?: Bill; onClose: () => 
       </SimpleGrid>
       <Group justify="flex-end" mt="md">
         <Button {...cancelButtonProps} type="button" onClick={close} disabled={mutation.isPending}>Cancel</Button>
-        <Button {...(bill ? saveButtonProps : createButtonProps)} color="#b0163f" type="submit" loading={mutation.isPending}>
+        <Button data-page-action="create" {...(bill ? saveButtonProps : createButtonProps)} color="apex" type="submit" loading={mutation.isPending}>
           {bill ? "Save Changes" : "Create"}
         </Button>
       </Group>

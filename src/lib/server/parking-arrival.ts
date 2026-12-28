@@ -1,19 +1,14 @@
+import { activeEmployeeRole, employeeRoleWhere } from "@/lib/server/employee-role";
 import { nextCode } from "./codes";
 import type { Tx } from "./resources/types";
 import { HttpError } from "./session";
 import { taskAssignedTo } from "./service-workflow";
 import { isVipParkingImage } from "./vip-recognition";
 
-type ParkingStaff = {
-  id: string;
-  name: string;
-  status: string;
-  staffType: { name: string; status: string } | null;
-};
+type ParkingStaff = Parameters<typeof activeEmployeeRole>[0] & { id: string; name: string };
 
 export function isParkingStaff(staff: ParkingStaff) {
-  return staff.status === "Active" && staff.staffType?.status === "Active" &&
-    staff.staffType.name.trim().toLowerCase() === "parking";
+  return activeEmployeeRole(staff)?.name.trim().toLowerCase() === "parking";
 }
 
 // The old mobile URL and response keys stay stable. Parking has its own lifecycle.
@@ -50,7 +45,7 @@ export async function updateParkingTask(tx: Tx, staff: ParkingStaff, id: string,
   if (task.staffId) assigned.push(task.staffId);
   const peers = await tx.staff.findMany({
     where: { id: { in: assigned, not: staff.id }, status: "Active",
-      staffType: { is: { name: { equals: "Parking", mode: "insensitive" }, status: "Active" } } },
+      ...employeeRoleWhere({ equals: "Parking", mode: "insensitive" }) },
     select: { id: true }, orderBy: { id: "asc" },
   });
   const title = "Parking · Done";

@@ -53,11 +53,11 @@ export const adminForms: Record<string, ResourceForm> = {
     title: "Employee",
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "email", label: "Email", type: "email" },
+      { name: "email", label: "Login Email", type: "email", required: true },
       { name: "phone", label: "Phone", type: "text" },
-      { name: "mobilePassword", label: "Mobile Password", type: "password", required: true, placeholder: "At least 6 characters" },
-      { name: "staffTypeId", label: "Staff Type", type: "relation", resource: "staff-types" },
-      { name: "position", label: "Position / Role", type: "text" },
+      { name: "mobilePassword", label: "Login Password", type: "password", required: true, placeholder: "At least 6 characters" },
+      { name: "roleId", label: "Role", type: "relation", resource: "roles", required: true },
+      { name: "position", label: "Position", type: "text" },
       { name: "department", label: "Department", type: "select", options: ["Management", "Security", "Maintenance", "Cleaning", "Front Desk", "Finance"] },
       { name: "joinDate", label: "Join Date", type: "date" },
       { name: "status", label: "Status", type: "select", options: ["Active", "On Leave", "Inactive", "Resigned"], default: "Active" },
@@ -118,6 +118,7 @@ export const adminForms: Record<string, ResourceForm> = {
     title: "Role",
     fields: [
       { name: "name", label: "Role Name", type: "text", required: true },
+      { name: "profileKind", label: "Profile created with new users", type: "select", options: ["Automatic", "User", "Resident", "Employee"], default: "Automatic", required: true },
       { name: "status", label: "Status", type: "select", options: ["Active", "Inactive"], default: "Active" },
       { name: "description", label: "Description", type: "textarea", span: 12 },
       { name: "permissions", label: "Permissions", type: "tags", options: PERMISSIONS, span: 12, default: [] },

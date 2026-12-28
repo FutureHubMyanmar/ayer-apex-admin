@@ -64,7 +64,7 @@
 .presentation button:focus-visible { outline: 2px solid #bc8238; }
 
 .presentation[data-dashboard="true"] {
-  --plan-outline: #b0163f;
+  --plan-outline: var(--ayer-accent);
   background: #f6f6f6;
   color: #1a1c1c;
 }
@@ -75,13 +75,13 @@
 }
 
 .presentation[data-dashboard="true"] :is(button:hover, select) {
-  background: #ffeced;
-  color: #921235;
+  background: var(--ayer-accent-tint);
+  color: var(--ayer-accent-hover);
 }
 
 .presentation[data-dashboard="true"] button[aria-pressed="true"] {
-  background: #b0163f;
+  background: var(--ayer-accent);
   color: #fff;
 }
 
-.presentation[data-dashboard="true"] button:focus-visible { outline-color: #b0163f; }
+.presentation[data-dashboard="true"] button:focus-visible { outline-color: var(--ayer-accent); }

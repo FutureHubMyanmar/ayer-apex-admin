@@ -28,7 +28,7 @@ export async function agingDetails(session: Session, input: Record<string, strin
   const opts = options.parse(input);
   const asOf = appDayjs(opts.asOf);
   const now = appDayjs();
-  const { tower, end, until } = await reportScope(session, input, asOf.isBefore(now) ? asOf : now);
+  const { tower, end, until,scope } = await reportScope(session, input, asOf.isBefore(now) ? asOf : now);
   const group = agingBands.find(b => b.id === opts.band);
   const range = !group ? Prisma.empty : group.id === "undated" ? Prisma.sql`AND age IS NULL` :
     Prisma.sql`${group.min == null ? Prisma.empty : Prisma.sql`AND age >= ${group.min}`}
@@ -36,7 +36,7 @@ export async function agingDetails(session: Session, input: Record<string, strin
 
   // Filter balances before looking up invoice lines. A mixed invoice stays one receivable.
   const [result] = await prisma.$queryRaw<{ total: number; outstanding: number; rows: AgingBill[] }[]>`
-    WITH ${billingLedger(until, tower, "")}, unpaid AS (
+    WITH ${billingLedger(until, tower, "",scope)}, unpaid AS (
       SELECT *, ${end}::date - ("dueDate" + interval '06:30')::date AS age
       FROM balances WHERE remaining > 0
     ), candidates AS (

@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getFormatCtx, getResource, serializeRow } from "@/lib/server/crud";
@@ -7,8 +8,9 @@ import { requireSession, HttpError } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
-async function staffContext() {
+async function staffContext(edit = false) {
   const session = await requireSession();
+  if (edit) assertPageAction(session, "work-orders", "edit");
   if (!canReadServices(session) || canManageServices(session)) throw new HttpError(403, "Assigned staff access required");
   const staff = await prisma.staff.findUnique({ where: { userId: session.user.id } });
   if (!staff || staff.status !== "Active") throw new HttpError(403, "Your account is not linked to a Staff profile");
@@ -34,7 +36,7 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   try {
-    const staff = await staffContext();
+    const staff = await staffContext(true);
     const body = await req.json();
     if (!body.id || !["In Progress", "Completed"].includes(body.status)) {
       throw new HttpError(400, "A request id and a valid status are required");

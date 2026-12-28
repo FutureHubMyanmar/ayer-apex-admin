@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +27,7 @@ export const dynamic = "force-dynamic";
 /** Download a full JSON backup of every table. */
 export const GET = handle(async (req: Request) => {
   const session = await requireSession(ADMIN_ROLES);
+  assertPageAction(session, "backup", "export");
   const data: Record<string, unknown[]> = {};
   for (const model of MODELS) {
     const rows = await db[model].findMany();
@@ -45,6 +47,7 @@ export const GET = handle(async (req: Request) => {
 /** Restore from a backup file. Replaces ALL current data. */
 export const POST = handle(async (req: Request) => {
   const session = await requireSession(ADMIN_ROLES);
+  assertPageAction(session, "backup", "edit");
   const backup = await req.json().catch(() => null);
   // "sky-heaven" = backups made while the product was briefly named Sky Heaven
   if (!["sky-haven", "sky-heaven"].includes(backup?.app) || !backup?.data) throw new HttpError(400, "This is not an Ayer Apex backup file");

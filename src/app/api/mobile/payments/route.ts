@@ -1,3 +1,4 @@
+import {mobileDomainWrite, residentModuleRows } from "@/lib/server/native-modules";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -33,13 +34,13 @@ export const POST = handle(async (req: Request) => {
   if (!input.reference && !(receipt instanceof File)) throw new HttpError(400, "Enter the transaction number or attach the payment screenshot");
   if (receipt instanceof File && receipt.size > MAX_RECEIPT) throw new HttpError(413, "Screenshot is larger than 10 MB");
 
-  const bill = await findUnitBill(unitId, input.kind, input.billId);
+  const bill = await findUnitBill(unitId, input.kind, input.billId,resident);
   const link = input.kind === "invoice" ? { invoiceId: bill.id } : input.kind === "maintenance-fee" ? { maintenanceFeeId: bill.id } : { utilityBillId: bill.id };
   if (await prisma.payment.findFirst({ where: { ...link, status: "Pending" } })) {
     throw new HttpError(409, "A payment for this bill is already waiting for confirmation");
   }
   const method = await prisma.paymentMethod.findFirst({ where: { id: input.paymentMethodId, status: "Active", code: { not: "DEMO-PORTAL" } } });
-  if (!method) throw new HttpError(400, "Choose a payment method");
+  if (!method || !(await residentModuleRows("payment-methods",resident,[method],["name","type","account"])).length) throw new HttpError(400, "Choose a payment method");
 
   // Outstanding balance: invoices can be part-paid, other bills are all-or-nothing
   let amount = num(bill.amount);
@@ -56,7 +57,7 @@ export const POST = handle(async (req: Request) => {
             select: { id: true },
           })
         : null;
-    return tx.payment.create({
+    const saved=await tx.payment.create({
       data: {
         code: await nextCode(tx, PAYMENT_CODE_PREFIX),
         ...link,
@@ -70,6 +71,8 @@ export const POST = handle(async (req: Request) => {
         status: "Pending",
       },
     });
+    await mobileDomainWrite(tx,"payments",{...resident,department:null},saved,"create",["payment-method-id",...(input.reference?["reference"]:[]),...(input.note?["note"]:[])]);
+    return saved;
   });
 
   return NextResponse.json({ id: payment.id, code: payment.code, status: payment.status }, { status: 201 });

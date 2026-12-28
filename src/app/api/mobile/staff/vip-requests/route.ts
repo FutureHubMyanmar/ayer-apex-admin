@@ -1,3 +1,5 @@
+import {mobileModuleWhere,mobileDomainWrite} from "@/lib/server/native-modules";
+import {staffModuleActor} from "@/lib/server/mobile-auth";
 import { visitorNameFromImage } from "@/lib/server/vip-recognition";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -14,8 +16,9 @@ export const GET = handle(async (req: Request) => {
   const { staff } = await requireStaff(req);
   const parking = isParkingStaff(staff);
   if (!parking && !isVipStaff(staff)) return NextResponse.json([]);
+  const visible=parking?undefined:await mobileModuleWhere("work-orders",staffModuleActor(staff));
   const tasks = await prisma.workOrder.findMany({
-    where: parking ? { ...taskAssignedTo(staff.id), parkingId: { not: null } } : { vipId: { not: null } },
+    where: parking ? { ...taskAssignedTo(staff.id), parkingId: { not: null } } : {id:visible,vipId: { not: null } },
     include: {
       parking: { select: { code: true, arrivedAt: true, plateNumber: true } },
       vip: { include: { unit: true, visitorImage: { select: { fileName: true } },
@@ -52,10 +55,12 @@ export const PATCH = handle(async (req: Request) => {
     if (isParkingStaff(staff)) return updateParkingTask(tx, staff, input.id, input.status);
     if (!isVipStaff(staff)) throw new HttpError(403, "VIP access required");
     const task = await tx.workOrder.findFirst({
-      where: { id: input.id, ...taskAssignedTo(staff.id), vipId: { not: null } }, select: { id: true },
+      where: { id: input.id, ...taskAssignedTo(staff.id), vipId: { not: null } }, include:{assignees:{select:{staffId:true}}},
     });
     if (!task) throw new HttpError(404, "VIP request not found");
-    const result = await updateStaffTask(tx, staff.id, task.id, input.status === "Done" ? "Completed" : input.status);
+    const target=input.status==="Done"?"Completed":input.status;
+    const patch=await mobileDomainWrite(tx,"work-orders",staffModuleActor(staff),task,task.status===target?"edit":"transition",[],target);
+    const result=await updateStaffTask(tx,staff.id,task.id,target,undefined,patch);
     return { result, bill: null };
   });
   return NextResponse.json({ id: updated.id, status: updated.status,

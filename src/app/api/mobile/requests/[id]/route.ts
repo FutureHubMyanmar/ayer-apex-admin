@@ -1,3 +1,5 @@
+import {mobileDomainWrite,mobileModuleWhere} from "@/lib/server/native-modules";
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -47,6 +49,9 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
       },
     });
     if (!existing) throw new HttpError(404, "Service request not found");
+    const actor={...resident,department:null};
+    const transitionPatch=await mobileDomainWrite(tx,"maintenance-requests",actor,existing,"transition",[],rework?"Rework Requested":"Completed");
+
     if (existing.status === "Completed") {
       throw new HttpError(400, "This service request is already closed");
     }
@@ -68,16 +73,19 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
         },
       });
       if (!task) throw new HttpError(400, "Select a completed task from this request");
-      await tx.workOrder.create({ data: {
+      const visibleTasks=await mobileModuleWhere("work-orders",actor,tx);
+      if(visibleTasks && !visibleTasks.in.includes(task.id)) throw new HttpError(403,"Record access denied");
+      const followup=await tx.workOrder.create({ data: {
         code: await nextCode(tx, "WO"), requestId: existing.id, followUpOfId: task.id,
         category: task.category, priority: task.priority, location: task.location,
         task: residentReworkTitle(task.code, review.reason), complaintReason: review.reason, status: "Pending",
       } });
+      await mobileDomainWrite(tx,"work-orders",actor,followup,"create",["task","complaint-reason"]);
     }
 
     const saved = await tx.maintenanceRequest.update({
       where: { id: existing.id },
-      data: { status: rework ? "Rework Requested" : "Completed" },
+      data: {...transitionPatch, status: rework ? "Rework Requested" : "Completed" },
     });
 
     const now = new Date();
@@ -97,10 +105,7 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
       tx.staff.findMany({
         where: {
           status: "Active",
-          OR: [
-            { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
-            { position: { contains: "manager", mode: "insensitive" } },
-          ],
+          ...employeeRoleWhere({ equals: "Manager", mode: "insensitive" }),
         },
         select: { id: true },
       }),
@@ -241,6 +246,8 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
       },
     });
     if (!existing) throw new HttpError(404, "Service request not found");
+    const transitionPatch=await mobileDomainWrite(tx,"maintenance-requests",{...resident,department:null},existing,"transition",[],"Cancelled");
+
     if (["Completed", "Cancelled", "Declined"].includes(existing.status)) {
       throw new HttpError(400, "This service request can no longer be cancelled");
     }
@@ -250,7 +257,7 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
 
     const saved = await tx.maintenanceRequest.update({
       where: { id: existing.id },
-      data: { status: "Cancelled" },
+      data: {...transitionPatch,status:"Cancelled"},
     });
 
     const openTasks = existing.workOrders.filter(
@@ -293,10 +300,7 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
       tx.staff.findMany({
         where: {
           status: "Active",
-          OR: [
-            { staffType: { is: { status: "Active", name: { contains: "manager", mode: "insensitive" } } } },
-            { position: { contains: "manager", mode: "insensitive" } },
-          ],
+          ...employeeRoleWhere({ equals: "Manager", mode: "insensitive" }),
         },
         select: { id: true },
       }),

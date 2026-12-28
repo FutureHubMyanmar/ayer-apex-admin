@@ -197,7 +197,7 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
       action={<Group gap="xs">
             {!fixedScope && <SegmentedControl
               size="xs"
-              color={solidScope ? "#b0163f" : undefined}
+              color={solidScope ? "var(--ayer-accent)" : undefined}
               classNames={solidScope ? undefined : { indicator: styles.scopeIndicator, label: styles.scopeLabel }}
               role="radiogroup"
               aria-label={t.scope}

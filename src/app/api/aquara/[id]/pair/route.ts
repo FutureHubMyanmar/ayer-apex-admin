@@ -1,10 +1,12 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError } from "@/lib/server/session";
 import { pairingSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
 import { pairingJobFor, startPairingJob } from "@/lib/server/aquara/matter-jobs";
 
 export const POST = handle(async (request: Request, { params }: { params: { id: string } }) => {
-  await requireAquaraAdmin();
+  const session = await requireAquaraAdmin();
+  assertPageAction(session, "aquara", "edit");
   const { setupCode } = pairingSchema.parse(await request.json());
   return Response.json(await startPairingJob(prisma, params.id, setupCode), { status: 202 });
 });

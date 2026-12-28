@@ -69,8 +69,8 @@ export function DataTableColumnVisibilityControl<Row>({
     </Popover.Target>
     <Popover.Dropdown className={styles.columnsDropdown}>
       <div className={styles.columnsTitle}>{labels.title}</div>
-      {serialNumber && <Checkbox className={styles.columnOption} size="xs" color="#b0163f" label={serialNumber.label} checked={showSerial} onChange={() => visibility.toggle(SERIAL_COLUMN_KEY)} />}
-      {columns.map((column) => <Checkbox key={column.key} className={styles.columnOption} size="xs" color="#b0163f" label={column.label}
+      {serialNumber && <Checkbox className={styles.columnOption} size="xs" color="apex" label={serialNumber.label} checked={showSerial} onChange={() => visibility.toggle(SERIAL_COLUMN_KEY)} />}
+      {columns.map((column) => <Checkbox key={column.key} className={styles.columnOption} size="xs" color="apex" label={column.label}
         checked={visibility.isVisible(column.key)} disabled={visibility.isVisible(column.key) && shownColumns.length <= 1} onChange={() => visibility.toggle(column.key)} />)}
       {shownColumns.length <= 1 && <div className={styles.columnsHint}>{labels.minimumOne ?? defaultVisibilityLabels.minimumOne}</div>}
       <Button type="button" variant="subtle" className={styles.showAll} onClick={visibility.showAll}>{labels.showAll}</Button>
@@ -188,7 +188,7 @@ export function ResponsiveDataTable<Row>({
           </select>
         </label>}
         {pagination && <Pagination role="navigation" aria-label={pagination.label} total={Math.max(1, pagination.totalPages)} value={pagination.page} onChange={pagination.onChange}
-          size="sm" gap={4} color="#b0163f" radius="sm" classNames={{ control: styles.pageControl }}
+          size="sm" gap={4} color="apex" radius="sm" classNames={{ control: styles.pageControl }}
           getControlProps={(control) => control === "previous" ? { "aria-label": pagination.previousLabel } : control === "next" ? { "aria-label": pagination.nextLabel } : {}}
           getItemProps={(number) => ({ "aria-label": pagination.pageLabel(number) })} />}
       </div>}

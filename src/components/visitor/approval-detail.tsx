@@ -126,7 +126,7 @@ export function ApprovalDetail({ id }: { id: string }) {
     setRejectError("");
     if (await decide("Rejected")) setConfirmReject(false);
   };
-  const approveButton = status === "Pending" ? <Button className={styles.primaryButton} leftSection={<IconCircleCheck size={18} />}
+  const approveButton = status === "Pending" ? <Button data-page-action="approve" className={styles.primaryButton} leftSection={<IconCircleCheck size={18} />}
     loading={update.isPending && !confirmReject} disabled={update.isPending && confirmReject} onClick={() => void decide("Approved")}>{t.approve}</Button> : null;
   const eventTitle: Record<ApprovalEvent["kind"], string> = { created: t.createdEvent, requested: t.requestedEvent };
 
@@ -155,7 +155,7 @@ export function ApprovalDetail({ id }: { id: string }) {
       {(hasInformation || code || status === "Pending") && <SectionCard variant="detail" headingId="approval-information-title" title={t.information} icon={<IconUser size={18} />} iconTone="pink"
         actions={<>
             {code && <Button variant="default" size="xs" leftSection={<IconCopy size={16} />} onClick={() => void copy(code)}>{t.copyId}</Button>}
-            {status === "Pending" && <Button variant="light" color="red" size="xs" leftSection={<IconX size={16} />}
+            {status === "Pending" && <Button data-page-action="reject" variant="light" color="red" size="xs" leftSection={<IconX size={16} />}
               disabled={update.isPending} onClick={() => { setRejectError(""); setConfirmReject(true); }}>{t.reject}</Button>}
           </>}>
         <dl className={styles.fields}>
@@ -184,7 +184,7 @@ export function ApprovalDetail({ id }: { id: string }) {
       <div className={sharedStyles.confirmBody}><p>{t.rejectMessage}</p>{rejectError && <p className={sharedStyles.confirmError} role="alert">{rejectError}</p>}</div>
       <AdminModalFooter className={sharedStyles.confirmFooter}>
         <Button type="button" variant="default" className={sharedStyles.confirmCancel} disabled={update.isPending} onClick={() => setConfirmReject(false)}>{t.cancel}</Button>
-        <Button type="button" className={sharedStyles.confirmAction} loading={update.isPending} onClick={() => void reject()}>{t.reject}</Button>
+        <Button data-page-action="reject" type="button" className={sharedStyles.confirmAction} loading={update.isPending} onClick={() => void reject()}>{t.reject}</Button>
       </AdminModalFooter>
     </AdminModal>
   </div>;

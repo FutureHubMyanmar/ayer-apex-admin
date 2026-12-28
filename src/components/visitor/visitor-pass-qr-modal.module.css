@@ -27,7 +27,7 @@
 .footer .utilityButton, .footer .reactivateButton { height: 36px; min-height: 36px; padding: 8px 12px; border-radius: 8px; font: 600 14px/20px var(--ayer-ui-font); letter-spacing: .1px; }
 .footer .utilityButton { border: 1px solid #e2e2e2; background: white; color: #1a1c1c; }
 .footer .utilityButton:hover { background: #f1f1f1; color: #1a1c1c; }
-.footer .reactivateButton, .footer .reactivateButton:hover { padding-inline: 16px; border: 0; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; }
+.footer .reactivateButton, .footer .reactivateButton:hover { padding-inline: 16px; border: 0; background: var(--ayer-primary-gradient); color: white; }
 .footer .reactivateButton:hover { opacity: .95; }
 .utilityButton :global(.mantine-Button-section), .reactivateButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
 .status:lang(my), .metadata dt:lang(my), .notice p:lang(my) { line-height: 21px; }

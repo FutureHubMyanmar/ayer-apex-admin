@@ -176,8 +176,8 @@ export default function VisitorRegistrationDetailPage() {
     }
   };
   const actionButtons = <>
-    <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} variant="default" leftSection={<IconUserPlus size={18} />}>{t.create}</Button>
-    <Button component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(id)}/edit`} className={styles.editButton} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
+    <Button data-page-action="create" component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} variant="default" leftSection={<IconUserPlus size={18} />}>{t.create}</Button>
+    <Button data-page-action="edit" component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(id)}/edit`} className={styles.editButton} variant="default" leftSection={<IconEdit size={18} />}>{t.edit}</Button>
     {status && (!doorQr || canRevoke) && <Button className={styles.primaryButton} leftSection={canRevoke ? <IconX size={18} /> : <IconRefresh size={18} />}
       loading={update.isPending} onClick={onStatusAction}>{canRevoke ? t.revoke : t.reactivate}</Button>}
   </>;

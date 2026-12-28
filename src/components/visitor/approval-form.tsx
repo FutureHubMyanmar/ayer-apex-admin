@@ -14,6 +14,8 @@ import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useTranslation } from "@/hooks/useTranslation";
 import { approvalDraftFromRecord, approvalFormSchema, approvalGates, emptyApprovalDraft, restoreApprovalDraft, type ApprovalDraft } from "@/lib/admin-ui/approval-form";
+import { usePageActions } from "@/components/dashboard/page-action-scope";
+import { decisionAction } from "@/lib/page-actions";
 import { APPROVAL_PATH, APPROVAL_STATUSES, approvalReturnHref } from "@/lib/admin-ui/visitor-approval-nav";
 import { api, ApiError } from "@/lib/client/api";
 import { useResourceItem, type Option, type ResourceRow } from "@/lib/client/use-resource";
@@ -91,6 +93,7 @@ export function ApprovalForm({ userId, edit }: { userId: string; edit?: { id: st
   const storageKey = edit ? `sky-haven:approval-edit:v1:${userId}:${edit.id}` : `sky-haven:approval-create:v1:${userId}`;
   const initialRef = useRef(edit?.initial);
   const baselineRef = useRef<ApprovalDraft | null>(null);
+  const canAct = usePageActions("visitor-approvals");
   const [draft, setDraft] = useState(() => edit?.initial ?? emptyApprovalDraft(new Date(0)));
   const draftRef = useRef(draft);
   const [listHref, setListHref] = useState(APPROVAL_PATH);
@@ -162,7 +165,10 @@ export function ApprovalForm({ userId, edit }: { userId: string; edit?: { id: st
   const inputClasses = { label: styles.inputLabel, input: styles.input, description: styles.description, error: styles.inputError, required: styles.required, section: styles.inputSection };
   const selectClasses = { ...inputClasses, dropdown: styles.dropdown, option: styles.option };
   const disabled = !ready || save.isPending || save.isSuccess;
-  const statusOptions = APPROVAL_STATUSES.map((status) => ({ value: status, label: approvalStatusLabel(status, lang) }));
+  const statusOptions = APPROVAL_STATUSES.filter(status => {
+    const decision = decisionAction("visitor-approvals", { status }, edit?.initial.status);
+    return !decision || canAct(decision);
+  }).map((status) => ({ value: status, label: approvalStatusLabel(status, lang) }));
   if (edit && draft.status && !APPROVAL_STATUSES.some((status) => status === draft.status)) statusOptions.push({ value: draft.status as (typeof APPROVAL_STATUSES)[number], label: draft.status });
   const gateOptions: string[] = [...approvalGates];
   if (edit && draft.gate && !gateOptions.includes(draft.gate)) gateOptions.push(draft.gate);
@@ -271,7 +277,7 @@ export function ApprovalForm({ userId, edit }: { userId: string; edit?: { id: st
     <div className={styles.actionBar}><div>
       {hasDraft && !storageFailed && <span className={styles.draftStatus} role="status"><IconCircleCheck size={16} aria-hidden="true" />{t.draftSaved}</span>}
       <Button type="button" onClick={() => hasDraft || hasChanges ? setConfirmDiscard(true) : discard()} disabled={disabled} variant="default" className={styles.cancelButton} leftSection={<IconX size={18} />}>{hasDraft || hasChanges ? t.cancelDraft : t.cancel}</Button>
-      <Button type="submit" form="approval-form" className={styles.createButton} leftSection={edit ? <IconEdit size={18} /> : <IconUserPlus size={18} />}
+      <Button data-page-action={edit ? "edit" : "create"} type="submit" form="approval-form" className={styles.createButton} leftSection={edit ? <IconEdit size={18} /> : <IconUserPlus size={18} />}
         loading={save.isPending} disabled={!ready || units.isPending || units.isError || save.isSuccess}>{edit ? t.save : t.create}</Button>
     </div></div>
     <ConfirmDeleteModal opened={confirmDiscard} onClose={() => setConfirmDiscard(false)} onConfirm={discard}

@@ -16,6 +16,7 @@ import { VisitorDetailLayout } from "./visitor-detail-layout";
 import { HIDDEN, label, renderValue } from "./record-view-modal";
 import { isAmenityBookingResource } from "@/lib/amenity-calendar";
 import { BookingStatusBadge } from "./booking-status";
+import { RoleModulePermissions } from "./role-module-permissions";
 
 const names: Record<string, string> = {
   "access-logs": "Access Log", attendance: "Attendance", shifts: "Shift",
@@ -109,6 +110,7 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
   const keys = booking ? ["date", "session", "guests", "status"] : highlights[resource] ?? ["code", "count", "status"];
   const caption = (key: string) => key === "count" ? relation?.title ?? "Count" : labels[key] ?? label(key);
   const skip = new Set([...HIDDEN, "fileUrl", "image", "logo", ...(booking ? ["organizer", "datetime", "eventDate"] : []),
+    ...(resource === "roles" ? ["permissions"] : []),
     ...(resource === "shifts" || resource === "attendance" ? ["time"] : []),
     ...(booking && resource !== "gym-bookings" ? ["trainer"] : [])]);
   const image = resource === "amenities" ? row.image : resource === "payment-methods" ? row.logo : null;
@@ -119,7 +121,7 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
       actions={<>
         {resource === "amenities" && <BookFacilityButton name={row.title} icon={row.icon}>Book facility</BookFacilityButton>}
         {!readOnly && resource !== "access-logs" && !!forms[resource]?.fields.length &&
-          <Button component={Link} href={editLink} color="#b0163f" variant="light" leftSection={<IconEdit size={16} />}>Edit {title}</Button>}
+          <Button data-page-action="edit" component={Link} href={editLink} color="apex" variant="light" leftSection={<IconEdit size={16} />}>Edit {title}</Button>}
       </>}
       cards={keys.filter(key => row[key] != null).map(key => ({ metric: showCardIcons ? key : undefined, label: caption(key),
         value: booking && key === "status" ? <BookingStatusBadge status={row.status} />
@@ -130,6 +132,7 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
         <Fields entries={Object.keys(row).filter(key => !skip.has(key) && row[key] !== undefined)
           .map(key => [caption(key), fieldValue(key, row, resource, back)])} />
       </SectionCard>
+      {resource === "roles" && <RoleModulePermissions role={row.name} hidden={row._raw.hiddenSidebar} value={Array.isArray(row.permissions) ? row.permissions : []} />}
     </DetailPanels>
   </VisitorDetailLayout>;
 }

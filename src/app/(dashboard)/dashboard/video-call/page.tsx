@@ -60,7 +60,7 @@ export default function VideoCallPage() {
     <Stack gap="xl">
       <VisitorBreadcrumb title="Video Communication" />
       <Stack gap={0}>
-        <Title order={2} c="#b0163f">Video Communication</Title>
+        <Title order={2} c="apex">Video Communication</Title>
         <Text c="dimmed" size="sm">Connect with residents or staff via secure video and audio calls.</Text>
       </Stack>
 
@@ -125,7 +125,7 @@ export default function VideoCallPage() {
                   href={tel ? `tel:${tel}` : undefined}
                   disabled={!tel}
                   variant="light"
-                  color="#b0163f"
+                  color="apex"
                   size="lg"
                   radius="md"
                   leftSection={<IconPhone size={20} />}

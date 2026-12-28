@@ -4,8 +4,8 @@
 .heading > div { min-width: 0; }
 .heading h1 { margin: 0; font: 600 28px/36px var(--ayer-ui-font); letter-spacing: -.5px; overflow-wrap: anywhere; }
 .heading p { color: #5d5f5f; font: 400 14px/20px var(--ayer-ui-font); }
-.heading .createButton { height: 36px; min-height: 36px; flex-shrink: 0; padding: 8px 16px; border: 0; border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: white; font: 600 14px/20px var(--ayer-ui-font); white-space: nowrap; }
-.heading .createButton:hover { background: linear-gradient(90deg, #ce214b, #b0163f); color: white; opacity: .95; }
+.heading .createButton { height: 36px; min-height: 36px; flex-shrink: 0; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--ayer-primary-gradient); color: white; font: 600 14px/20px var(--ayer-ui-font); white-space: nowrap; }
+.heading .createButton:hover { background: var(--ayer-primary-gradient); color: white; opacity: .95; }
 .createButton :global(.mantine-Button-section) { margin-inline-end: 6px; }
 @media (max-width: 767px) { .heading h1 { font-size: 28px; line-height: 36px; } }
 

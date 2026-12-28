@@ -1,6 +1,7 @@
 "use client";
 
 import { SettingsForm } from "@/components/settings/settings-form";
+import { brandFonts } from "@/lib/branding";
 
 export default function CompanyProfilePage() {
   return (
@@ -14,7 +15,9 @@ export default function CompanyProfilePage() {
         { name: "email", label: "Email", type: "text" },
         { name: "phone", label: "Phone", type: "text" },
         { name: "website", label: "Website", type: "text" },
-        { name: "logoUrl", label: "Logo URL", type: "text" },
+        { name: "logoUrl", label: "Company logo", type: "logo" },
+        { name: "primaryColor", label: "Primary color", type: "color", default: "#b0163f" },
+        { name: "fontFamily", label: "Interface font", type: "select", options: [...brandFonts], default: "Default" },
         { name: "address", label: "Address", type: "textarea" },
       ]}
     />

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageActions } from "@/components/dashboard/page-action-scope";
 import { ListExportButtons } from "./list-export-buttons";
 import { ExportSelectionProvider } from "./export-selection";
 import type { ListSource } from "@/lib/client/list-export";
@@ -41,6 +42,8 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
   const { filterOpen: filtersOpen, setFilterOpen: setFiltersOpen, searchOpen, setSearchOpen } =
     useTablePanels(defaultSearchOpen, defaultFiltersOpen);
   const [columns, setColumns] = useState<{ index: number; label: string }[]>([]);
+  const allowed = usePageActions();
+  const canExport = showExport && allowed("export");
   const pathname = usePathname();
   const { lang } = useTranslation();
   const [comfortable, setComfortable] = useState(false);
@@ -61,13 +64,13 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
     }));
   };
 
-  return <ExportSelectionProvider enabled={showExport}><ResourceListFilterContext.Provider value={filtersOpen}>
+  return <ExportSelectionProvider enabled={canExport}><ResourceListFilterContext.Provider value={filtersOpen}>
     <Paper data-density={comfortable ? "comfortable" : "compact"} ref={panelRef} className={`${styles.panel} dashboard-resource-list`} withBorder shadow="sm" radius="md" id={id}>
       <Group className={styles.toolbar} data-with-middle={filterTabs ? true : undefined} justify="space-between" wrap="wrap">
         <div className={`${styles.title} dashboard-heading`}>{title}{subtitle && <Text size="xs" c="dimmed">{subtitle}</Text>}</div>
         {filterTabs && <StatusTabs {...filterTabs} label={filterTabs.label ?? title} />}
         <Group className={styles.toolbarActions} gap={8} data-extra-action={toolbarAction ? true : undefined}>
-          {showExport && <ListExportButtons title={title} source={exportSource} hidden={hidden} />}
+          {canExport && <ListExportButtons title={title} source={exportSource} hidden={hidden} />}
           {showFilters && <ActionIcon type="button" variant="subtle" className={styles.tool} data-active={filtersOpen || filtersActive || undefined}
             aria-label="Filters" aria-expanded={filtersOpen} onClick={() => {
               setFiltersOpen(!filtersOpen);
@@ -79,11 +82,11 @@ export function ResourceListPanel({ exportSource, title, subtitle, toolbarAction
             <Popover.Target><ActionIcon type="button" variant="subtle" className={styles.tool} aria-label="Show columns" data-active={hidden.length > 0 || undefined}><IconColumns3 size={19} /></ActionIcon></Popover.Target>
             <Popover.Dropdown>
               <Text fw={600} size="sm" mb="xs">Show columns</Text>
-              {columns.map((column) => <Checkbox key={column.index} mb="xs" size="xs" color="#b0163f" label={column.label}
+              {columns.map((column) => <Checkbox key={column.index} mb="xs" size="xs" color="apex" label={column.label}
                 checked={!hidden.includes(column.index)} disabled={exportSource.columns[column.index - 1] != null && !hidden.includes(column.index) &&
                   !columns.some(other => other.index !== column.index && exportSource.columns[other.index - 1] != null && !hidden.includes(other.index))}
                 onChange={() => visibility.toggle(String(column.index))} />)}
-              <Checkbox mt="md" color="#b0163f" size="xs" checked={comfortable}
+              <Checkbox mt="md" color="apex" size="xs" checked={comfortable}
                 label={lang === "mm" ? "အတန်းအကွာအဝေး ချဲ့ရန်" : "Comfortable rows"}
                 onChange={event => setComfortable(event.currentTarget.checked)} />
             </Popover.Dropdown>

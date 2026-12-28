@@ -1,5 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { pageResource } from "@/lib/page-actions";
+import { api } from "@/lib/client/api";
+import { usePageActions } from "@/components/dashboard/page-action-scope";
 import { Button, Group } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconFileTypePdf, IconFileTypeXls } from "@tabler/icons-react";
@@ -16,11 +20,14 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
   title: string; source: ListSource; hidden?: number[]; disabled?: boolean;
 }) {
   const [busy, setBusy] = useState<"xlsx" | "pdf" | null>(null);
+  const resource = pageResource(usePathname());
+  const allowed = usePageActions(resource);
   const selection = useExportSelection();
   const [summaryOpen, setSummaryOpen] = useState(false);
   async function download(format: "xlsx" | "pdf") {
     setBusy(format);
     try {
+      if (resource) await api("/api/page-export?resource=" + encodeURIComponent(resource));
       const { listData, workbook } = await import("@/lib/client/list-export");
       const data = await listData(title, source, hidden, selection?.ids);
       if (!data.rows.length || !data.headers.length) {
@@ -42,6 +49,7 @@ export function ListExportButtons({ title, source, hidden, disabled }: {
       setBusy(null);
     }
   }
+  if (!allowed("export")) return null;
   const inactive = disabled || !!busy || (Array.isArray(source.rows) && !source.rows.length);
   return <Group gap={8} justify="flex-end" className={styles.actions}>
     <ExportSelectionCount />

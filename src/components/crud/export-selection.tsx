@@ -37,7 +37,7 @@ export function useExportSelection() {
 export function ExportSelectionCount() {
   const selection = useExportSelection();
   if (!selection?.ids.size) return null;
-  return <UnstyledButton type="button" onClick={selection.clear} c="#b0163f" fz="xs" fw={600}
+  return <UnstyledButton type="button" onClick={selection.clear} c="apex" fz="xs" fw={600}
     aria-label={selection.mm ? "ရွေးထားသည်များ ရှင်းရန်" : "Clear selection"}>
     {selection.mm ? `ရွေးထားသည် ${selection.ids.size}` : `${selection.ids.size} selected`} ×
   </UnstyledButton>;
@@ -47,7 +47,7 @@ export function ExportSelectAll({ ids, label }: { ids: string[]; label?: string 
   const selection = useExportSelection();
   if (!selection) return null;
   const count = ids.filter(id => selection.ids.has(id)).length;
-  return <Checkbox size="xs" color="#b0163f" label={label} aria-label={label ?? (selection.mm ? "ဤစာမျက်နှာရှိ အားလုံးရွေးရန်" : "Select all on this page")}
+  return <Checkbox size="xs" color="apex" label={label} aria-label={label ?? (selection.mm ? "ဤစာမျက်နှာရှိ အားလုံးရွေးရန်" : "Select all on this page")}
     disabled={!ids.length} checked={!!ids.length && count === ids.length} indeterminate={count > 0 && count < ids.length}
     onChange={event => selection.update(ids, event.currentTarget.checked)} />;
 }
@@ -55,6 +55,6 @@ export function ExportSelectAll({ ids, label }: { ids: string[]; label?: string 
 export function ExportSelectRow({ id, label }: { id: string; label?: string }) {
   const selection = useExportSelection();
   if (!selection) return null;
-  return <Checkbox size="xs" color="#b0163f" aria-label={`${selection.mm ? "ရွေးရန်" : "Select"} ${label || id}`}
+  return <Checkbox size="xs" color="apex" aria-label={`${selection.mm ? "ရွေးရန်" : "Select"} ${label || id}`}
     checked={selection.ids.has(id)} onChange={event => selection.update([id], event.currentTarget.checked)} />;
 }

@@ -1,9 +1,11 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
 import { assignMobileGroup, deviceInclude, editMobileLayout, mobileGroupSchema, mobileLayoutEditSchema, requireAquaraAdmin, visibleAquaraDevice } from "@/lib/server/aquara/matter-service";
 
 export const PATCH = handle(async (request: Request, { params }: { params: { id: string } }) => {
-  await requireAquaraAdmin();
+  const session = await requireAquaraAdmin();
+  assertPageAction(session, "aquara", "edit");
   const body = await request.json();
   if (body && Object.hasOwn(body, "newName")) {
     return Response.json(await editMobileLayout(prisma, params.id, mobileLayoutEditSchema.parse(body)));

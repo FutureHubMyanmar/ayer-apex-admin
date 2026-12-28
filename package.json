@@ -31,6 +31,7 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "node --env-file=.env prisma/seed-max-all.mjs",
+    "db:seed:people": "node --env-file=.env prisma/seed-people.mjs",
     "build:max-3d": "node scripts/build-max-3d.mjs",
     "db:setup": "prisma migrate deploy && prisma db seed",
     "electron:build": "next build && node scripts/copy-standalone.js && node scripts/copy-desktop-database.js",

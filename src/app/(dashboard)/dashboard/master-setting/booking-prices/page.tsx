@@ -54,7 +54,7 @@ export default function BookingPricesPage() {
           { key: "price", label: "Price per hour (" + (data?.currency ?? "") + ")", render: row =>
             row.bookingPrice === null ? "Not set" : Number(row.bookingPrice).toLocaleString("en-US", { minimumFractionDigits: 2 }) },
           { key: "actions", label: "Actions", align: "right", render: row =>
-            <Button size="xs" variant="light" color="#b0163f" leftSection={<IconPencil size={14} />} onClick={() => {
+            <Button data-page-action="edit" size="xs" variant="light" color="apex" leftSection={<IconPencil size={14} />} onClick={() => {
               save.reset();
               setEditing(row);
               setPrice(row.bookingPrice === null ? "" : Number(row.bookingPrice));

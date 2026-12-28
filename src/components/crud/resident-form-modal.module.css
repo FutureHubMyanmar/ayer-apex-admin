@@ -4,12 +4,12 @@
 .close:global(.mantine-Modal-close) { width: 32px; height: 32px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #5d5f5f; }
 .body:global(.mantine-Modal-body) { padding: 24px; }
 .body :global(.mantine-InputWrapper-label) { margin-bottom: 6px; color: #1a1c1c; font: 500 14px/20px var(--ayer-ui-font); }
-.body :global(.mantine-InputWrapper-required) { color: #b0163f; }
+.body :global(.mantine-InputWrapper-required) { color: var(--ayer-accent); }
 .body :global(.mantine-Input-input) { min-height: 38px; border: 1px solid #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
-.body :global(.mantine-Input-input:focus:not([data-error])), .body :global(.mantine-Input-input[data-expanded]:not([data-error])) { border-color: #b0163f; outline: 2px solid rgb(176 22 63 / 20%); }
+.body :global(.mantine-Input-input:focus:not([data-error])), .body :global(.mantine-Input-input[data-expanded]:not([data-error])) { border-color: var(--ayer-accent); outline: 2px solid color-mix(in srgb, var(--ayer-accent) 20%, transparent); }
 .body :global(.mantine-Input-input[data-error]) { border-color: #ba1a1a; }
 .body :global(.mantine-Button-root) { border-radius: 8px; font-family: var(--ayer-ui-font); font-weight: 600; }
-.body :global(.mantine-Button-root[type='submit']) { background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+.body :global(.mantine-Button-root[type='submit']) { background: var(--ayer-primary-gradient); color: #fff; }
 .body :global(.mantine-Button-root[type='submit']:hover) { opacity: .95; }
 .pageForm { padding: 24px; border: 1px solid #e2e2e2; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #0000000d; }
 .visitorModalForm { padding: 24px; }
@@ -17,6 +17,6 @@
 .visitorForm :global(.mantine-InputWrapper-description), .visitorForm :global(.mantine-Switch-description) { color: #5d5f5f; font: 400 12px/16px var(--ayer-ui-font); }
 .visitorForm :global(.mantine-InputWrapper-error) { color: #ba1a1a; font: 400 12px/16px var(--ayer-ui-font); }
 .visitorForm :global(.mantine-Input-input) { min-height: 38px; border-color: #e2e2e2; border-radius: 8px; background: #f6f6f6; color: #1a1c1c; font: 400 14px/20px var(--ayer-ui-font); }
-.visitorForm :global(.mantine-Input-input:focus:not([data-error])) { border-color: #b0163f; outline: 2px solid rgb(176 22 63 / 20%); }
-.pageForm :global(.mantine-Button-root[type='submit']) { border-radius: 8px; background: linear-gradient(90deg, #ce214b, #b0163f); color: #fff; }
+.visitorForm :global(.mantine-Input-input:focus:not([data-error])) { border-color: var(--ayer-accent); outline: 2px solid color-mix(in srgb, var(--ayer-accent) 20%, transparent); }
+.pageForm :global(.mantine-Button-root[type='submit']) { border-radius: 8px; background: var(--ayer-primary-gradient); color: #fff; }
 @media (max-width: 767px) { .header:global(.mantine-Modal-header), .body:global(.mantine-Modal-body) { padding-left: 16px; padding-right: 16px; } }

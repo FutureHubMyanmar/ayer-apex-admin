@@ -31,7 +31,7 @@ import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@
 import { OverviewCards } from "./overview-cards";
 import { DashboardCard } from "./dashboard-card";
 
-const colors = ["#b0163f", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
+const colors = ["var(--ayer-accent)", "#0a6b53", "#2a5885", "#9a5b00", "#767777", "#ba1a1a"];
 const retry = (attempt: number, error: Error) =>
   !(error instanceof ApiError && [401, 403, 404].includes(error.status)) && attempt < 1;
 
@@ -219,7 +219,7 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
           <ResponsiveDataTable label={directoryTitle} loading={directory.isLoading} rows={directoryRows.slice(0, 6)} columns={directoryColumns} rowKey={row => row.id}
             serialNumber={{ label: "No." }} sort={directorySort} onSort={key => setDirectorySort(current => ({ key, direction: current?.key === key && current.direction === "asc" ? "desc" : "asc" }))}
             message={directory.isLoading ? (lang === "mm" ? "ရယူနေသည်…" : "Loading records…") : directory.isError ? (lang === "mm" ? "ရယူ၍မရပါ။" : "Could not load records.") : directoryRows.length === 0 ? (lang === "mm" ? "မှတ်တမ်း မတွေ့ပါ။" : "No matching records.") : undefined} />
-          <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေပြီး ၆ ခုအထိ ပြထားသည်" : "Showing up to 6 matches from the first 100 records"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="#b0163f" size="compact-sm">{t.view}</Button></div>
+          <div className={classes.directoryFooter}><Text size="xs" c="dimmed">{lang === "mm" ? "ပထမ ၁၀၀ အတွင်း ရှာဖွေပြီး ၆ ခုအထိ ပြထားသည်" : "Showing up to 6 matches from the first 100 records"}</Text><Button component={Link} href={directoryHref} variant="subtle" color="apex" size="compact-sm">{t.view}</Button></div>
         </ResourceListPanel>}
 
         <Group justify="space-between" align="flex-end">
@@ -250,7 +250,7 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
                       <XAxis dataKey="name" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={45} />
                       <Tooltip cursor={{ fill: menu === "billing" ? "var(--mantine-color-apex-light)" : "var(--mantine-color-blue-light)" }} />
-                      <Bar dataKey="value" name={activityLabel} fill="#b0163f" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
+                      <Bar dataKey="value" name={activityLabel} fill="var(--ayer-accent)" radius={[6, 6, 0, 0]} maxBarSize={48} isAnimationActive={false} />
                     </BarChart>
                   </DashboardChartContainer>
                 )}

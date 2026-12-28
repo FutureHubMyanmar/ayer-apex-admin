@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { z } from "zod";
@@ -21,6 +22,7 @@ const body = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() });
  */
 export const POST = handle(async (req: Request) => {
   const session = await requireSession();
+  assertPageAction(session, "invoices", "create");
   if (!canCreateInvoice(session.user)) throw new HttpError(403, "You do not have permission to create invoices.");
   const { month } = body.parse(await req.json().catch(() => ({})));
   const start = month ? dayjs(`${month}-01`) : dayjs().startOf("month");

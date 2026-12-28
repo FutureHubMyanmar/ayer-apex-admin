@@ -103,8 +103,8 @@ function PassActions({ row, lang, onQr, onDelete }: {
   return <div className={styles.actions}>
     <ActionIcon type="button" variant="light" className={`${styles.action} ${styles.qrAction}`} title={`${t.viewQr}: ${identity}`} aria-label={`${t.viewQr}: ${identity}`} onClick={() => onQr(row)}><IconQrcode size={16} /></ActionIcon>
     <ActionIcon component={Link} href={`/dashboard/visitors/registration/${row.id}`} variant="light" className={`${styles.action} ${styles.viewAction}`} title={`${t.view}: ${identity}`} aria-label={`${t.view}: ${identity}`}><IconEye size={16} /></ActionIcon>
-    <ActionIcon component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(row.id)}/edit`} variant="light" className={`${styles.action} ${styles.editAction}`} title={`${t.edit}: ${identity}`} aria-label={`${t.edit}: ${identity}`}><IconEdit size={16} /></ActionIcon>
-    <ActionIcon type="button" variant="light" className={`${styles.action} ${styles.deleteAction}`} title={`${t.remove}: ${identity}`} aria-label={`${t.remove}: ${identity}`} onClick={() => onDelete(row)}><IconTrash size={16} /></ActionIcon>
+    <ActionIcon data-page-action="edit" component={Link} href={`/dashboard/visitors/registration/${encodeURIComponent(row.id)}/edit`} variant="light" className={`${styles.action} ${styles.editAction}`} title={`${t.edit}: ${identity}`} aria-label={`${t.edit}: ${identity}`}><IconEdit size={16} /></ActionIcon>
+    <ActionIcon data-page-action="delete" type="button" variant="light" className={`${styles.action} ${styles.deleteAction}`} title={`${t.remove}: ${identity}`} aria-label={`${t.remove}: ${identity}`} onClick={() => onDelete(row)}><IconTrash size={16} /></ActionIcon>
   </div>;
 }
 
@@ -230,7 +230,7 @@ export function VisitorRegistration({ initialStatus }: { initialStatus: "Active"
       <VisitorBreadcrumb items={[{ label: lang === "mm" ? "ဧည့်သည်" : "Visitor", href: "/dashboard/overview/visitors" }, { label: t.title }]} />
       <div className={styles.heading}>
         <div><h1 id="registration-title">{t.title}</h1><p>{t.subtitle}</p></div>
-        <Button component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
+        <Button data-page-action="create" component={Link} href="/dashboard/visitors/registration/create" className={styles.createButton} leftSection={<IconUserPlus size={18} />}><span className={styles.desktopCreate}>{t.create}</span><span className={styles.mobileCreate}>{t.createMobile}</span></Button>
       </div>
       <StatisticCards cards={cards.map(card => ({ metric: card.metric, label: card.label, value: card.count?.toLocaleString() ?? "—", note: card.note, tone: card.tone }))} />
       {summary.isError && <div className={styles.summaryError} role="alert">{t.summaryFailed} <UnstyledButton className={styles.retry} onClick={() => void summary.refetch()}>{t.retry}</UnstyledButton></div>}

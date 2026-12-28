@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { vipStaffTypes } from "./vip-visit";
 import type { Tx } from "@/lib/server/resources/types";
 import { nextCode } from "@/lib/server/codes";
@@ -117,12 +118,7 @@ export async function notifyVipStatus(
     tx.staff.findMany({
       where: {
         status: "Active",
-        staffType: {
-          is: {
-            status: "Active",
-            name: { in: vipStaffTypes, mode: "insensitive" },
-          },
-        },
+        ...employeeRoleWhere({ in: vipStaffTypes, mode: "insensitive" }),
       },
       select: { id: true, userId: true },
       orderBy: { id: "asc" },

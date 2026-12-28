@@ -1,3 +1,4 @@
+import { activeEmployeeRole, employeeLoginInclude } from "@/lib/server/employee-role";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { compare } from "bcryptjs";
@@ -37,19 +38,21 @@ export const POST = handle(async (req: Request) => {
       status: "Active",
       OR: [
         { code: upperCode },
-        { email: lowerInput },
+        { email: { equals: lowerInput, mode: "insensitive" } },
+        { user: { email: lowerInput } },
         { phone: rawInput },
         ...(normalized ? [{ phone: { contains: normalized } }] : []),
       ],
     },
-    include: { staffType: { select: { name: true, status: true } } },
+    include: employeeLoginInclude,
     orderBy: { createdAt: "desc" },
   });
 
   let staff: (typeof candidates)[number] | null = null;
   for (const candidate of candidates) {
-    if (candidate.mobilePassword && (await compare(password, candidate.mobilePassword))) {
-      staff = candidate;
+    const credential = candidate.mobilePassword ?? candidate.user?.password;
+    if (activeEmployeeRole(candidate) && credential && await compare(password, credential)) {
+      staff = { ...candidate, mobilePassword: credential };
       break;
     }
   }
@@ -61,5 +64,5 @@ export const POST = handle(async (req: Request) => {
 
   await prisma.staff.update({ where: { id: staff.id }, data: { lastMobileLogin: new Date() } });
   await writeAccessLog(staff.name, "Staff Mobile Login", clientIp(req), "Success");
-  return NextResponse.json({ token: issueStaffToken(staff.id, staff.mobilePassword), staff: staffProfileOf(staff) });
+  return NextResponse.json({ token: issueStaffToken(staff.id, staff.mobilePassword), staff: staffProfileOf({ ...staff, mobilePassword: staff.mobilePassword }) });
 });

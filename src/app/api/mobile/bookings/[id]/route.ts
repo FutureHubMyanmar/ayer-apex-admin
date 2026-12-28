@@ -1,3 +1,4 @@
+import { employeeRoleWhere } from "@/lib/server/employee-role";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
@@ -26,7 +27,7 @@ export const DELETE = handle(async (req: Request, { params }: { params: { id: st
         select: { id: true },
       }),
       tx.staff.findMany({
-        where: { status: "Active", staffType: { is: { status: "Active", name: { in: ["Manager"], mode: "insensitive" } } } },
+        where: { status: "Active", ...employeeRoleWhere({ in: ["Manager"], mode: "insensitive" }) },
         select: { id: true },
       }),
     ]);

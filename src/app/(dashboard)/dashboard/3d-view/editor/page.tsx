@@ -98,7 +98,7 @@ const byNumber = (a: { unitNumber: string }, b: { unitNumber: string }) => a.uni
 
 export default function LayoutEditorPage() {
   return (
-    <Suspense fallback={<Center py={120}><Loader color="#b0163f" /></Center>}>
+    <Suspense fallback={<Center py={120}><Loader color="apex" /></Center>}>
       <LayoutEditor />
     </Suspense>
   );
@@ -276,10 +276,10 @@ function LayoutEditor() {
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "အိမ်ခြံမြေ" : "Property", href: "/dashboard/overview/property" }, { label: t.title }]} />} title={t.title} subtitle={t.subtitle}
         action={
           <Group className={visualStyles.toolbar} justify="flex-end" gap="sm">
-            <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="filled" color="#b0163f" leftSection={<IconEye size={16} />}>{t.preview}</Button>
+            <Button component={Link} href={`/dashboard/3d-view${buildingId ? `?building=${buildingId}` : ""}`} variant="filled" color="apex" leftSection={<IconEye size={16} />}>{t.preview}</Button>
             {buildingId && (
-              <Button component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
-                variant="filled" color="#b0163f" leftSection={<IconCube size={16} />}>
+              <Button data-page-action="edit" component={Link} href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: buildingId })}`}
+                variant="filled" color="apex" leftSection={<IconCube size={16} />}>
                 {lang === "mm" ? "အခန်း Detail GLB များ" : "Apartment GLBs"}
               </Button>
             )}
@@ -287,7 +287,7 @@ function LayoutEditor() {
         }
       />
       {buildings.length === 0 && !isLoading && <Alert color="blue">{t.noBuildings} <Link href="/dashboard/buildings">→ Buildings</Link></Alert>}
-      {isLoading && <Center py="xl"><Loader color="#b0163f" /></Center>}
+      {isLoading && <Center py="xl"><Loader color="apex" /></Center>}
       {!data && !isLoading && buildings.length > 0 && buildingSelect}
 
       {data && (
@@ -306,9 +306,9 @@ function LayoutEditor() {
               </div>
               <Text className={visualStyles.editorCellNote} size="xs" c="dimmed">{t.cell}</Text>
               <Group className={visualStyles.editorActions} gap="xs" mb="sm">
-                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
-                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
-                <Button size="xs" variant="light" color="#b0163f" leftSection={<IconCopy size={14} />} onClick={() => setCopyOpen(true)} disabled={data.floors.length < 2}>{t.copy}</Button>
+                <Button size="xs" variant="light" color="apex" leftSection={<IconLayoutGrid size={14} />} onClick={autoArrange}>{t.auto}</Button>
+                <Button size="xs" variant="light" color="apex" leftSection={<IconEraser size={14} />} onClick={clearFloor}>{t.clear}</Button>
+                <Button size="xs" variant="light" color="apex" leftSection={<IconCopy size={14} />} onClick={() => setCopyOpen(true)} disabled={data.floors.length < 2}>{t.copy}</Button>
               </Group>
 
               {overlapping.size > 0 && (
@@ -372,11 +372,11 @@ function LayoutEditor() {
                         value={previewMode}
                         onChange={(v) => setPreviewMode(v as "blocks" | "model")}
                         data={[{ value: "blocks", label: t.previewBlocks }, { value: "model", label: t.previewModel }]}
-                        color="#b0163f"
+                        color="apex"
                       />
                     )}
                     <Paper pos="absolute" top={10} right={10} px={8} py={4} radius="sm" shadow="xs" style={{ background: "rgba(255,255,255,.9)" }}>
-                      <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="#b0163f" />
+                      <Switch size="xs" label={t.labels} checked={showLabels} onChange={(e) => setShowLabels(e.currentTarget.checked)} color="apex" />
                     </Paper>
                   </BuildingPreview>
                 ) : (
@@ -397,7 +397,7 @@ function LayoutEditor() {
                   value={data.building.modelKind ?? "building"}
                   onChange={(v) => saveModel({ modelKind: v as "unit" | "building" })}
                   data={[{ value: "unit", label: t.kindUnit }, { value: "building", label: t.kindBuilding }]}
-                  color="#b0163f"
+                  color="apex"
                 />
                 <Text size="xs" c="dimmed" mb="sm">{data.building.modelKind === "unit" ? t.kindUnitHelp : t.kindBuildingHelp}</Text>
                 {data.building.modelKind !== "unit" && (
@@ -410,7 +410,7 @@ function LayoutEditor() {
                     <Text size="sm" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       {t.current}: <Anchor href={data.building.modelUrl} size="sm">{data.building.modelFileName}</Anchor>
                     </Text>
-                    <Button size="xs" color="red" variant="subtle" leftSection={<IconTrash size={14} />} onClick={() => saveModel({ modelFileId: null })}>
+                    <Button data-page-action="delete" size="xs" color="red" variant="subtle" leftSection={<IconTrash size={14} />} onClick={() => saveModel({ modelFileId: null })}>
                       {t.removeModel}
                     </Button>
                   </Group>
@@ -439,7 +439,7 @@ function LayoutEditor() {
                 <Paper withBorder radius="md" p="md">
                   <Group justify="space-between" mb={4}>
                     <Group gap="xs">
-                      <IconArrowsMaximize size={18} color="#b0163f" />
+                      <IconArrowsMaximize size={18} color="var(--ayer-accent)" />
                       <Text fw={700}>{t.align}</Text>
                     </Group>
                     {!overlay && <Badge variant="light" color="teal">{t.autoBadge2}</Badge>}
@@ -462,7 +462,7 @@ function LayoutEditor() {
                     value={[effectiveOverlay.bottom * 100, effectiveOverlay.top * 100]}
                     onChange={([b, tp]) => changeOverlay({ bottom: b / 100, top: tp / 100 })}
                     label={(v) => `${v}%`}
-                    color="#b0163f"
+                    color="apex"
                     mb={4}
                   />
                   <Text size="xs" c={data.floors.length ? "dimmed" : "red"} mb="sm">{t.bandHelp(data.floors.length)}</Text>
@@ -484,7 +484,7 @@ function LayoutEditor() {
                     {([["left", t.insetLeft], ["right", t.insetRight], ["front", t.insetFront], ["back", t.insetBack]] as const).map(([k, label]) => (
                       <Grid.Col key={k} span={6}>
                         <Text size="xs" fw={500} mb={4}>{label}: {Math.round(effectiveOverlay[k] * 100)}%</Text>
-                        <Slider min={0} max={Math.max(0, 95 - effectiveOverlay[k === "left" ? "right" : k === "right" ? "left" : k === "front" ? "back" : "front"] * 100)} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="#b0163f" />
+                        <Slider min={0} max={Math.max(0, 95 - effectiveOverlay[k === "left" ? "right" : k === "right" ? "left" : k === "front" ? "back" : "front"] * 100)} step={0.5} value={effectiveOverlay[k] * 100} onChange={(v) => changeOverlay({ [k]: v / 100 })} label={null} color="apex" />
                       </Grid.Col>
                     ))}
                   </Grid>
@@ -496,11 +496,11 @@ function LayoutEditor() {
                     value={String(effectiveOverlay.rotation)}
                     onChange={(v) => changeOverlay({ rotation: Number(v) as Overlay["rotation"] })}
                     data={["0", "90", "180", "270"].map((v) => ({ value: v, label: `${v}°` }))}
-                    color="#b0163f"
+                    color="apex"
                   />
 
                   <Group gap="xs">
-                    <Button size="sm" color="#b0163f" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay, modelScale: Number(modelScale) || 1 }).then((saved) => saved && setOverlayDirty(false))}>
+                    <Button size="sm" color="apex" leftSection={<IconDeviceFloppy size={14} />} disabled={!overlayDirty} onClick={() => saveModel({ modelOverlay: effectiveOverlay, modelScale: Number(modelScale) || 1 }).then((saved) => saved && setOverlayDirty(false))}>
                       {t.saveAlign}
                     </Button>
                     <Button size="sm" variant="subtle" color="gray" onClick={() => (setOverlay(null), setOverlayDirty(false), saveModel({ modelOverlay: null }))}>
@@ -515,13 +515,13 @@ function LayoutEditor() {
       )}
       {data && <div className={`${visitorStyles.actionBar} ${visualStyles.editorActionBar}`}><div>
         {dirty && <Badge color="orange" variant="light">{t.unsaved}</Badge>}
-        <Button className={visitorStyles.createButton} color="#b0163f" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
+        <Button className={visitorStyles.createButton} color="apex" leftSection={<IconDeviceFloppy size={16} />} onClick={save} loading={saving} disabled={!dirty || overlapping.size > 0}>
           {t.save}
         </Button>
       </div></div>}
       <AdminModal opened={copyOpen} onClose={() => setCopyOpen(false)} title={t.copy} lang={lang === "mm" ? "my" : "en"}>
         <Text p="lg" size="sm">{t.copyConfirm}</Text>
-        <AdminModalFooter><Button variant="default" onClick={() => setCopyOpen(false)}>{lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button><Button color="#b0163f" onClick={copyToAll}>{t.copy}</Button></AdminModalFooter>
+        <AdminModalFooter><Button variant="default" onClick={() => setCopyOpen(false)}>{lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button><Button color="apex" onClick={copyToAll}>{t.copy}</Button></AdminModalFooter>
       </AdminModal>
     </Stack>
   );
@@ -624,12 +624,12 @@ function FloorGrid({
               h={l.d * rowHeight - 4}
               onPointerDown={(e) => onPointerDown(e, u.id, "move")}
               style={{
-                background: isAuto ? "#fff4f5" : "#ffeced",
+                background: isAuto ? "var(--mantine-color-apex-0)" : "var(--ayer-accent-tint)",
                 zIndex: focused ? 1 : undefined,
                 outline: focused ? "2px solid #c92a2a" : undefined,
-                border: bad ? "2px solid #c92a2a" : isAuto ? "2px dashed #b0163f" : "2px solid #efcbd2",
+                border: bad ? "2px solid #c92a2a" : isAuto ? "2px dashed var(--ayer-accent)" : "2px solid var(--mantine-color-apex-2)",
                 borderRadius: 6,
-                color: "#b0163f",
+                color: "var(--ayer-accent)",
                 cursor: "grab",
                 display: "flex",
                 flexDirection: "column",
@@ -639,7 +639,7 @@ function FloorGrid({
                 boxShadow: "0 1px 3px rgba(0,0,0,.25)",
               }}
             >
-              <Text size="xs" fw={800} c="#b0163f" lh={1.1}>{u.unitNumber}</Text>
+              <Text size="xs" fw={800} c="apex" lh={1.1}>{u.unitNumber}</Text>
               {isAuto && cell >= 40 && <Text size="9px" c="#921235">{autoLabel}</Text>}
               <Box
                 pos="absolute"
@@ -648,7 +648,7 @@ function FloorGrid({
                 w={12}
                 h={12}
                 onPointerDown={(e) => onPointerDown(e, u.id, "resize")}
-                style={{ cursor: "nwse-resize", background: "#b0163f", borderTopLeftRadius: 4 }}
+                style={{ cursor: "nwse-resize", background: "var(--ayer-accent)", borderTopLeftRadius: 4 }}
               />
             </Box>
           );

@@ -20,7 +20,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Fields, PropertyDetail, PropertyLink, RelatedRecords } from "@/components/property/property-detail";
 
-const actionStyle = { variant: "light", color: "#b0163f", c: "black" } as const;
+const actionStyle = { variant: "light", color: "var(--ayer-accent)", c: "black" } as const;
 
 const UnitInteriorPreview = dynamic(() => import("@/components/three/unit-interior-preview"), {
   ssr: false,
@@ -67,8 +67,8 @@ export default function UnitDetailPage() {
     title={lang === "mm" ? "အခန်းအသေးစိတ်" : "Unit Details"}
     subtitle={<>{building} · {floor} · Unit {item.unitNumber} · {item.status}</>}
     actions={item.status === "Available"
-      ? <Button onClick={() => residentForm.openCreate(filters)}>Assign Resident</Button>
-      : <Button onClick={() => requestForm.openCreate(filters)}>Request Maintenance</Button>}
+      ? <Button data-page-action="create" data-action-resource="residents" onClick={() => residentForm.openCreate(filters)}>Assign Resident</Button>
+      : <Button data-page-action="create" data-action-resource="maintenance-requests" onClick={() => requestForm.openCreate(filters)}>Request Maintenance</Button>}
     cards={[
       { label: "Floor Area", value: item.area },
       { label: "Bedrooms", value: item.bedrooms },
@@ -91,7 +91,7 @@ export default function UnitDetailPage() {
       {(penthouse || plan || modelUrl || item._raw.buildingId) &&
         <SectionCard title={(lang === "mm" ? "အခန်း 3D မြင်ကွင်း" : "3D Apartment View") + (plan ? " · " + plan.code : "")}
           variant="detail" icon={<IconCube size={18} />}
-          actions={item._raw.buildingId && <Button component={Link} {...actionStyle} size="xs"
+          actions={item._raw.buildingId && <Button data-page-action="edit" component={Link} {...actionStyle} size="xs"
             href={`/dashboard/3d-view/editor/unit-models?${new URLSearchParams({ building: item._raw.buildingId, unit: id })}`}>
             {lang === "mm" ? "အခန်း GLB သတ်မှတ်ရန်" : "Assign apartment GLB"}
           </Button>}>

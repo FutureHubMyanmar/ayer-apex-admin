@@ -2,6 +2,7 @@
 
 import { IconArrowDown, IconArrowRight, IconBolt, IconChevronLeft, IconChevronRight, IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
 import Image from "next/image";
+import { BrandImage, BrandName } from "@/components/branding";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -445,8 +446,8 @@ export function PmsShowcase() {
         <div className={`${home.shell} ${styles.footerGrid}`}>
           <div>
             <a href="#top" className={home.brand} aria-label="Ayer Apex PMS">
-              <Image src="/ayar-apex-emblem.svg" alt="" width={108} height={72} />
-              <span className="ayer-wordmark">Ayer Apex</span>
+              <BrandImage alt="" width={108} height={72} />
+              <span className="ayer-wordmark"><BrandName /></span>
             </a>
             <h2>{solution.solutionLabel}</h2>
             <p>{solution.footerDescription}</p>

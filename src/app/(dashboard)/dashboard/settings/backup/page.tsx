@@ -99,7 +99,7 @@ export default function BackupPage() {
         <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md"><ListDateFields range={dateRange} /></SimpleGrid>
         <Table.ScrollContainer minWidth={760}>
         <Table verticalSpacing="md" highlightOnHover>
-          <Table.Thead bg="#b0163f">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={history.map(record => String(record.id))} /></Table.Th>
               <Table.Th fw={700} fz="sm" c="white">Log ID</Table.Th>

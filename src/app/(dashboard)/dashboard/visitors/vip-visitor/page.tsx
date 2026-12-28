@@ -82,7 +82,7 @@ function VipVisitorList({ initialHost }: { initialHost: "Face" | "LPR" | null })
         w={56} h={56} fit="cover" radius="sm" fallbackSrc="/ayar-apex-icon.svg" />
     ) },
     { key: "code", label: "Visitor ID", sortKey: "code", render: row =>
-      <Text component={Link} href={details(row)} size="sm" fw={600} c="#b0163f" td="underline">{row.code}</Text> },
+      <Text component={Link} href={details(row)} size="sm" fw={600} c="apex" td="underline">{row.code}</Text> },
     { key: "visitorName", label: "Name", sortKey: "visitorName", render: row => row.visitorName || "-" },
     { key: "destination", label: "Location", sortKey: "destination", render: row => row.destination || "-" },
     { key: "description", label: "Description", sortKey: "description", render: row => row.description },

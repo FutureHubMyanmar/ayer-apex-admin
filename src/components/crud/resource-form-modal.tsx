@@ -2,9 +2,12 @@
 
 import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
 
+import { usePageActions } from "@/components/dashboard/page-action-scope";
+import { decisionAction } from "@/lib/page-actions";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
+import { RoleModulePermissions } from "./role-module-permissions";
 import residentStyles from "./resident-form-modal.module.css";
 import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
@@ -52,6 +55,7 @@ function initialValues(resource: string, fields: Field[], row?: ResourceRow | nu
   const raw = row?._raw ?? {};
   const isAmenityBooking = isAmenityBookingResource(resource);
   const values: Values = {};
+  if (resource === "roles") values.actionChanges = {};
   for (const f of fields) {
     const v = row ? raw[f.name] : f.default;
     if (isAmenityBooking && f.name === "status" && typeof v === "string") {
@@ -119,6 +123,7 @@ export function ResourceFormModal({
   const config = forms[resource] ?? { title: resource, fields: [] };
   const { create, update } = useResourceMutations(resource);
   const isEdit = !!row;
+  const allowed = usePageActions(resource);
   const { lang } = useTranslation();
   const isPilotApproval = resource === "visitor-approvals";
   const pathname = usePathname();
@@ -178,6 +183,7 @@ export function ResourceFormModal({
       return;
     }
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
+    if (resource === "roles") payload.actionChanges = values.actionChanges;
     if (resource === "invoices") {
       if (loadBills && !snapshot) {
         form.setFieldError("items", "Wait for the unit’s bills to load or retry.");
@@ -236,7 +242,10 @@ export function ResourceFormModal({
       case "time":
         return <TimeInput {...props} />;
       case "select": {
-        const options = f.options ?? [];
+        const options = (f.options ?? []).filter(value => {
+          const decision = f.name === "status" && decisionAction(resource, { status: value }, row?._raw.status);
+          return !decision || allowed(decision);
+        });
         const bookedRoom = resource === "meeting-bookings" && f.name === "room" ? row?._raw.room : null;
         const choices = bookedRoom && !options.includes(bookedRoom) ? [...options, bookedRoom] : options;
         return <Select data={choices} searchable clearable={!f.required} {...props} onChange={(value) => {
@@ -273,6 +282,11 @@ export function ResourceFormModal({
         }
         return <RelationSelect resource={f.resource!} {...props} />;
       case "tags":
+        if (resource === "roles" && f.name === "permissions") {
+          return <RoleModulePermissions value={form.values.permissions} role={form.values.name ?? ""} hidden={row?._raw.hiddenSidebar}
+            changes={form.values.actionChanges} onActions={value => form.setFieldValue("actionChanges", value)}
+            onChange={value => form.setFieldValue(f.name, value)} />;
+        }
         return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;
       case "taglist":
         return <TagsInput clearable {...props} />;
@@ -309,6 +323,7 @@ export function ResourceFormModal({
   };
 
   if (!config.fields.length) return null;
+  if (!allowed(isEdit ? "edit" : "create")) return opened ? <p role="alert">Your role cannot perform this action.</p> : null;
 
   const formContent = <form className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit, () => {
     if (unitError) form.setFieldError("unitId", unitError);
@@ -323,10 +338,10 @@ export function ResourceFormModal({
         </Grid>
         {visitorStyled ? <div className={visitorStyles.actionBar}><div>
           <Button type="button" variant="default" className={visitorStyles.cancelButton} leftSection={<IconX size={18} aria-hidden="true" />} onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={checkingUnit} className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
+          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} type="submit" disabled={checkingUnit} className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
         </div></div> : <Group justify="flex-end" mt="xl">
           <Button {...cancelButtonProps} type="button" onClick={onClose}>{isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
-          <Button {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" disabled={checkingUnit} loading={create.isPending || update.isPending}>
+          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" disabled={checkingUnit} loading={create.isPending || update.isPending}>
             {isPilotApproval ? lang === "mm" ? isEdit ? "ပြောင်းလဲမှုများ သိမ်းရန်" : "တောင်းဆိုချက် ဖန်တီးရန်" : isEdit ? "Save changes" : "Create request" : isEdit ? "Save Changes" : "Create"}
           </Button>
         </Group>}

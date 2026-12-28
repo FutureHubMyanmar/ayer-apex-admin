@@ -1,3 +1,4 @@
+import { allowedIds, type LedgerScope } from "./billing-ledger";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { appDayjs } from "@/lib/date-time";
@@ -37,12 +38,12 @@ const typeName = Prisma.sql`COALESCE(NULLIF(trim(t.category), ''), CASE
   WHEN r.category IN ('Appliance','Structural','Other','Plumbing','Electrical','HVAC','Pest Control') THEN 'Maintenance'
   WHEN r.category IN ('Cleaning','Laundry') THEN r.category ELSE 'Unclassified' END)`;
 
-export async function summaryOptions() {
+export async function summaryOptions(scope:LedgerScope={}) {
   const [towers, types] = await Promise.all([
-    prisma.building.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    prisma.building.findMany({ where:{id: scope.buildings ? {in:scope.buildings} : undefined}, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.$queryRaw<{ id: string | null; name: string; type: string }[]>`
       SELECT t.id, r.category AS name, ${typeName} AS type
-      FROM (SELECT name AS category FROM "RequestType" UNION SELECT category FROM "MaintenanceRequest") r
+      FROM (SELECT name AS category FROM "RequestType" UNION SELECT category FROM "MaintenanceRequest" WHERE true ${allowedIds(Prisma.sql`id`,scope.requests)}) r
       LEFT JOIN "RequestType" t ON t.name = r.category
       WHERE lower(trim(r.category)) <> 'vip-visitor' ORDER BY type, name`,
   ]);
@@ -56,7 +57,7 @@ export type ServiceGroup = {
   count: number; missing: number; amount: Prisma.Decimal; rate: Prisma.Decimal | null; statuses: string;
 };
 
-export function summaryQuery(period: Period) {
+export function summaryQuery(period: Period,scope:LedgerScope={}) {
   const { date_from, date_to, tower_id, service_type_id: type, status } = period;
   const from = appDayjs(date_from).toDate();
   const until = appDayjs(date_to).add(1, "day").toDate();
@@ -77,8 +78,9 @@ export function summaryQuery(period: Period) {
     LEFT JOIN "Unit" u ON u.id = r."unitId"
     LEFT JOIN "Building" b ON b.id = u."buildingId"
     LEFT JOIN "RequestType" t ON t.name = r.category
-    WHERE r.date >= ${from} AND r.date < ${until}
+    WHERE r.date >= (${from}::timestamptz AT TIME ZONE 'UTC') AND r.date < (${until}::timestamptz AT TIME ZONE 'UTC')
       AND lower(trim(COALESCE(r.category,''))) <> 'vip-visitor'
+      ${allowedIds(Prisma.sql`r.id`,scope.requests)} ${allowedIds(Prisma.sql`b.id`,scope.buildings)} ${allowedIds(Prisma.sql`u.id`,scope.units)}
       ${tower_id ? Prisma.sql`AND b.id = ${tower_id}` : Prisma.empty}
       ${type.startsWith("group:") ? Prisma.sql`AND ${typeName} = ${type.slice(6)}` : type ? Prisma.sql`AND t.id = ${type}` : Prisma.empty}
       ${status === statuses[0] ? Prisma.sql`AND r.status IN ('Completed','Billed')` :
@@ -111,17 +113,17 @@ export function groupServices(months: string[], rows: ServiceGroup[]) {
   return result;
 }
 
-export async function serviceSummary(input: Record<string, string>) {
+export async function serviceSummary(input: Record<string, string>,scope:LedgerScope={}) {
   const period = summaryPeriod(input);
   const [options, setting] = await Promise.all([
-    period.tower_id || period.service_type_id ? summaryOptions() : null,
+    period.tower_id || period.service_type_id ? summaryOptions(scope) : null,
     prisma.setting.findUnique({ where: { key: "currency-tax" }, select: { value: true } }),
   ]);
   const tower = period.tower_id ? options?.towers.find(t => t.id === period.tower_id)?.name : "All towers";
   const type = period.service_type_id ? options?.serviceTypes.find(t => t.id === period.service_type_id)?.name : "All service types";
   if (!tower || !type) throw new HttpError(400, "Unknown tower or service type.");
   const code = String((setting?.value as { currencyCode?: string } | null)?.currencyCode || "MMK");
-  const rows = await prisma.$queryRaw<ServiceGroup[]>(summaryQuery(period));
+  const rows = await prisma.$queryRaw<ServiceGroup[]>(summaryQuery(period,scope));
   return {
     period, tower, type, currency: /^[A-Z]{3}$/.test(code) ? code : "MMK",
     months: groupServices(period.months, rows), generatedAt: new Date(),

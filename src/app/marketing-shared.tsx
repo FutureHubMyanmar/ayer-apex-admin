@@ -14,6 +14,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import { BrandImage, BrandName } from "@/components/branding";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -191,15 +192,15 @@ export function MarketingHeader({ home, links, action, login, navigationId, logo
     >
       <div className={`${styles.shell} ${styles.headerInner}`}>
         <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
-          <Image
-            src={logo}
+          <BrandImage
+            fallback={logo}
             alt=""
             className={logoOnly ? styles.homeLogo : undefined}
             width={logoOnly ? 1683 : 108}
             height={logoOnly ? 935 : 72}
             loading="eager"
           />
-          {!logoOnly && <span className="ayer-wordmark">Ayer Apex</span>}
+          {!logoOnly && <span className="ayer-wordmark"><BrandName /></span>}
         </a>
         <div className={styles.navLayer}>
           <div className={styles.navBackdrop} aria-hidden="true" onClick={() => {
@@ -209,9 +210,9 @@ export function MarketingHeader({ home, links, action, login, navigationId, logo
           <nav id={navigationId} className={styles.nav} data-open={menuOpen} aria-label={copy.navLabel}>
             <div className={styles.drawerHeader}>
               <a href={home.href} className={styles.brand} aria-label={home.label} onClick={() => setMenuOpen(false)}>
-                <Image src={logo} alt="" className={logoOnly ? styles.homeLogo : undefined}
+                <BrandImage fallback={logo} alt="" className={logoOnly ? styles.homeLogo : undefined}
                   width={logoOnly ? 1683 : 108} height={logoOnly ? 935 : 72} />
-                {!logoOnly && <span className="ayer-wordmark">Ayer Apex</span>}
+                {!logoOnly && <span className="ayer-wordmark"><BrandName /></span>}
               </a>
               <button type="button" className={styles.drawerClose} aria-label="Close navigation" onClick={() => {
                 setMenuOpen(false);

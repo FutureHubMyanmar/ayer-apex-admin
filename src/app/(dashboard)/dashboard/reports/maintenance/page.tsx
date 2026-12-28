@@ -1,5 +1,7 @@
 "use client";
 
+import { allowExport } from "@/lib/client/allow-export";
+
 import { useTablePanels } from "@/components/admin-ui/use-table-panels";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
@@ -109,7 +111,8 @@ function MaintenanceReportContent() {
     { metric: "Maintenance", label: t.orders, value: rows.reduce((sum, row) => sum + row.orders, 0), tone: "neutral" },
     { metric: "Pending", label: t.pending, value: rows.filter(row => row.status === "Pending").length, tone: "warning" },
   ].map(card => ({ ...card, value: query.data ? card.value.toLocaleString() : "—" }));
-  const exportCsv = () => {
+  const exportCsv = async () => {
+    if (!(await allowExport("service-reports"))) return;
     const selected = selection?.ids;
     const source = selected?.size ? filtered.filter(row => selected.has(row.id)) : filtered;
     downloadCsv("maintenance-report.csv", source.map(({ code, title, period, requests, orders, cost, status }) => ({ code, title, period, requests, orders, cost, status })));
@@ -127,7 +130,7 @@ function MaintenanceReportContent() {
         <h2 id="maintenance-report-table-title">{t.table}</h2>
         <div className={styles.toolbarActions}>
           <ListExportButtons title={t.table} source={exportSource} hidden={hidden} disabled={!visibility.ready || invalid || query.isLoading || query.isError} />
-          <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label="Export CSV" title="Export CSV"
+          <ActionIcon type="button" variant="subtle" className={styles.toolButton} data-page-action="export" aria-label="Export CSV" title="Export CSV"
             disabled={invalid || query.isLoading || query.isError || !filtered.length} onClick={exportCsv}><IconDownload size={18} /></ActionIcon>
           <ActionIcon type="button" variant="subtle" className={styles.toolButton} aria-label={t.filter} title={t.filter}
             aria-expanded={filterOpen} aria-controls="maintenance-report-filters" data-open={filterOpen || undefined} data-active={dateActive || undefined}

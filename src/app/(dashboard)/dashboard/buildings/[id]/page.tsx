@@ -44,14 +44,14 @@ export default function BuildingDetailPage() {
     ]}>
     {tab === "floors" && <>
       <SectionCard title="Building Information" variant="detail" icon={<IconBuildingSkyscraper size={18} />}
-        actions={<Button size="xs" variant="light" color={active ? "orange" : "green"} loading={!!busy}
+        actions={<Button data-page-action="edit" size="xs" variant="light" color={active ? "orange" : "green"} loading={!!busy}
           onClick={() => active ? update({ status: "Under Maintenance" }, { confirm: "Mark this building as under maintenance?" }) : update({ status: "Active" })}>
           {active ? "Set Under Maintenance" : "Mark as Active"}
         </Button>}>
         <Fields entries={[["Building Code", item.code], ["Address", item.address], ["Construction Year", item.constructionYear], ["Building Manager", item.manager]]} />
       </SectionCard>
       <RelatedRecords resource="floors" filters={{ buildingId: id }} title="Floors in this building" icon={<IconStairs size={18} />}
-        actions={<Button component={Link} href={`/dashboard/3d-view/editor?building=${id}`} size="xs" variant="subtle" color="#b0163f"
+        actions={<Button data-page-action="edit" component={Link} href={`/dashboard/3d-view/editor?building=${id}`} size="xs" variant="subtle" color="apex"
           rightSection={<IconChevronRight size={14} aria-hidden />}>Floor Plan</Button>}
         columns={[
           ["floor", "Floor", row => <PropertyLink resource="floors" id={row.id} label={row.floor} />],
@@ -59,15 +59,15 @@ export default function BuildingDetailPage() {
         ]} />
     </>}
     {tab === "units" && <SectionCard title="Units in this building" variant="detail" icon={<IconHome size={18} />}
-      actions={<Button component={Link} href="/dashboard/units" variant="subtle" color="#b0163f" size="xs">All units</Button>}>
+      actions={<Button component={Link} href="/dashboard/units" variant="subtle" color="apex" size="xs">All units</Button>}>
       {units.isLoading ? "Loading units…" : units.isError ? <Button onClick={() => void units.refetch()}>Retry loading units</Button>
         : units.rows.length ? <RoomGrid units={units.rows} showFloor /> : "No units are assigned to this building."}
       {units.rows.length < item.units && units.rows.length >= 5000 && <p>Showing the first 5,000 units.</p>}
     </SectionCard>}
     {tab === "tours" && <RelatedRecords resource="panoramas" filters={{ buildingId: id }} title="360° Views" icon={<IconView360 size={18} />}
-      actions={<Button component={Link} href="/dashboard/3d-view/tours" variant="subtle" size="xs" color="#b0163f">Manage photos</Button>}
+      actions={<Button component={Link} href="/dashboard/3d-view/tours" variant="subtle" size="xs" color="apex">Manage photos</Button>}
       columns={[["title", "Title"], ["unit", "Unit"], ["view", "Preview", row =>
-        <Button size="xs" variant="light" color="#b0163f" disabled={!row.imageUrl} onClick={() => setViewing(row)}>View 360°</Button>]]} />}
+        <Button size="xs" variant="light" color="apex" disabled={!row.imageUrl} onClick={() => setViewing(row)}>View 360°</Button>]]} />}
     <AdminModal opened={!!viewing} onClose={() => setViewing(null)} title={viewing?.title ?? "360° View"} size="90%">
       {viewing?.imageUrl && <PanoramaViewer url={viewing.imageUrl} height="70vh" />}
     </AdminModal>

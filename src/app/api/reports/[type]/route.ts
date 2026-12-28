@@ -1,3 +1,6 @@
+import {allowedInvoiceSources} from "@/lib/server/invoice-source-visibility";
+import { utilityReportIds,reportModuleWhere } from "@/lib/server/native-modules";
+import type { Session } from "next-auth";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { NextResponse } from "next/server";
 import type { Dayjs } from "dayjs";
@@ -28,15 +31,16 @@ const reportDates = (start: Dayjs, end = start) => ({
 const monthDates = (month: Dayjs) => reportDates(month, month.endOf("month"));
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "0%");
 
-async function occupancy(page?: number): Promise<Row[]> {
+async function occupancy(session:Session,page?: number): Promise<Row[]> {
+  const [buildingWhere,unitWhere]=await occupancyScope(session);
   const dates = reportDates(dayjs());
   const buildings = await prisma.building.findMany({
-    select: { id: true, code: true, name: true, _count: { select: { units: true } } },
+    where:buildingWhere, select: { id: true, code: true, name: true, _count: { select: { units: {where:unitWhere} } } },
     orderBy: [{ name: "asc" }, { id: "asc" }],
     ...(page ? { skip: (page - 1) * DEFAULT_PAGE_SIZE, take: DEFAULT_PAGE_SIZE } : {}),
   });
   const counts = await prisma.unit.groupBy({
-    by: ["buildingId"], where: { status: "Occupied", buildingId: { in: buildings.map(b => b.id) } },
+    by: ["buildingId"], where: { ...unitWhere, status: "Occupied", buildingId: { in: buildings.map(b => b.id) } },
     _count: { _all: true },
   });
   const occupiedByBuilding = new Map(counts.map(item => [item.buildingId, item._count._all]));
@@ -57,14 +61,15 @@ async function occupancy(page?: number): Promise<Row[]> {
   });
 }
 
-async function maintenance(): Promise<Row[]> {
+async function maintenance(session:Session): Promise<Row[]> {
   const months = lastMonths(6);
   const date = windowFor(months);
+  const [requests,orders]=await Promise.all([reportModuleWhere("maintenance-requests",session,["date","cost"]),reportModuleWhere("work-orders",session,["date","cost"])]);
   const select = { date: true, status: true, cost: true } as const;
   const [ctx, allRequests, allOrders] = await Promise.all([
     getFormatCtx(),
-    prisma.maintenanceRequest.findMany({ where: { date }, select }),
-    prisma.workOrder.findMany({ where: { date }, select }),
+    prisma.maintenanceRequest.findMany({ where: { ...requests,date }, select }),
+    prisma.workOrder.findMany({ where: { ...orders,date }, select }),
   ]);
   const rows: Row[] = [];
   for (const m of months) {
@@ -88,16 +93,19 @@ async function maintenance(): Promise<Row[]> {
   return rows;
 }
 
-async function payment(): Promise<Row[]> {
+async function payment(session:Session): Promise<Row[]> {
   const months = lastMonths(3);
   const window = windowFor(months);
+  const [feeWhere,lateWhere]=await Promise.all([reportModuleWhere("maintenance-fees",session,["amount","due-date"]),reportModuleWhere("late-fees",session,["amount"])]);
+  const invoiceWhere=await reportModuleWhere("invoices",session,["amount","issue-date"]);
+  const utilitiesAllowed=await utilityReportIds(session);
   const fields = { amount: true, status: true } as const;
   const [ctx, invoices, fees, utilities, lateFees, parking] = await Promise.all([
     getFormatCtx(),
-    prisma.invoice.findMany({ where: { issueDate: window, status: { not: "Cancelled" } }, select: { ...fields, issueDate: true } }),
-    prisma.maintenanceFee.findMany({ where: { dueDate: window }, select: { ...fields, dueDate: true } }),
-    prisma.utilityBill.findMany({ where: { dueDate: window }, select: { ...fields, dueDate: true } }),
-    prisma.lateFee.findMany({ where: { createdAt: window }, select: { ...fields, createdAt: true } }),
+    prisma.invoice.findMany({ where: { ...invoiceWhere,...allowedInvoiceSources(feeWhere.id?.in,lateWhere.id?.in,utilitiesAllowed), issueDate: window, status: { not: "Cancelled" } }, select: { ...fields, issueDate: true } }),
+    prisma.maintenanceFee.findMany({ where: { ...feeWhere,dueDate: window }, select: { ...fields, dueDate: true } }),
+    prisma.utilityBill.findMany({ where: {id:utilitiesAllowed?{in:utilitiesAllowed}:undefined,dueDate: window }, select: { ...fields, dueDate: true } }),
+    prisma.lateFee.findMany({ where: { ...lateWhere,createdAt: window }, select: { ...fields, createdAt: true } }),
     prisma.parkingFee.findMany({ where: { date: window }, select: { ...fields, date: true } }),
   ]);
   const rows: Row[] = [];
@@ -173,30 +181,33 @@ async function visitor(): Promise<Row[]> {
   return rows;
 }
 
-const REPORTS: Record<string, () => Promise<Row[]>> = { occupancy, maintenance, payment, visitor };
+const occupancyScope = (session:Session) => Promise.all([reportModuleWhere("buildings",session,["name"]),reportModuleWhere("units",session,["building-id"])]);
+const REPORTS: Record<string, (session:Session) => Promise<Row[]>> = { occupancy, maintenance, payment, visitor };
 
 export const GET = handle(async (_req: Request, { params }: { params: { type: string } }) => {
   const session = await requireSession();
   if (params.type === "maintenance" && !canReportServices(session)) throw new HttpError(403, "Maintenance reporting permission required");
   const report = REPORTS[params.type];
-  if (!report) throw new HttpError(404, `Unknown report "${params.type}"`);
+  if (!Object.hasOwn(REPORTS,params.type)) throw new HttpError(404, `Unknown report "${params.type}"`);
   const paramsList = new URL(_req.url).searchParams;
   if (params.type === "occupancy" && paramsList.get("summary") === "1") {
+    const [buildingWhere,unitWhere]=await occupancyScope(session);
+    const buildingsAllowed = buildingWhere.id ?? {not:null};
     const [buildings, units, occupied, available] = await Promise.all([
-      prisma.building.count(),
-      prisma.unit.count({ where: { buildingId: { not: null } } }),
-      prisma.unit.count({ where: { buildingId: { not: null }, status: "Occupied" } }),
-      prisma.unit.count({ where: { buildingId: { not: null }, status: "Available" } }),
+      prisma.building.count({where:buildingWhere}),
+      prisma.unit.count({ where: { ...unitWhere,buildingId: buildingsAllowed } }),
+      prisma.unit.count({ where: { ...unitWhere,buildingId: buildingsAllowed, status: "Occupied" } }),
+      prisma.unit.count({ where: { ...unitWhere,buildingId: buildingsAllowed, status: "Available" } }),
     ]);
     return NextResponse.json({ buildings, units, occupied, available });
   }
   const page = Math.max(1, parseInt(paramsList.get("page") ?? "", 10) || 1);
   if (params.type === "occupancy" && paramsList.has("page") && page <= 10000000 &&
       !["from", "to", "q", "sort"].some(key => paramsList.get(key))) {
-    const [rows, total] = await Promise.all([occupancy(page), prisma.building.count()]);
+    const [rows, total] = await Promise.all([occupancy(session,page), prisma.building.count({where:await reportModuleWhere("buildings",session,["name"])})]);
     return NextResponse.json({ rows, total });
   }
-  const rows = await report();
+  const rows = await report(session);
   if (!paramsList.has("page")) return NextResponse.json(rows);
   const from = paramsList.get("from"), to = paramsList.get("to");
   const query = paramsList.get("q")?.trim().toLowerCase();

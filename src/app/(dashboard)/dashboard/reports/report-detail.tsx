@@ -40,8 +40,8 @@ export function ReportDetail({ type, id }: { type: keyof typeof metrics; id: str
       <h2>{query.isError ? (mm ? "အစီရင်ခံစာ ရယူ၍မရပါ" : "Unable to load report") : (mm ? "အစီရင်ခံစာ မတွေ့ပါ" : "Report unavailable")}</h2>
       <p>{query.isError ? (mm ? "ခဏအကြာတွင် ထပ်မံကြိုးစားပါ။" : "Please try again in a moment.") : (mm ? "ရွေးချယ်ထားသော ကာလအတွက် အစီရင်ခံစာ မရှိပါ။" : "This report is not available for the selected period.")}</p>
       <div className={styles.actions}>
-        <Button component={Link} href={list} variant="light" color="#b0163f" leftSection={<IconArrowLeft size={16} />}>{mm ? "အစီရင်ခံစာများသို့ ပြန်သွားရန်" : "Back to reports"}</Button>
-        {query.isError && <Button color="#b0163f" leftSection={<IconRefresh size={16} />} onClick={() => void query.refetch()}>{mm ? "ထပ်ကြိုးစားရန်" : "Try again"}</Button>}
+        <Button component={Link} href={list} variant="light" color="apex" leftSection={<IconArrowLeft size={16} />}>{mm ? "အစီရင်ခံစာများသို့ ပြန်သွားရန်" : "Back to reports"}</Button>
+        {query.isError && <Button color="apex" leftSection={<IconRefresh size={16} />} onClick={() => void query.refetch()}>{mm ? "ထပ်ကြိုးစားရန်" : "Try again"}</Button>}
       </div>
     </section>
   </div></VisitorDetailLayout>;

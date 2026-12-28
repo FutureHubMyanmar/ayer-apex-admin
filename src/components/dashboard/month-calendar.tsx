@@ -84,7 +84,7 @@ export function MonthCalendar<T extends CalendarEvent>({ events, today, selected
           </ActionIcon>
         </Group>
         {legend && <div className={styles.legend}>{legend}</div>}
-        <Button variant="light" color={legend ? "#b0163f" : undefined} radius="md" size="sm" px={{ base: "xs", xs: "sm" }} onClick={() => onSelectDay(today)}>{t.today}</Button>
+        <Button variant="light" color={legend ? "var(--ayer-accent)" : undefined} radius="md" size="sm" px={{ base: "xs", xs: "sm" }} onClick={() => onSelectDay(today)}>{t.today}</Button>
       </Group>
 
       <Box className={styles.calendarFrame}>

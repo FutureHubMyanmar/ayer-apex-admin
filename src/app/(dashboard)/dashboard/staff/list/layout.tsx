@@ -8,6 +8,6 @@ export default async function EmployeeLayout({ children }: { children: React.Rea
   if (!session?.user.active) redirect("/login");
   if (!session.user.permissions?.includes("staff")) redirect("/dashboard/overview/staff");
 
-  const canManage = session.user.role === "Admin" || session.user.role === "Super Admin";
+  const canManage = session.user.permissions.includes("users") && (session.user.role === "Admin" || session.user.role === "Super Admin");
   return <EmployeeAccessProvider value={{ canManage }}>{children}</EmployeeAccessProvider>;
 }

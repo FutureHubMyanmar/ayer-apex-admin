@@ -121,6 +121,7 @@ export default function ResidentDirectoryPage() {
   const columns: DataTableColumn<ResourceRow>[] = [
     { key: "code", label: t.columns.id, sortKey: "code", render: (item) => <><Text data-visitor-mono size="sm">{item.code}</Text></> },
     { key: "name", label: t.columns.name, sortKey: "name", render: (item) => <><Text size="sm">{item.name}</Text></> },
+    { key: "accountRole", label: lang === "mm" ? "အခန်းကဏ္ဍ" : "Role", sortKey: "accountRole", render: item => item.accountRole },
     { key: "residentType", label: t.columns.residentType, sortKey: "residentType", render: (item) => <>
                   <Badge color={getResidentTypeColor(item.residentType)} variant="light">
                     {item.residentType}
@@ -140,8 +141,8 @@ export default function ResidentDirectoryPage() {
     { key: "actions", label: t.columns.actions, align: "right", render: (item) => <>
                   <Group gap={8}>
                     <ActionIcon component={Link} href={`/dashboard/residents/directory/${item.id}`} variant="light" color="blue" size="lg" aria-label={`View ${item.name}`}><IconEye size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="orange" size="lg" aria-label={`Edit ${item.name}`} onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
-                    <ActionIcon variant="light" color="red" size="lg" aria-label={`Delete ${item.name}`} onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="edit" data-action-resource="residents" variant="light" color="orange" size="lg" aria-label={`Edit ${item.name}`} onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>
+                    <ActionIcon data-page-action="delete" data-action-resource="residents" variant="light" color="red" size="lg" aria-label={`Delete ${item.name}`} onClick={() => crud.confirmDelete(item)}><IconTrash size={16} /></ActionIcon>
                   </Group>
                 </> },
   ];
@@ -152,7 +153,7 @@ export default function ResidentDirectoryPage() {
       <Stack gap={16}>
       <PageHeading title={t.title} subtitle={t.subtitle}
         breadcrumb={<VisitorBreadcrumb items={[{ label: lang === "mm" ? "နေထိုင်သူ" : "Resident", href: "/dashboard/overview/residents" }, { label: t.title }]} />}
-        action={<Button component={Link} href="/dashboard/residents/directory/create" leftSection={<IconPlus size={16} />} className={styles.create} radius="md">
+        action={<Button data-page-action="create" component={Link} href="/dashboard/residents/directory/create" leftSection={<IconPlus size={16} />} className={styles.create} radius="md">
           {t.addNew}
         </Button>} />
 
@@ -165,7 +166,7 @@ export default function ResidentDirectoryPage() {
         note: (metadata.isLoading || pageData.isLoading) || (metadata.error || pageData.error) ? undefined : index === 0 ? `${mockData.length} ${lang === "mm" ? "ဦး" : "residents"}` : `${mockData.length ? Math.round(card.value / mockData.length * 100) : 0}%` }))}
         />
       </Stack>
-      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "name", "residentType", "unit", "phone", "moveInDate", "status"] }}
+      <ResourceListPanel exportSource={{ rows: pageData.exportRows, columns: [null, "code", "name", "accountRole", "residentType", "unit", "phone", "moveInDate", "status"] }}
         title={t.title} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }}
         filterTabs={{
           value: activeTab,

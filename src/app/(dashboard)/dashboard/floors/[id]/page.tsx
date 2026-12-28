@@ -108,7 +108,7 @@ export default function FloorDetailPage() {
 
   return <PropertyDetail resource="floors" item={item} label={text(item.floor)}
     subtitle={<>{text(item.floor)} · {text(item.type)} floor · {buildingHref ? <Link className={styles.building} href={buildingHref}>{text(item.building)}</Link> : text(item.building)}</>}
-    actions={buildingHref && <Button component={Link} href={buildingHref} variant="outline" color="#b0163f">View Building</Button>}
+    actions={buildingHref && <Button component={Link} href={buildingHref} variant="outline" color="apex">View Building</Button>}
     cards={summaryCards} tab={tab} onChange={changeTab}
     tabs={tabs.map(entry => entry.id === "rooms" ? { ...entry, label: unitTitle } : entry)}
   >
@@ -122,7 +122,7 @@ export default function FloorDetailPage() {
         {units.isLoading ? <p>Loading units…</p> : units.isError ? <p role="alert">Units could not be loaded. <Button variant="subtle" onClick={() => void units.refetch()}>Try again</Button></p> : units.rows.length === 0 ? <p>No units are assigned to this floor.</p> : <RoomGrid units={units.rows} />}
         <p className={styles.note}>Select a unit to view its details. Unit bills exclude common-area meters.</p>
       </SectionCard>
-    </> : tab === "documents" ? <SectionCard title="Documents" variant="detail" icon={<IconFileDescription size={18} />} iconTone="pink"><p>Floor-specific documents are not available yet.</p><Button component={Link} href="/dashboard/documents" variant="subtle" color="#b0163f">View documents</Button></SectionCard> :
+    </> : tab === "documents" ? <SectionCard title="Documents" variant="detail" icon={<IconFileDescription size={18} />} iconTone="pink"><p>Floor-specific documents are not available yet.</p><Button component={Link} href="/dashboard/documents" variant="subtle" color="apex">View documents</Button></SectionCard> :
       <SectionCard title={tabs.find(entry => entry.id === tab)?.label} variant="detail" icon={tab === "requests" ? <IconTools size={18} /> : tab === "visitors" ? <IconUsers size={18} /> : tab === "water" ? <IconDroplet size={18} /> : <IconBolt size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>
         <ResponsiveDataTable label={tabs.find(entry => entry.id === tab)?.label ?? "Floor history"} rows={sorted} columns={columns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={message} />
         <p className={`${styles.note} ${styles.tableNote}`}>Records belong to units currently assigned to this floor. Up to 5,000 records per unit are available.</p>

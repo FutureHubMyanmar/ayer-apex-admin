@@ -17,6 +17,7 @@ import { operationsOverview } from "@/lib/server/operations-overview";
 import { canReadServices } from "@/lib/service-permissions";
 
 export default async function MenuDashboardPage({ params }: { params: { menu: string } }) {
+  if (params.menu === "developer-setting") redirect("/dashboard/developer-setting/api-endpoints");
   const config = Object.hasOwn(menuDashboards, params.menu) ? menuDashboards[params.menu] : undefined;
   if (!config) notFound();
   const session = await getServerSession(authOptions);

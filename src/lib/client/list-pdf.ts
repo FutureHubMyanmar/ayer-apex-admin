@@ -1,13 +1,15 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import type { ListData } from "./list-export";
-import { exportBrand, exportLogo, exportSummary } from "./export-brand";
+import { exportBrand, exportPrimaryRed, exportFont, exportLogo, exportSummary } from "./export-brand";
 
 const ink = rgb(.13, .14, .17);
-const accent = rgb(.63, .08, .22);
+
 const white = rgb(1, 1, 1);
 const latin = (s: string) => /^[ -~]*$/.test(s);
 
 export async function listPdf({ title, headers, rows }: ListData) {
+  const channel = (start: number) => parseInt(exportPrimaryRed.slice(start, start + 2), 16) / 255;
+  const accent = rgb(channel(2), channel(4), channel(6));
   const doc = await PDFDocument.create();
   doc.setTitle(exportBrand + " - " + title);
   doc.setAuthor(exportBrand);
@@ -18,7 +20,7 @@ export async function listPdf({ title, headers, rows }: ListData) {
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
-  const family = 'Arial, "Myanmar Text", sans-serif';
+  const family = exportFont + ', Arial, "Myanmar Text", sans-serif';
   await document.fonts.ready;
   // Use the browser's text shaping for Myanmar. Keep Latin text searchable.
   function width(text: string, size: number, strong = false) {

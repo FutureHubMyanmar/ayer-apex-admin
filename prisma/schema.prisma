@@ -60,6 +60,8 @@ model StoredFile {
 // ---------------------------------------------------------------------------
 
 model Role {
+  hiddenSidebar String[] @default([])
+  profileKind String   @default("Automatic")
   id          String   @id @default(cuid())
   code        String   @unique
   name        String   @unique
@@ -69,6 +71,8 @@ model Role {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   users       User[]
+  employees   Staff[]
+  residents   Resident[]
 }
 
 model User {
@@ -88,6 +92,7 @@ model User {
   lastLogin DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+  resident  Resident?
   staff     Staff?
   notifications Notification[]
 
@@ -319,6 +324,10 @@ model Facility {
 // ---------------------------------------------------------------------------
 
 model Resident {
+  userId String? @unique
+  user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  roleId String?
+  role   Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
   id             String        @id @default(cuid())
   code           String        @unique
   name           String
@@ -1073,6 +1082,8 @@ model Feedback {
 // ---------------------------------------------------------------------------
 
 model Staff {
+  roleId String?
+  role   Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
   vipVisits VipVisitor[]
   id          String       @id @default(cuid())
   code        String       @unique
@@ -1376,4 +1387,26 @@ model AquaraCommandLog {
   @@index([deviceId])
   @@index([executedAt])
 
+}
+
+model ConfiguredModule {
+  id        String @id
+  version   Int @default(0)
+  draft     Json
+  published Json?
+  records   ConfiguredRecord[]
+}
+
+model ConfiguredRecord {
+  id         String @id @default(cuid())
+  moduleId   String
+  module     ConfiguredModule @relation(fields: [moduleId], references: [id])
+  ownerId    String
+  department String?
+  state      String
+  values     Json
+  version    Int @default(1)
+  createdAt  DateTime @default(now())
+  @@index([moduleId, ownerId])
+  @@index([moduleId, department])
 }

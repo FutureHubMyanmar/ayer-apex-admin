@@ -1,0 +1,67 @@
+.chartGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.chartGrid {
+  gap: var(--mantine-spacing-md);
+}
+.chartGrid > * {
+  grid-column: span var(--chart-span);
+  min-width: 0;
+}
+.chartGrid {
+  container-type: inline-size;
+}
+@container (min-width: 46.01rem) and (max-width: 58rem) {
+  .chartGrid[data-layout="four"] > :not([data-custom-span]) {
+    grid-column: span 6;
+  }
+}
+@container (max-width: 46rem) {
+  .chartGrid > * {
+    grid-column: 1 / -1;
+  }
+}
+.chartCard {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+}
+.plot {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.filterRow,
+.viewRow {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  align-items: end;
+}
+.filterRow {
+  grid-template-columns: minmax(0, 19rem) max-content;
+}
+.viewRow {
+  grid-template-columns: minmax(0, 19rem) minmax(
+      0,
+      16rem
+    ) max-content max-content;
+}
+.viewRow > p {
+  grid-column: 1 / -1;
+}
+.sortDirection {
+  display: flex;
+  align-items: center;
+  min-height: var(--input-height-sm);
+}
+@media (max-width: 64em) {
+  .viewRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 35em) {
+  .viewRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

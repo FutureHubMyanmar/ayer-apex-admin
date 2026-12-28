@@ -23,7 +23,7 @@ export function EditRecordButton({
   const pathname = usePathname();
   return (
     <>
-      <Button {...props} className={visitorResourcePaths[resource] ? [visitorStyles.editButton, className].filter(Boolean).join(" ") : className}
+      <Button data-page-action="edit" data-action-resource={resource} {...props} className={visitorResourcePaths[resource] ? [visitorStyles.editButton, className].filter(Boolean).join(" ") : className}
         leftSection={leftSection ?? (visitorResourcePaths[resource] ? <IconEdit size={16} aria-hidden="true" /> : undefined)} onClick={() => {
         const destination = visitorResourcePaths[resource];
         if (destination) router.push(`${destination.list}/${encodeURIComponent(row.id)}/edit`);

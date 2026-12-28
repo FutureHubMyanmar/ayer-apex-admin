@@ -103,8 +103,8 @@ export default function MaintenanceDetailPage() {
         { label: "Maintenance Requests", href: "/dashboard/maintenance" }, { label: request.code ?? id }]}
       actions={canManage && <>
         {open && <>
-          <Button leftSection={<IconCheck size={16} />} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
-          <Button leftSection={<IconX size={16} />} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); setDeclineOpen(true); }}>{t.reject}</Button>
+          <Button data-page-action="approve" leftSection={<IconCheck size={16} />} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
+          <Button data-page-action="reject" leftSection={<IconX size={16} />} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); setDeclineOpen(true); }}>{t.reject}</Button>
         </>}
         {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders">{t.manageInTasks}</Button>}
       </>}
@@ -125,7 +125,7 @@ export default function MaintenanceDetailPage() {
                   <IconEye size={16} />
                 </ActionIcon>
                 {canManage && !["Completed", "Cancelled"].includes(task.status) && (
-                  <ActionIcon component={Link} variant="subtle" color="blue" title={edit}
+                  <ActionIcon data-page-action="edit" component={Link} variant="subtle" color="blue" title={edit}
                     aria-label={edit + " " + task.code} href={`/dashboard/maintenance/task-form?${query}`}>
                     <IconEdit size={16} />
                   </ActionIcon>
@@ -156,7 +156,7 @@ export default function MaintenanceDetailPage() {
     {canManage && (
       <Modal
         opened={declineOpen}
-        styles={{ header: { backgroundColor: "#b0163f" } }}
+        styles={{ header: { backgroundColor: "var(--ayer-accent)" } }}
         onClose={() => setDeclineOpen(false)}
         title={lang === "mm" ? "တောင်းဆိုချက် ပယ်ဖျက်ရန်" : "Decline Service Request"}
         centered
@@ -178,8 +178,8 @@ export default function MaintenanceDetailPage() {
             <Button variant="default" onClick={() => setDeclineOpen(false)}>
               {lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
             </Button>
-            <Button
-              color="#b0163f"
+            <Button data-page-action="reject"
+              color="apex"
               loading={busy === "Declined"}
               onClick={async () => {
                 await update({ status: "Declined", declineReason: declineReason.trim() || undefined });

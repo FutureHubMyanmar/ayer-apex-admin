@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError } from "@/lib/server/session";
 import { hubInclude, hubUpdateData, hubUpdateSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
@@ -11,7 +12,8 @@ export const GET = handle(async (_request: Request, { params }: Context) => {
   return Response.json({ hub: matterHubView(hub) });
 });
 export const PATCH = handle(async (request: Request, { params }: Context) => {
-  await requireAquaraAdmin();
+  const session = await requireAquaraAdmin();
+  assertPageAction(session, "aquara", "edit");
   const data = hubUpdateSchema.parse(await request.json());
   const current = await prisma.aquaraHub.findUnique({ where: { id: params.id } });
   if (!current) throw new HttpError(404, "Hub not found");
@@ -19,7 +21,8 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
   return Response.json({ hub: matterHubView(await prisma.aquaraHub.update({ where: { id: params.id }, data: hubUpdateData(data), include: hubInclude })) });
 });
 export const DELETE = handle(async (_request: Request, { params }: Context) => {
-  await requireAquaraAdmin();
+  const session = await requireAquaraAdmin();
+  assertPageAction(session, "aquara", "delete");
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM "AquaraHub" WHERE id = ${params.id} FOR UPDATE`;
     const hub = await tx.aquaraHub.findUnique({ where: { id: params.id } });

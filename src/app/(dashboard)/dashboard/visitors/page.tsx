@@ -150,12 +150,12 @@ export default function VisitorsPage() {
         <Group gap={4} justify="flex-end">
           <ActionIcon component={Link} href={`/dashboard/visitors/history/${element.id}`} variant="subtle" color="gray"><IconEye size={16} /></ActionIcon>
           {element.status === "Checked In" ? (
-            <Button variant="subtle" size="xs" color="red" leftSection={<IconUserMinus size={14} />}
+            <Button data-page-action="edit" variant="subtle" size="xs" color="red" leftSection={<IconUserMinus size={14} />}
               onClick={() => visitorMutations.update.mutate({ id: element.id, values: { status: "Checked Out", checkOut: appISOString(new Date()) } })}>
               {t.actions.checkOut}
             </Button>
           ) : (
-            <Button variant="subtle" size="xs" color="blue" leftSection={<IconUserCheck size={14} />}
+            <Button data-page-action="edit" variant="subtle" size="xs" color="blue" leftSection={<IconUserCheck size={14} />}
               onClick={() => {
                 const r = element._raw;
                 visitorMutations.create.mutate({ name: r.name, phone: r.phone, unitId: r.unitId, type: r.type, purpose: r.purpose, checkIn: appISOString(new Date()), status: "Checked In" });
@@ -163,7 +163,7 @@ export default function VisitorsPage() {
               {t.actions.reEntry}
             </Button>
           )}
-          <ActionIcon variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
+          <ActionIcon data-page-action="delete" data-action-resource="visitors" variant="subtle" color="red" onClick={() => crud.confirmDelete(element)}><IconTrash size={16} /></ActionIcon>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -175,10 +175,10 @@ export default function VisitorsPage() {
       {crud.modal}
       <Group justify="space-between">
         <Stack gap={0}>
-          <Title order={2} c="#014F86">{t.title}</Title>
+          <Title order={2} c="apex">{t.title}</Title>
           <Text c="dimmed" size="sm">{t.subtitle}</Text>
         </Stack>
-        <Button onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="#014F86">{t.addBtn}</Button>
+        <Button data-page-action="create" data-action-resource="visitors" onClick={() => crud.openCreate()} leftSection={<IconUserPlus size={16} />} color="apex">{t.addBtn}</Button>
       </Group>
 
       <ExportSelectionProvider><Paper p="md" radius="md" withBorder shadow="sm">
@@ -195,7 +195,7 @@ export default function VisitorsPage() {
           <ListExportButtons title={t.title} source={{ rows: sortedData, columns: ["name", "unit", "purpose", "date", "checkIn", "status"] }} />
           <ActionIcon aria-label="Filters" aria-expanded={showFilters}
             variant={showFilters ? "filled" : "outline"} 
-            color={showFilters ? "#014F86" : "gray"} 
+            color={showFilters ? "var(--ayer-accent)" : "gray"} 
             size="lg" 
             radius="md"
             style={{ border: '1px solid #dee2e6' }}
@@ -243,7 +243,7 @@ export default function VisitorsPage() {
 
         <Table.ScrollContainer minWidth={760} mt="sm">
         <Table verticalSpacing="sm" highlightOnHover>
-          <Table.Thead bg="#014F86">
+          <Table.Thead bg="apex">
             <Table.Tr>
               <Table.Th data-export-select w={44}><ExportSelectAll ids={sortedData.slice((activePage - 1) * itemsPerPage, activePage * itemsPerPage).map(record => String(record.id))} /></Table.Th>
               <Table.Th c="white">
@@ -313,7 +313,7 @@ export default function VisitorsPage() {
           <Text size="sm" c="dimmed">
             Showing {((activePage - 1) * itemsPerPage) + 1} to {Math.min(activePage * itemsPerPage, rows.length)} of {rows.length} entries
           </Text>
-          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="#014F86" />
+          <Pagination total={Math.ceil(rows.length / itemsPerPage)} value={activePage} onChange={setPage} color="apex" />
         </Group>
       
       </Paper></ExportSelectionProvider>

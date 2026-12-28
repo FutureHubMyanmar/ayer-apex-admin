@@ -1,3 +1,4 @@
+import { assertPageAction } from "@/lib/server/page-action-access";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getFormatCtx } from "@/lib/server/crud";
@@ -37,6 +38,7 @@ const schema = z.object({
 
 export const PATCH = handle(async (req: Request) => {
   const session = await requireSession(MANAGER_ROLES);
+  assertPageAction(session, "booking-prices", "edit");
   const { id, source, price, updatedAt } = schema.parse(await req.json());
   const stale = new HttpError(409, "Record changed. Reload and try again.");
   if (source === "Default") {
