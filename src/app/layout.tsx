@@ -38,7 +38,7 @@ export default function RootLayout({
           localStorageKey={COLOR_SCHEME_STORAGE_KEY}
         />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <NextTopLoader
           color="var(--navigation-progress, var(--ayer-accent))"
           initialPosition={0.08} 
