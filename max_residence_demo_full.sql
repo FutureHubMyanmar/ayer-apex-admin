@@ -3254,7 +3254,7 @@ aacccda8-789f-4ffa-9ed2-ef36879dc777	MAX-ROLE-19	Document Controller	\N	["visito
 COPY public."Setting" (key, value, "updatedAt") FROM stdin;
 max-all-seed-v1	{"full": true, "version": 1}	2026-12-17 07:28:59.029
 condo-info	{"address": "Kabar Aye Pagoda Road, Yangon", "condoName": "MAX Residence", "officeHours": "08:30 - 18:00"}	2026-12-17 07:28:59.029
-company-profile	{"email": "office@example.invalid", "address": "Yangon, Myanmar", "companyName": "MAX Residence Management"}	2026-12-17 07:28:59.029
+company-profile	{"email": "office@example.invalid", "address": "Yangon, Myanmar", "companyName": "Ayer Apex"}	2026-12-17 07:28:59.029
 currency-tax	{"taxName": "Commercial Tax", "taxRate": 0, "currencyCode": "MMK", "currencySymbol": "Ks", "symbolPosition": "after"}	2026-12-17 07:28:59.029
 notification-settings	{"reminderDays": 3, "invoiceIssued": false, "defaultChannel": "Email", "paymentReceived": false, "paymentReminder": false}	2026-12-17 07:28:59.029
 office-hours	{"open": "08:30", "close": "18:00"}	2026-12-17 07:28:59.029

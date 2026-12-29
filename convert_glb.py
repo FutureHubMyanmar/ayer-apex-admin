@@ -280,7 +280,7 @@ bin_padding = (4 - (len(binary_data) % 4)) % 4
 binary_data.extend(b"\x00" * bin_padding)
 
 gltf = {
-    "asset": {"version": "2.0", "generator": "MAX Residence Luxury Architectural Generator"},
+    "asset": {"version": "2.0", "generator": "Ayer Apex"},
     "scene": 0,
     "scenes": [{"name": "MAX_RESIDENCE_SCENE", "nodes": list(range(len(nodes)))}],
     "nodes": nodes,

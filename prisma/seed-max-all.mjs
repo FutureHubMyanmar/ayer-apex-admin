@@ -480,7 +480,7 @@ async function seedMaxResidence() {
   const settings = {
     [marker]: { version: 1, full },
     "condo-info": { condoName: "MAX Residence", officeHours: "08:30 - 18:00", address: "Kabar Aye Pagoda Road, Yangon" },
-    "company-profile": { companyName: "MAX Residence Management", address: "Yangon, Myanmar", email: "office@example.invalid" },
+    "company-profile": { companyName: "Ayer Apex", address: "Yangon, Myanmar", email: "office@example.invalid" },
     "currency-tax": { currencyCode: "MMK", currencySymbol: "Ks", symbolPosition: "after", taxName: "Commercial Tax", taxRate: 0 },
     "notification-settings": { invoiceIssued: false, paymentReceived: false, paymentReminder: false, reminderDays: 3, defaultChannel: "Email" },
     "office-hours": { open: "08:30", close: "18:00" }, "time-zone": "Asia/Yangon",
