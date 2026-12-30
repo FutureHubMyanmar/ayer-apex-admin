@@ -31,6 +31,7 @@ const CLICK_TOLERANCE = 5;
  */
 const LABEL_Z: [number, number] = [50, 0];
 const LocalFloorLabels = createContext(false);
+const TowerOutwardX = createContext(0);
 const UnitHover = createContext<((id: string | null) => void) | undefined>(undefined);
 
 export type SceneOptions = {
@@ -286,6 +287,8 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
   otherTower?: ZoneFootprint;
 }) {
   const local = useContext(LocalFloorLabels);
+  const outwardX = useContext(TowerOutwardX);
+  const paired = Boolean(otherTower || outwardX);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
@@ -310,14 +313,15 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
       const container = containerRef.current;
       if (container) container.style.visibility = spaced ? "visible" : "hidden";
 
-      if (otherTower && container) {
-        const dx = middleX - (otherTower.xMin + otherTower.xMax) / 2;
-        const dz = middleZ - (otherTower.zMin + otherTower.zMax) / 2;
-        // Place each stack on its outward screen side as the camera orbits.
-        const screenDirection = _corner.set(dx, 0, dz).transformDirection(el.matrixWorld).transformDirection(camera.matrixWorldInverse).x;
-        const right = (screenDirection || dx || dz) > 0;
+      if (paired && container) {
+        const neighborX = otherTower ? (otherTower.xMin + otherTower.xMax) / 2 : middleX - outwardX;
+        const neighborZ = otherTower ? (otherTower.zMin + otherTower.zMax) / 2 : middleZ;
+        const y = (min[1] + max[1]) / 2;
+        const screenX = _corner.set(middleX, y, middleZ).applyMatrix4(el.matrixWorld).project(camera).x;
+        const neighborScreenX = _corner.set(neighborX, y, neighborZ).applyMatrix4(el.matrixWorld).project(camera).x;
+        const right = screenX > neighborScreenX;
         let edge = right ? maxX : minX;
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; otherTower && i < 8; i++) {
           _corner.set(i & 1 ? otherTower.xMax : otherTower.xMin, i & 2 ? max[1] : min[1], i & 4 ? otherTower.zMax : otherTower.zMin)
             .applyMatrix4(el.matrixWorld).project(camera);
           const screenX = (_corner.x + 1) * size.width / 2;
@@ -337,11 +341,11 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
       if (lineRef.current) lineRef.current.style.width = `${Math.max(0, minX - labelRight - 4)}px`;
       return [local ? minX - 8 : LABEL_GUTTER, sumY / 8];
     },
-    [box, local, index, count, otherTower]
+    [box, local, index, count, otherTower, outwardX, paired]
   );
   return (
     <Html calculatePosition={calculatePosition} zIndexRange={LABEL_Z} style={{ pointerEvents: "none" }}>
-      <div ref={containerRef} style={{ display: "flex", width: otherTower ? "max-content" : undefined, alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
+      <div ref={containerRef} style={{ display: "flex", width: paired ? "max-content" : undefined, alignItems: "center", transform: local ? "translate(-100%, -50%)" : "translateY(-50%)" }}>
         <div
           ref={labelRef}
           className="scene-floor-label"
@@ -350,7 +354,7 @@ function FloorLabel({ name, box, index = 0, count = 1, otherTower }: {
         >
           {name}
         </div>
-        <div ref={lineRef} className="scene-floor-line" style={{ display: local && !otherTower ? "none" : undefined, flex: otherTower ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: otherTower ? 0 : 4 }} />
+        <div ref={lineRef} className="scene-floor-line" style={{ display: local && !paired ? "none" : undefined, flex: paired ? "none" : undefined, borderTop: "1px dashed rgba(1,79,134,.55)", marginLeft: paired ? 0 : 4 }} />
       </div>
     </Html>
   );
@@ -426,7 +430,9 @@ function AllBuildings(props: Props) {
     <LocalFloorLabels.Provider value>
       <group>
         {layout.map(({ group, x }) => (
-          <PlacedBuilding key={group.key} {...props} group={group} x={x} reportWidth={reportWidth} reportMatch={reportMatch} />
+          <TowerOutwardX.Provider key={group.key} value={layout.length === 2 ? Math.sign(x) : 0}>
+            <PlacedBuilding {...props} group={group} x={x} reportWidth={reportWidth} reportMatch={reportMatch} />
+          </TowerOutwardX.Provider>
         ))}
       </group>
     </LocalFloorLabels.Provider>
@@ -1061,7 +1067,7 @@ function ModelBuilding({ data, options, selectedId, highlightIds, onSelect, onMo
         const other = modeledTowers.length === 2 ? modeledTowers.find((candidate) => candidate !== tower) : undefined;
         return tower.floors.map(({ level, record, bounds, filterId }, index) => {
           if (options.floorFilter && options.floorFilter !== filterId) return null;
-          const neighbor = other?.floors.find((floor) => floor.level === level)?.bounds;
+          const neighbor = (other?.floors.find((floor) => floor.level === level) ?? other?.floors[0])?.bounds;
           return <FloorLabel key={`${tower.key}-${level}`}
             name={record?.name ?? (lang === "mm" ? `${level} ထပ်` : `Floor ${level}`)}
             index={options.floorFilter ? 0 : index} count={options.floorFilter ? 1 : tower.floors.length}
