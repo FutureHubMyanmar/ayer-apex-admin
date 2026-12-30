@@ -10,6 +10,9 @@ import { DashboardAppShell } from "@/components/dashboard/dashboard-app-shell";
 import { InvoiceCreationProvider } from "@/components/dashboard/invoice-creation-access";
 import { canCreateInvoice } from "@/lib/invoice-permissions";
 
+// Dashboard pages depend on the current session and live module configuration.
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout({
   children,
 }: {
