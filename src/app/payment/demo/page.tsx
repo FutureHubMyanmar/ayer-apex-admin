@@ -104,7 +104,7 @@ export default function DemoPaymentPortal() {
           </div> : <form onSubmit={event => { event.preventDefault(); if (!busy) void request(verifying ? "confirm" : "otp"); }}>
             <h1>{verifying ? "Verify test payment" : "Pay with AYA Pay"}</h1>
             {verifying && <p className={styles.help}>Use only the test code from the Ayer Apex notification. It expires in 3 minutes. Never enter a bank or wallet OTP.</p>}
-            <label htmlFor="checkout-entry">{verifying ? "Test OTP" : "Test mobile number"}</label>
+            <label htmlFor="checkout-entry">{verifying ? "Test OTP" : "Test mobile number"} <span aria-hidden="true">*</span></label>
             <div className={styles.input}>
               {verifying ? <IconLock size={21}/> : <IconPhone size={21}/>}
               {verifying

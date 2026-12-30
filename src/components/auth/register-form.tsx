@@ -1,7 +1,7 @@
 "use client";
 
 import { useForm } from "@mantine/form";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { TextInput, PasswordInput, Button, Stack, Text, Anchor, Alert } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { IconAlertCircle, IconCheck, IconLock, IconMail, IconUser } from "@tabler/icons-react";
@@ -11,6 +11,8 @@ import { api } from "@/lib/client/api";
 import styles from "./login.module.css";
 
 const field = {
+  withAsterisk: true,
+  "aria-required": true,
   variant: "unstyled",
   size: "lg",
   classNames: { input: styles.input, section: styles.icon, error: styles.error },
@@ -22,10 +24,6 @@ const passwordField = {
   leftSection: <IconLock size={22} stroke={1.5} aria-hidden />,
   classNames: { ...field.classNames, innerInput: styles.password, visibilityToggle: styles.toggle },
 };
-
-function withAsterisk(error: ReactNode) {
-  return typeof error === "string" && error ? `*${error}` : error;
-}
 
 export function RegisterForm() {
   const router = useRouter();
@@ -93,30 +91,27 @@ export function RegisterForm() {
           )}
           <TextInput
             {...field}
-            id="register-name" name="name" aria-label="Name" autoComplete="name"
+            id="register-name" name="name" label="Name" autoComplete="name"
             placeholder="Enter your name"
             leftSection={<IconUser size={22} stroke={1.5} aria-hidden />}
             {...form.getInputProps("name")}
-            error={withAsterisk(form.errors.name)}
           />
           <TextInput
             {...field}
-            id="register-email" name="email" aria-label="Email" inputMode="email" autoComplete="email"
+            id="register-email" name="email" label="Email" inputMode="email" autoComplete="email"
             autoCapitalize="none" spellCheck={false} placeholder="Enter your email"
             leftSection={<IconMail size={22} stroke={1.5} aria-hidden />}
             {...form.getInputProps("email")}
-            error={withAsterisk(form.errors.email)}
           />
           <PasswordInput
             {...passwordField}
-            id="register-password" name="password" aria-label="Password" placeholder="Enter your password"
+            id="register-password" name="password" label="Password" placeholder="Enter your password"
             visibilityToggleButtonProps={{ "aria-label": "Toggle password visibility" }}
             {...form.getInputProps("password")}
-            error={withAsterisk(form.errors.password)}
           />
           <PasswordInput
             {...passwordField}
-            id="register-confirm-password" name="confirmPassword" aria-label="Confirm password" placeholder="Confirm your password"
+            id="register-confirm-password" name="confirmPassword" label="Confirm password" placeholder="Confirm your password"
             visibilityToggleButtonProps={{ "aria-label": "Toggle confirmation password visibility" }}
             {...form.getInputProps("confirmPassword")}
           />

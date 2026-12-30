@@ -384,6 +384,7 @@ export function ResourceFormModal({
         return (
           <FileUploadField
             label={f.label}
+            withAsterisk={f.required}
             value={form.values[f.name]}
             onChange={(id) => form.setFieldValue(f.name, id)}
             currentName={row?.fileName}

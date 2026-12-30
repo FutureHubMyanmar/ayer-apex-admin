@@ -144,12 +144,14 @@ export function LineItemsEditor({
 /** Uploads the chosen file immediately and stores the returned file id in the form. */
 export function FileUploadField({
   label,
+  withAsterisk,
   value,
   onChange,
   currentName,
   error,
 }: {
   label: string;
+  withAsterisk?: boolean;
   value: string | null;
   onChange: (id: string | null) => void;
   currentName?: string | null;
@@ -186,7 +188,7 @@ export function FileUploadField({
 
   return (
     <Stack gap={4}>
-      <FileInput label={label} placeholder={uploading ? "Uploading..." : "Choose file (max 200 MB)"} leftSection={<IconUpload size={16} />} onChange={upload} disabled={uploading} clearable error={uploadError ?? error} />
+      <FileInput label={label} withAsterisk={withAsterisk} aria-required={withAsterisk} placeholder={uploading ? "Uploading..." : "Choose file (max 200 MB)"} leftSection={<IconUpload size={16} />} onChange={upload} disabled={uploading} clearable error={uploadError ?? error} />
       {value && name && (
         <Text size="xs" c="dimmed">
           Attached: <Anchor href={localPreview || `/api/files/${value}`} download={localPreview ? name : undefined} target="_blank" size="xs">{name}</Anchor>

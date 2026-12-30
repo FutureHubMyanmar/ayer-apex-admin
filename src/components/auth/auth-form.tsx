@@ -44,13 +44,13 @@ export function AuthForm({ destination }: { destination: string }) {
               {error}
             </Alert>
           )}
-          <TextInput id="login-email" aria-label="Email" name="email" type="email"
+          <TextInput id="login-email" label="Email" name="email" type="email"
             autoComplete="username" autoCapitalize="none" spellCheck={false}
-            placeholder="Enter your email" variant="unstyled" size="lg" required withAsterisk={false}
+            placeholder="Enter your email" variant="unstyled" size="lg" required
             leftSection={<IconUser size={22} stroke={1.5} aria-hidden />}
             classNames={{ input: styles.input, section: styles.icon }} />
-          <PasswordInput id="login-password" aria-label="Password" name="password"
-            autoComplete="current-password" placeholder="Enter your password" variant="unstyled" size="lg" required withAsterisk={false}
+          <PasswordInput id="login-password" label="Password" name="password"
+            autoComplete="current-password" placeholder="Enter your password" variant="unstyled" size="lg" required
             leftSection={<IconLock size={22} stroke={1.5} aria-hidden />}
             visibilityToggleButtonProps={{ "aria-label": "Toggle password visibility" }}
             classNames={{ input: styles.input, innerInput: styles.password, section: styles.icon, visibilityToggle: styles.toggle }} />
