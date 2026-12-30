@@ -1,4 +1,5 @@
 "use client";
+import { dashboardPath } from "@/lib/dashboard-builder/permissions";
 import { moduleBranches, type ModuleLink } from "@/lib/module-hierarchy";
 import { ModuleMenuBranch } from "./module-menu-branch";
 import { BrandImage, BrandName, useCompanyLogo } from "@/components/branding";
@@ -10,7 +11,7 @@ import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
   IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
-  IconCar, IconFileText, IconCode, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
+  IconCar, IconChartPie, IconFileText, IconCode, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
@@ -32,6 +33,7 @@ import styles from "./visitor-app-shell.module.css";
 const icons: Record<string, typeof IconSettings> = {
   "/dashboard": IconLayoutDashboard,
   "/dashboard/parking": IconCar,
+  [dashboardPath]: IconChartPie,
   "/dashboard/overview/property": IconBuilding,
   "/dashboard/overview/residents": IconUsers,
   "/dashboard/overview/billing": IconReceipt,
@@ -57,7 +59,7 @@ const moduleRoots: Record<string, string[]> = {
   "developer-setting": ["developer-setting"],
   settings: ["settings", "aquara"], "user-management": ["user-management"],
 };
-export function VisitorAppShell({ children, session, showIntegrations }: { showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {
+export function VisitorAppShell({ children, session, showIntegrations, dashboardsEnabled }: { dashboardsEnabled: boolean; showIntegrations: boolean; children: React.ReactNode; session: Session | null }) {
   const hasCompanyLogo = useCompanyLogo();
   const pathname = usePathname();
   const configured = useQuery({
@@ -84,10 +86,12 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
     } else setFormContext(undefined);
   }, [pathname]);
   const segments = contextPath.split("/").filter(Boolean);
-  const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
+  const management = contextPath === dashboardPath || contextPath.startsWith(dashboardPath + "/");
+  const moduleKey = management ? undefined : segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
   const standardListTables = Boolean(segments[1]) && segments[1] !== "overview" && !pathname.startsWith("/dashboard/reports/management-centre");
-  const activeModule = moduleKey === "parking" ? "/dashboard/parking" : moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
+  const activeModule = management ? dashboardPath
+    : moduleKey === "parking" ? "/dashboard/parking" : moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
   const hidden = new Set([...(session?.user.hiddenSidebar ?? []), ...(configured.data?.hiddenPaths ?? [])]);
@@ -116,7 +120,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
 
   const settings = modules.find(item => item.href === "/dashboard/overview/settings")!;
   const isVisible = (href: string) => sectionAvailable(href, session) && !hidden.has(sectionKey(href)) &&
-    (href === "/dashboard" || menuPages(href, session, showIntegrations).some(item => !hidden.has(item.href)));
+    (href === "/dashboard" || (href === dashboardPath && dashboardsEnabled) || menuPages(href, session, showIntegrations).some(item => !hidden.has(item.href)));
   const visibleModules = modules.filter(({ href }) => href !== settings.href && isVisible(href));
   const modulePage = selectedModule;
   const localized = (item: { en: string; mm: string }) => lang === "mm" ? item.mm : item.en;
@@ -178,7 +182,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
         </div>}
       </div>
     ) : (
-      <Link key={href} href={href} className={styles.moduleLink}
+      <Link key={href} href={href} className={styles.moduleLink} data-management={href === dashboardPath || undefined}
         aria-current={active ? "page" : undefined} aria-label={label} onClick={event => {
           setMobileOpen(false);
           onNavigate(event, href);

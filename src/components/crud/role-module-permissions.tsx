@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { api } from "@/lib/client/api";
+import { dashboardPermissions } from "@/lib/dashboard-builder/permissions";
 import { PERMISSIONS } from "@/lib/client/fields/admin";
 import { actionKey, pageActions, type PageAction } from "@/lib/page-actions";
 import type { SidebarGrants } from "@/lib/sidebar-grants";
@@ -14,6 +15,8 @@ import { sectionPermission, sidebarModules } from "@/lib/sidebar-menu";
 import { MenuGroupTabs } from "../dashboard/menu-group-tabs";
 import styles from "./role-module-permissions.module.css";
 
+const dashboardKeys = Object.keys(dashboardPermissions);
+const moduleKey = (key: string) => dashboardKeys.includes(key) ? "dashboard.view" : key;
 const names = new Map(sidebarModules.filter(item => !item.href.endsWith("/master-setting"))
   .map(item => [sectionPermission(item.href), item] as const));
 const captions = {
@@ -33,12 +36,12 @@ function Toggle({ label, checked, change }: { label: string; checked: boolean; c
 
 export function RoleModulePermissions({ role, value, hidden = [], changes = {}, onChange, onActions }: Props) {
   const mm = useTranslation().lang === "mm";
-  const [filter, setFilter] = useState(value[0] || "property");
+  const [filter, setFilter] = useState(moduleKey(value[0] || "property"));
   const [name] = useDebouncedValue(role.trim(), 200);
   const catalog = useQuery({ queryKey: ["roles", "actions", name], queryFn: () =>
     api<Catalog>("/api/role-sidebar/actions?role=" + encodeURIComponent(name)) });
   const pages = Object.entries(catalog.data?.pages ?? {}).sort(([, a], [, b]) => a.label.localeCompare(b.label));
-  const modules = [...new Set([...PERMISSIONS, ...value, ...pages.map(([, page]) => page.permission ?? "")])];
+  const modules = [...new Set([...PERMISSIONS, ...value, ...pages.map(([, page]) => page.permission ?? "")].map(moduleKey))];
   function moduleLabel(key: string) {
     const item = names.get(key);
     if (item) return mm ? item.mm : item.en;
@@ -63,7 +66,19 @@ export function RoleModulePermissions({ role, value, hidden = [], changes = {}, 
       <Tabs.Panel value={selected} pt="sm">
         {catalog.isLoading && <p role="status">{mm ? "ရယူနေသည်…" : "Loading permissions…"}</p>}
         {catalog.isError && <p role="alert">{catalog.error.message} <Button variant="subtle" onClick={() => catalog.refetch()}>{mm ? "ပြန်ကြိုးစားရန်" : "Retry"}</Button></p>}
-        <table className={styles.matrix}><thead><tr><th scope="col">{mm ? "စာမျက်နှာ" : "Page"}</th>
+        {key === "dashboard.view" ? <div className={styles.dashboardPermissions}>
+          <p>{mm ? "Reports နှင့် Management Dashboard ကိုဖွင့်ပြီး ကြည့်ခွင့်ပေးမည့် အုပ်စုများကို ရွေးပါ။" :
+            "Enable Reports and Management Dashboard, then select which dashboard groups this role can view."}</p>
+          {["reports", ...dashboardKeys].map(permission => {
+            const label = permission === "reports" ? moduleLabel(permission)
+              : dashboardPermissions[permission as keyof typeof dashboardPermissions][mm ? 1 : 0];
+            return <div key={permission}>
+              {label}
+              <Toggle label={label} checked={value.includes(permission)}
+                change={onChange && (enabled => onChange(enabled ? [...value, permission] : value.filter(item => item !== permission)))} />
+            </div>;
+          })}
+        </div> : <table className={styles.matrix}><thead><tr><th scope="col">{mm ? "စာမျက်နှာ" : "Page"}</th>
           {pageActions.map(action => <th key={action} scope="col">{captions[action][mm ? 1 : 0]}</th>)}
         </tr></thead>
           <tbody key={key}><tr className={styles.group}><th scope="rowgroup" colSpan={7}>
@@ -85,7 +100,7 @@ export function RoleModulePermissions({ role, value, hidden = [], changes = {}, 
               })}
             </tr>)}
           </tbody>
-        </table>
+        </table>}
       </Tabs.Panel>
     </Tabs>
   </section>;

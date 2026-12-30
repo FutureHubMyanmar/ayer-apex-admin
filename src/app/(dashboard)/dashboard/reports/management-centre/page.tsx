@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/client/api";
 import { IconChevronRight } from "@tabler/icons-react";
 import { Chart, Metrics, ReportFrame, Records, blue, teal, number, percent, monthLabel, type Data } from "./report-ui";
 import s from "./management.module.css";
@@ -42,5 +44,13 @@ function Overview({ data, scope, query }: { data: Data; scope: string; query: st
 }
 
 export default function ExecutiveOverviewPage() {
-  return <ReportFrame>{(data, scope, query) => <Overview data={data} scope={scope} query={query} />}</ReportFrame>;
+  const status = useQuery({
+    queryKey: ["dashboard-builder-status"],
+    queryFn: () => api<{ enabled: boolean }>("/api/management-dashboards/status"),
+    retry: false,
+  });
+  return <ReportFrame>{(data, scope, query) => <>
+    {status.data?.enabled && <Link href="/dashboard/reports/management-centre/dashboards">Management Dashboard</Link>}
+    <Overview data={data} scope={scope} query={query} />
+  </>}</ReportFrame>;
 }

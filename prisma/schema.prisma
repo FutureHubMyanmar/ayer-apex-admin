@@ -24,6 +24,28 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
+model Dashboard {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  config      Json
+  revision    Int      @default(1)
+  archivedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  defaultFor  DashboardPreference[]
+
+  @@index([ownerId, archivedAt])
+}
+
+model DashboardPreference {
+  userId             String @id
+  user               User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  defaultDashboardId String?
+  defaultDashboard   Dashboard? @relation(fields: [defaultDashboardId], references: [id], onDelete: SetNull)
+}
+
 model EvChargingBill {
   id         String   @id @default(cuid())
   chargingNo String   @unique
@@ -76,6 +98,8 @@ model Role {
 }
 
 model User {
+  dashboards Dashboard[]
+  dashboardPreference DashboardPreference?
   invoiceEmails InvoiceEmailDelivery[]
   visitorApprovalEmails VisitorApprovalEmailDelivery[]
   visitorEmails VisitorEmailDelivery[]

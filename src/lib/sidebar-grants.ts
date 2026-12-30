@@ -1,3 +1,4 @@
+import { dashboardPath } from "./dashboard-builder/permissions";
 import { menuDashboards, vipVisitor } from "./menu-dashboards";
 import { menuPages, sectionKey, sectionPermission, sidebarModuleKey, sidebarModules } from "./sidebar-menu";
 import { PERMISSIONS } from "./client/fields/admin";
@@ -7,13 +8,16 @@ export type SidebarGrants = Record<string, SidebarGrant>;
 
 export const sidebarCell = (key: string, parent?: string) => parent ? parent + "|" + key : key;
 
-export function sidebarGrants(role: string, integrations: boolean): SidebarGrants {
+export function sidebarGrants(role: string, integrations: boolean, permissions: string[] = []): SidebarGrants {
   const session = { expires: "", user: { id: "", role, active: true, permissions: PERMISSIONS } };
   const rules: SidebarGrants = Object.create(null);
   for (const { href } of sidebarModules) {
     const parent = sectionKey(href);
     const permission = sectionPermission(href);
-    const requires = permission ? [permission] : [];
+    // A system-only role must not gain personal access by showing its menu.
+    const requires = href === dashboardPath
+      ? ["reports", "dashboard.view", permissions.includes("dashboard.system.view") ? "dashboard.system.view" : "dashboard.my.view"]
+      : permission ? [permission] : [];
     rules[parent] = { key: parent, requires };
     const config = menuDashboards[sidebarModuleKey(href)];
     for (const page of menuPages(href, session, integrations)) {

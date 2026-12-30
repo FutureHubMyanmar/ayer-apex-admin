@@ -1,0 +1,91 @@
+---
+title: Sky Haven | Management Centre · Dynamic Dashboard Builder (proposed)
+---
+flowchart TB
+    accTitle: Sky Haven dashboard design, publication and reporting
+    accDescr: Editors save a dashboard layout and publish it to an audience. Viewers load a permitted version. The server checks every data source before returning results for the dashboard.
+
+    %% အပြာရောင် = လက်ရှိစနစ်၊ အစိမ်းရောင် = အသစ်ထည့်ရန်၊ အဝါရောင် = ဆုံးဖြတ်ချက်
+    %% အစက်မျဉ်းသည် သိမ်းထားသော configuration ကို ဖတ်သည့်လမ်းကြောင်း ဖြစ်သည်။
+    classDef current fill:#E9F2FF,stroke:#3D6FAA,color:#153E6D,stroke-width:1.4px
+    classDef proposed fill:#E2F6F0,stroke:#247962,color:#104C40,stroke-width:1.4px
+    classDef gate fill:#FFF3D6,stroke:#B2812B,color:#694608,stroke-width:1.4px
+    classDef stop fill:#FDECEE,stroke:#B95665,color:#802735
+    classDef store fill:#F0EDFF,stroke:#7661AF,color:#44317D,stroke-width:1.5px
+
+    subgraph entry["01 · Existing Management Centre"]
+        home["Reports / Management Centre<br/>Next.js · Mantine"]:::current
+        login{"Active session<br/>and reports access?"}:::gate
+        home --> login
+        login -->|No| denied["Sign in or request access<br/>401 / 403"]:::stop
+    end
+
+    %% Dashboard ဖန်တီးခြင်း၊ မူကြမ်းသိမ်းခြင်းနှင့် ထုတ်ဝေခြင်း
+    subgraph author["02 · Design and publish"]
+        designer["Dashboard Designer<br/>New · Template · Edit"]:::proposed
+        view["Saved View editor<br/>Source · Fields · Filters<br/>Group by · Aggregation"]:::proposed
+        layout["Widget canvas<br/>KPI · Chart · Table<br/>Drag · Resize · Configure"]:::proposed
+        save["Draft API<br/>Check edit rights and revision<br/>Validate schema and allowed fields"]:::proposed
+        draft[("PostgreSQL · Drafts<br/>Dashboard · DashboardWidget<br/>DashboardView")]:::store
+        publish["Publish API<br/>Check publish and sharing rights<br/>Snapshot layout and view definitions"]:::proposed
+        designer --> view --> layout --> save
+        save -->|Valid| draft -->|Publish| publish
+        save -->|Invalid or stale| revise["Return field errors<br/>or revision conflict"]:::stop
+    end
+
+    %% Dashboard ကို ဖွင့်ကြည့်ခြင်းနှင့် လက်ရှိအသုံးပြုသူ၏ ခွင့်ပြုချက် စစ်ဆေးခြင်း
+    subgraph reader["03 · Open a dashboard"]
+        picker["My dashboards · Shared dashboards<br/>Select dashboard or user default"]:::proposed
+        prefs[("DashboardPreference<br/>User ID · Default dashboard ID")]:::store
+        version[("PostgreSQL · Published configuration<br/>DashboardVersion · DashboardShare<br/>Owner · User · Role · Organization")]:::store
+        access{"Can this viewer<br/>open this dashboard?"}:::gate
+        blocked["403 · No dashboard data"]:::stop
+        load["Dashboard API<br/>Load published version, widgets<br/>and permitted filter options"]:::proposed
+        prefs -.->|Default| picker
+        picker -->|Dashboard ID| access
+        version -.->|Audience| access
+        access -->|No| blocked
+        access -->|Yes| load
+        version -.->|Snapshot| load
+    end
+
+    login -->|Editor| designer
+    login -->|Viewer| picker
+    publish -->|Atomic release| version
+
+    %% လက်ရှိ report တွက်ချက်မှုကို ပထမအဆင့်တွင် ပြန်သုံးမည်။
+    %% Phase 2 တွင် ခွင့်ပြုထားသည့် field နှင့် operation များဖြင့် query တည်ဆောက်မည်။
+    subgraph data["04 · Resolve widget data on the server"]
+        request["Widget data API<br/>Dashboard ID · Widget IDs<br/>Month · Tower"]:::proposed
+        check{"Dashboard access<br/>and source permission<br/>for each widget?"}:::gate
+        restricted["Restricted widget<br/>No values or record details"]:::stop
+        registry["Data source registry<br/>Resolve saved definition on server<br/>Apply viewer scope and filters"]:::proposed
+        report["Phase 1 · Existing managementReport<br/>Billing · Aging · Occupancy<br/>Visitors · Authorized maintenance"]:::current
+        custom["Phase 2 · Saved View queries<br/>Allowed fields and operators<br/>Group · Sum · Count · Limit"]:::proposed
+        db[("Prisma · PostgreSQL<br/>Invoices · Payments · Units<br/>Visitors · Maintenance requests")]:::current
+        results["Widget results<br/>Totals · Series · Rows<br/>Currency · Reporting date"]:::proposed
+        request --> check
+        check -->|No| restricted
+        check -->|Yes| registry
+        registry -->|Built-in report| report
+        registry -->|Custom view| custom
+        report --> db
+        custom --> db
+        db -->|Scoped results| results
+    end
+    load --> request
+
+    %% လအလိုက် ငွေလက်ခံရရှိမှု = monthly.cash၊ လက်ရှိနေထိုင်မှု = occupancy
+    %% လပြောင်းထားသော်လည်း occupancy သည် ယနေ့အခြေအနေကိုသာ ပြသည်။
+    subgraph output["05 · Display and explore"]
+        render["Dashboard renderer<br/>Saved layout · Widget type · Result"]:::proposed
+        card["KPI card<br/>Outstanding balance"]:::current
+        chart["Recharts<br/>Six months of cash receipts"]:::current
+        table["Records table<br/>Current occupancy by tower"]:::current
+        render --> card
+        render --> chart
+        render --> table
+    end
+    results --> render
+    restricted -->|Placeholder| render
+    render -->|Filter change or refresh| request

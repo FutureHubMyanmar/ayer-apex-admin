@@ -17,9 +17,11 @@ const ALL_PERMISSIONS = [
   "property", "residents", "billing", "maintenance", "parking", "visitors",
   "amenities", "communication", "staff", "documents", "reports", "settings", "users",
 ];
+const adminPermissions = [...ALL_PERMISSIONS, "dashboard.view", "dashboard.my.view", "dashboard.system.view",
+  "dashboard.create", "dashboard.editAny", "dashboard.archive", "dashboard.export"];
 const baseRoles = [
-  { name: "Super Admin", description: "Full system access including settings", permissions: ALL_PERMISSIONS },
-  { name: "Admin", description: "Full access except system ownership", permissions: ALL_PERMISSIONS },
+  { name: "Super Admin", description: "Full system access including settings", permissions: adminPermissions },
+  { name: "Admin", description: "Full access except system ownership", permissions: adminPermissions },
   { name: "Manager", description: "Can manage operations but no user/settings access", permissions: ALL_PERMISSIONS.filter((p) => p !== "users" && p !== "settings") },
   { name: "Staff", description: "Front desk, security and maintenance staff", permissions: ["visitors", "maintenance", "parking", "amenities"] },
 ];

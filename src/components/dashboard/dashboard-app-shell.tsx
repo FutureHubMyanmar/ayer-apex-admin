@@ -114,12 +114,14 @@ function NavClock() {
 }
 
 export function DashboardAppShell({
+  dashboardsEnabled,
   showIntegrations,
   children,
   session,
 }: {
   children: React.ReactNode;
   session: Session | null;
+  dashboardsEnabled: boolean;
   showIntegrations: boolean;
 }) {
   const pathname = usePathname();
@@ -417,7 +419,7 @@ export function DashboardAppShell({
   );
 
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
-    return <VisitorAppShell session={session} showIntegrations={showIntegrations}>{children}</VisitorAppShell>;
+    return <VisitorAppShell dashboardsEnabled={dashboardsEnabled} session={session} showIntegrations={showIntegrations}>{children}</VisitorAppShell>;
   }
 
   return (

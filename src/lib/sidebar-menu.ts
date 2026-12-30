@@ -1,3 +1,4 @@
+import { dashboardAccess, dashboardMenu, dashboardPath } from "./dashboard-builder/permissions";
 import type { Session } from "next-auth";
 import { dashboardLinks, menuDashboards, vipVisitor, visibleDashboardNavigation } from "./menu-dashboards";
 import { canReadServices } from "./service-permissions";
@@ -5,6 +6,7 @@ import { canManageAquara } from "./aquara-permissions";
 
 export const sidebarModules = [
   { en: "Dashboard", mm: "ဒက်ရှ်ဘုတ်", href: "/dashboard" },
+  dashboardMenu,
   { en: "Property", mm: "အိမ်ခြံမြေ", href: "/dashboard/overview/property" },
   { en: "Resident", mm: "နေထိုင်သူ", href: "/dashboard/overview/residents" },
   { en: "Billing & Finance", mm: "ဘဏ္ဍာရေး", href: "/dashboard/overview/billing" },
@@ -62,18 +64,20 @@ export const sectionKey = (href: string) => "section:" + href;
 export const sidebarModuleKey = (href: string) => href.substring(href.lastIndexOf("/") + 1);
 
 export function sectionPermission(href: string) {
+  if (href === dashboardPath) return "dashboard.view";
   if (href === "/dashboard") return null;
   const section = sidebarModuleKey(href);
   return (section === "master-setting" || section === "developer-setting") ? "settings" : section === "user-management" ? "users" : section;
 }
 
 export function sectionAvailable(href: string, session: Session | null) {
+  if (href === dashboardPath) return dashboardAccess(session).view;
   const permission = sectionPermission(href);
   return !!session?.user.active && (!permission || session.user.permissions?.includes(permission) === true);
 }
 
 export function menuPages(href: string, session: Session | null, integrations: boolean) {
-  if (href === "/dashboard") return [];
+  if (href === "/dashboard" || href === dashboardPath) return [];
   return sidebarPages(sidebarModuleKey(href), session, integrations)
     .filter(item => {
       const role = session?.user.role ?? "";

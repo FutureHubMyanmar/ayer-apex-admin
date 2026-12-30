@@ -21,3 +21,9 @@
   .cell > span { display: block; font-size: .8rem; }
   .page td[data-applicable="false"] { display: none; }
 }
+
+.dashboardPermissions { max-width: 46rem; }
+.dashboardPermissions p { font-size: .875rem; color: var(--mantine-color-dimmed); margin: .5rem 0; }
+.dashboardPermissions > div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .875rem; }
+.dashboardPermissions > div { border-bottom: 1px solid var(--mantine-color-default-border); padding: .65rem .5rem; }
+.dashboardPermissions > div:nth-child(-n+5) { font-weight: 600; }

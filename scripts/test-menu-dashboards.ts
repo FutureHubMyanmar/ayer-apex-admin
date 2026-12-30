@@ -142,7 +142,7 @@ test("navigation reuses in-flight list reads, for assigned tasks and More withou
   await Promise.all([client.fetchQuery(bills.metadata), client.fetchQuery(bills.page)]);
   assert.deepEqual(calls, [
     "/api/menu-list/work-orders?metadata=1", "/api/menu-list/work-orders?page=1&f.status=Pending",
-    "/api/menu-list/entertainment-bills?metadata=1", "/api/menu-list/entertainment-bills?page=1&size=10",
+    "/api/menu-list/entertainment-bills?metadata=1", "/api/menu-list/entertainment-bills?page=1",
   ]);
 });
 
@@ -167,8 +167,8 @@ test("navigation uses report and visitor endpoints and skips restricted or inact
 
 test("dashboard aggregates retain fixed booking filters and assigned-staff visibility", () => {
   const staff = { userId: "dashboard-test-user", status: "Active" };
-  const assigned = { OR: [{ staff }, { assignees: { some: { staff } } }] };
-  assert.deepEqual(dashboardScope(resources["gym-bookings"], session()), { AND: [{ kind: "GYM" }, {}] });
+  const assigned = { OR: [{ staff }, { assignees: { some: { staff } } }, { technician: { mobileStaff: staff } }] };
+  assert.deepEqual(dashboardScope(resources["gym-bookings"], session("Staff", ["amenities"])), { AND: [{ kind: "GYM" }, {}] });
   assert.deepEqual(dashboardScope(resources["maintenance-requests"], session()), {
     AND: [{ category: { not: "VIP-Visitor" } }, { workOrders: { some: assigned } }],
   });
@@ -245,10 +245,11 @@ test("lightweight cards skip trend queries and models without statuses skip grou
   assert.equal(result.total, 0);
 });
 
-test("all 13 visible menus have valid aggregate endpoints and existing navigation targets", () => {
-  assert.equal(Object.keys(menuDashboards).length, 13);
-  for (const config of Object.values(menuDashboards)) {
-    assert.ok(config.sources.length);
+test("aggregate menus and link-only settings have valid endpoints and navigation targets", () => {
+  assert.equal(Object.keys(menuDashboards).length, 14);
+  for (const [key, config] of Object.entries(menuDashboards)) {
+    if (key === "developer-setting") assert.ok(config.links?.length);
+    else assert.ok(config.sources.length);
     assert.equal(new Set(config.sources.map(source => source.id)).size, config.sources.length);
     for (const source of config.sources) {
       assert.ok(source.url.startsWith("/api/"), source.url);

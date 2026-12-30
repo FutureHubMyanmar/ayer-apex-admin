@@ -1,8 +1,10 @@
+import { dashboardPermissions } from "../../dashboard-builder/permissions";
 import type { ResourceForm } from "./types";
 
 export const PERMISSIONS = [
   "property", "residents", "billing", "maintenance", "parking", "visitors",
   "amenities", "communication", "staff", "documents", "reports", "settings", "users",
+  ...Object.keys(dashboardPermissions),
 ];
 
 export const adminForms: Record<string, ResourceForm> = {

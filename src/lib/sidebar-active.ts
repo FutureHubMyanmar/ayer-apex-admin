@@ -50,6 +50,7 @@ export const sidebarPaths = [
   "/dashboard/staff/attendance",
   "/dashboard/staff/shift",
   "/dashboard/documents/list",
+  "/dashboard/reports/management-centre/dashboards",
   "/dashboard/reports/management-centre",
   "/dashboard/reports/management-centre/financial",
   "/dashboard/reports/management-centre/operational",
