@@ -4,7 +4,8 @@ import { handle, HttpError } from "@/lib/server/session";
 import { forgetHubSchema, requireAquaraAdmin, unpairHub } from "@/lib/server/aquara/matter-service";
 import { clearPairingJobs, pairingJobFor } from "@/lib/server/aquara/matter-jobs";
 
-export const POST = handle(async (request: Request, { params }: { params: { id: string } }) => {
+export const POST = handle(async (request: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireAquaraAdmin();
   assertPageAction(session, "aquara", "edit");
   const confirmation = forgetHubSchema.parse(await request.json().catch(() => null));

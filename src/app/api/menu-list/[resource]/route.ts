@@ -20,7 +20,8 @@ import type { Row } from "@/lib/server/resources/types";
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (request: Request, { params }: { params: { resource: string } }) => {
+export const GET = handle(async (request: Request, context: { params: Promise<{ resource: string }> }) => {
+  const params = await context.params;
   const session = await requireSession();
   const resource = params.resource;
   if (!Object.hasOwn(menuSpecs, resource)) throw new HttpError(404, "Unknown list");

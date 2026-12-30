@@ -15,8 +15,9 @@ const select = { id: true, name: true, permissions: true, hiddenSidebar: true, u
 
 function roleState(role: { id: string; name: string; permissions: unknown; hiddenSidebar: string[] }) {
   const session = { expires: "", user: { id: role.id, role: role.name, active: true } };
-  return { id: role.id, name: role.name, permissions: rolePermissions(role.permissions), hidden: sidebarVisibilityKeys(role.hiddenSidebar),
-    rules: { ...sidebarGrants(role.name, canManageHikCentral(session)), ...pageActionGrants(role.name) } };
+  const permissions = rolePermissions(role.permissions);
+  return { id: role.id, name: role.name, permissions, hidden: sidebarVisibilityKeys(role.hiddenSidebar),
+    rules: { ...sidebarGrants(role.name, canManageHikCentral(session), permissions), ...pageActionGrants(role.name) } };
 }
 
 export const GET = handle(async () => {

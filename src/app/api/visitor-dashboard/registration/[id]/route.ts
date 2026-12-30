@@ -7,7 +7,8 @@ import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/
 
 export const dynamic = "force-dynamic";
 
-export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const PATCH = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("visitors");
   const resource = getResource("visitor-passes");
   assertCan(resource, session, "write");

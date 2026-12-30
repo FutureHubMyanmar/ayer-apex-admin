@@ -11,7 +11,7 @@ import { crossDepartments, allowedModuleAction, parseModuleValues, type ModuleDe
 import { moduleActor, publishedModule, recordRow } from "@/lib/server/configured-modules";
 import { handle, HttpError } from "@/lib/server/session";
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 function fieldAccess(definition: ModuleDefinition, roleId: string | null) {
   return definition.fields
     .filter((f) => !f.readRoles.length || f.readRoles.includes(roleId ?? ""))
@@ -39,7 +39,8 @@ async function validateAssignee(tx: Prisma.TransactionClient, definition: Module
 }
 
 export const dynamic = "force-dynamic";
-export const GET = handle(async (request: Request, { params }: Ctx) => {
+export const GET = handle(async (request: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const resource = nativeResource(params.id);
   if(resource) {
@@ -119,7 +120,8 @@ export const GET = handle(async (request: Request, { params }: Ctx) => {
   });
 });
 
-export const POST = handle(async (request: Request, { params }: Ctx) => {
+export const POST = handle(async (request: Request, context: Ctx) => {
+  const params = await context.params;
   const actor = await moduleActor();
   const input = z
     .discriminatedUnion("operation", [

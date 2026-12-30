@@ -1,6 +1,6 @@
 # Sky Haven Admin
 
-Condominium management system (Next.js 14 + Mantine + Prisma + PostgreSQL).
+Condominium management system (Next.js 16 + Mantine + Prisma + PostgreSQL).
 
 Every module is backed by PostgreSQL: property, residents, billing, maintenance,
 parking, visitors, amenities, communication, staff, documents, reports, master
@@ -109,8 +109,10 @@ the route checks and successful checkout confirmations over HTTP.
 
 | Script               | What it does                                        |
 | -------------------- | --------------------------------------------------- |
-| `npm run dev`        | Development server                                  |
-| `npm run build`      | Production build                                    |
+| `npm run dev`        | Development server with Turbopack                    |
+| `npm run dev:host`   | Turbopack development server on all interfaces       |
+| `npm run dev:webpack` | Development server with Webpack                     |
+| `npm run build`      | Production build with Webpack                        |
 | `npm run db:migrate` | Apply migrations (`prisma migrate deploy`)          |
 | `npm run db:seed`    | Create or verify the separate local MAX demo database |
 | `npm run db:setup`   | Migrate the configured database and seed reference data and admin |

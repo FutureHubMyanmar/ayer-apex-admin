@@ -7,7 +7,7 @@ import { moduleActor, publishedModule } from "@/lib/server/configured-modules";
 import { handle, HttpError } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 const view = z
   .object({
     filter: z.string().max(500),
@@ -29,7 +29,8 @@ async function preference(id: string) {
     .map((f) => f.key);
   return { key: "module-view:" + id + ":" + actor.id, keys };
 }
-export const GET = handle(async (_req: Request, { params }: Ctx) => {
+export const GET = handle(async (_req: Request, context: Ctx) => {
+  const params = await context.params;
   const { key, keys } = await preference(params.id);
   const entry = await prisma.setting.findUnique({ where: { key } });
   const stored = view.safeParse(entry?.value);
@@ -40,7 +41,8 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
     sort: keys.includes(stored.data.sort) ? stored.data.sort : "",
   });
 });
-export const PUT = handle(async (request: Request, { params }: Ctx) => {
+export const PUT = handle(async (request: Request, context: Ctx) => {
+  const params = await context.params;
   const { key, keys } = await preference(params.id);
   const value = view.parse(await request.json());
   if (value.columns.some((k) => !keys.includes(k)) || (value.sort && !keys.includes(value.sort)))

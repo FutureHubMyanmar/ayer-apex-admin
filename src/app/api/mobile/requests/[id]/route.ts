@@ -31,7 +31,8 @@ function formatUnitLabel(unitNumber?: string | null) {
 }
 
 /** Resident reviews work on a Done service request. */
-export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const PATCH = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const resident = await requireResident(req);
   const unitId = requireUnit(resident);
   const review = reviewBody.parse(await req.json());
@@ -230,7 +231,8 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
 export const POST = PATCH;
 
 /** Resident cancels an open service request (and any open assigned tasks). */
-export const DELETE = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const DELETE = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const resident = await requireResident(req);
   const unitId = requireUnit(resident);
 

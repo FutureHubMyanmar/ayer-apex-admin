@@ -162,7 +162,7 @@ function SceneCanvas({ fallback, ...props }: Props & { fallback: ReactNode }) {
 }
 
 function RefreshSunShadow({ sun, data, options }: {
-  sun: RefObject<THREE.DirectionalLight>; data: SceneData; options: SceneOptions;
+  sun: RefObject<THREE.DirectionalLight | null>; data: SceneData; options: SceneOptions;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => {

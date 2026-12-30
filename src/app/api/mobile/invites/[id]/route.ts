@@ -10,7 +10,8 @@ import { visitorDoorQrSelection } from "@/lib/visitor-door-qr";
 
 export const dynamic = "force-dynamic";
 
-export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const PATCH = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const resident = await requireResident(req);
   const hostUnitId = requireUnit(resident);
   const input = mobileInviteEditSchema.parse(await req.json());
@@ -41,7 +42,8 @@ export const PATCH = handle(async (req: Request, { params }: { params: { id: str
 });
 
 /** Cancels one of the resident's own invites (the pass is revoked, not deleted). */
-export const DELETE = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const DELETE = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const resident = await requireResident(req);
   const hostUnitId = requireUnit(resident);
   const updated = await prisma.$transaction(async (tx) => {

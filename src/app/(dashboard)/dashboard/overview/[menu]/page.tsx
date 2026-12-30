@@ -16,8 +16,8 @@ import { OperationsDashboard } from "@/components/dashboard/operations-dashboard
 import { operationsOverview } from "@/lib/server/operations-overview";
 import { canReadServices } from "@/lib/service-permissions";
 
-export default async function MenuDashboardPage({ params }: { params: { menu: string } }) {
-
+export default async function MenuDashboardPage(props: { params: Promise<{ menu: string }> }) {
+  const params = await props.params;
   const config = Object.hasOwn(menuDashboards, params.menu) ? menuDashboards[params.menu] : undefined;
   if (!config) notFound();
   const session = await getServerSession(authOptions);

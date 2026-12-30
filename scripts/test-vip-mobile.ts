@@ -100,8 +100,8 @@ test("independent VIP mobile contract, recipients, read receipts and status", as
     const parkingList = await (await tasks.GET(req(driver))).json();
     assert.equal(parkingList.find((item: any) => item.id === job.id).requestId, arrival.id);
     assert.ok(!(await (await tasks.GET(req(mgr))).json()).some((item: any) => item.id === job.id));
-    assert.equal((await images.GET(req(driver), { params: { id: arrival.id } })).status, 200);
-    assert.equal((await images.GET(req(guard), { params: { id: arrival.id } })).status, 404);
+    assert.equal((await images.GET(req(driver), { params: Promise.resolve({ id: arrival.id }) })).status, 200);
+    assert.equal((await images.GET(req(guard), { params: Promise.resolve({ id: arrival.id }) })).status, 404);
     const finish = { id: job.id, status: "Done" };
     assert.equal((await tasks.PATCH(req(mgr, finish))).status, 404);
     assert.equal((await tasks.PATCH(req(driver, { ...finish, status: "In Progress" }))).status, 400);

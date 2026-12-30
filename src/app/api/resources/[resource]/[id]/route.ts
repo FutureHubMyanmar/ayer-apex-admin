@@ -7,11 +7,12 @@ import { money } from "@/lib/server/format";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { prisma } from "@/lib/prisma";
 
-type Ctx = { params: { resource: string; id: string } };
+type Ctx = { params: Promise<{ resource: string; id: string }> };
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (_req: Request, { params }: Ctx) => {
+export const GET = handle(async (_req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const row = await getRecord(getResource(params.resource), params.id, session);
   if (params.resource === "work-orders") await addTaskPhotoLinks(prisma, [row]);
@@ -51,7 +52,8 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
   return NextResponse.json(row);
 });
 
-export const PATCH = handle(async (req: Request, { params }: Ctx) => {
+export const PATCH = handle(async (req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const row = await updateRecord(getResource(params.resource), params.id, await req.json(), session);
   await writeAccessLog(session.user.name ?? "Unknown", `Updated ${params.resource} ${row.code ?? ""}`.trim(), clientIp(req));
@@ -61,7 +63,8 @@ export const PATCH = handle(async (req: Request, { params }: Ctx) => {
 // Both update methods use the same validation, authorization and access logging.
 export const PUT = PATCH;
 
-export const DELETE = handle(async (req: Request, { params }: Ctx) => {
+export const DELETE = handle(async (req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const removed = await deleteRecord(getResource(params.resource), params.id, session);
   await writeAccessLog(session.user.name ?? "Unknown", `Deleted ${params.resource} ${removed.code ?? ""}`.trim(), clientIp(req));

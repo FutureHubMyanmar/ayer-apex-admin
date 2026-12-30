@@ -2,7 +2,7 @@
 
 import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { use, useState } from "react";
 import { Button, Group, Select, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
@@ -15,7 +15,8 @@ import { api } from "@/lib/client/api";
 const list = "/dashboard/master-setting/custom-columns";
 const blank: CustomColumn = { name: "", field: "", type: "text" };
 
-export default function ColumnPage({ params }: { params: { action: string } }) {
+export default function ColumnPage(props: { params: Promise<{ action: string }> }) {
+  const params = use(props.params);
   const catalog = useColumnCatalog();
   const field = useSearchParams().get("field");
   const action = params.action;

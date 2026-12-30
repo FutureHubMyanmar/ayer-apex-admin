@@ -5,7 +5,8 @@ import { ADMIN_ROLES, clientIp, handle, requireModuleSession } from "@/lib/serve
 
 export const dynamic = "force-dynamic";
 
-export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const POST = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("settings", ADMIN_ROLES);
   const client = hikPersonClient();
   const personId = hikPersonId.parse(params.id);

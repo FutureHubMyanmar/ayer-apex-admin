@@ -15,7 +15,8 @@ export const dynamic = "force-dynamic";
  * floors with their units, and per-unit residents, unpaid bills, open
  * maintenance requests, complaints and 360° photos.
  */
-export const GET = handle(async (_req: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (_req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("property");
   const scope=await sceneScope(session);
   const query = new URL(_req.url).searchParams;

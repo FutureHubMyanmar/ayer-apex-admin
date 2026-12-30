@@ -4,7 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthPanel } from "@/components/auth/auth-panel";
 
-export default async function LoginPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function LoginPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);
   const callback = searchParams.callbackUrl;
   const destination = typeof callback === "string" && callback.startsWith("/dashboard/")

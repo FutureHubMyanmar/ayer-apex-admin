@@ -1,5 +1,6 @@
 import { ApprovalDetail } from "@/components/visitor/approval-detail";
 
-export default function VisitorApprovalDetailPage({ params }: { params: { id: string } }) {
+export default async function VisitorApprovalDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return <ApprovalDetail id={params.id} />;
 }

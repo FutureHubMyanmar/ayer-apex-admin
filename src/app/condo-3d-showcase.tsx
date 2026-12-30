@@ -193,8 +193,9 @@ export function Condo3DShowcase({ copy, heroIntroFinished }: { copy: CondoCopy["
           <div className={styles.showcaseViewport}>
             {model?.modelUrl && (heroIntroFinished || topicsVisible) ? (
               <SceneBoundary key={model.modelUrl} fallback={fallback}>
+                {/* Canvas forwards asset suspension here so the loader stays in the page's React root. */}
                 <Suspense fallback={loading}>
-                  <PublicBuildingView modelUrl={model.modelUrl} command={command} label={copy.model} loading={loading} fallback={fallback} />
+                  <PublicBuildingView modelUrl={model.modelUrl} command={command} label={copy.model} fallback={fallback} />
                 </Suspense>
               </SceneBoundary>
             ) : model && !model.modelUrl ? fallback : loading}

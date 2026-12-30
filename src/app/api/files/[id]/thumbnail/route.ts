@@ -4,7 +4,8 @@ import { handle, requireModuleSession, HttpError } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (_request: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (_request: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   await requireModuleSession("property");
   const file = await prisma.storedFile.findFirst({
     where: { id: params.id, panoramas: { some: {} } },

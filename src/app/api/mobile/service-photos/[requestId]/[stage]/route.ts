@@ -11,9 +11,9 @@ export const dynamic = "force-dynamic";
 export const GET = handle(
   async (
     req: Request,
-    { params }: { params: { requestId: string; stage: string } },
+    { params }: { params: Promise<{ requestId: string; stage: string }> },
   ) => {
-    const { requestId, stage } = params;
+    const { requestId, stage } = await params;
     if (stage !== "start" && stage !== "done") throw new HttpError(400, "Invalid photo stage");
     const taskId = new URL(req.url).searchParams.get("taskId");
 

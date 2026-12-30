@@ -7,11 +7,12 @@ import { canCreateInvoice } from "@/lib/invoice-permissions";
 import { createRecord, getResource, listRecords, getFormatCtx, serializeRow } from "@/lib/server/crud";
 import { writeAccessLog } from "@/lib/server/access-log";
 
-type Ctx = { params: { resource: string } };
+type Ctx = { params: Promise<{ resource: string }> };
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (req: Request, { params }: Ctx) => {
+export const GET = handle(async (req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const def = getResource(params.resource);
   const query = new URL(req.url).searchParams;
@@ -27,7 +28,8 @@ export const GET = handle(async (req: Request, { params }: Ctx) => {
   return NextResponse.json(rows);
 });
 
-export const POST = handle(async (req: Request, { params }: Ctx) => {
+export const POST = handle(async (req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireSession();
   const def = getResource(params.resource);
   if (def.model === "invoice" && !canCreateInvoice(session.user)) {

@@ -4,14 +4,16 @@ import { handle, HttpError } from "@/lib/server/session";
 import { pairingSchema, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
 import { pairingJobFor, startPairingJob } from "@/lib/server/aquara/matter-jobs";
 
-export const POST = handle(async (request: Request, { params }: { params: { id: string } }) => {
+export const POST = handle(async (request: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireAquaraAdmin();
   assertPageAction(session, "aquara", "edit");
   const { setupCode } = pairingSchema.parse(await request.json());
   return Response.json(await startPairingJob(prisma, params.id, setupCode), { status: 202 });
 });
 
-export const GET = handle(async (request: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (request: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   await requireAquaraAdmin();
   const job = pairingJobFor(params.id);
   const requestedId = new URL(request.url).searchParams.get("jobId");

@@ -24,7 +24,8 @@ const schema = z.object({
 });
 
 /** Saves the floor-plan editor: grid size, storey height and every unit's cell position. */
-export const PUT = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const PUT = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("property", MANAGER_ROLES);
   assertPageAction(session, "building-layout", "edit");
   const input = schema.parse(await req.json());

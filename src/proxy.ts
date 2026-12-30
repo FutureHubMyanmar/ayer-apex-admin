@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 // Every dashboard page requires a signed-in user. API routes check the session themselves.
 const dashboardAuth = withAuth({ pages: { signIn: "/login" } });
 
-const middleware: NextMiddlewareWithAuth = async (req, event) => {
+const proxy: NextMiddlewareWithAuth = async (req, event) => {
   if (req.nextUrl.pathname !== "/login") return dashboardAuth(req, event);
 
   // Server Components can read cookies but cannot persist NextAuth's cleanup
@@ -26,5 +26,5 @@ const middleware: NextMiddlewareWithAuth = async (req, event) => {
   return response;
 };
 
-export default middleware;
+export default proxy;
 export const config = { matcher: ["/login", "/dashboard/:path*"] };

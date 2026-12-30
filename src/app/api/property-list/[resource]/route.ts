@@ -56,7 +56,8 @@ const lists = {
   },
 };
 
-export const GET = handle(async (request: Request, { params }: { params: { resource: string } }) => {
+export const GET = handle(async (request: Request, context: { params: Promise<{ resource: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("property");
   const { resource } = params;
   if (!Object.hasOwn(lists, resource)) throw new HttpError(404, "Unknown property list");

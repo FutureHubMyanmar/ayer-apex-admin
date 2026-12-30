@@ -22,7 +22,7 @@ test("module pages, API handlers and registered resources enforce current role p
     await requireModulePage(permission);
     assert.equal(await requireModuleSession(permission), session);
     user.permissions = [];
-    await assert.rejects(requireModulePage(permission), /NEXT_NOT_FOUND/);
+    await assert.rejects(requireModulePage(permission), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
     await assert.rejects(requireModuleSession(permission), { status: 403 });
   }
   for (const [name, resource] of Object.entries(resources)) {
@@ -30,15 +30,15 @@ test("module pages, API handlers and registered resources enforce current role p
     assert.throws(() => assertCan(resource, session, "read"), { status: 403 });
   }
   const request = new Request("http://localhost/api/settings/company-profile");
-  const context = { params: { key: "company-profile" } };
+  const context = { params: Promise.resolve({ key: "company-profile" }) };
   assert.equal((await settingsRead(request, context)).status, 403);
   assert.equal((await settingsWrite(request, context)).status, 403);
   for (const resource of ["buildings", "residents", "payments", "technicians", "parking-slots",
     "visitors", "gym-bookings", "announcements", "staff", "documents", "payment-types", "users"]) {
-    const result = await resourceRead(request, { params: { resource } });
+    const result = await resourceRead(request, { params: Promise.resolve({ resource }) });
     assert.equal(result.status, 403, resource);
   }
-  assert.equal((await reportsRead(request, { params: { type: "payment" } })).status, 403);
+  assert.equal((await reportsRead(request, { params: Promise.resolve({ type: "payment" }) })).status, 403);
   assert.equal((await propertyRead(request)).status, 403);
   assert.equal((await billingRead(request)).status, 403);
   user.permissions = ["settings"];

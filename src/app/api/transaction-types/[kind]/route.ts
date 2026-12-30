@@ -11,7 +11,8 @@ async function withColumns<T extends { customFields: string[] }>(types: T[]) {
   return types.map(type => ({ ...type, columns: columns.filter(c => type.customFields.includes(c.name)) }));
 }
 
-export const GET = handle(async (_req: Request, { params }: { params: { kind: string } }) => {
+export const GET = handle(async (_req: Request, context: { params: Promise<{ kind: string }> }) => {
+  const params = await context.params;
   const kind = params.kind;
   if (kind !== "request" && kind !== "payment") throw new HttpError(404, "Unknown type");
   const session = await requireModuleSession(kind === "request" ? "maintenance" : "billing");

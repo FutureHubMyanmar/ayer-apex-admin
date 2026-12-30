@@ -12,7 +12,8 @@ import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { taskAssignedTo } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
-export const GET = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   let scope: Prisma.VipVisitorWhereInput;
   if ((req.headers.get("authorization") ?? "").toLowerCase().startsWith("bearer ")) {
     const { staff } = await requireStaff(req);

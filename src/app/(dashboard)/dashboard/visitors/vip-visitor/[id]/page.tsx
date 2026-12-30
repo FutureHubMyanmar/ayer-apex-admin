@@ -1,5 +1,6 @@
 "use client";
 
+import { use } from "react";
 import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
 import { Group, Image, SimpleGrid, Text } from "@mantine/core";
@@ -10,7 +11,8 @@ import { Fields, PropertyLink } from "@/components/property/property-detail";
 import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 
-export default function VipRequestDetail({ params }: { params: { id: string } }) {
+export default function VipRequestDetail(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const { data: request, isLoading, isError, error, refetch } = useResourceItem("maintenance-requests", params.id);
   if (isLoading) return <Text>Loading VIP request…</Text>;
   if (isError || request?._raw.category !== "VIP-Visitor") {

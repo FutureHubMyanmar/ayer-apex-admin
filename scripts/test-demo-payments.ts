@@ -28,7 +28,7 @@ async function overHttp(req: Request, path = new URL(req.url).pathname) {
 const createCheckout = (req: Request) => process.env.TEST_PAYMENT_ORIGIN ? overHttp(req) : createCheckoutHandler(req);
 const portalAction = (req: Request) => process.env.TEST_PAYMENT_ORIGIN ? overHttp(req) : portalActionHandler(req);
 const checkoutStatus = (req: Request, ctx: { params: { id: string } }) => process.env.TEST_PAYMENT_ORIGIN
-  ? overHttp(req, `/api/mobile/payment-portal/${ctx.params.id}`) : checkoutStatusHandler(req, ctx);
+  ? overHttp(req, `/api/mobile/payment-portal/${ctx.params.id}`) : checkoutStatusHandler(req, { params: Promise.resolve(ctx.params) });
 
 const request = (path: string, body?: unknown, bearer?: string) => new Request(`http://localhost:3000${path}`, {
   method: body ? "POST" : "GET",

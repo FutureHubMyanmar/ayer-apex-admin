@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Html, OrbitControls, useGLTF } from "@react-three/drei";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { OrbitControls, useGLTF } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Group, Vector3 } from "three";
 import type { OrbitControls as OrbitControlsInstance } from "three-stdlib";
@@ -142,10 +142,9 @@ function ContextLoss({ onLoss }: { onLoss: () => void }) {
   return null;
 }
 
-export default function PublicBuildingView({ command, label, loading, fallback, modelUrl }: {
+export default function PublicBuildingView({ command, label, fallback, modelUrl }: {
   command: BuildingViewCommand | null;
   label: string;
-  loading: ReactNode;
   fallback: ReactNode;
   modelUrl: string;
 }) {
@@ -167,12 +166,10 @@ export default function PublicBuildingView({ command, label, loading, fallback, 
       <directionalLight position={[-5, 3, -3]} intensity={0.8} color="#c9e4ff" />
       <OrbitControls makeDefault enablePan={false} enableZoom autoRotateSpeed={0.45} maxPolarAngle={Math.PI / 2} />
       <AutoRotate />
-      <Suspense fallback={<Html center>{loading}</Html>}>
-        <DaylightGlazing>
-          <BuildingModel modelUrl={modelUrl} />
-          <ViewControls command={command} />
-        </DaylightGlazing>
-      </Suspense>
+      <DaylightGlazing>
+        <BuildingModel modelUrl={modelUrl} />
+        <ViewControls command={command} />
+      </DaylightGlazing>
     </Canvas>
   );
 }

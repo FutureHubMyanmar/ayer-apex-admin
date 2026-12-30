@@ -62,7 +62,8 @@ async function summary(resource: string, session: Session, trend: boolean, perio
   return result;
 }
 
-export const GET = handle(async (req: Request, { params }: { params: { resource: string } }) => {
+export const GET = handle(async (req: Request, context: { params: Promise<{ resource: string }> }) => {
+  const params = await context.params;
   const session = await requireSession();
   const query = new URL(req.url).searchParams;
   const headers = { "Cache-Control": "private, no-store" };

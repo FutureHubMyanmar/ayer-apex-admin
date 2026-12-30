@@ -43,7 +43,7 @@ Object.assign(paths, {
   "/dashboard/reports/management-centre/financial": "financial-overview",
 });
 for (const key of ["company-profile","condo-info","currency-tax","notification-settings"]) paths["/dashboard/settings/"+key] = key;
-for (const module of ["property","residents","billing","maintenance","amenities","visitors"]) paths["/dashboard/overview/" + module] = module + "-overview";
+for (const section of ["property","residents","billing","maintenance","amenities","visitors"]) paths["/dashboard/overview/" + section] = section + "-overview";
 export function pageResource(pathname: string): string | undefined {
   const form = pathname.match(/^\/dashboard\/resource-form\/([^/]+)/);
   if (form) return form[1] === "unittypes" ? "unit-types" : form[1];

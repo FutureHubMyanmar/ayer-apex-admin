@@ -12,7 +12,7 @@ import { companyProfileSettings, logoUploadLimit } from "@/lib/branding";
 
 const KEYS = ["company-profile", "condo-info", "currency-tax", "notification-settings", "unit-status-colors", "electricity-meter"] as const;
 
-type Ctx = { params: { key: string } };
+type Ctx = { params: Promise<{ key: string }> };
 
 const checkKey = (key: string) => {
   if (!KEYS.includes(key as (typeof KEYS)[number])) throw new HttpError(404, `Unknown setting "${key}"`);
@@ -20,7 +20,8 @@ const checkKey = (key: string) => {
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (_req: Request, { params }: Ctx) => {
+export const GET = handle(async (_req: Request, context: Ctx) => {
+  const params = await context.params;
   await requireModuleSession("settings");
   checkKey(params.key);
   const setting = await prisma.setting.findUnique({ where: { key: params.key } });
@@ -28,7 +29,8 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
   return NextResponse.json(setting?.value ?? {});
 });
 
-export const PUT = handle(async (req: Request, { params }: Ctx) => {
+export const PUT = handle(async (req: Request, context: Ctx) => {
+  const params = await context.params;
   const session = await requireModuleSession("settings", MANAGER_ROLES);
   assertPageAction(session, params.key, "edit");
   checkKey(params.key);

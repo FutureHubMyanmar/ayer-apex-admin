@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { handle } from "@/lib/server/session";
 import { commandResponse, commandSchema, executeMatterCommand, requireAquaraAdmin } from "@/lib/server/aquara/matter-service";
 
-export const POST = handle(async (request: Request, { params }: { params: { id: string } }) => {
+export const POST = handle(async (request: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireAquaraAdmin();
   assertPageAction(session, "aquara", "edit");
   const input = commandSchema.parse(await request.json());

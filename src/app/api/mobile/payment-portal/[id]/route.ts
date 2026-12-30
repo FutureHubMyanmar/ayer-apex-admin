@@ -5,7 +5,8 @@ import { requireResident, requireUnit } from "@/lib/server/mobile-auth";
 import { demoSessionResult, requireDemoPayments } from "@/lib/server/demo-payments";
 
 export const dynamic = "force-dynamic";
-export const GET = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   requireDemoPayments();
   const resident = await requireResident(req);
   const session = await prisma.demoPaymentSession.findFirst({ where: { id: params.id, residentId: resident.id, unitId: requireUnit(resident) } });

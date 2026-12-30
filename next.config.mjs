@@ -28,8 +28,15 @@ const nextConfig = (phase) => ({
   distDir: process.env.NEXT_BUILD_DIR || (phase === PHASE_DEVELOPMENT_SERVER
     ? `.next-dev/${process.env.PORT || '3000'}`
     : '.next'),
-  eslint: {
-    ignoreDuringBuilds: true,
+  // Matter chooses the SQLite implementation at runtime for Node.js or Bun.
+  serverExternalPackages: ['@matter/main', '@matter/nodejs', '@matter/protocol', '@matter/types'],
+  turbopack: {
+    rules: {
+      'api-route-catalog.ts': {
+        loaders: ['./scripts/api-route-catalog-loader.cjs'],
+        as: '*.js',
+      },
+    },
   },
   webpack(config, { isServer, nextRuntime, webpack }) {
     if (isServer && nextRuntime === 'nodejs') {
@@ -53,9 +60,6 @@ const nextConfig = (phase) => ({
     return config;
   },
   experimental: {
-    instrumentationHook: true, // Start the local Windows visitor request watcher.
-    // Matter chooses the SQLite implementation at runtime for Node.js or Bun.
-    serverComponentsExternalPackages: ['@matter/main', '@matter/nodejs', '@matter/protocol', '@matter/types'],
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Math.max(1, Number.parseInt(process.env.NEXT_BUILD_CPUS, 10) || 1) } : {}),
     optimizePackageImports: ['@mantine/core', '@tabler/icons-react'],
   },

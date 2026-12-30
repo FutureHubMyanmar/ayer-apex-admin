@@ -3,7 +3,7 @@
 import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { use, useState } from "react";
 import { Button, Group, NumberInput, Stack, Text } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SectionCard } from "@/components/ui/section-card";
@@ -13,7 +13,8 @@ import type { BookingBill } from "../../page";
 
 const list = "/dashboard/billing/booking-bills";
 const endpoint = "/api/billing/booking-bills";
-export default function EditAmountPage({ params }: { params: { id: string } }) {
+export default function EditAmountPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const result = useQuery({ queryKey: ["booking-bills", params.id], queryFn: () =>
     api<{ rows: BookingBill[]; currency: string }>(endpoint + "?id=" + encodeURIComponent(params.id)) });
   const row = result.data?.rows[0];

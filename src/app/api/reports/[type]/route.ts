@@ -184,7 +184,8 @@ async function visitor(): Promise<Row[]> {
 const occupancyScope = (session:Session) => Promise.all([reportModuleWhere("buildings",session,["name"]),reportModuleWhere("units",session,["building-id"])]);
 const REPORTS: Record<string, (session:Session) => Promise<Row[]>> = { occupancy, maintenance, payment, visitor };
 
-export const GET = handle(async (_req: Request, { params }: { params: { type: string } }) => {
+export const GET = handle(async (_req: Request, context: { params: Promise<{ type: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("reports");
   if (params.type === "maintenance" && !canReportServices(session)) throw new HttpError(403, "Maintenance reporting permission required");
   const report = REPORTS[params.type];

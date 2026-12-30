@@ -9,7 +9,8 @@ import { serializeBooking } from "@/lib/server/mobile-bookings";
 export const dynamic = "force-dynamic";
 
 /** Cancels one of the resident's own upcoming bookings. */
-export const DELETE = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const DELETE = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const resident = await requireResident(req);
   const booking = await prisma.amenityBooking.findFirst({ where: { id: params.id, residentId: resident.id } });
   if (!booking) throw new HttpError(404, "Booking not found");

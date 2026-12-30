@@ -8,7 +8,8 @@ import { handle, HttpError, requireSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
-export const GET = handle(async (req: Request, { params: { id, stage } }: { params: { id: string; stage: string } }) => {
+export const GET = handle(async (req: Request, context: { params: Promise<{ id: string; stage: string }> }) => {
+  const { id, stage } = await context.params;
   if (!["before_image", "after_image"].includes(stage)) throw new HttpError(404, "Photo not found");
   const staff=req.headers.has("authorization")?(await requireServiceStaff(req)).staff:null;
   if (!staff) await getRecord(getResource("work-orders"), id, await requireSession());

@@ -6,7 +6,8 @@ import { assertCan, getResource } from "@/lib/server/crud";
 import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 
-export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const POST = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireModuleSession("property");
   assertPageAction(session, "units", "edit");
   const units = getResource("units");

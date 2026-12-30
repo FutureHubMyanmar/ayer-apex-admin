@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { handle, HttpError, requireSession } from "@/lib/server/session";
 
-export const GET = handle(async (req: Request, { params }: { params: { id: string } }) => {
+export const GET = handle(async (req: Request, context: { params: Promise<{ id: string }> }) => {
+  const params = await context.params;
   const session = await requireSession();
   const permissions = session.user.permissions ?? [];
   const file = await prisma.storedFile.findFirst({ where: {

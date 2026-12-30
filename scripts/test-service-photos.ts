@@ -53,7 +53,7 @@ test("a work order photo is served only to a manager or the resident of its requ
   function load(token?: string, requestId = "request-1") {
     return GET(new Request(`http://localhost/api/mobile/service-photos/${requestId}/done?taskId=task-1`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-    }), { params: { requestId, stage: "done" } });
+    }), { params: Promise.resolve({ requestId, stage: "done" }) });
   }
 
   for (const token of [issueStaffToken("manager", password), issueToken("owner", password)]) {
