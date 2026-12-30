@@ -9,7 +9,8 @@ import type { DashboardWidget } from "@/lib/dashboard-builder/schemas";
 import { calculateKpi, fieldLabel, formatDashboardValue, sortDashboardRows } from "@/lib/dashboard-builder/display";
 import styles from "./workspace.module.css";
 
-type Result = { status: string; rows?: Record<string, string | number>[] };
+type Row = Record<string, string | number | null>;
+type Result = { status: string; rows?: Row[] };
 export type WidgetData = { widgets: Record<string, Result>; generatedAt: string; currency: string; buildings: { id: string; name: string }[] };
 
 const seriesColors = ["#179b83", "#ce8127", "#b0163f", "#7655a7", "#3282a0", "#9c5b36", "#708238"];
@@ -36,25 +37,25 @@ export function Widget({ widget, result, currency }: { widget: DashboardWidget; 
   }
   if (widget.type === "table") return <WidgetTable key={[widget.sourceKey, widget.dimension, ...widget.measures].join("|")}
     title={widget.title} rows={rows} columns={[widget.dimension, ...widget.measures]} currency={currency} />;
-  if (widget.type === "donut") return <div style={{ height: 220 }}><ResponsiveContainer width="100%" height="100%"><PieChart>
+  if (widget.type === "donut") return <ResponsiveContainer width="100%" height={220}><PieChart>
     <Pie data={rows} dataKey={widget.measures[0]} nameKey={widget.dimension} innerRadius={48} outerRadius={80} fill={widget.appearance.color}>
       {rows.map((_, index) => <Cell key={index} fill={index === 0 ? widget.appearance.color : seriesColors[(index - 1) % seriesColors.length]} />)}
     </Pie><Tooltip formatter={value => formatDashboardValue(value, widget.measures[0], currency)} />
     {widget.appearance.showLegend && <Legend />}
-  </PieChart></ResponsiveContainer></div>;
-  if (widget.type === "line") return <div style={{ height: 220 }}><ResponsiveContainer width="100%" height="100%"><LineChart data={rows}>
+  </PieChart></ResponsiveContainer>;
+  if (widget.type === "line") return <ResponsiveContainer width="100%" height={220}><LineChart data={rows}>
     <XAxis dataKey={widget.dimension} /><YAxis width={64} tickFormatter={compactNumber} /><Tooltip formatter={(value, name) => [formatDashboardValue(value, String(name), currency), fieldLabel(String(name))]} />
     {widget.appearance.showLegend && <Legend formatter={fieldLabel} />}
     {widget.measures.map((key, i) => <Line key={key} dataKey={key} stroke={i ? seriesColors[(i - 1) % seriesColors.length] : widget.appearance.color} />)}
-  </LineChart></ResponsiveContainer></div>;
-  return <div style={{ height: 220 }}><ResponsiveContainer width="100%" height="100%"><BarChart data={rows}>
+  </LineChart></ResponsiveContainer>;
+  return <ResponsiveContainer width="100%" height={220}><BarChart data={rows}>
     <XAxis dataKey={widget.dimension} /><YAxis width={64} tickFormatter={compactNumber} /><Tooltip formatter={(value, name) => [formatDashboardValue(value, String(name), currency), fieldLabel(String(name))]} />
     {widget.appearance.showLegend && <Legend formatter={fieldLabel} />}
     {widget.measures.map((key, i) => <Bar key={key} dataKey={key} fill={i ? seriesColors[(i - 1) % seriesColors.length] : widget.appearance.color} />)}
-  </BarChart></ResponsiveContainer></div>;
+  </BarChart></ResponsiveContainer>;
 }
 
-function WidgetTable({ title, rows, columns, currency }: { title: string; rows: Record<string, string | number>[]; columns: string[]; currency: string }) {
+function WidgetTable({ title, rows, columns, currency }: { title: string; rows: Row[]; columns: string[]; currency: string }) {
   const [page, setPage] = useState(0);
   const [sort, setSort] = useState<{ field: string; direction: "asc" | "desc" } | null>(null);
   const pages = Math.max(1, Math.ceil(rows.length / 10));

@@ -31,7 +31,7 @@ const translations = {
     vsLastMonth: (v: string) => `${v} vs last month`,
     reportsTitle: "Detailed reports",
     reports: {
-      "management-centre": ["Management Centre", "Executive, financial and operational reports"],
+      "management-centre": ["Management Center", "Executive, financial and operational reports"],
       payment: ["Payment Report", "Payments received, methods and status"],
       occupancy: ["Occupancy Report", "Unit status by building and floor"],
       maintenance: ["Maintenance Report", "Requests, priorities and technicians"],

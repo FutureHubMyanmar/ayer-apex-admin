@@ -4,7 +4,7 @@ import { Button, Group, MultiSelect, NumberInput, Select, Stack, Switch, Text, T
 import type { DashboardWidget, SummaryFilter } from "@/lib/dashboard-builder/schemas";
 import { dashboardResources, resourceIds } from "@/lib/dashboard-builder/resources";
 import { dashboardCatalog } from "@/lib/dashboard-builder/catalog";
-import { compatibleKpiDenominators, fieldLabel } from "@/lib/dashboard-builder/display";
+import { compatibleKpiDenominators, fieldLabel, percentageFields } from "@/lib/dashboard-builder/display";
 
 export function ComponentFields({ widget, onChange }: { widget: DashboardWidget; onChange: (widget: DashboardWidget) => void }) {
   return <>
@@ -33,15 +33,16 @@ export function ComponentFields({ widget, onChange }: { widget: DashboardWidget;
         <Select label="Value" value={widget.measure} allowDeselect={false}
           data={dashboardCatalog[widget.sourceKey].measures.map(value => ({ value, label: fieldLabel(value) }))}
           onChange={value => value && onChange({ ...widget, measure: value,
+            aggregation: percentageFields.has(value) ? "last" : widget.aggregation,
             denominator: widget.denominator && compatibleKpiDenominators(value, [widget.denominator]).length ? widget.denominator : undefined })} />
       </Group>
       <Group grow align="start">
-        <Select label="Calculation" value={widget.aggregation ?? "last"} allowDeselect={false}
+        <Select label="Calculation" value={widget.aggregation ?? "last"} disabled={percentageFields.has(widget.measure)} allowDeselect={false}
           data={[{ value: "last", label: "Latest row" }, { value: "sum", label: "Sum of rows" }]}
           onChange={value => {
             if (value === "last" || value === "sum") onChange({ ...widget, aggregation: value });
           }} />
-        <Select label="Divide by (percentage)" value={widget.denominator ?? ""} allowDeselect={false}
+        <Select label="Divide by (percentage)" value={widget.denominator ?? ""} disabled={percentageFields.has(widget.measure)} allowDeselect={false}
           data={[{ value: "", label: "None" }, ...compatibleKpiDenominators(widget.measure, dashboardCatalog[widget.sourceKey].measures).map(value => ({ value, label: fieldLabel(value) }))]}
           onChange={value => onChange({ ...widget, denominator: value || undefined })} />
       </Group>
@@ -73,6 +74,12 @@ export function ComponentFields({ widget, onChange }: { widget: DashboardWidget;
       </Group>
       <TextInput label="Chart color" type="color" value={widget.appearance.color}
         onChange={e => onChange({ ...widget, appearance: { ...widget.appearance, color: e.currentTarget.value } })} />
+      <Group align="end">
+        <NumberInput label="Row limit" placeholder="All rows" min={1} max={100} allowDecimal={false}
+          value={widget.rowLimit ?? ""} onChange={value => onChange({ ...widget, rowLimit: typeof value === "number" ? value : undefined })} />
+        <Switch label="Reverse order" checked={!!widget.reverse}
+          onChange={event => onChange({ ...widget, reverse: event.currentTarget.checked })} />
+      </Group>
       {widget.type !== "table" && <Switch label="Show chart legend" checked={widget.appearance.showLegend}
         onChange={event => onChange({ ...widget, appearance: { ...widget.appearance, showLegend: event.currentTarget.checked } })} />}
     </>}

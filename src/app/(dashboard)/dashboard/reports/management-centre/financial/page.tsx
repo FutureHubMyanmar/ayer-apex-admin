@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Chart, Metrics, Records, ReportFrame, ReportTabs, blue, teal, number, percent, monthLabel, type Data } from "../report-ui";
 import { AgingReport } from "./aging-report";
 
@@ -47,7 +48,8 @@ function Analysis({ data, scope, tab }: { data: Data; scope: string; tab: string
 }
 
 export default function FinancialReportsPage() {
-  const [tab, setTab] = useState(byType);
+  const params = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") === "aging" ? aging : byType);
   return <ReportFrame reportTabs={() => <ReportTabs names={tabs} active={tab} onChange={setTab} />}>
     {(data, scope, query) => tab === aging
       ? <AgingReport key={query} data={data} scope={scope} query={query} />

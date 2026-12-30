@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { DashboardWorkspace } from "../workspace";
 import { requireSession } from "@/lib/server/session";
-import { dashboardAccess } from "@/lib/dashboard-builder/permissions";
-import { systemDashboards } from "@/lib/server/dashboard-builder/system";
+import { dashboardNavigation } from "@/lib/server/dashboard-builder/navigation";
 import { canReadPersonalDashboard } from "@/lib/server/dashboard-builder/access";
 import { prisma } from "@/lib/prisma";
 
@@ -11,16 +10,14 @@ export default async function DashboardPage(props: { params: Promise<{ id: strin
   const searchParams = await props.searchParams;
   if (process.env.MANAGEMENT_DASHBOARDS_ENABLED !== "true") notFound();
   const session = await requireSession();
-  const access = dashboardAccess(session);
-  const system = access.system ? systemDashboards.map(({ id, name }) => ({ id, name })) : [];
+  const navigation = dashboardNavigation(session);
   if (params.id.startsWith("system-")) {
-    if (!system.some(item => item.id === params.id)) notFound();
+    if (!navigation.system.some(item => item.id === params.id)) notFound();
   } else {
-    if (!access.personal) notFound();
+    if (!navigation.access.personal) notFound();
     const dashboard = await prisma.dashboard.findUnique({ where: { id: params.id }, select: { ownerId: true, archivedAt: true } });
     if (!dashboard || dashboard.archivedAt || !canReadPersonalDashboard(session, dashboard.ownerId)) notFound();
   }
-  const scope = session.user.id + ":" + [...(session.user.permissions ?? [])].sort().join(",");
-  return <DashboardWorkspace key={scope + ":" + params.id} id={params.id} userId={scope}
-    system={system} access={access} startEditing={searchParams.edit === "1"} />;
+  return <DashboardWorkspace key={navigation.userId + ":" + params.id} id={params.id}
+    {...navigation} startEditing={searchParams.edit === "1"} />;
 }

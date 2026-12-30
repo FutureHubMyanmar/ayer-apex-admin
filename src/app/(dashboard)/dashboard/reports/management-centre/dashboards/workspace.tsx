@@ -2,12 +2,13 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Group, Menu, Paper, Select, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { IconCopy, IconDeviceFloppy, IconDownload, IconEdit, IconRefresh } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import { dashboardPath as base } from "@/lib/dashboard-builder/permissions";
+import { dashboardPath as base, executivePath } from "@/lib/dashboard-builder/permissions";
+import { financeDashboardCopy, financeDashboards } from "@/lib/dashboard-builder/report-menu";
 import { DashboardSwitcher, usePersonalDashboards, type DashboardNavigation } from "./switcher";
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
@@ -47,7 +48,7 @@ export function DashboardLibrary({ userId, system, access, defaultId }: Dashboar
   const [currentDefault, setCurrentDefault] = useState(defaultId);
   const router = useRouter();
   const client = useQueryClient();
-  const list = usePersonalDashboards(userId, archived);
+  const { list, reports } = usePersonalDashboards(userId, archived, access);
   const action = useMutation({
     mutationFn: ({ id, operation }: { id: string; operation: "duplicate" | "archive" | "restore" }) =>
       api<{ id?: string }>("/api/management-dashboards/" + id + (operation === "archive" ? "" : "/" + operation), {
@@ -68,16 +69,15 @@ export function DashboardLibrary({ userId, system, access, defaultId }: Dashboar
   const filtered = list.error || list.isFetching ? undefined : list.data?.filter(item => item.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   if (creating && canCreate) return <DashboardDesigner userId={userId} template={creating} close={() => setCreating(undefined)} />;
   return <Stack>
-    <Group justify="space-between" className={styles.commandBar}>
-      <DashboardSwitcher userId={userId} system={system} access={access} title={mm ? "ကိုယ်ပိုင်ဒက်ရှ်ဘုတ်များ" : "My Dashboards"} />
+    <DashboardSwitcher userId={userId} system={system} access={access} title={mm ? "ကိုယ်ပိုင်ဒက်ရှ်ဘုတ်များ" : "My Dashboards"}>
       {canCreate && <NewDashboardButton onCreate={setCreating} />}
-    </Group>
+    </DashboardSwitcher>
     <Group align="end"><TextInput label="Search dashboards" value={search} onChange={event => setSearch(event.currentTarget.value)} />
       {canArchive && <Button variant="default" onClick={() => setArchived(!archived)}>{archived ? "Show active" : "Show archived"}</Button>}</Group>
     {action.error && <Alert color="red">{errorMessage(action.error)}</Alert>}
     {preference.error && <Alert color="red">{errorMessage(preference.error)}</Alert>}
     {list.error && <Alert color="red">{errorMessage(list.error)}</Alert>}
-    {list.isLoading && <Text>Loading dashboards…</Text>}
+    {(reports.isLoading || list.isLoading) && <Text>Loading dashboards…</Text>}
     {filtered?.length === 0 && <Paper withBorder p="xl" ta="center"><Text c="dimmed">
       {search || archived ? "No matching dashboards." : canCreate ? access.system ? "Create a dashboard above or save a copy of a system dashboard." : "Create your first dashboard above." : "No personal dashboards yet."}
     </Text></Paper>}
@@ -97,15 +97,39 @@ export function DashboardLibrary({ userId, system, access, defaultId }: Dashboar
   </Stack>;
 }
 
-export function DashboardWorkspace({ id, userId, access, system, startEditing }: DashboardNavigation & { id: string; startEditing: boolean }) {
+type WorkspaceProps = DashboardNavigation & { id: string; startEditing: boolean };
+
+export function DashboardWorkspace(props: WorkspaceProps) {
+  if (props.access.personal && financeDashboards.some(report => report.id === props.id)) {
+    return <FinanceWorkspace {...props} />;
+  }
+  return <DashboardView {...props} />;
+}
+
+// Existing Finance bookmarks and the dropdown should open the same editable dashboard.
+function FinanceWorkspace(props: WorkspaceProps) {
+  const { list, reports } = usePersonalDashboards(props.userId, false, props.access);
+  if (reports.isLoading || list.isLoading) return <Text p="md">Loading dashboard…</Text>;
+  const id = financeDashboardCopy(props.id, list.data ?? [])?.id ?? props.id;
+  return <DashboardView key={id} {...props} id={id} />;
+}
+
+function DashboardView({ id, userId, access, system, startEditing }: WorkspaceProps) {
   const mm = useTranslation().lang === "mm";
   const router = useRouter();
   const client = useQueryClient();
   const [creating, setCreating] = useState<TemplateId>();
   const [draft, setDraft] = useState<DashboardConfig | null>(null);
   const [choice, setChoice] = useState<string | null>("cash");
-  const [month, setMonth] = useState(appDayjs().format("YYYY-MM"));
-  const [tower, setTower] = useState("");
+  const params = useSearchParams();
+  const month = params.get("month") || appDayjs().format("YYYY-MM");
+  const tower = params.get("tower") ?? "";
+  const changeFilter = (key: "month" | "tower", value: string) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+    window.history.replaceState(null, "", url);
+  };
   const [dragged, setDragged] = useState<number | null>(null);
   const [editing, setEditing] = useState(startEditing);
   const [history, setHistory] = useState<History<DashboardConfig>>({ past: [], future: [] });
@@ -240,10 +264,11 @@ export function DashboardWorkspace({ id, userId, access, system, startEditing }:
   if (!preview && loaded.data && config.settings.template) {
     return <DashboardDesigner userId={userId} template={config.settings.template} existing={loaded.data} close={() => setEditing(false)} />;
   }
+  const occupancyNote = config.widgets.findIndex(w => "sourceKey" in w && w.sourceKey === "management.occupancy");
+  const reportQuery = new URLSearchParams({ month, tower });
   return <Stack gap="md">
-    <Group justify="space-between" className={styles.commandBar} gap="sm">
-      <DashboardSwitcher userId={userId} system={system} access={access} id={id}
-        title={config.name || "Untitled dashboard"} dirty={!!draft} />
+    <DashboardSwitcher userId={userId} system={system} access={access} id={id}
+      title={config.name || "Untitled dashboard"} dirty={!!draft}>
       <Group gap={6}>
         {access.create && <>
           <NewDashboardButton onCreate={setCreating} disabled={!!draft} />
@@ -268,7 +293,7 @@ export function DashboardWorkspace({ id, userId, access, system, startEditing }:
           </Menu.Dropdown>
         </Menu>}
       </Group>
-    </Group>
+    </DashboardSwitcher>
     {copy.error && <Alert color="red">{errorMessage(copy.error)}</Alert>}
     {preview ? <>{config.description && <Text>{config.description}</Text>}</> :
       <><TextInput label="Dashboard name" value={config.name} maxLength={120} onChange={e => update({ ...config, name: e.currentTarget.value })} />
@@ -276,8 +301,8 @@ export function DashboardWorkspace({ id, userId, access, system, startEditing }:
     <Group align="end" className={styles.filters}>{!preview && <><Select label="Add widget" data={presets.map(p => ({ value: p.value, label: p.label }))} value={choice} onChange={setChoice} />
       <Button onClick={add} disabled={!choice || config.widgets.length >= 30}>Add widget</Button>
       <Button variant="default" onClick={addText} disabled={config.widgets.length >= 30}>Add text</Button></>}
-      <TextInput type="month" label={mm ? "အစီရင်ခံလ" : "Reporting month"} value={month} onChange={e => setMonth(e.currentTarget.value)} max={appDayjs().format("YYYY-MM")} />
-      <Select label={mm ? "တာဝါ" : "Tower"} value={tower} allowDeselect={false} onChange={value => setTower(value ?? "")}
+      <TextInput type="month" label={mm ? "အစီရင်ခံလ" : "Reporting month"} value={month} onChange={e => changeFilter("month", e.currentTarget.value)} max={appDayjs().format("YYYY-MM")} />
+      <Select label={mm ? "တာဝါ" : "Tower"} value={tower} allowDeselect={false} onChange={value => changeFilter("tower", value ?? "")}
         data={[{ value: "", label: mm ? "တာဝါအားလုံး" : "All towers" }, ...(activeData.data?.buildings ?? []).map(b => ({ value: b.id, label: b.name }))]} />
       {!preview && <Select label="Auto refresh" value={String(config.settings.refreshSeconds)} allowDeselect={false}
         data={[{ value: "0", label: "Manual" }, { value: "30", label: "30 seconds" }, { value: "60", label: "1 minute" },
@@ -328,12 +353,18 @@ export function DashboardWorkspace({ id, userId, access, system, startEditing }:
                 update({ ...config, widgets });
               }}>Duplicate</Button>
             <Button size="compact-xs" color="red" variant="subtle" onClick={() => update({ ...config, widgets: config.widgets.filter((_, i) => i !== index) })}>Remove</Button></Group>}
-          {"sourceKey" in widget && widget.sourceKey === "management.occupancy" && <Text size="xs">Current occupancy, regardless of reporting month</Text>}
+          {index === occupancyNote && <Text size="xs">Current occupancy, regardless of reporting month</Text>}
           {preview && "sourceKey" in widget && !!widget.filters?.length && <Text size="xs" c="dimmed">
             Filtered summary rows: {widget.filters.map(filter => fieldLabel(filter.field) + " " + filter.operator + " " + filter.value).join(" AND ")}
           </Text>}
           {activeData.isFetching ? <Text c="dimmed" size="sm">Loading widget data…</Text> : activeData.error ? null :
             <Widget widget={widget} result={activeData.data?.widgets[widget.id]} currency={activeData.data?.currency ?? ""} />}
+          {preview && widget.type === "table" && activeData.data?.widgets[widget.id]?.status === "success" && <>
+            {widget.sourceKey === "management.aging" &&
+              <Link href={executivePath + "/financial?tab=aging&" + reportQuery}>View unpaid bill details</Link>}
+            {widget.sourceKey === "management.maintenance" &&
+              <Link href={executivePath + "/operational?tab=maintenance&" + reportQuery}>Open maintenance report</Link>}
+          </>}
         </Stack>
       </Paper>)}
     </div>

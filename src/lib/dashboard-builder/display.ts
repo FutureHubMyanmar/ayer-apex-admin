@@ -6,12 +6,17 @@ const labels: Record<string, string> = {
   requests: "Requests", completed: "Completed", awaitingApproval: "Awaiting approval",
   open: "Open", cost: "Cost", checkIns: "Check-ins", checkOuts: "Check-outs",
   passes: "Passes", deliveries: "Deliveries",
+  overdue: "Overdue", over90: "Over 90 days", undated: "No due date", preventiveSchedules: "Preventive schedules",
+  billingChange: "Billing change (%)", collectionRate: "Collection rate (%)", occupancyRate: "Occupancy (%)",
+  completionRate: "Completion (%)", share: "Share (%)",
 };
 
-const moneyFields = new Set(["billed", "collected", "outstanding", "cash", "cost"]);
+const moneyFields = new Set(["billed", "collected", "outstanding", "cash", "cost", "overdue", "over90", "undated"]);
+export const percentageFields = new Set(["billingChange", "collectionRate", "occupancyRate", "completionRate", "share"]);
 
 export function compatibleKpiDenominators(measure: string, fields: readonly string[]) {
-  return fields.filter(field => moneyFields.has(field) === moneyFields.has(measure));
+  if (percentageFields.has(measure)) return [];
+  return fields.filter(field => !percentageFields.has(field) && moneyFields.has(field) === moneyFields.has(measure));
 }
 
 export function fieldLabel(field: string) {
@@ -20,6 +25,7 @@ export function fieldLabel(field: string) {
 
 export function formatDashboardValue(value: unknown, field: string, currency: string) {
   if (typeof value !== "number" || !Number.isFinite(value)) return value == null ? "—" : String(value);
+  if (percentageFields.has(field)) return value.toFixed(1) + "%";
   const formatted = value.toLocaleString("en-US", { maximumFractionDigits: 2 });
   return moneyFields.has(field) && currency ? formatted + " " + currency : formatted;
 }
@@ -47,7 +53,7 @@ export function calculateKpi(
   const numerator = value(measure);
   if (numerator === null) return null;
   if (!denominator) return numerator;
-  if (moneyFields.has(measure) !== moneyFields.has(denominator)) return null;
+  if (!compatibleKpiDenominators(measure, [denominator]).length) return null;
   const divisor = value(denominator);
   return divisor ? numerator / divisor * 100 : null;
 }

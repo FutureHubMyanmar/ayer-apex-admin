@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { appDayjs } from "@/lib/date-time";
 import { Chart, Metrics, Records, ReportFrame, ReportTabs, blue, teal, amber, percent, type Data } from "../report-ui";
 
@@ -61,8 +62,10 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
 }
 
 export default function OperationalReportsPage() {
-  const [tab, setTab] = useState(occupancy);
-  return <ReportFrame reportTabs={data => <ReportTabs names={data.maintenance ? [occupancy, maintenance, visitors] : [occupancy, visitors]} active={tab} onChange={setTab} />}>
-    {(data, scope, query) => <Operations data={data} scope={scope} tab={tab} tower={new URLSearchParams(query).get("tower") ?? ""} />}
+  const params = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") === "maintenance" ? maintenance : occupancy);
+  const active = (data: Data) => tab === maintenance && !data.maintenance ? occupancy : tab;
+  return <ReportFrame reportTabs={data => <ReportTabs names={data.maintenance ? [occupancy, maintenance, visitors] : [occupancy, visitors]} active={active(data)} onChange={setTab} />}>
+    {(data, scope, query) => <Operations data={data} scope={scope} tab={active(data)} tower={new URLSearchParams(query).get("tower") ?? ""} />}
   </ReportFrame>;
 }

@@ -29,7 +29,7 @@ export function ReportFrame({ children, reportTabs }: {
 }) {
   const pathname = usePathname();
   const { lang } = useTranslation();
-  const title = menuDashboards.reports.links?.find(page => page.href === pathname)?.label[lang === "mm" ? 1 : 0] ?? "Management Centre";
+  const title = menuDashboards.reports.links?.find(page => page.href === pathname)?.label[lang === "mm" ? 1 : 0] ?? "Management Center";
   const router = useRouter();
   const params = useSearchParams();
   const current = appDayjs().format("YYYY-MM");
@@ -92,16 +92,7 @@ export function Metrics({ items }: { items: [string, string | number, string][] 
   }))} />;
 }
 
-export function ReportTabs({ names, active, onChange }: { names: string[]; active: string; onChange: (name: string) => void }) {
-  return <>
-    <Select className={s.reportSelect} aria-label="Choose report" data={names} value={active}
-      allowDeselect={false} onChange={name => name && onChange(name)} />
-    <Group className={s.tabs} gap={6} role="group" aria-label="Choose report">
-      {names.map(name => <button key={name} type="button" aria-pressed={name === active}
-        onClick={() => onChange(name)}>{name}</button>)}
-    </Group>
-  </>;
-}
+export { ReportTabs } from "./report-tabs";
 
 type Row = Record<string, string | number>;
 export const blue = "#4266a3", teal = "#148777", red = "#b0163f", amber = "#ce8127";

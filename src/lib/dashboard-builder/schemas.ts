@@ -13,6 +13,7 @@ export const dashboardSources = [
   "management.towers",
   "management.occupancy",
   "management.maintenance",
+  "management.serviceSummary",
   "management.visitors",
 ] as const;
 
@@ -53,6 +54,8 @@ const chartWidget = <T extends "bar" | "line" | "donut" | "table">(type: T) =>
     ...dataWidget,
     type: z.literal(type),
     dimension: z.string().min(1).max(80),
+    rowLimit: z.number().int().min(1).max(100).optional(),
+    reverse: z.boolean().optional(),
     measures: z.array(z.string().min(1).max(80)).min(1).max(8),
   }).strict();
 
