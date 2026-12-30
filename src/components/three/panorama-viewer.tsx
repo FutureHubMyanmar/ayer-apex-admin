@@ -3,7 +3,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { canvasEvents } from "./canvas-events";
-import { Html, OrbitControls, useTexture } from "@react-three/drei";
+import { OrbitControls, useTexture } from "@react-three/drei";
+import { Html } from "./scene-html";
 import { ActionIcon, Box, Group, Tooltip } from "@mantine/core";
 import { IconMaximize, IconRotate360, IconZoomIn, IconZoomOut } from "@tabler/icons-react";
 import * as THREE from "three";

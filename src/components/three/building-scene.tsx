@@ -2,7 +2,8 @@
 
 import { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Bounds, Edges, Html, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
+import { Bounds, Edges, OrbitControls, useBounds, useGLTF, useProgress } from "@react-three/drei";
+import { Html } from "./scene-html";
 import { Button, Center, Stack, Text } from "@mantine/core";
 import * as THREE from "three";
 import { useTranslation } from "@/hooks/useTranslation";
