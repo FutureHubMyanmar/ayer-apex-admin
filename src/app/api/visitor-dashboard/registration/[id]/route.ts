@@ -3,12 +3,12 @@ import { unchangedVisitorValidity, visitorPassCreateSchema, visitorPassDraftFrom
 import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { assertCan, getRecord, getResource, updateRecord } from "@/lib/server/crud";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
 export const PATCH = handle(async (req: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("visitors");
   const resource = getResource("visitor-passes");
   assertCan(resource, session, "write");
   const current = await getRecord(resource, params.id, session);

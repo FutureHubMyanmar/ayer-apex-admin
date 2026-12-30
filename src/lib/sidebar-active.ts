@@ -57,6 +57,7 @@ export const sidebarPaths = [
   "/dashboard/reports/occupancy",
   "/dashboard/reports/maintenance",
   "/dashboard/reports/visitor",
+  "/dashboard/master-setting/custom-columns",
   "/dashboard/master-setting/unit-types",
   "/dashboard/master-setting/booking-prices",
   "/dashboard/developer-setting/api-endpoints",

@@ -1,7 +1,10 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { ActionIcon, Text, Button, Modal, Stack, Textarea, Group } from "@mantine/core";
+import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
+import { isResidentReworkTask } from "@/lib/resident-rework";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
+import { redirect, useParams, useRouter, useSearchParams } from "next/navigation";
+import { ActionIcon, Text, Button, Stack, Textarea, Group } from "@mantine/core";
 import { IconEdit, IconEye, IconCheck, IconX, IconTools } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
@@ -13,7 +16,7 @@ import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
 import Link from "next/link";
 import { useState } from "react";
 import { AssignedStaffList } from "@/components/maintenance/assigned-staff-list";
-import type { StaffOption } from "@/lib/client/service-task-options";
+import { StaffOption } from "@/lib/client/service-task-options";
 import { useServiceAccess } from "@/components/maintenance/service-access";
 import { useRecordActions } from "@/components/crud/record-actions";
 
@@ -80,13 +83,16 @@ export default function MaintenanceDetailPage() {
     }
   }[lang === "mm" ? "mm" : "en"];
 
-  const { data: found, isLoading } = useResourceItem("maintenance-requests", id);
+  const { data: found, isLoading, error, refetch } = useResourceItem("maintenance-requests", id);
   const { update, busy } = useRecordActions("maintenance-requests", id);
-  const [declineOpen, setDeclineOpen] = useState(false);
+  const declineOpen = useSearchParams().get("action") === "decline";
+  const router = useRouter();
+  const detail = "/dashboard/maintenance/" + encodeURIComponent(id);
   const [declineReason, setDeclineReason] = useState("");
 
   if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Record not found."}</Text>;
+  if (!found) return <RecordLoadPanel label="Maintenance Request" list="/dashboard/maintenance" error={error} retry={() => void refetch()} />;
+  if (found.category === "VIP-Visitor") redirect("/dashboard/visitors/vip-visitor/" + encodeURIComponent(id));
   const request = found;
   const rework = request.status === "Rework Requested";
   const statusLabel = rework ? "Rework" : request.status === "Completed" ? "Done" : request.status;
@@ -97,6 +103,39 @@ export default function MaintenanceDetailPage() {
 
   const open = !request.approvedAt && !["Cancelled", "Declined", "Completed"].includes(request.status);
   const unit = <PropertyLink resource="units" id={request._raw.unitId} label={request.unit} />;
+  if (canManage && open && declineOpen) return <VisitorDetailLayout>
+    <SectionCard title={(lang === "mm" ? t.reject : "Decline Service Request") + " · " + request.code}>
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {lang === "mm"
+              ? "နေထိုင်သူဆီ ပယ်ဖျက်ကြောင်း အသိပေးချက် ပို့ပေးပါမည်။"
+              : "The resident will be notified that this service request was declined."}
+          </Text>
+          <Textarea
+            label={lang === "mm" ? "အကြောင်းပြချက် (ရွေးချယ်နိုင်)" : "Reason (optional)"}
+            placeholder={lang === "mm" ? "ဥပမာ - ရှိပြီးသား တောင်းဆိုချက်နှင့် ထပ်နေပါသည်။" : "e.g. The request duplicates an existing repair ticket."}
+            minRows={3}
+            value={declineReason}
+            onChange={(e) => setDeclineReason(e.currentTarget.value)}
+          />
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" onClick={() => router.push(detail)}>
+              {lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
+            </Button>
+            <Button data-page-action="reject"
+              color="apex"
+              loading={busy === "Declined"}
+              onClick={async () => {
+                await update({ status: "Declined", declineReason: declineReason.trim() || undefined });
+                router.push(detail);
+              }}
+            >
+              {lang === "mm" ? "ပယ်ဖျက်မည်" : "Decline Request"}
+            </Button>
+          </Group>
+        </Stack>
+    </SectionCard>
+  </VisitorDetailLayout>;
   return <VisitorDetailLayout>
     <DetailPanels title={t.requestId} subtitle={request.code + " · " + request.category}
       breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
@@ -104,7 +143,7 @@ export default function MaintenanceDetailPage() {
       actions={canManage && <>
         {open && <>
           <Button data-page-action="approve" leftSection={<IconCheck size={16} />} loading={busy === "update"} onClick={() => update({ approve: true })}>{t.approve}</Button>
-          <Button data-page-action="reject" leftSection={<IconX size={16} />} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); setDeclineOpen(true); }}>{t.reject}</Button>
+          <Button data-page-action="reject" leftSection={<IconX size={16} />} loading={busy === "Declined"} onClick={() => { setDeclineReason(""); router.push(detail + "?action=decline"); }}>{t.reject}</Button>
         </>}
         {request.category !== "VIP-Visitor" && <Button component={Link} href="/dashboard/maintenance/orders">{t.manageInTasks}</Button>}
       </>}
@@ -142,9 +181,13 @@ export default function MaintenanceDetailPage() {
         ) },
         { id: "history", label: t.timeline, content: <HistoryCard title={t.timeline} events={request.history} /> },
       ]}>
+      {request.category !== "VIP-Visitor" && <ApprovalWorkflow resource="maintenance-requests" status={request.status}
+        approvedAt={request.approvedAt} residentReview={Boolean(request._raw.unitId)}
+        reworks={tasks.filter(isResidentReworkTask)} />}
       <SectionCard variant="detail" title={t.requestId} iconTone="pink" icon={<IconTools size={18} />}>
         <Fields entries={[
           [t.category, request.category], [t.description, request.description],
+          ...(request._raw.customValues ?? []).map((field: { label: string; value: string }): [string, string] => [field.label, field.value]),
           [t.assignedTo, <AssignedStaffList key="staff" staff={assignedStaff} emptyLabel={request.assignedStaff || t.notAssigned} />],
           ...(canManage ? [["Technician", request.assignedTechnician] as [string, string]] : []),
           ["Cost", request.cost], ["Approved", request.approvedAt],
@@ -153,44 +196,5 @@ export default function MaintenanceDetailPage() {
       </SectionCard>
       <ResidentCard row={request} title={t.resident} />
     </DetailPanels>
-    {canManage && (
-      <Modal
-        opened={declineOpen}
-        styles={{ header: { backgroundColor: "var(--ayer-accent)" } }}
-        onClose={() => setDeclineOpen(false)}
-        title={lang === "mm" ? "တောင်းဆိုချက် ပယ်ဖျက်ရန်" : "Decline Service Request"}
-        centered
-      >
-        <Stack gap="md">
-          <Text size="sm" c="dimmed">
-            {lang === "mm"
-              ? "နေထိုင်သူဆီ ပယ်ဖျက်ကြောင်း အသိပေးချက် ပို့ပေးပါမည်။"
-              : "The resident will be notified that this service request was declined."}
-          </Text>
-          <Textarea
-            label={lang === "mm" ? "အကြောင်းပြချက် (ရွေးချယ်နိုင်)" : "Reason (optional)"}
-            placeholder={lang === "mm" ? "ဥပမာ - ရှိပြီးသား တောင်းဆိုချက်နှင့် ထပ်နေပါသည်။" : "e.g. The request duplicates an existing repair ticket."}
-            minRows={3}
-            value={declineReason}
-            onChange={(e) => setDeclineReason(e.currentTarget.value)}
-          />
-          <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={() => setDeclineOpen(false)}>
-              {lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}
-            </Button>
-            <Button data-page-action="reject"
-              color="apex"
-              loading={busy === "Declined"}
-              onClick={async () => {
-                await update({ status: "Declined", declineReason: declineReason.trim() || undefined });
-                setDeclineOpen(false);
-              }}
-            >
-              {lang === "mm" ? "ပယ်ဖျက်မည်" : "Decline Request"}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-    )}
   </VisitorDetailLayout>;
 }

@@ -3,12 +3,12 @@ import { visitorPassCreateSchema } from "@/lib/admin-ui/visitor-pass-create";
 import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { assertCan, createRecord, getResource } from "@/lib/server/crud";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
 export const POST = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("visitors");
   const resource = getResource("visitor-passes");
   assertCan(resource, session, "write");
   const input = visitorPassCreateSchema().parse(await req.json());

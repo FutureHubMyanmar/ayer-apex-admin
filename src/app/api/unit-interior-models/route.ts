@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { isApartmentGlb } from "@/lib/server/unit-interior-glb";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const assignment = z.object({
 });
 
 export const GET = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   assertCan(getResource("units"), session, "read");
   const buildingId = new URL(req.url).searchParams.get("buildingId");
   if (!buildingId) throw new HttpError(400, "Select a building");
@@ -57,7 +57,7 @@ export const GET = handle(async (req: Request) => {
 });
 
 export const POST = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   assertPageAction(session, "unit-models", "create");
   assertCan(getResource("units"), session, "write");
 
@@ -84,7 +84,7 @@ export const POST = handle(async (req: Request) => {
 });
 
 export const PATCH = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   assertPageAction(session, "unit-models", "edit");
   assertCan(getResource("units"), session, "write");
   const { buildingId, unitIds, modelFileId } = assignment.parse(await req.json());

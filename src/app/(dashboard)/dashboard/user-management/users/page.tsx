@@ -9,10 +9,6 @@ import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
 import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
-import { useResourceOptions, type ResourceRow } from "@/lib/client/use-resource";
-import { api } from "@/lib/client/api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Modal } from "@mantine/core";
 import { useState } from "react";
 import { Title, Text, Stack, Paper, Group, ThemeIcon, Button, Table, TextInput, ActionIcon, Badge, Pagination, UnstyledButton, Center, Box, SimpleGrid, Select } from "@mantine/core";
 import { IconUsers, IconChevronLeft, IconSearch, IconEye, IconEdit, IconTrash, IconPlus, IconSelector, IconChevronUp, IconChevronDown, IconFilter } from "@tabler/icons-react";
@@ -65,29 +61,12 @@ export default function UsersPage() {
     page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
     filters: { role: roleFilter === "All" ? null : roleFilter, status: statusFilter === "All" ? null : statusFilter },
   });
-  const [editing, setEditing] = useState<ResourceRow | null>(null);
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
-  const options = useResourceOptions("roles", !!editing);
-  const cache = useQueryClient();
-  const saveRole = useMutation({
-    mutationFn: (row: ResourceRow) => api("/api/user-directory/role", {
-      method: "PATCH", json: { id: row.profileId, source: row.source, roleId: selectedRole },
-    }),
-    onSuccess: async () => { setEditing(null); await cache.invalidateQueries(); },
-  });
   const sortedData = pageData.rows;
 
   return (
     <Stack gap="xl" p="md">
       <VisitorBreadcrumb />
       {crud.modal}
-      <Modal opened={!!editing} onClose={() => setEditing(null)} title={editing?.name}>
-        <Stack>
-          <Select label="Role" data={options} value={selectedRole} onChange={setSelectedRole} searchable clearable />
-          {saveRole.error && <Text c="red">{saveRole.error.message}</Text>}
-          <Button data-page-action="edit" loading={saveRole.isPending} onClick={() => editing && saveRole.mutate(editing)}>Save role</Button>
-        </Stack>
-      </Modal>
       <Group justify="space-between">
         <Stack gap={4}>
           <Title order={2} fz={28} fw={700} c="apex">{t.title}</Title>
@@ -258,9 +237,7 @@ export default function UsersPage() {
                   <Group gap={4} justify="flex-end">
                     {item.source !== "users" ? <>
                       <ActionIcon component={Link} href={`/dashboard/${item.source === "staff" ? "staff/list" : "residents/directory"}/${encodeURIComponent(item.profileId)}`} title="View profile"><IconEye size={16} /></ActionIcon>
-                      <ActionIcon data-page-action="edit" title="Edit role" onClick={() => {
-                        saveRole.reset(); setSelectedRole(item.roleId); setEditing(item);
-                      }}><IconEdit size={16} /></ActionIcon>
+                      <ActionIcon data-page-action="edit" title="Edit role" component={Link} href={"/dashboard/user-management/users/profile-role?" + new URLSearchParams({source:item.source,id:item.profileId})}><IconEdit size={16} /></ActionIcon>
                     </> : <>
                     <ActionIcon variant="subtle" color="gray" onClick={() => crud.openView(item)} title="View"><IconEye size={16} /></ActionIcon>
                     <ActionIcon data-page-action="edit" data-action-resource="users" variant="subtle" color="blue" onClick={() => crud.openEdit(item)}><IconEdit size={16} /></ActionIcon>

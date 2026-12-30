@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import dashboard from "@/components/dashboard/menu-dashboard.module.css";
 import { useEffect, useState } from "react";
@@ -12,7 +13,8 @@ import {
 import { IconChevronDown, IconChevronUp, IconHistory, IconLink, IconPlus, IconTrash } from "@tabler/icons-react";
 import styles from "./hub-panels.module.css";
 import { notifications } from "@mantine/notifications";
-import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
+import Link from "next/link";
+import { SectionCard } from "@/components/ui/section-card";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MatterCommandView, MatterCoolingCommand, AquaraDeviceView, MatterHubView, MatterPairJobView, MatterPairPhase } from "@/lib/aquara-contracts";
@@ -75,7 +77,7 @@ function MobileGroups({ hub, busy, run }: {
   const actions = (room: string | null, group: string | null, count: number) => (
     <Group gap={4}>
       <Button size="compact-xs" variant="subtle" disabled={busy}
-        onClick={() => setEdit({ room, group, count, newName: group ?? room })}>Edit {group ? "group" : "room"}</Button>
+        component={Link} href={setupUrl(hub.id) + "&" + new URLSearchParams({ editLayout: group ? "group" : "room", room: room ?? "", group: group ?? "" })}>Edit {group ? "group" : "room"}</Button>
       <Button size="compact-xs" variant="subtle" color="red" disabled={busy}
         onClick={() => setEdit({ room, group, count, newName: null })}>Delete {group ? "group" : "room"}</Button>
     </Group>
@@ -143,18 +145,6 @@ function MobileGroups({ hub, busy, run }: {
         </Group>)}
       </Stack>
     </Paper>)}
-    <AdminModal opened={!!edit && edit.newName !== null} onClose={() => setEdit(null)} closeDisabled={busy}
-      title={`Edit ${kind}`} subtitle={edit?.group && edit.room ? edit.room : hub.name}>
-      <form onSubmit={event => { event.preventDefault(); if (!busy && edit?.newName?.trim() && edit.newName.trim() !== currentName) applyEdit(); }}>
-        <TextInput px={{ base: 16, xs: 24 }} py={20} radius="md"
-          label={edit?.group ? "Group name" : "Room name"} value={edit?.newName ?? ""} maxLength={60}
-          required data-autofocus disabled={busy} onChange={event => { if (edit) setEdit({ ...edit, newName: event.currentTarget.value }); }} />
-        <AdminModalFooter>
-          <Button type="button" variant="default" radius="md" disabled={busy} onClick={() => setEdit(null)}>Cancel</Button>
-          <Button data-page-action="edit" type="submit" radius="md" loading={busy} disabled={!edit?.newName?.trim() || edit.newName.trim() === currentName}>Save</Button>
-        </AdminModalFooter>
-      </form>
-    </AdminModal>
     <ConfirmDeleteModal opened={edit?.newName === null} onClose={() => { if (!busy) setEdit(null); }} onConfirm={applyEdit}
       title={`Delete ${kind}?`} recordName={[edit?.room, edit?.group].filter(Boolean).join(" / ")}
       message={edit?.group ? (edit.room ? `Move all ${edit.count} controls directly into ${edit.room}?` : "Remove this group from its controls?")
@@ -162,6 +152,34 @@ function MobileGroups({ hub, busy, run }: {
       warning="Devices, scenes and condo unit assignments will be kept."
       confirmLabel={`Delete ${kind}`} cancelLabel="Cancel" closeLabel="Close" loading={busy} />
   </Stack>;
+}
+
+function RenameMobileLayout({ hub, room, group, count }: { hub: MatterHubView; room: string | null; group: string | null; count: number }) {
+  const [originalCount] = useState(count);
+  const [name, setName] = useState(group ?? room ?? "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const client = useQueryClient();
+  const router = useRouter();
+  const back = setupUrl(hub.id);
+  return <Stack><VisitorBreadcrumb items={[{ label: "Aqara Setup", href: back }, { label: group ? "Edit group" : "Edit room" }]} />
+    <SectionCard title={group ?? room ?? hub.name}>
+      <form onSubmit={async event => {
+        event.preventDefault();
+        if (busy || !name.trim() || name.trim() === (group ?? room)) return;
+        setBusy(true);
+        try {
+          await api("/api/aquara/" + encodeURIComponent(hub.id) + "/devices", { method: "PATCH", json: { room, group, count: originalCount, newName: name.trim() } });
+          await client.invalidateQueries({ queryKey: ["matter", "hubs"] });
+          router.push(back);
+        } catch (err) { setError((err as Error).message); setBusy(false); }
+      }}><Stack>
+        <TextInput label={group ? "Group name" : "Room name"} maxLength={60} required value={name} onChange={e => setName(e.currentTarget.value)} />
+        {error && <Alert color="red">{error}</Alert>}
+        <Group justify="flex-end"><Button component={Link} href={back} variant="default" disabled={busy}>Cancel</Button>
+          <Button data-page-action="edit" type="submit" loading={busy} disabled={!name.trim() || name.trim() === (group ?? room)}>Save</Button></Group>
+      </Stack></form>
+    </SectionCard></Stack>;
 }
 
 function reportedDeviceState(device: AquaraDeviceView) {
@@ -322,6 +340,16 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
       setPairJobId(null);
     });
   };
+
+  if (!devicePage && params.has("editLayout")) {
+    const roomName = params.get("room") || null;
+    const groupName = params.get("group") || null;
+    const room = hub && groupByMobileRoom(hub.devices).find(item => item.name === roomName);
+    const count = groupName ? room?.groups.find(item => item.name === groupName)?.members.length
+      : room && room.direct.length + room.groups.reduce((sum, item) => sum + item.members.length, 0);
+    if (!hub || hub.id !== selectedId || !count) return data.isLoading ? <Text>Loading…</Text> : <RecordLoadPanel label={groupName ? "Group" : "Room"} list={setupUrl(hub?.id ?? null)} error={data.error} retry={() => void data.refetch()} />;
+    return <RenameMobileLayout key={JSON.stringify([hub.id, roomName, groupName])} hub={hub} room={roomName} group={groupName} count={count} />;
+  }
 
   return (
     <Stack gap="md" className={dashboard.page}>
@@ -493,7 +521,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         <Paper withBorder p="lg" radius="md">
         {data.isLoading && <Text>Loading device…</Text>}
         {data.isError && <Alert color="red">Could not load this device. <Button variant="subtle" onClick={() => void data.refetch()}>Try again</Button></Alert>}
-        {data.isSuccess && !editingDevice && !hub?.devices.some((item) => item.id === devicePage?.deviceId) && <Alert color="red">Device not found.</Alert>}
+        {data.isSuccess && !editingDevice && !hub?.devices.some((item) => item.id === devicePage?.deviceId) && <RecordLoadPanel label="Device" list={setupUrl(hub?.id ?? null)} error={data.error} retry={() => void data.refetch()} />}
         {editingDevice && <Stack>
           <Text size="xs" c="dimmed">Reported by the hub: {editingDevice.sourceName ?? editingDevice.name} · Endpoint {editingDevice.endpointId}</Text>
           {editingDevice.cooling ? <Stack gap="xs">

@@ -1,7 +1,8 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useParams } from "next/navigation";
-import { Text, Button, Group, List } from "@mantine/core";
+import { Button, Group, List } from "@mantine/core";
 import { IconCheck, IconCalendar, IconTools, IconListCheck } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
@@ -67,10 +68,10 @@ export default function PreventiveDetailPage() {
     }
   }[lang === "mm" ? "mm" : "en"];
 
-  const { data: found, isLoading } = useResourceItem("preventive-tasks", id);
+  const { data: found, isLoading, error, refetch } = useResourceItem("preventive-tasks", id);
   const { update, busy } = useRecordActions("preventive-tasks", id);
   if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
+  if (!found) return <RecordLoadPanel label="Preventive Task" list="/dashboard/maintenance/preventive" error={error} retry={() => void refetch()} />;
   const task = found;
   const finished = task.status === "Cancelled";
   const completeService = () => {

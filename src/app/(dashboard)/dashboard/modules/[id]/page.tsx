@@ -1,5 +1,11 @@
 import { ModuleScreen } from "@/components/settings/configured-module-screen";
 
-export default function ModulePage({params}:{params:{id:string}}) {
+import { nativeResource } from "@/lib/native-modules";
+import { requireModulePage } from "@/lib/server/module-page-access";
+import { resources } from "@/lib/server/resources";
+
+export default async function ModulePage({params}:{params:{id:string}}) {
+  const resource = nativeResource(params.id);
+  if (resource) await requireModulePage(resources[resource]?.permission);
   return <ModuleScreen key={params.id} id={params.id} />;
 }

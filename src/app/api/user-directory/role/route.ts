@@ -3,10 +3,22 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
+
+export const GET = handle(async (request: Request) => {
+  const session = await requireModuleSession("users");
+  assertPageAction(session, "users", "edit");
+  assertCan(getResource("users"), session, "write");
+  const { source, id } = z.object({ source: z.enum(["staff", "residents"]), id: z.string().min(1) })
+    .parse(Object.fromEntries(new URL(request.url).searchParams));
+  const query = { where: { id, userId: null }, select: { name: true, roleId: true } };
+  const row = source === "staff" ? await prisma.staff.findFirst(query) : await prisma.resident.findFirst(query);
+  if (!row) throw new HttpError(404, "Directory entry unavailable.");
+  return NextResponse.json(row);
+});
 
 export const PATCH = handle(async (request: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("users");
   assertPageAction(session, "users", "edit");
   assertCan(getResource("users"), session, "write");
   const { source, id, roleId } = z.object({

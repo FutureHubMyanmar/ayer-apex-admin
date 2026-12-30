@@ -4,13 +4,19 @@ import { Button, Group } from "@mantine/core";
 import { IconCheck, IconCreditCard, IconReceipt, IconX } from "@tabler/icons-react";
 import { useCrud } from "./use-crud";
 import { useRecordActions } from "./record-actions";
+import { decisionAction } from "@/lib/page-actions";
 import type { ResourceRow } from "@/lib/client/use-resource";
 
 type Step = { label: string; status: string; color?: string; confirm?: string; variant?: "filled" | "light" | "outline" };
 
+const cancelExpense: Step = { label: "Cancel Expense", status: "Cancelled", color: "red", variant: "outline", confirm: "Cancel this expense?" };
+
 /** What the main button does for each billing record, by its current status. */
 const STEPS: Record<string, Record<string, Step[]>> = {
-  expenses: { Pending: [{ label: "Mark as Paid", status: "Paid" }, { label: "Cancel Expense", status: "Cancelled", color: "red", variant: "outline", confirm: "Cancel this expense?" }] },
+  expenses: {
+    Pending: [{ label: "Approve Expense", status: "Approved" }, cancelExpense],
+    Approved: [{ label: "Mark as Paid", status: "Paid" }, cancelExpense],
+  },
   "late-fees": {
     Unpaid: [{ label: "Mark as Paid", status: "Paid" }, { label: "Waive Fee", status: "Waived", color: "orange", variant: "outline", confirm: "Waive this late fee? The resident won't have to pay it." }],
   },
@@ -79,7 +85,7 @@ export function BillingActions({ resource, id, item, onViewPayments }: { onViewP
         </Button>
       ) : (
         steps.map(step => (
-          <Button data-page-action="edit"
+          <Button data-page-action={decisionAction(resource, { status: step.status }, status) ?? "edit"} data-action-resource={resource}
             key={step.status}
             size="sm"
             radius="md"

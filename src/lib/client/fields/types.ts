@@ -15,7 +15,9 @@ export type FieldType =
   | "items"
   | "file"
   | "tags"
-  | "taglist";
+  | "taglist"
+  | "masterType"
+  | "customValues";
 
 export type Field = {
   name: string;

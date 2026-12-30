@@ -1,7 +1,6 @@
 "use client";
 
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
-import { BookingAmountModal } from "@/components/crud/booking-amount-modal";
 import { ConfirmDeleteModal } from "@/components/admin-ui/confirm-delete-modal";
 import { IconCalendarEvent, IconEdit, IconEye, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
@@ -44,23 +43,11 @@ export default function BookingBillsPage() {
   const { lang } = useTranslation();
   const title = lang === "mm" ? "ဘွတ်ကင်ဘေလ်များ" : "Booking Bills";
   const client = useQueryClient();
-  const [editing, setEditing] = useState<BookingBill | null>(null);
   const [deleting, setDeleting] = useState<BookingBill | null>(null);
-  const [amount, setAmount] = useState<number | string>("");
   const refresh = () => Promise.all([
     client.invalidateQueries({ queryKey: ["booking-bills"] }),
     client.invalidateQueries({ queryKey: ["invoice-bills"] }),
   ]);
-  const save = useMutation({
-    mutationFn: (row: BookingBill) => api("/api/billing/booking-bills", {
-      method: "PATCH", json: { id: row.id, updatedAt: row.updatedAt, amount },
-    }),
-    onSuccess: () => {
-      setEditing(null);
-      notifications.show({ color: "green", message: "Booking amount saved" });
-    },
-    onSettled: refresh,
-  });
   const remove = useMutation({
     mutationFn: ({ id, updatedAt }: BookingBill) => api("/api/billing/booking-bills", {
       method: "DELETE", json: { id, updatedAt },
@@ -111,7 +98,7 @@ export default function BookingBillsPage() {
           <IconEye size={16} />
         </ActionIcon>}
         {!row.invoice && <ActionIcon data-page-action="edit" variant="subtle" color="blue" aria-label={"Edit amount " + (row.billCode ?? row.code)}
-          onClick={() => { save.reset(); setEditing(row); setAmount(row.value ?? ""); }}>
+          component={Link} href={"/dashboard/billing/booking-bills/" + encodeURIComponent(row.id) + "/edit"}>
           <IconEdit size={16} />
         </ActionIcon>}
         {row.billCode && !row.invoice && data?.canDelete && <ActionIcon data-page-action="delete" variant="subtle" color="red"
@@ -139,7 +126,6 @@ export default function BookingBillsPage() {
   });
   const changeSearch = (value: string) => { setSearch(value); setPage(1); };
   const total = data?.total ?? 0;
-  const close = () => { if (!save.isPending) setEditing(null); };
   return <Stack gap="xl">
     <PageHeading breadcrumb={<VisitorBreadcrumb title={title} />} title={title}
       subtitle={lang === "mm" ? "အဆောက်အအုံဝန်ဆောင်မှုများ ကြိုတင်စာရင်းသွင်းခ၊ နှုန်းထားနှင့် ဘေလ်အခြေအနေကို ကြည့်ရှုပါ။" : "Review amenity booking charges, hourly rates, and billing status."} />
@@ -177,10 +163,5 @@ export default function BookingBillsPage() {
       confirmLabel="Delete" cancelLabel="Cancel" closeLabel="Close" loading={remove.isPending}>
       {remove.isError && <Alert color="red">{remove.error.message}</Alert>}
     </ConfirmDeleteModal>
-    <BookingAmountModal title="Booking amount" subtitle={editing ? editing.code + " · " + editing.kind + " · " + editing.startAt : undefined}
-      label={"Total amount (" + data?.currency + ")"} saveLabel="Save amount"
-      description={editing ? editing.resident + " · Unit " + editing.unit : undefined}
-      value={amount} onChange={setAmount} onClose={close} onSave={() => editing && save.mutate(editing)}
-      pending={save.isPending} error={save.error?.message} />
   </Stack>;
 }

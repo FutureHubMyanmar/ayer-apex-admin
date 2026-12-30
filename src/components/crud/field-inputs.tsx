@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionIcon, Button, FileInput, Grid, Group, NumberInput, Stack, Text, TextInput, Anchor } from "@mantine/core";
 import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { Select } from "@mantine/core";
@@ -157,6 +157,8 @@ export function FileUploadField({
 }) {
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState<string | null>(currentName ?? null);
+  const [localPreview, setLocalPreview] = useState("");
+  useEffect(() => () => { if (localPreview) URL.revokeObjectURL(localPreview); }, [localPreview]);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const upload = async (file: File | null) => {
@@ -164,6 +166,7 @@ export function FileUploadField({
     if (!file) {
       onChange(null);
       setName(null);
+      setLocalPreview("");
       return;
     }
     setUploading(true);
@@ -173,6 +176,7 @@ export function FileUploadField({
       const res = await api<{ id: string; name: string }>("/api/files", { method: "POST", body });
       onChange(res.id);
       setName(res.name);
+      setLocalPreview(URL.createObjectURL(file));
     } catch (e: any) {
       setUploadError(e.message);
     } finally {
@@ -185,7 +189,7 @@ export function FileUploadField({
       <FileInput label={label} placeholder={uploading ? "Uploading..." : "Choose file (max 200 MB)"} leftSection={<IconUpload size={16} />} onChange={upload} disabled={uploading} clearable error={uploadError ?? error} />
       {value && name && (
         <Text size="xs" c="dimmed">
-          Attached: <Anchor href={`/api/files/${value}`} target="_blank" size="xs">{name}</Anchor>
+          Attached: <Anchor href={localPreview || `/api/files/${value}`} download={localPreview ? name : undefined} target="_blank" size="xs">{name}</Anchor>
         </Text>
       )}
     </Stack>

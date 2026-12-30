@@ -2,7 +2,7 @@ import { buildingOrder } from "../../site-towers";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { handle, requireSession } from "@/lib/server/session";
+import { handle, requireModuleSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
 import { sceneScope, sceneUnits } from "@/lib/server/scene-units";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  * multi-building BlockBuilding renderer to group and offset towers side-by-side.
  */
 export const GET = handle(async (_req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   const scope=await sceneScope(session);
   const query = new URL(_req.url).searchParams;
   const summary = query.get("view") === "summary";

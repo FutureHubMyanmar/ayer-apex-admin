@@ -1,3 +1,4 @@
+import { applyMasterType } from "./master-transaction-type";
 import { employeeRoleWhere } from "@/lib/server/employee-role";
 import type { Row, Tx } from "./resources/types";
 import type { Prisma } from "@prisma/client";
@@ -8,6 +9,8 @@ import { getResidentFcmToken, sendPushToResident, sendPushToStaff } from "./push
 import { lockVip, vipStaffTypes } from "./vip-visit";
 import { notifyVipStatus } from "./vip-notifications";
 import { visitorNameFromImage } from "./vip-recognition";
+import { isResidentReworkTask } from "../resident-rework";
+export { isResidentReworkTask, residentReworkTitle } from "../resident-rework";
 
 export const taskStaffFields = { id: true, name: true, department: true, position: true } as const;
 export const taskStaffInclude = {
@@ -28,16 +31,6 @@ export const completedFollowUpForReview = {
 
 export function reworkReviewNotificationId(taskId: string) {
   return `rework-review-${taskId}`;
-}
-
-const residentReworkPrefix = "Rework for ";
-
-export function residentReworkTitle(taskCode: string, reason: string) {
-  return `${residentReworkPrefix}${taskCode}: ${reason}`;
-}
-
-export function isResidentReworkTask(task: { followUpOfId?: string | null; task?: string | null }) {
-  return Boolean(task.followUpOfId && task.task?.startsWith(residentReworkPrefix));
 }
 
 export const REWORK_STARTED_NOTIFICATION = "RESIDENT_REWORK_STARTED";
@@ -76,16 +69,18 @@ export function extractDeclineReason(description?: string | null): string | null
 
 export async function prepareRequest(input: Row, tx: Tx, existing?: Row) {
   const { approve, declineReason, ...data } = input;
-  if ([input.category, ...(input.categories ?? [])].some(value => value?.toLowerCase() === "vip-visitor")) {
+  const before = existing ? await lockRequest(tx, existing.id) : null;
+  await applyMasterType(data, tx, "request", before ?? undefined);
+  if (!before && !data.category) throw new HttpError(400, "Select a request type");
+  if ([data.category, ...(data.categories ?? [])].some(value => value?.toLowerCase() === "vip-visitor")) {
     throw new HttpError(400, "Create a VIP visit separately from service requests");
   }
-  const before = existing ? await lockRequest(tx, existing.id) : null;
   if (data.status === "Rework Requested" && before?.status !== data.status) {
     throw new HttpError(400, "Rework must be requested by the resident");
   }
   if (before?.approvedAt && (data.category !== undefined || data.categories !== undefined)) {
     const categories = data.categories?.length ? data.categories : [data.category ?? before.category];
-    if (JSON.stringify(categories) !== JSON.stringify(before.categories)) {
+    if (JSON.stringify(categories) !== JSON.stringify(before.categories.length ? before.categories : [before.category])) {
       throw new HttpError(400, "Service types are fixed after approval. Add another task for additional work.");
     }
   }
@@ -349,6 +344,7 @@ export async function afterTaskWrite(tx: Tx, record: Row | null, before?: Row | 
     });
     const active = visit.workOrders.filter(t => t.status !== "Cancelled");
     const status = !active.length ? "Cancelled" : active.every(t => t.status === "Completed") ? "Completed"
+      : visit.status === "Picked Up" ? "Picked Up"
       : active.some(t => ["In Progress", "Completed"].includes(t.status)) ? "In Progress" : "Pending";
     if (status !== visit.status) {
       await tx.vipVisitor.update({ where: { id: visit.id }, data: { status } });
@@ -486,6 +482,7 @@ export function serializeTask(r: Row) {
     assignedTo: assignees.join(" / ") || r.department || "Unassigned",
     technician: r.technician?.name ?? "Unassigned", followUpOfId: r.followUpOfId,
     followUpCode: r.followUpOf?.code, complaintReason: r.complaintReason,
+    residentRework: isResidentReworkTask(r),
     date: d(r.date), createdAt: dt(r.createdAt) };
 }
 

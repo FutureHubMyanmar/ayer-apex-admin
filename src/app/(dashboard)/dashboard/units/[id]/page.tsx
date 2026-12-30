@@ -1,5 +1,7 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
+import { masterValueEntries } from "@/lib/master-field-context";
 import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 import { DetailLoader } from "@/components/crud/detail-loader";
@@ -14,7 +16,7 @@ import { residencePlan } from "@/components/three/residence-plan";
 import { ResidencePreview } from "@/components/three/residence-preview";
 import { createInteriorPlan } from "@/components/three/unit-interior-plan";
 import { useState } from "react";
-import { Box, Button, Center, Loader, Stack, Text } from "@mantine/core";
+import { Box, Button, Center, Loader } from "@mantine/core";
 import { IconBolt, IconCube, IconHome, IconReceipt, IconTools, IconUsers } from "@tabler/icons-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -32,20 +34,13 @@ export default function UnitDetailPage() {
   const [tab, setTab] = useState("overview");
   const { lang } = useTranslation();
 
-  const { data: item, isLoading, isFetching, refetch } = useResourceItem("units", id);
+  const { data: item, isLoading, refetch, error } = useResourceItem("units", id);
   const residentForm = useCrud("residents", { unitId: id });
   const requestForm = useCrud("maintenance-requests", { unitId: id });
   const hasOwner = residentForm.rows.some((resident) => resident.residentType?.trim().toLowerCase() === "owner");
   const moveIns = useResourceList("move-requests", { unitId: id, type: "Move In", status: "Completed" }, hasOwner);
   if (isLoading) return <DetailLoader />;
-  if (!item) return (
-    <Stack align="center" py={80}>
-      <Text c="dimmed">{lang === "mm" ? "အခန်းအချက်အလက်ကို ဖွင့်၍မရပါ။" : "Unable to load this unit."}</Text>
-      <Button size="xs" {...actionStyle} loading={isFetching} onClick={() => void refetch()}>
-        {lang === "mm" ? "ပြန်စမ်းရန်" : "Try again"}
-      </Button>
-    </Stack>
-  );
+  if (!item) return <RecordLoadPanel label="Unit" list="/dashboard/units" error={error} retry={() => void refetch()} />;
 
   const firstMoveIn = firstOwnerMoveInDate(
     residentForm.rows.map(({ name, residentType, moveInDate, phone }) => ({ name, residentType, moveInDate, phone })),
@@ -86,6 +81,7 @@ export default function UnitDetailPage() {
           ["Unit Number", item.unitNumber], ["Unit Type", item.type], ["Building", building], ["Floor", floor],
           ["Resident / Tenant", item.resident], ["Current Resident Move-in Date", item.moveInDate],
           [hasOwner ? "Owner First Move-in Date" : "Status", hasOwner ? firstMoveInLabel : item.status],
+          ...masterValueEntries(item._raw.masterValues),
         ]} />
       </SectionCard>
       {(penthouse || plan || modelUrl || item._raw.buildingId) &&

@@ -20,6 +20,7 @@ export const staffResources: Record<string, ResourceDef> = {
       name: str,
       email: z.string().trim().email().toLowerCase(),
       phone: optStr,
+      staffTypeId: ref,
       mobilePassword: z.string().min(6, "At least 6 characters").optional().or(z.literal("")),
       roleId: str,
       position: optStr,

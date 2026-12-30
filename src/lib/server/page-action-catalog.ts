@@ -10,6 +10,7 @@ const supplemental: Record<string, ActionPage> = {
   "ev-charging": { label: "EV charging", actions: ["create", "edit", "export"], permission: "billing" },
   "booking-bills": { label: "Booking bills", actions: ["edit", "delete", "export"], permission: "billing" },
   "parking-bills": { label: "Parking bills", actions: ["export"], permission: "billing" },
+  "custom-columns": { label: "Custom columns", actions: ["create", "edit", "delete", "export"], permission: "settings", roles: MANAGER_ROLES },
   "booking-prices": { label: "Booking prices", actions: ["edit"], permission: "settings", roles: MANAGER_ROLES },
   "electricity-meter": { label: "Electricity meter", actions: ["edit"], permission: "settings", roles: MANAGER_ROLES },
   "unit-models": { label: "Unit models", actions: ["create", "edit", "export"], permission: "property" },

@@ -4,10 +4,12 @@ import { money as fmtMoney } from "@/lib/server/format";
 import type { ResourceDef } from "./types";
 import { MANAGER_ROLES } from "../session";
 
+import { customFieldLabels } from "@/lib/custom-field-labels";
+
 const simpleLookup = (model: string, prefix: string, countRelation?: string): ResourceDef => ({
   model,
   prefix,
-  schema: z.object({ name: str, description: optStr, status: str.default("Active") }),
+  schema: z.object({ name: str, description: optStr, status: str.default("Active"), customFields: customFieldLabels.optional() }),
   include: countRelation ? { _count: { select: { [countRelation]: true } } } : undefined,
   orderBy: { name: "asc" },
   label: (r) => r.name,
@@ -16,6 +18,7 @@ const simpleLookup = (model: string, prefix: string, countRelation?: string): Re
     name: r.name,
     description: r.description ?? "",
     status: r.status,
+    customFields: r.customFields ?? [],
     count: countRelation ? r._count?.[countRelation] ?? 0 : undefined,
   }),
 });
@@ -46,7 +49,7 @@ export const masterResources: Record<string, ResourceDef> = {
   "payment-methods": {
     model: "paymentMethod",
     prefix: "PM",
-    schema: z.object({ name: str, type: str, account: optStr, logo: optStr, status: str.default("Active") }),
+    schema: z.object({ name: str, type: str, customFields: customFieldLabels.optional(), account: optStr, logo: optStr, status: str.default("Active") }),
     orderBy: { name: "asc" },
     label: (r) => r.name,
     serialize: (r) => ({
@@ -55,6 +58,7 @@ export const masterResources: Record<string, ResourceDef> = {
       type: r.type,
       account: r.account ?? "-",
       status: r.status,
+      customFields: r.customFields ?? [],
       logo: r.logo || null,
     }),
   },
@@ -62,7 +66,7 @@ export const masterResources: Record<string, ResourceDef> = {
   "utility-bill-types": {
     model: "utilityBillType",
     prefix: "UBT",
-    schema: z.object({ name: str, description: optStr, unit: optStr, rate: money.default(0), status: str.default("Active") }),
+    schema: z.object({ name: str, description: optStr, customFields: customFieldLabels.optional(), unit: optStr, rate: money.default(0), status: str.default("Active") }),
     orderBy: { name: "asc" },
     label: (r) => r.name,
     serialize: (r, ctx) => ({
@@ -70,6 +74,7 @@ export const masterResources: Record<string, ResourceDef> = {
       name: r.name,
       description: r.description ?? "",
       unit: r.unit ?? "-",
+      customFields: r.customFields ?? [],
       rate: fmtMoney(r.rate, ctx),
       status: r.status,
     }),
@@ -78,7 +83,7 @@ export const masterResources: Record<string, ResourceDef> = {
   "request-types": {
     model: "requestType",
     prefix: "RQT",
-    schema: z.object({ name: str, description: optStr, category: str.default("Maintenance"), status: str.default("Active") }),
+    schema: z.object({ name: str, description: optStr, customFields: customFieldLabels.optional(), category: str.default("Maintenance"), status: str.default("Active") }),
     orderBy: { name: "asc" },
     label: (r) => r.name,
     serialize: (r) => ({
@@ -87,6 +92,7 @@ export const masterResources: Record<string, ResourceDef> = {
       description: r.description ?? "",
       category: r.category,
       status: r.status,
+      customFields: r.customFields ?? [],
     }),
   },
 };

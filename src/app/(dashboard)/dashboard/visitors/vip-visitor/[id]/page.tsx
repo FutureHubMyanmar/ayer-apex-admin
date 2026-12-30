@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { Group, Image, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
-import { IconArrowLeft, IconPhotoOff, IconUser } from "@tabler/icons-react";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
+import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
+import { Group, Image, SimpleGrid, Text } from "@mantine/core";
+import { IconPhotoOff, IconUser } from "@tabler/icons-react";
 import { DetailPanels, TaskRecords } from "@/components/admin-ui/detail-panels";
 import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
 import { Fields, PropertyLink } from "@/components/property/property-detail";
@@ -10,19 +11,10 @@ import { SectionCard } from "@/components/ui/section-card";
 import { useResourceItem } from "@/lib/client/use-resource";
 
 export default function VipRequestDetail({ params }: { params: { id: string } }) {
-  const { data: request, isLoading, isError } = useResourceItem("maintenance-requests", params.id);
-  const back = (
-    <UnstyledButton component={Link} href="/dashboard/visitors/vip-visitor" c="dimmed">
-      <Group gap="xs">
-        <IconArrowLeft size={16} aria-hidden />
-        <Text size="sm">Back to VIP Visitor</Text>
-      </Group>
-    </UnstyledButton>
-  );
-
+  const { data: request, isLoading, isError, error, refetch } = useResourceItem("maintenance-requests", params.id);
   if (isLoading) return <Text>Loading VIP request…</Text>;
   if (isError || request?._raw.category !== "VIP-Visitor") {
-    return <Stack align="flex-start">{back}<Text>VIP request unavailable.</Text></Stack>;
+    return <RecordLoadPanel label="VIP Request" list="/dashboard/visitors/vip-visitor" error={error} retry={() => void refetch()} />;
   }
   return <VisitorDetailLayout>
     <DetailPanels title="VIP Visitor Details" subtitle={[request.code, request.visitorName].filter(Boolean).join(" · ")}
@@ -35,6 +27,7 @@ export default function VipRequestDetail({ params }: { params: { id: string } })
         { metric: "taskCount", label: "Assigned Tasks", value: request.taskCount },
       ].map(({ value, ...card }) => ({ ...card, value: <Text component="span" size="md">{value}</Text> }))}
       panels={[{ id: "tasks", label: "Assigned Tasks", content: <TaskRecords filters={{ requestId: params.id }} title="Assigned Tasks" /> }]}>
+      <ApprovalWorkflow resource="vip-visitors" status={request.status} wasPickedUp={request.wasPickedUp} />
       <SectionCard variant="detail" title="VIP Visitor Information" iconTone="pink" icon={<IconUser size={18} />}>
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
           <Fields entries={[["Visitor", request.visitorName], ["Host", request.host],

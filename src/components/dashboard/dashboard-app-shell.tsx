@@ -747,8 +747,6 @@ export function DashboardAppShell({
             onChange={setMasterSettingOpened}
           >
             {overviewLink("master-setting")}
-            <NavLink component={Link} href="/dashboard/master-setting/booking-prices" label={safeLang === "mm" ? "ဘွတ်ကင်ဈေးနှုန်းများ" : "Booking Prices"} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/booking-prices")} />
-            <NavLink component={Link} href="/dashboard/master-setting/electricity-meter" label={t.electricityMeter} leftSection={<IconSettings size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/electricity-meter")} />
             <NavLink
               component={Link}
               href="/dashboard/master-setting/unit-types"
@@ -763,6 +761,9 @@ export function DashboardAppShell({
             <NavLink component={Link} href="/dashboard/master-setting/resident-type" label="Resident Types" leftSection={<IconUser size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/resident-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/utility-bills-type" label={t.utilityBillsType} leftSection={<IconDroplet size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/utility-bills-type")} />
             <NavLink component={Link} href="/dashboard/master-setting/request-type" label={t.requestType} leftSection={<IconMessageReport size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/request-type")} />
+            <NavLink component={Link} href="/dashboard/master-setting/electricity-meter" label={t.electricityMeter} leftSection={<IconSettings size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/electricity-meter")} />
+            <NavLink component={Link} href="/dashboard/master-setting/booking-prices" label={safeLang === "mm" ? "ဘွတ်ကင်ဈေးနှုန်းများ" : "Booking Prices"} leftSection={<IconCalendarTime size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/booking-prices")} />
+            <NavLink component={Link} href="/dashboard/master-setting/custom-columns" label={safeLang === "mm" ? "စိတ်ကြိုက်ကော်လံများ" : "Custom Columns"} leftSection={<IconSettings size={18} />} className={classes.navLink} active={isSidebarPathActive(pathname, "/dashboard/master-setting/custom-columns")} />
           </NavLink>}
 
 

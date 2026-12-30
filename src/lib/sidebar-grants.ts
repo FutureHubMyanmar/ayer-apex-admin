@@ -1,5 +1,5 @@
 import { menuDashboards, vipVisitor } from "./menu-dashboards";
-import { menuPages, sectionKey, sectionPermission, sidebarModules } from "./sidebar-menu";
+import { menuPages, sectionKey, sectionPermission, sidebarModuleKey, sidebarModules } from "./sidebar-menu";
 import { PERMISSIONS } from "./client/fields/admin";
 
 export type SidebarGrant = { key: string; parent?: string; requires: string[] };
@@ -15,7 +15,7 @@ export function sidebarGrants(role: string, integrations: boolean): SidebarGrant
     const permission = sectionPermission(href);
     const requires = permission ? [permission] : [];
     rules[parent] = { key: parent, requires };
-    const config = menuDashboards[href.slice("/dashboard/overview/".length)];
+    const config = menuDashboards[sidebarModuleKey(href)];
     for (const page of menuPages(href, session, integrations)) {
       const source = config?.sources.find(item => item.href === page.href);
       const extra = page.href === vipVisitor.href ? "maintenance" : source?.permission;

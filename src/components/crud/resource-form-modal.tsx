@@ -1,12 +1,15 @@
 "use client";
 
+import { masterFieldSelectors } from "@/lib/master-field-context";
+import { CustomColumnPicker } from "@/components/settings/custom-column-picker";
+
 import { cancelButtonProps, createButtonProps, saveButtonProps } from "@/components/crud/form-action-props";
 
 import { usePageActions } from "@/components/dashboard/page-action-scope";
 import { decisionAction } from "@/lib/page-actions";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Switch, Textarea, TextInput } from "@mantine/core";
+import { Button, Grid, Group, Modal, MultiSelect, TagsInput, NumberInput, PasswordInput, Select, Stack, Switch, Text, Textarea, TextInput } from "@mantine/core";
 import { RoleModulePermissions } from "./role-module-permissions";
 import residentStyles from "./resident-form-modal.module.css";
 import visitorStyles from "@/components/visitor/visitor-pass-create.module.css";
@@ -44,6 +47,11 @@ const PILOT_APPROVAL_LABELS_MM: Record<string, string> = {
   status: "အခြေအနေ",
 };
 
+type Column = import("@/lib/custom-columns").CustomColumn;
+type TypeOption = { id: string; name: string; status: string; customFields: string[]; columns: Column[] };
+type CustomValue = { field?: string; label: string; value: string };
+const legacyRequest = "__previous_request_category__";
+
 type Values = Record<string, any>;
 
 const formBreakpoints = { xs: "24em", sm: "32em", md: "34em", lg: "50em", xl: "62em" };
@@ -69,6 +77,9 @@ function initialValues(resource: string, fields: Field[], row?: ResourceRow | nu
     }
     else if (f.type === "items")
       values[f.name] = (raw.items ?? []).map((i: any) => ({ sourceKey: i.sourceKey, description: i.description, quantity: i.quantity, unitPrice: i.unitPrice }));
+    else if (f.type === "masterType") values[f.name] = v ?? (row && resource === "maintenance-requests" ? legacyRequest : null);
+    else if (f.type === "customValues") values[f.name] = Array.isArray(v) ? v : [];
+    else if (resource === "maintenance-requests" && f.name === "categories") values[f.name] = (v ?? []).filter((name: string) => name !== raw.category);
     else if (f.type === "password") values[f.name] = "";
     else if (f.type === "switch") values[f.name] = !!v;
     else if (f.type === "tags" || f.type === "taglist") values[f.name] = Array.isArray(v) ? v : [];
@@ -76,6 +87,7 @@ function initialValues(resource: string, fields: Field[], row?: ResourceRow | nu
     else values[f.name] = v ?? (f.type === "select" || f.type === "relation" || f.type === "file" ? null : "");
   }
   if (fields.some(f => f.type === "items")) values.excluded = [];
+  if (Object.hasOwn(masterFieldSelectors, resource)) values.masterValues = raw.masterValues ?? [];
   return { ...values, ...overrides };
 }
 
@@ -150,6 +162,31 @@ export function ResourceFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened, row?.id]);
 
+  const typeKind = resource === "maintenance-requests" ? "request" : resource === "payments" ? "payment" : null;
+  const types = useQuery({
+    queryKey: ["transaction-types", typeKind],
+    enabled: opened && !!typeKind,
+    queryFn: () => api<TypeOption[]>("/api/transaction-types/" + typeKind),
+  });
+  const typeKey = typeKind === "request" ? "requestTypeId" : "paymentTypeId";
+  const selectedType = types.data?.find(type => type.id === form.values[typeKey]);
+  const activeTypes = (types.data ?? []).filter(type => type.status === "Active");
+  const customValues: CustomValue[] = form.values.customValues ?? [];
+  const labels = [...new Set([...(selectedType?.customFields ?? []), ...customValues.map(field => field.label)])];
+
+  const selector = masterFieldSelectors[resource];
+  const selection = String(form.values[selector] ?? "");
+  const masterColumns = useQuery({
+    queryKey: ["master-record-fields", resource, selection],
+    enabled: opened && selector !== undefined,
+    queryFn: () => api<Column[]>("/api/master-record-fields/" + resource + "?selection=" + encodeURIComponent(selection)),
+  });
+  const previousValues: CustomValue[] = row?._raw.masterValues ?? [];
+  const masterLabels = [...new Set([
+    ...(masterColumns.data ?? []).map(column => column.name),
+    ...(selection === String(row?._raw[selector] ?? "") ? previousValues.map(entry => entry.label) : []),
+  ])];
+  const waitingForFields = selector !== undefined && !masterColumns.data;
   const checkBillUnit = ["maintenance-fees", "utility-bills", "internet-bills", "entertainment-bills"].includes(resource);
   const unit = useResourceItem("units", (resource === "invoices" || checkBillUnit) && opened ? form.values.unitId : undefined);
   const unitError = checkBillUnit && form.values.unitId && unit.data
@@ -177,12 +214,19 @@ export function ResourceFormModal({
   const shownItems = [...imported, ...(resource === "invoices" ? form.values.items ?? [] : [])];
 
   const submit = async (values: Values) => {
+    if (waitingForFields) return;
     if (unitError) {
       form.setFieldError("unitId", unitError);
       notifications.show({ color: "red", title: lang === "mm" ? "သိမ်း၍ မရပါ" : "Could not save", message: unitError });
       return;
     }
     const payload = toPayload(config.fields, lockOverrides ? { ...values, ...overrides } : values, isEdit);
+    if (selector !== undefined && (masterLabels.length || previousValues.length)) payload.masterValues = (values.masterValues ?? []).filter((entry: CustomValue) => masterLabels.includes(entry.label));
+    if (typeKind === "request" && payload.requestTypeId === legacyRequest) {
+      delete payload.requestTypeId;
+      payload.category = row?._raw.category;
+      payload.categories = [payload.category, ...payload.categories];
+    }
     if (resource === "roles") payload.actionChanges = values.actionChanges;
     if (resource === "invoices") {
       if (loadBills && !snapshot) {
@@ -224,6 +268,34 @@ export function ResourceFormModal({
     );
     const props = { label: displayLabel(f), placeholder, withAsterisk: f.required, ...(visitorStyled ? { classNames: { label: visitorStyles.inputLabel, input: visitorStyles.input, required: visitorStyles.required, error: visitorStyles.inputError, description: visitorStyles.description, section: visitorStyles.inputSection, dropdown: visitorStyles.dropdown, option: visitorStyles.option } } : {}), ...form.getInputProps(f.name) };
     switch (f.type) {
+      case "masterType": {
+        const options = (types.data ?? []).filter(type => type.status === "Active" || type.id === row?._raw[typeKey])
+          .map(type => ({ value: type.id, label: type.name }));
+        if (typeKind === "request" && row && !row._raw.requestTypeId) options.push({ value: legacyRequest, label: row._raw.category });
+        return <Select {...props} searchable clearable={!f.required} data={options}
+          disabled={types.isLoading || types.isError || (typeKind === "request" && !!row?._raw.approvedAt)}
+          error={types.isError ? "Could not load types. Reopen the form to retry." : props.error}
+          nothingFoundMessage="No active types" onChange={value => {
+            const primary = options.find(option => option.value === value)?.label;
+            form.setValues({ [typeKey]: value, customValues: value === row?._raw[typeKey] ? row?._raw.customValues ?? [] : [],
+              ...(typeKind === "request" && { categories: form.values.categories.filter((name: string) => name !== primary) }) });
+          }} />;
+      }
+      case "customValues": {
+        const master = f.name === "masterValues";
+        const entries: CustomValue[] = master ? form.values.masterValues ?? [] : customValues;
+        return (master ? masterLabels : labels).map(label => {
+          const entry = entries.find(field => field.label === label);
+          const column = (master ? masterColumns.data : selectedType?.columns)?.find(item => item.name === label);
+          const update = (value: string) => form.setFieldValue(f.name, [
+            ...entries.filter(item => item.label !== label), { label, value, ...(column && { field: column.field }) },
+          ]);
+          if (column?.type === "checkbox") return <Switch key={label} label={label} checked={entry?.value === "Yes"}
+            onChange={event => update(event.currentTarget.checked ? "Yes" : "No")} />;
+          return <TextInput key={label} label={label} maxLength={2000} step={column?.type === "number" ? "any" : undefined}
+            type={column?.type ?? "text"} value={entry?.value ?? ""} onChange={event => update(event.currentTarget.value)} />;
+        });
+      }
       case "textarea":
         return <Textarea autosize minRows={3} {...props} />;
       case "password":
@@ -248,12 +320,7 @@ export function ResourceFormModal({
         });
         const bookedRoom = resource === "meeting-bookings" && f.name === "room" ? row?._raw.room : null;
         const choices = bookedRoom && !options.includes(bookedRoom) ? [...options, bookedRoom] : options;
-        return <Select data={choices} searchable clearable={!f.required} {...props} onChange={(value) => {
-          form.setFieldValue(f.name, value);
-          if (!isEdit && resource === "maintenance-requests" && f.name === "category" && value === "VIP-Visitor") {
-            form.setValues({ ...form.values, category: value, categories: ["vip-visitor"], priority: "High", date: toPickerDate(new Date()), cost: "", description: "vip visitor" });
-          }
-        }} />;
+        return <Select data={choices} searchable clearable={!f.required} {...props} />;
       }
       case "relation":
         if (checkBillUnit && f.name === "unitId") {
@@ -287,8 +354,14 @@ export function ResourceFormModal({
             changes={form.values.actionChanges} onActions={value => form.setFieldValue("actionChanges", value)}
             onChange={value => form.setFieldValue(f.name, value)} />;
         }
+        if (typeKind === "request" && f.name === "categories") {
+          const primary = selectedType?.name ?? row?._raw.category;
+          const names = [...new Set([...activeTypes.map(type => type.name), ...(form.values.categories ?? [])])].filter(name => name !== primary);
+          return <MultiSelect {...props} data={names} searchable clearable disabled={!!row?._raw.approvedAt} />;
+        }
         return <MultiSelect data={f.options ?? []} searchable clearable {...props} />;
       case "taglist":
+        if (f.name === "customFields") return <CustomColumnPicker value={form.values.customFields ?? []} onChange={labels => form.setFieldValue(f.name, labels)} />;
         return <TagsInput clearable {...props} />;
       case "switch":
         return <Switch mt="xl" label={f.label} description={f.description} {...form.getInputProps(f.name, { type: "checkbox" })} />;
@@ -330,18 +403,23 @@ export function ResourceFormModal({
   })}>
         <Grid type="container" breakpoints={formBreakpoints}>
           {config.fields
-            .filter((f) => !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
+            .filter((f) => (f.type !== "customValues" || labels.length > 0) && !(f.createOnly && isEdit) && !(lockOverrides && overrides && f.name in overrides))
             .map((f) => {
               const span = f.span ?? (f.type === "textarea" || f.type === "items" ? 12 : 6);
               return <Grid.Col key={f.name} span={{ base: 12, sm: Math.max(span, 6), md: span }}>{renderField(f)}</Grid.Col>;
             })}
+          {masterLabels.length > 0 && <Grid.Col span={12}><Stack gap="sm">
+            {resource === "payments" && <Text fw={600}>Payment method fields</Text>}
+            {renderField({ name: "masterValues", label: "Custom fields", type: "customValues" })}
+          </Stack></Grid.Col>}
+          {masterColumns.isError && <Grid.Col span={12}><Button variant="subtle" onClick={() => masterColumns.refetch()}>Retry loading custom fields</Button></Grid.Col>}
         </Grid>
         {visitorStyled ? <div className={visitorStyles.actionBar}><div>
           <Button type="button" variant="default" className={visitorStyles.cancelButton} leftSection={<IconX size={18} aria-hidden="true" />} onClick={onClose}>Cancel</Button>
-          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} type="submit" disabled={checkingUnit} className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
+          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} type="submit" disabled={checkingUnit || waitingForFields} className={visitorStyles.createButton} leftSection={isEdit ? <IconCheck size={18} aria-hidden="true" /> : <IconPlus size={18} aria-hidden="true" />} loading={create.isPending || update.isPending}>{isEdit ? "Save Changes" : "Create"}</Button>
         </div></div> : <Group justify="flex-end" mt="xl">
           <Button {...cancelButtonProps} type="button" onClick={onClose}>{isPilotApproval && lang === "mm" ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
-          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" disabled={checkingUnit} loading={create.isPending || update.isPending}>
+          <Button data-action-resource={resource} data-page-action={isEdit ? "edit" : "create"} {...(isEdit ? saveButtonProps : createButtonProps)} type="submit" disabled={checkingUnit || waitingForFields} loading={create.isPending || update.isPending}>
             {isPilotApproval ? lang === "mm" ? isEdit ? "ပြောင်းလဲမှုများ သိမ်းရန်" : "တောင်းဆိုချက် ဖန်တီးရန်" : isEdit ? "Save changes" : "Create request" : isEdit ? "Save Changes" : "Create"}
           </Button>
         </Group>}

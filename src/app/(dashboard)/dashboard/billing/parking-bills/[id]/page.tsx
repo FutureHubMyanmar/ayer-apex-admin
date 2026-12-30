@@ -1,32 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@mantine/core";
 import { IconCar, IconReceipt } from "@tabler/icons-react";
 import { RecordDetail } from "@/components/admin-ui/record-detail";
 import { Fields } from "@/components/property/property-detail";
 import { SectionCard } from "@/components/ui/section-card";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { api } from "@/lib/client/api";
-import type { ParkingBill } from "../page";
+import { ParkingBill } from "../page";
 
 const href = "/dashboard/billing/parking-bills";
 
 export default function ParkingBillDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["parking-bills", id],
     queryFn: () => api<{ rows: ParkingBill[] }>("/api/billing/parking-bills?id=" + encodeURIComponent(id)),
   });
   if (isLoading) return <DetailLoader />;
   const bill = data?.rows[0];
-  if (!bill) return <div role="alert">
-    Could not load parking bill.
-    <Button variant="subtle" onClick={() => void refetch()}>Try again</Button>
-    <Button component={Link} href={href} variant="subtle">Back to Parking Bills</Button>
-  </div>;
+  if (!bill) return <RecordLoadPanel label="Parking Bill" list={href} error={error} retry={() => void refetch()} />;
   return <RecordDetail title="Parking Bill Details" subtitle={bill.code}
     breadcrumbs={[{ label: "Billing & Finance", href: "/dashboard/overview/billing" }, { label: "Parking Bills", href }, { label: bill.code }]}
     cards={[

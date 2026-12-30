@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
@@ -76,4 +77,16 @@ export function useMenuPage(resource: string, input: ListInput, enabled = true) 
     return rows;
   }
   return { ...query, rows: query.data?.rows ?? empty, total: query.data?.total ?? 0, exportRows };
+}
+
+export function useBookingPage(resource: string, input: ListInput, setPage: (page: number) => void) {
+  const result = useMenuPage(resource, input);
+  const total = result.data?.total;
+  const size = input.size ?? DEFAULT_PAGE_SIZE;
+  useEffect(() => {
+    if (total === undefined) return;
+    const lastPage = Math.max(1, Math.ceil(total / size));
+    if (input.page > lastPage) setPage(lastPage);
+  }, [input.page, total, size, setPage]);
+  return result;
 }

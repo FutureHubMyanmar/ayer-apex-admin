@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState, type FormEvent } from "react";
 import { setupUrl } from "./setup-url";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -60,7 +61,7 @@ export function HubFormPage({ edit = false }: { edit?: boolean }) {
     <VisitorBreadcrumb items={[{ label: "Aqara", href: returnUrl }, { label: title }]} />
     <Title order={1} size="h2">{title}</Title>
     {query.isLoading ? <p role="status">Loading…</p> : query.isError || !query.data || (edit && !hub) ?
-      <Alert color="red">Could not load hub information. <Button variant="subtle" onClick={() => void query.refetch()}>Try again</Button></Alert> :
+      <RecordLoadPanel label="Hub" list={setupUrl(null)} error={query.error} retry={() => void query.refetch()} /> :
       <SectionCard title="Hub Information"><HubForm returnUrl={returnUrl} hub={hub} units={query.data.units} /></SectionCard>}
   </Stack>;
 }

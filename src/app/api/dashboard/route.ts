@@ -5,7 +5,7 @@ import { chargeCategory, chargeMonth, utilityChargeNames } from "@/lib/server/in
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { handle, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireSession } from "@/lib/server/session";
 import { money, num } from "@/lib/server/format";
 import { serviceRequestScope } from "@/lib/service-permissions";
 import { getFormatCtx } from "@/lib/server/crud";
@@ -29,14 +29,14 @@ const pctDiff = (now: number, before: number) => (before === 0 ? (now > 0 ? 100 
 
 async function visitorPanel(session: Awaited<ReturnType<typeof requireSession>>, now: Date) {
   const [pending, activePasses, vipVisitors] = await Promise.all([
-    prisma.visitorApproval.count({ where: { status: "Pending" } }),
+    session.user.permissions?.includes("visitors") ? prisma.visitorApproval.count({ where: { status: "Pending" } }) : 0,
     session.user.permissions?.includes("visitors") ? prisma.visitorPass.findMany({
       where: activeVisitorPassWhere(now),
       select: { id: true, code: true, visitorName: true, phone: true, type: true, validFrom: true,
         hostUnit: { select: { unitNumber: true } } },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }) : [],
-    activeVipVisitorRows(session),
+    session.user.permissions?.includes("visitors") ? activeVipVisitorRows(session) : [],
   ]);
   return {
     queues: { visitorApprovalsPending: pending },
@@ -63,8 +63,10 @@ export const GET = handle(async (req: Request) => {
   const session = await requireSession();
   const now = dayjs();
   if (new URL(req.url).searchParams.get("view") === "active-visitors") {
+    if (!session.user.permissions?.includes("visitors")) throw new HttpError(403, "Visitor permission required");
     return NextResponse.json(await visitorPanel(session, now.toDate()));
   }
+  const can = (permission: string) => session.user.permissions?.includes(permission) === true;
   const serviceScope = { ...serviceRequestScope(session), category: { not: "VIP-Visitor" } };
   const startOfMonth = now.startOf("month").toDate();
   const startOfLastMonth = now.subtract(1, "month").startOf("month").toDate();
@@ -78,32 +80,32 @@ export const GET = handle(async (req: Request) => {
   const [
     activeResidents, newResidentsThisMonth, newResidentsLastMonth,
     openMaintenance, urgentMaintenance,
-    types, invoices, utilities, maintFees, parkingFees, lateFees, payments, expenses, invoiceStatuses,
+    types, invoices, utilityRows, maintenanceRows, parkingRows, lateRows, payments, expenses, invoiceStatuses,
     unitStatuses, maintRecent, ctx,
     panel, visitorApprovalsRequestedToday, visitorsCheckedInToday, passCount, vipCount,
   ] = await Promise.all([
-    prisma.resident.count({ where: { status: "Active" } }),
-    prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }),
-    prisma.resident.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }),
+    can("residents") ? prisma.resident.count({ where: { status: "Active" } }) : 0,
+    can("residents") ? prisma.resident.count({ where: { createdAt: { gte: startOfMonth } } }) : 0,
+    can("residents") ? prisma.resident.count({ where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } } }) : 0,
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] } } }),
     prisma.maintenanceRequest.count({ where: { ...serviceScope, status: { in: ["Open", "Pending", "In Progress"] }, priority: { in: ["High", "Urgent"] } } }),
     utilityChargeNames(prisma),
-    prisma.invoice.findMany({ where: { OR: [{ issueDate: { gte: since12 } }, { dueDate: { gte: since12 } }, { createdAt: { gte: since12 } }], status: { not: "Cancelled" } }, select: { amount: true, issueDate: true, createdAt: true, items: { select: { sourceKey: true, description: true, unitPrice: true, quantity: true } } } }),
-    prisma.utilityBill.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }),
-    prisma.maintenanceFee.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }),
-    prisma.parkingFee.findMany({ where: { status: { not: "Cancelled" }, date: { gte: since12 } }, select: { amount: true, date: true } }),
-    prisma.lateFee.findMany({ where: { status: { not: "Cancelled" }, createdAt: { gte: since12 } }, select: { amount: true, createdAt: true } }),
-    prisma.payment.findMany({ where: { date: { gte: since12 }, status: "Completed" }, select: { amount: true, date: true } }),
-    prisma.expense.findMany({ where: { date: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, date: true, category: true } }),
-    prisma.invoice.findMany({ select: { status: true, dueDate: true } }),
-    prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }),
+    can("billing") ? prisma.invoice.findMany({ where: { OR: [{ issueDate: { gte: since12 } }, { dueDate: { gte: since12 } }, { createdAt: { gte: since12 } }], status: { not: "Cancelled" } }, select: { amount: true, issueDate: true, createdAt: true, items: { select: { sourceKey: true, description: true, unitPrice: true, quantity: true } } } }) : [],
+    can("billing") ? prisma.utilityBill.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }) : [],
+    can("billing") ? prisma.maintenanceFee.findMany({ where: { status: { not: "Cancelled" }, dueDate: { gte: since12 } }, select: { amount: true, dueDate: true, month: true } }) : [],
+    can("billing") ? prisma.parkingFee.findMany({ where: { status: { not: "Cancelled" }, date: { gte: since12 } }, select: { amount: true, date: true } }) : [],
+    can("billing") ? prisma.lateFee.findMany({ where: { status: { not: "Cancelled" }, createdAt: { gte: since12 } }, select: { amount: true, createdAt: true } }) : [],
+    can("billing") ? prisma.payment.findMany({ where: { date: { gte: since12 }, status: "Completed" }, select: { amount: true, date: true } }) : [],
+    can("billing") ? prisma.expense.findMany({ where: { date: { gte: since12 }, status: { not: "Cancelled" } }, select: { amount: true, date: true, category: true } }) : [],
+    can("billing") ? prisma.invoice.findMany({ select: { status: true, dueDate: true } }) : [],
+    can("property") ? prisma.unit.groupBy({ by: ["status"], _count: { _all: true } }) : [],
     prisma.maintenanceRequest.findMany({ where: { ...serviceScope, createdAt: { gte: startOfLastMonth } }, select: { status: true, createdAt: true } }),
     getFormatCtx(),
     visitorPanel(session, now.toDate()),
-    prisma.visitorApproval.count({ where: { requestedAt: { gte: todayStart, lt: tomorrowStart } } }),
-    prisma.visitor.count({ where: { checkIn: { gte: todayStart, lte: now.toDate() } } }),
+    can("visitors") ? prisma.visitorApproval.count({ where: { requestedAt: { gte: todayStart, lt: tomorrowStart } } }) : 0,
+    can("visitors") ? prisma.visitor.count({ where: { checkIn: { gte: todayStart, lte: now.toDate() } } }) : 0,
     session.user.permissions?.includes("visitors") ? prisma.visitorPass.count() : 0,
-    prisma.vipVisitor.count({ where: vipRequestWhere(session) }),
+    can("visitors") ? prisma.vipVisitor.count({ where: vipRequestWhere(session) }) : 0,
   ]);
 
   const totalUnits = unitStatuses.reduce((sum, group) => sum + group._count._all, 0);
@@ -116,6 +118,10 @@ export const GET = handle(async (req: Request) => {
 
   // The chart stacks categories. Count linked fees only in their source lists,
   // and reserve the invoice segment for amounts outside those categories.
+  const utilities = [...utilityRows];
+  const maintFees = [...maintenanceRows];
+  const parkingFees = [...parkingRows];
+  const lateFees = [...lateRows];
   const inv = byMonth(invoices.map(invoice => {
     let remainder = invoice.amount;
     for (const item of invoice.items) {

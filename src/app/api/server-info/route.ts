@@ -1,6 +1,6 @@
 import os from "node:os";
 import { NextResponse } from "next/server";
-import { handle, requireSession } from "@/lib/server/session";
+import { handle, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ function lanRank(ip: string) {
  * Wi-Fi / LAN IPs with the port the admin is being served on.
  */
 export const GET = handle(async (req: Request) => {
-  await requireSession();
+  await requireModuleSession("settings");
   const host = req.headers.get("host") ?? "";
   const port = host.includes(":") ? host.split(":").pop() : process.env.PORT || "80";
   const wifi = (name: string) => (/wi-?fi|wlan|wireless/i.test(name) ? 0 : 1);

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { appDayjs } from "@/lib/date-time";
 import { getFormatCtx } from "@/lib/server/crud";
 import { money } from "@/lib/server/format";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ const params = z.object({
 });
 
 export const GET = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("billing");
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "Billing access required");
   const input = params.parse(Object.fromEntries(new URL(req.url).searchParams));
   const where: Prisma.ParkingFeeWhereInput = { type: "Parking Task" };

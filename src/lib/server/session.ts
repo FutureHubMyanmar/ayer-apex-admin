@@ -20,6 +20,14 @@ export async function requireSession(roles?: string[]) {
   return session;
 }
 
+export async function requireModuleSession(permission: string, roles?: string[]) {
+  const session = await requireSession(roles);
+  if (!session.user.permissions?.includes(permission)) {
+    throw new HttpError(403, "Module access denied");
+  }
+  return session;
+}
+
 export function clientIp(req: Request) {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip");
 }

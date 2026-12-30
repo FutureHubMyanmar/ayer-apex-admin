@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -10,23 +11,19 @@ import { Fields } from "@/components/property/property-detail";
 import { SectionCard } from "@/components/ui/section-card";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { api } from "@/lib/client/api";
-import type { BookingBill } from "../page";
+import { BookingBill } from "../page";
 
 const href = "/dashboard/billing/booking-bills";
 
 export default function BookingBillDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["booking-bills", id],
     queryFn: () => api<{ rows: BookingBill[] }>("/api/billing/booking-bills?id=" + encodeURIComponent(id)),
   });
   if (isLoading) return <DetailLoader />;
   const bill = data?.rows[0];
-  if (!bill?.billCode) return <div role="alert">
-    Could not load booking bill.
-    <Button variant="subtle" onClick={() => void refetch()}>Try again</Button>
-    <Button component={Link} href={href} variant="subtle">Back to Booking Bills</Button>
-  </div>;
+  if (!bill?.billCode) return <RecordLoadPanel label="Booking Bill" list={href} error={error} retry={() => void refetch()} />;
   return <RecordDetail title="Booking Bill Details" subtitle={bill.billCode}
     breadcrumbs={[{ label: "Billing & Finance", href: "/dashboard/overview/billing" }, { label: "Booking Bills", href }, { label: bill.billCode }]}
     actions={<Button onClick={() => window.print()}>Print bill</Button>}

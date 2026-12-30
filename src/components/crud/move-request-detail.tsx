@@ -1,5 +1,7 @@
 "use client";
 
+import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -28,7 +30,7 @@ export function MoveRequestDetail() {
   const item = request.data;
   const { update, busy } = useRecordActions("move-requests", id);
   if (request.isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Move request could not be loaded. <Button variant="subtle" onClick={() => void request.refetch()}>Try again</Button> <Button component={Link} href="/dashboard/residents/move-in-out" variant="subtle">Back to requests</Button></div>;
+  if (!item) return <RecordLoadPanel label="Move Request" list="/dashboard/residents/move-in-out" error={request.error} retry={() => void request.refetch()} />;
 
   const unitId = item._raw.unitId as string | null | undefined;
   const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : undefined;
@@ -57,6 +59,7 @@ export function MoveRequestDetail() {
       { label: "Unit", value: text(item.unit), description: "Requested residence" },
       { label: "Move date", value: displayDate(item._raw.date), description: "Myanmar time" },
     ]} />
+    <ApprovalWorkflow resource="move-requests" status={item.status} approvedAt={item.approvedAt} wasApproved={item._raw.wasApproved === true} />
     <div className={styles.grid}><SectionCard title="Move Request Information" variant="detail" icon={<IconUserPlus size={18} />} iconTone="pink" bodyClassName={styles.tableBody}>
       <ResponsiveDataTable label="Move Request Information" rows={fields} columns={columns} rowKey={row => row.key} serialNumber={{ label: "No." }} />
     </SectionCard>

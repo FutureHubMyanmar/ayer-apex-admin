@@ -1,7 +1,8 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useParams } from "next/navigation";
-import { Text, Button, Textarea } from "@mantine/core";
+import { Button, Textarea } from "@mantine/core";
 import { IconSend, IconMessage, IconClipboardList } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useResourceItem } from "@/lib/client/use-resource";
@@ -58,12 +59,12 @@ export default function ComplaintDetailPage() {
     }
   }[lang === "mm" ? "mm" : "en"];
 
-  const { data: found, isLoading } = useResourceItem("complaints", id);
+  const { data: found, isLoading, error, refetch } = useResourceItem("complaints", id);
   const { update, busy } = useRecordActions("complaints", id);
   const [response, setResponse] = useState("");
   useEffect(() => setResponse(String(found?.response ?? "")), [found?.response]);
   if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
+  if (!found) return <RecordLoadPanel label="Complaint" list="/dashboard/maintenance/complaints" error={error} retry={() => void refetch()} />;
   const complaint = found;
 
   const unit = <PropertyLink resource="units" id={complaint._raw.unitId ?? complaint.residentUnitId} label={complaint.unit} />;

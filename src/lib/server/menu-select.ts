@@ -52,13 +52,13 @@ export function menuSelect(model: string, included?: Row) {
   }
   const lookup = "id code name description status createdAt";
   const scalarFields: Record<string, string> = {
-    paymentType: lookup, residentType: lookup, staffType: lookup, documentType: lookup,
-    utilityBillType: lookup + " unit rate", requestType: lookup + " category",
-    unitType: "id code name size rooms price color isServiceApartment isOffice createdAt",
-    paymentMethod: "id code name type account logo status createdAt",
+    paymentType: lookup + " customFields", residentType: lookup + " customFields", staffType: lookup + " customFields", documentType: lookup + " customFields",
+    utilityBillType: lookup + " unit rate customFields", requestType: lookup + " category customFields",
+    unitType: "id code name size rooms price color isServiceApartment isOffice createdAt customFields",
+    paymentMethod: "id code name type account logo status createdAt customFields",
     role: lookup + " permissions profileKind",
     accessLog: "id code userName action ipAddress status timestamp",
-    payment: "id code invoiceId maintenanceFeeId utilityBillId receiptId note residentId paymentMethodId amount date reference status fromMobile",
+    payment: "id code invoiceId maintenanceFeeId utilityBillId receiptId note residentId paymentMethodId paymentTypeId customValues amount date reference status fromMobile",
     lateFee: "id code invoiceId amount daysLate status createdAt",
     refund: "id code unitId residentId amount reason date status",
     expense: "id code category description vendor amount date status",
@@ -66,7 +66,7 @@ export function menuSelect(model: string, included?: Row) {
     notice: "id code title content audience date expiresAt status",
     broadcast: "id code title message channel audience sentAt status",
     feedback: "id code residentId unitId subject message date status createdAt",
-    maintenanceRequest: "id code unitId technicianId staffId category description priority status date cost createdAt approvedAt categories",
+    maintenanceRequest: "id code unitId technicianId staffId category description priority status date cost createdAt approvedAt categories requestTypeId customValues",
     workOrder: "id code task location priority date status technicianId requestId vipId category staffId department followUpOfId complaintReason cost createdAt",
     preventiveTask: "id code equipment location frequency nextDue lastService assignedTo checklist status notes createdAt",
     complaint: "id code residentId unitId subject description date status response respondedAt createdAt",

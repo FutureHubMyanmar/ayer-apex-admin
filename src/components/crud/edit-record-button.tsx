@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Button, type ButtonProps } from "@mantine/core";
 import type { ResourceRow } from "@/lib/client/use-resource";
-import { ResourceFormModal } from "./resource-form-modal";
 import { visitorResourcePaths } from "./visitor-styled-resources";
 import { usePathname, useRouter } from "next/navigation";
 import { IconEdit } from "@tabler/icons-react";
@@ -18,7 +16,6 @@ export function EditRecordButton({
   leftSection,
   ...props
 }: ButtonProps & { resource: string; row: ResourceRow; children: React.ReactNode }) {
-  const [opened, setOpened] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   return (
@@ -27,12 +24,10 @@ export function EditRecordButton({
         leftSection={leftSection ?? (visitorResourcePaths[resource] ? <IconEdit size={16} aria-hidden="true" /> : undefined)} onClick={() => {
         const destination = visitorResourcePaths[resource];
         if (destination) router.push(`${destination.list}/${encodeURIComponent(row.id)}/edit`);
-        else if (pathname.startsWith("/dashboard/visitors")) setOpened(true);
         else router.push(`/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(row.id)}/edit?returnTo=${encodeURIComponent(pathname)}`);
       }}>
         {children}
       </Button>
-      <ResourceFormModal resource={resource} opened={opened} onClose={() => setOpened(false)} row={row} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@mantine/core";
@@ -13,11 +14,11 @@ import { useResourceItem, useResourceList } from "@/lib/client/use-resource";
 export default function FacilityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState("overview");
-  const { data: item, isLoading, refetch } = useResourceItem("facilities", id);
+  const { data: item, isLoading, refetch, error } = useResourceItem("facilities", id);
   // Bookings store a room name, not a facility ID. Never combine duplicate names.
   const matches = useResourceList("facilities", { name: item?.name, take: "2" }, tab === "bookings" && !!item?.name);
   if (isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Facility could not be loaded. <Button variant="subtle" onClick={() => void refetch()}>Try again</Button></div>;
+  if (!item) return <RecordLoadPanel label="Facility" list="/dashboard/facilities" error={error} retry={() => void refetch()} />;
 
   return <PropertyDetail resource="facilities" item={item} label={item.name}
     subtitle={`${item.name} · ${item.code} · ${text(item.location)}`}

@@ -1,6 +1,8 @@
 import {ordinaryUtilities} from "./utility-module-partition";
 import {canCreateInvoice} from "@/lib/invoice-permissions";
 import { readableCharts } from "@/lib/configured-modules";
+import { registerCustomFields } from "@/lib/server/register-custom-fields";
+import { customFieldLabels } from "@/lib/custom-field-labels";
 import type { Session } from "next-auth";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -216,6 +218,7 @@ export async function nativeScreen(
         code: String(record.code),
         version: metadata?.version ?? 0,
         state: row.state,
+        wasApproved: record.wasApproved as boolean | undefined,
         values,
         canDelete:
           permittedPage(scope, "delete") && nativeAllowed(scope, "delete", row),
@@ -366,6 +369,12 @@ export async function mutateNative(
           if (!nativeAllowed(scope, action, { ...prior, values }))
             throw new HttpError(403, "Values outside allowed scope");
         }
+        if (def.schema.shape.customFields && input.operation !== "transition" && input.values["custom-fields"]) {
+          let labels: unknown;
+          try { labels = JSON.parse(String(input.values["custom-fields"])); }
+          catch { throw new HttpError(400, "Invalid custom field list"); }
+          await registerCustomFields(tx, customFieldLabels.parse(labels), session);
+        }
         const columns = nativeColumns(resource);
         const data: Row = {};
         if (def.schema.shape.status && (!previous || state !== prior.state))
@@ -477,7 +486,8 @@ export function legacyNativeRow(resource: string, row: NativeScreenRow) {
           ? value === "true"
           : value;
   }
-  return { ...raw, id: row.id, _raw: raw };
+  const detailFields: Row = { ...raw, wasApproved: row.wasApproved };
+  return { ...raw, id: row.id, _raw: detailFields };
 }
 export async function legacyNativeWrite(
   scope: Scope,

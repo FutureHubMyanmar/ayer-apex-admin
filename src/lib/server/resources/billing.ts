@@ -1,3 +1,4 @@
+import { applyMasterType, customValuesSchema, displayCustomValues } from "../master-transaction-type";
 import {publishedServiceTypes} from "../utility-module-partition";
 import { queueInvoiceEmails } from "@/lib/server/invoice-email";
 import { z } from "zod";
@@ -355,6 +356,8 @@ export const billingResources: Record<string, ResourceDef> = {
       utilityBillId: ref,
       residentId: ref,
       paymentMethodId: ref,
+      paymentTypeId: ref.optional(),
+      customValues: customValuesSchema.optional(),
       amount: money,
       date: date.default(() => new Date()),
       reference: optStr,
@@ -366,12 +369,14 @@ export const billingResources: Record<string, ResourceDef> = {
       maintenanceFee: { include: { unit: true } },
       utilityBill: { include: { unit: true, type: true } },
       resident: { include: { unit: true } },
+      paymentType: { select: { name: true } },
       paymentMethod: true,
       receipt: { select: { id: true, name: true } },
     },
     orderBy: { date: "desc" },
     label: (r) => r.code,
-    toData: async (input, tx) => {
+    toData: async (input, tx, before) => {
+      await applyMasterType(input, tx, "payment", before);
       if (input.maintenanceFeeId) await requireStandaloneBill(tx, "maintenance-fee", input.maintenanceFeeId);
       if (input.utilityBillId) await requireStandaloneBill(tx, "utility-bill", input.utilityBillId);
       if (input.invoiceId && !input.residentId) {
@@ -392,6 +397,8 @@ export const billingResources: Record<string, ResourceDef> = {
       note: r.note ?? "",
       receiptUrl: r.receipt ? `/api/files/${r.receipt.id}` : null,
       fromApp: r.fromMobile,
+      paymentType: r.paymentType?.name,
+      customFields: displayCustomValues(r.customValues),
       amount: fmtMoney(r.amount, ctx),
       method: paymentMethodLabel(r.paymentMethod) ?? "-",
       simulated: r.paymentMethod?.code === portalCode,

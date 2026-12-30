@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import { ResidentQr } from "@/components/crud/resident-qr";
 import Link from "next/link";
@@ -13,6 +14,8 @@ import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { ResponsiveDataTable, type DataTableColumn, type DataTableSort } from "@/components/admin-ui/responsive-data-table";
 import { DetailLoader } from "@/components/crud/detail-loader";
 import { EditRecordButton } from "@/components/crud/edit-record-button";
+import { masterValueEntries } from "@/lib/master-field-context";
+import { Fields } from "@/components/property/property-detail";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { useResourceItem, useResourceList, useResourceMutations, type ResourceRow } from "@/lib/client/use-resource";
@@ -82,7 +85,7 @@ export default function ResidentDetailPage() {
   const visitors = useResourceList("visitors", { unitId: unitId ?? undefined }, !!unitId);
   const { remove } = useResourceMutations("residents");
   if (resident.isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Resident could not be loaded. <Button variant="subtle" onClick={() => void resident.refetch()}>Try again</Button> <Button component={Link} href="/dashboard/residents/directory" variant="subtle">Back to residents</Button></div>;
+  if (!item) return <RecordLoadPanel label="Resident" list="/dashboard/residents/directory" error={resident.error} retry={() => void resident.refetch()} />;
 
   const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : undefined;
   const today = appDayjs().format("YYYY-MM-DD");
@@ -132,6 +135,7 @@ export default function ResidentDetailPage() {
         { label: "Open service requests", value: summaryValue(requests.isLoading, requests.isError, openRequests.length), description: "Pending and in progress" },
         { label: "Today's visitors", value: summaryValue(visitors.isLoading, visitors.isError, todayVisitors.length), description: "Checked in today · Myanmar time" },
       ]} />
+      {!!item._raw.masterValues?.length && <SectionCard title="Custom fields"><Fields entries={masterValueEntries(item._raw.masterValues)} /></SectionCard>}
       <div className={styles.grid}><SectionCard title="Recent activity" variant="detail" icon={<IconCalendar size={18} />} iconTone="pink" bodyClassName={styles.tableBody}><ResponsiveDataTable label="Recent activity" rows={sortRows(activities.slice(0, 8))} columns={activityColumns} rowKey={row => row.id} serialNumber={{ label: "No." }} sort={sort} onSort={changeSort} message={sourceMessage} /></SectionCard>
         <div className={styles.side}><SectionCard title="Billing overview" variant="detail" icon={<IconCash size={18} />} iconTone="pink"><div className={styles.billing}>{[["utility", "Utilities"], ["internet", "Internet"], ["entertainment", "Entertainment"]].map(([kind, label]) => <button type="button" key={kind} onClick={() => changeTab(kind)}><span>{label}</span><strong>{!unitId ? "No unit" : bills.isLoading ? "Loading…" : bills.isError ? "Unavailable" : `${pendingBills.filter(row => typeOfBill(row) === kind).length} unpaid`}</strong><span>View history ›</span></button>)}</div><p className={styles.note}>Based on utility bill types for this unit.</p></SectionCard>
           <SectionCard title="Household & residence" variant="detail" icon={<IconHome size={18} />} iconTone="pink"><div className={styles.household}><p><IconUsers />{family.isLoading ? "Loading family members…" : family.isError ? "Family members unavailable" : `${family.rows.length} ${family.rows.length === 1 ? "member" : "members"}`}</p><p><IconCalendar />Move-in: {date(item._raw.moveInDate)}</p><p><IconBuilding />{value(item.unit)} · {value(item.building)}</p><button type="button" onClick={() => changeTab("household")}>View household ›</button></div></SectionCard></div>

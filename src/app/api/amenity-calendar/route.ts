@@ -6,13 +6,13 @@ import { appDayjs, appISOString } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
 import { serializeBooking } from "@/lib/server/mobile-bookings";
-import { handle, requireSession } from "@/lib/server/session";
+import { handle, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 const monthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM");
 
 export const GET = handle(async (request: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("amenities");
   for (const kind of BOOKING_KINDS) assertCan(getResource(`${kind.toLowerCase()}-bookings`), session, "read");
   const params = new URL(request.url).searchParams;
   const month = monthKey.parse(params.get("month"));

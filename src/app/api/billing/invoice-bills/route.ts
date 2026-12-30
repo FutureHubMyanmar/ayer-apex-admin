@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { handle, requireSession, HttpError } from "@/lib/server/session";
+import { handle, requireModuleSession, HttpError } from "@/lib/server/session";
 import { currentBills } from "@/lib/server/invoice-bills";
 import { appDayjs } from "@/lib/date-time";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
-  await requireSession();
+  await requireModuleSession("billing");
   const params = new URL(request.url).searchParams;
   const unitId = params.get("unitId");
   const month = params.get("month");

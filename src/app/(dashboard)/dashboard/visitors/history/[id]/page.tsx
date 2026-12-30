@@ -1,7 +1,8 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useParams } from "next/navigation";
-import { Button, Text } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { IconUser, IconClock } from "@tabler/icons-react";
 import { RecordDetail } from "@/components/admin-ui/record-detail";
 import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
@@ -16,10 +17,10 @@ export default function VisitorHistoryDetailPage() {
   const params = useParams();
   const id = params.id as string;
 
-  const { data: found, isLoading } = useResourceItem("visitors", id);
+  const { data: found, isLoading, error, refetch } = useResourceItem("visitors", id);
   const { update, busy } = useRecordActions("visitors", id);
   if (isLoading) return <DetailLoader />;
-  if (!found) return <Text ta="center" c="dimmed" py={80}>Record not found.</Text>;
+  if (!found) return <RecordLoadPanel label="Visitor" list="/dashboard/visitors/history" error={error} retry={() => void refetch()} />;
   const item: any = { ...found, status: found.historyStatus };
   return <VisitorDetailLayout>
     <RecordDetail title="Visitor History Details" subtitle={item.code + " · " + item.visitor}

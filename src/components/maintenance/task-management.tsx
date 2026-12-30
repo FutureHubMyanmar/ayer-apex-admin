@@ -46,6 +46,7 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
     router.push(`/dashboard/maintenance/task-form?${query}`);
   };
   const currentRequest = useResourceItem("maintenance-requests", requestId).data;
+  const awaitingApproval = currentRequest?.category !== "VIP-Visitor" && !currentRequest?.approvedAt;
 
   const handleSort = (key: string) => {
     let direction: "asc" | "desc" = "asc";
@@ -189,13 +190,13 @@ export function TaskManagement({ requestId }: { requestId?: string }) {
           </Text>
         </Stack>
         {canManage && (
-          <Button data-page-action="create" leftSection={<IconPlus size={16} />} color="apex" radius="md" disabled={!!requestId && (!currentRequest?.approvedAt || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
+          <Button data-page-action="create" leftSection={<IconPlus size={16} />} color="apex" radius="md" disabled={!!requestId && (!currentRequest || awaitingApproval || ["Completed", "Cancelled"].includes(currentRequest.status))} onClick={() => openEditor()}>
             {mm ? "လုပ်ငန်းတာဝန်အသစ် ဖန်တီးရန်" : "Create New Task"}
           </Button>
         )}
       </Group>
 
-      {requestId && !currentRequest?.approvedAt && (
+      {requestId && currentRequest && awaitingApproval && (
         <Alert color="yellow">{mm ? "တာဝန်မပေးမီ request ကို အတည်ပြုပါ။" : "Approve this request to create its pending service tasks."}</Alert>
       )}
       {list.error && <Alert color="red">{list.error.message}</Alert>}

@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@mantine/core";
-import Link from "next/link";
+import { RecordLoadPanel } from "./record-load-panel";
 import { useParams, useRouter } from "next/navigation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "@/components/visitor/visitor-pass-create.module.css";
@@ -14,7 +13,7 @@ export function ResourceEditPage({ resource, listHref, resourceLabel }: { resour
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { lang } = useTranslation();
-  const { data, isLoading, refetch } = useResourceItem(resource, id);
+  const { data, error, isLoading, refetch } = useResourceItem(resource, id);
   const destination = visitorResourcePaths[resource];
   const list = listHref ?? destination.list;
   const label = resourceLabel ?? destination.label;
@@ -23,11 +22,11 @@ export function ResourceEditPage({ resource, listHref, resourceLabel }: { resour
     <div className={styles.workspace}>
       <section className={styles.heading}>
         <VisitorBreadcrumb items={[{ label, href: list }, { label: data?.code ?? "Details", href: detail }, { label: `Edit ${label}` }]} />
-        <h1>Edit {label}</h1><p>Update the information below and save your changes.</p>
+        <h1>Edit {label}</h1>{data && <p>Update the information below and save your changes.</p>}
       </section>
       {isLoading ? <p role="status">Loading…</p> : data
         ? <ResourceFormModal mode="page" resource={resource} opened row={data} onClose={() => router.push(detail)} />
-        : <div role="alert"><p>Could not load this record.</p><Button onClick={() => void refetch()}>Try again</Button> <Button component={Link} href={list} variant="subtle">Back</Button></div>}
+        : <RecordLoadPanel label={label} error={error} list={list} retry={() => void refetch()} />}
     </div>
   </div>;
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { nextCode } from "@/lib/server/codes";
 import { num } from "@/lib/server/format";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { canCreateInvoice } from "@/lib/invoice-permissions";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { notifyResidentBillCreated } from "@/lib/server/resources/billing";
@@ -21,7 +21,7 @@ const body = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() });
  * the button more than once.
  */
 export const POST = handle(async (req: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("billing");
   assertPageAction(session, "invoices", "create");
   if (!canCreateInvoice(session.user)) throw new HttpError(403, "You do not have permission to create invoices.");
   const { month } = body.parse(await req.json().catch(() => ({})));

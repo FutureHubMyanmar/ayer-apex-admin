@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { appDayjs } from "@/lib/date-time";
 import { getFormatCtx } from "@/lib/server/crud";
 import { dt, money } from "@/lib/server/format";
-import { clientIp, handle, HttpError, MANAGER_ROLES, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, MANAGER_ROLES, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { bookingTypes } from "@/lib/server/booking-bill";
 
@@ -21,7 +21,7 @@ function duration(start: Date, end: Date | null) {
 }
 
 async function requireBilling(roles?: string[]) {
-  const session = await requireSession(roles);
+  const session = await requireModuleSession("billing", roles);
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "Billing access required");
   return session.user;
 }

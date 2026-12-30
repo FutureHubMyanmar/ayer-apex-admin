@@ -1,3 +1,4 @@
+import { customValuesSchema, displayCustomValues } from "../master-transaction-type";
 import { visitorNameFromImage } from "@/lib/server/vip-recognition";
 import { z } from "zod";
 import { str, optStr, ref, date, optDate, optMoney } from "@/lib/server/zod";
@@ -61,7 +62,9 @@ export const maintenanceResources: Record<string, ResourceDef> = {
     prefix: "REQ",
     schema: z.object({
       unitId: ref,
-      category: str,
+      category: str.optional(),
+      requestTypeId: ref.optional(),
+      customValues: customValuesSchema.optional(),
       categories: z.array(str).max(20).default([]),
       approve: z.boolean().optional(),
       declineReason: optStr,
@@ -85,7 +88,7 @@ export const maintenanceResources: Record<string, ResourceDef> = {
         where: { status: "Active" }, orderBy: { createdAt: "asc" }, take: 1,
         select: canManageServices(session) ? { id: true, name: true, phone: true } : { name: true, phone: true },
       } } },
-      workOrders: { where: canManageServices(session) ? {} : taskAssignedToUser(session.user.id), include: { ...taskStaffInclude, technician: true }, orderBy: { createdAt: "asc" } },
+      workOrders: { where: canManageServices(session) ? {} : taskAssignedToUser(session.user.id), include: { ...taskStaffInclude, technician: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
     }),
     toData: prepareRequest,
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
@@ -105,10 +108,12 @@ export const maintenanceResources: Record<string, ResourceDef> = {
       assignedTechnician: r.technician ? `${r.technician.name} (${r.technician.specialty})` : "Unassigned",
       history: [
         { title: "Request submitted", date: dt(r.createdAt), description: r.description, status: "completed" },
-        ...(r.approvedAt ? [{ title: "Request approved", date: dt(r.approvedAt), description: "Service tasks created as Pending", status: "completed" }] : []),
+        ...(r.category !== "VIP-Visitor" && r.approvedAt ? [{ title: "Request approved", date: dt(r.approvedAt), description: "Service tasks created as Pending", status: "completed" }] : []),
         ...(r.workOrders ?? []).map((task: any) => ({ title: task.code + " | " + task.status, date: dt(task.createdAt), description: task.task + " | " + serializeTask(task).assignedTo + (task.complaintReason ? " | " + task.complaintReason : ""), status: ["Completed", "Cancelled"].includes(task.status) ? "completed" : "active" })),
       ],
-      approvedAt: r.approvedAt ? dt(r.approvedAt) : null,
+      customFields: displayCustomValues(r.customValues),
+      approvedAt: r.category !== "VIP-Visitor" && r.approvedAt ? dt(r.approvedAt) : null,
+      wasPickedUp: r.wasPickedUp,
       categories: r.categories?.length ? r.categories : [r.category],
       tasks: (r.workOrders ?? []).map(serializeTask),
       taskCount: r.workOrders?.length ?? 0,

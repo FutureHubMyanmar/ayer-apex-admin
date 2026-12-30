@@ -4,7 +4,7 @@ export const pageActions = ["create", "edit", "delete", "approve", "reject", "ex
 export type PageAction = typeof pageActions[number];
 export const actionKey = (resource: string, action: PageAction) => "action:" + resource + ":" + action;
 
-export const decisionPages = new Set(["payments", "maintenance-requests", "visitor-approvals", "move-requests",
+export const decisionPages = new Set(["payments", "expenses", "maintenance-requests", "visitor-approvals", "move-requests",
   "gym-bookings", "pool-bookings", "meeting-bookings", "event-bookings", "bbq-bookings"]);
 
 export function decisionAction(resource: string, input: Record<string, unknown>, prior?: unknown): PageAction | undefined {
@@ -34,6 +34,7 @@ Object.assign(paths, {
   "/dashboard/documents": "documents", "/dashboard/maintenance/vip-requests": "maintenance-requests",
   "/dashboard/billing/ev-charging": "ev-charging", "/dashboard/billing/booking-bills": "booking-bills",
   "/dashboard/billing/parking-bills": "parking-bills", "/dashboard/master-setting/staff-type": "staff-types",
+  "/dashboard/master-setting/custom-columns": "custom-columns",
   "/dashboard/master-setting/booking-prices": "booking-prices", "/dashboard/master-setting/electricity-meter": "electricity-meter",
   "/dashboard/settings": "settings", "/dashboard/settings/backup": "backup", "/dashboard/aquara": "aquara",
   "/dashboard/reports/maintenance": "service-reports", "/dashboard/reports/payment": "payment-report",

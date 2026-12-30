@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -19,11 +20,11 @@ export default function BuildingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [tab, setTab] = useState("floors");
   const [viewing, setViewing] = useState<ResourceRow | null>(null);
-  const { data: item, isLoading, refetch } = useResourceItem("buildings", id);
+  const { data: item, isLoading, refetch, error } = useResourceItem("buildings", id);
   const units = useResourceList("units", { buildingId: id }, !!id);
   const { update, busy } = useRecordActions("buildings", id);
   if (isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Building could not be loaded. <Button variant="subtle" onClick={() => void refetch()}>Try again</Button></div>;
+  if (!item) return <RecordLoadPanel label="Building" list="/dashboard/buildings" error={error} retry={() => void refetch()} />;
 
   const count = (pattern: RegExp) => units.isLoading ? "…" : units.isError || units.rows.length < item.units
     ? "—" : units.rows.filter(row => pattern.test(row.status)).length;

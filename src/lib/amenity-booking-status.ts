@@ -1,3 +1,7 @@
+export const bookingTypes = {
+  GYM: "Gym", POOL: "Swimming Pool", MEETING: "Meeting Room", BBQ: "BBQ Area", EVENT: "Event Hall",
+};
+
 export const bookingStatuses = ["Pending", "Approved", "Cancelled", "Completed"] as const;
 
 export const bookingStatusColors = {

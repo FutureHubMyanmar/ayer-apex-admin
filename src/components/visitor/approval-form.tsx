@@ -1,7 +1,7 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Select, Textarea, TextInput } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
@@ -296,11 +296,7 @@ export function ApprovalEdit({ id, userId }: { id: string; userId: string }) {
     <section className={styles.heading}>
       <VisitorBreadcrumb items={[{ label: t.visitorModule, href: "/dashboard/overview/visitors" }, { label: t.directory, href: listHref }, { label: t.editTitle }]} />
       <h1>{t.editTitle}</h1>
-      {isLoading ? <p role="status">{t.loading}</p> : <div role="alert">
-        <p>{error instanceof ApiError && error.status === 404 ? t.notFound : t.loadFailed}</p>
-        {!(error instanceof ApiError && error.status === 404) && <Button variant="default" onClick={() => void refetch()}>{t.retry}</Button>}
-        <Button component={Link} href={listHref} variant="subtle">{t.back}</Button>
-      </div>}
+      {isLoading ? <p role="status">{t.loading}</p> : <RecordLoadPanel label="Visitor Approval" list={listHref} error={error} retry={() => void refetch()} />}
     </section>
   </div></div>;
   return <ApprovalForm key={id} userId={userId} edit={{ id, initial: approvalDraftFromRecord(data._raw), code: data.code }} />;

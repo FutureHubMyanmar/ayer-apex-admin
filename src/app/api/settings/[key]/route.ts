@@ -1,8 +1,9 @@
+import { registerCustomFields } from "@/lib/server/register-custom-fields";
 import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { clientIp, handle, HttpError, MANAGER_ROLES, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, MANAGER_ROLES, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 
 import { defaultMeterSettings, meterSettings } from "@/lib/electricity-meter";
@@ -20,7 +21,7 @@ const checkKey = (key: string) => {
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (_req: Request, { params }: Ctx) => {
-  await requireSession();
+  await requireModuleSession("settings");
   checkKey(params.key);
   const setting = await prisma.setting.findUnique({ where: { key: params.key } });
   if (params.key === "electricity-meter") return NextResponse.json(meterSettings.parse(setting?.value ?? defaultMeterSettings));
@@ -28,7 +29,7 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
 });
 
 export const PUT = handle(async (req: Request, { params }: Ctx) => {
-  const session = await requireSession(MANAGER_ROLES);
+  const session = await requireModuleSession("settings", MANAGER_ROLES);
   assertPageAction(session, params.key, "edit");
   checkKey(params.key);
   const schema = params.key === "electricity-meter" ? meterSettings
@@ -47,6 +48,7 @@ export const PUT = handle(async (req: Request, { params }: Ctx) => {
   }
   const value = schema.parse(input);
   const saved = await prisma.$transaction(async tx => {
+    if (params.key === "electricity-meter") await registerCustomFields(tx, meterSettings.parse(value).customFields, session);
     if (image) {
       await tx.setting.upsert({where:{key:logoSettingKey},create:{key:logoSettingKey,value:image},update:{value:image}});
       Object.assign(value,{logoUrl:"/api/branding/logo?v=" + image.version});

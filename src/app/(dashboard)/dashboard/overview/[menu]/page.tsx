@@ -1,3 +1,4 @@
+import { sectionPermission } from "@/lib/sidebar-menu";
 import { BillingDashboard } from "@/components/dashboard/billing-dashboard";
 import { billingOverview } from "@/lib/server/billing-overview";
 import { ResidentDashboard } from "@/components/dashboard/resident-dashboard";
@@ -12,16 +13,18 @@ import { menuDashboards, visibleDashboardSources } from "@/lib/menu-dashboards";
 import { MenuDashboardView } from "@/components/dashboard/menu-dashboard";
 import { AmenityBookingCalendar } from "@/components/dashboard/amenity-booking-calendar";
 import { OperationsDashboard } from "@/components/dashboard/operations-dashboard";
-import { VisitorDashboard } from "@/components/visitor/visitor-dashboard";
 import { operationsOverview } from "@/lib/server/operations-overview";
 import { canReadServices } from "@/lib/service-permissions";
 
 export default async function MenuDashboardPage({ params }: { params: { menu: string } }) {
-  if (params.menu === "developer-setting") redirect("/dashboard/developer-setting/api-endpoints");
+
   const config = Object.hasOwn(menuDashboards, params.menu) ? menuDashboards[params.menu] : undefined;
   if (!config) notFound();
   const session = await getServerSession(authOptions);
   if (!session?.user.active) redirect("/login");
+  const permission = sectionPermission("/dashboard/overview/" + params.menu);
+  if (!permission || !session.user.permissions?.includes(permission)) notFound();
+  if (params.menu === "developer-setting") redirect("/dashboard/developer-setting/api-endpoints");
   const sources = visibleDashboardSources(config, session);
   if (params.menu === "billing") {
     const now = appDayjs();
@@ -42,7 +45,6 @@ export default async function MenuDashboardPage({ params }: { params: { menu: st
     return <PropertyDashboard initial={initial} dates={dates} />;
   }
   if (params.menu === "amenities") return <AmenityBookingCalendar sources={sources} />;
-  if (params.menu === "visitors" && !session.user.permissions?.includes("visitors")) return <VisitorDashboard />;
   if (params.menu === "visitors" || (params.menu === "maintenance" && canReadServices(session))) {
     const now = appDayjs();
     const dates = {start: now.startOf("month").format("YYYY-MM-DD"), end: now.format("YYYY-MM-DD")};

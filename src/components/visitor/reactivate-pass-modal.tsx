@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { IconCalendar, IconInfoCircle, IconRefresh } from "@tabler/icons-react";
-import { AdminModal, AdminModalFooter } from "@/components/admin-ui/admin-modal";
+import { SectionCard } from "@/components/ui/section-card";
+import { AdminModalFooter } from "@/components/admin-ui/admin-modal";
 import { useTranslation } from "@/hooks/useTranslation";
 import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
 import { selectedValidityPreset, validityPresetEnd } from "@/lib/admin-ui/visitor-pass-validity";
@@ -107,7 +108,8 @@ export function ReactivatePassModal({ opened, onClose, pass, onReactivate, loadi
     }
   };
 
-  return <AdminModal opened={opened} onClose={onClose} title={t.title} subtitle={t.subtitle} closeLabel={t.close} lang={lang === "mm" ? "my" : "en"}>
+  return <SectionCard title={t.title}>
+    <p>{t.subtitle}</p>
     {(code || name || type || hostUnit) && <div className={styles.context}>
       {(code || name) && <div className={styles.contextIdentity}>{code && <span className={styles.contextCode}>{code}</span>}{name && <span className={styles.contextName}>{name}</span>}</div>}
       {(type || hostUnit) && <span className={styles.contextDetails}>{[type, hostUnit ? "Unit " + hostUnit : undefined].filter(Boolean).join(" · ")}</span>}
@@ -139,5 +141,5 @@ export function ReactivatePassModal({ opened, onClose, pass, onReactivate, loadi
         <Button type="submit" className={styles.submit} leftSection={<IconRefresh size={18} />} loading={busy}>{t.title}</Button>
       </AdminModalFooter>
     </form>
-  </AdminModal>;
+  </SectionCard>;
 }

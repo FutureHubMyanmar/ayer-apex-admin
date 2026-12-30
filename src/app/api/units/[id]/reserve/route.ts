@@ -3,11 +3,11 @@ import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 
 export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   assertPageAction(session, "units", "edit");
   const units = getResource("units");
   assertCan(units, session, "write");

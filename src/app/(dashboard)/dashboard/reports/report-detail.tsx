@@ -1,8 +1,9 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import Link from "next/link";
 import { Button } from "@mantine/core";
-import { IconArrowLeft, IconFileOff, IconRefresh, IconReport } from "@tabler/icons-react";
+import { IconFileOff, IconReport } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 import { RecordDetail } from "@/components/admin-ui/record-detail";
@@ -35,15 +36,7 @@ export function ReportDetail({ type, id }: { type: keyof typeof metrics; id: str
   if (!row || query.isError) return <VisitorDetailLayout><div className={styles.page} lang={mm ? "my" : "en"}>
     <PageHeading breadcrumb={<VisitorBreadcrumb />} title={mm ? "အစီရင်ခံစာ အသေးစိတ်" : "Report details"}
       subtitle={mm ? "ရွေးချယ်ထားသော အစီရင်ခံစာကို ကြည့်ရှုပါ။" : "View the selected report."} />
-    <section className={styles.empty} role={query.isError ? "alert" : "status"}>
-      <span className={styles.icon}><IconFileOff size={28} stroke={1.6} aria-hidden="true" /></span>
-      <h2>{query.isError ? (mm ? "အစီရင်ခံစာ ရယူ၍မရပါ" : "Unable to load report") : (mm ? "အစီရင်ခံစာ မတွေ့ပါ" : "Report unavailable")}</h2>
-      <p>{query.isError ? (mm ? "ခဏအကြာတွင် ထပ်မံကြိုးစားပါ။" : "Please try again in a moment.") : (mm ? "ရွေးချယ်ထားသော ကာလအတွက် အစီရင်ခံစာ မရှိပါ။" : "This report is not available for the selected period.")}</p>
-      <div className={styles.actions}>
-        <Button component={Link} href={list} variant="light" color="apex" leftSection={<IconArrowLeft size={16} />}>{mm ? "အစီရင်ခံစာများသို့ ပြန်သွားရန်" : "Back to reports"}</Button>
-        {query.isError && <Button color="apex" leftSection={<IconRefresh size={16} />} onClick={() => void query.refetch()}>{mm ? "ထပ်ကြိုးစားရန်" : "Try again"}</Button>}
-      </div>
-    </section>
+    <RecordLoadPanel label="Report" list={list} error={query.error} retry={() => void query.refetch()} />
   </div></VisitorDetailLayout>;
   const isDeliveryReport = type === "visitor" && row.id.startsWith("deliveries-");
   const fields = isDeliveryReport ? { totalVisitors: "Deliveries" } : metrics[type];

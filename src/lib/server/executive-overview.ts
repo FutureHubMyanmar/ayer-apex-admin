@@ -26,6 +26,7 @@ export async function executiveOverview(session: Session, input: Record<string, 
   const scoped = !!(tower || floor);
   const unit = { buildingId: tower || undefined, floor: floor ? { level: Number(floor) } : undefined };
   const byUnit = scoped ? { unit: { is: unit } } : {};
+  const can = (permission: string) => session.user.permissions?.includes(permission) === true;
   const visitors = session.user.permissions?.includes("visitors") ?? false;
   const byHost = scoped ? { hostUnit: { is: unit } } : {};
   const vip = { ...vipRequestWhere(session), ...byUnit };
@@ -53,10 +54,10 @@ export async function executiveOverview(session: Session, input: Record<string, 
   const [buildings, floors, units, ledger, issues, backlog, arrivals, inside, waiting, preventive,
     passTotal, activePasses, vipTotal, openVip, checkInsToday, requestsToday,
     parking, charging, devices, hubs, bookings, settings] = await Promise.all([
-    prisma.building.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    prisma.floor.findMany({ select: { buildingId: true, level: true, name: true }, orderBy: { level: "asc" } }),
-    prisma.unit.findMany({ where: unit, select: { id: true, status: true, buildingId: true, unitNumber: true } }),
-    finance,
+    can("property") ? prisma.building.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
+    can("property") ? prisma.floor.findMany({ select: { buildingId: true, level: true, name: true }, orderBy: { level: "asc" } }) : [],
+    can("property") ? prisma.unit.findMany({ where: unit, select: { id: true, status: true, buildingId: true, unitNumber: true } }) : [],
+    can("billing") ? finance : [],
     prisma.maintenanceRequest.groupBy({ by: ["unitId", "category"], where: { ...service, date: period, status: { notIn: ["Cancelled", "Declined"] } }, _count: true }),
     prisma.maintenanceRequest.groupBy({ by: ["priority"], where: { ...service, status: { in: ["Pending", "Open", "In Progress", "Rework Requested"] } }, _count: true }),
     visitors ? prisma.visitorPass.groupBy({ by: ["hostUnitId"], where: { invitedByResidentId: { not: null }, validFrom: period,
@@ -70,11 +71,11 @@ export async function executiveOverview(session: Session, input: Record<string, 
     visitors ? prisma.vipVisitor.count({ where: { ...vip, status: activeVipStatus } }) : 0,
     visitors ? prisma.visitor.count({ where: { ...byUnit, checkIn: { gte: today, lte: now.toDate() } } }) : 0,
     visitors ? prisma.visitorApproval.count({ where: { ...byHost, requestedAt: { gte: today, lt: tomorrow } } }) : 0,
-    prisma.parkingSlot.groupBy({ by: ["status"], _count: true }),
-    prisma.evChargingBill.count({ where: { startTime: { lte: now.toDate() }, endTime: null, status: { notIn: ["Cancelled", "Completed"] } } }),
-    prisma.aquaraDevice.groupBy({ by: ["available"], _count: true }),
-    prisma.aquaraHub.aggregate({ _count: { _all: true, commissionedAt: true } }),
-    prisma.amenityBooking.count({ where: { startAt: { gte: today, lt: tomorrow }, status: { notIn: ["Cancelled", "Rejected", "Declined"] } } }),
+    can("parking") ? prisma.parkingSlot.groupBy({ by: ["status"], _count: true }) : [],
+    can("billing") ? prisma.evChargingBill.count({ where: { startTime: { lte: now.toDate() }, endTime: null, status: { notIn: ["Cancelled", "Completed"] } } }) : 0,
+    can("settings") ? prisma.aquaraDevice.groupBy({ by: ["available"], _count: true }) : [],
+    can("settings") ? prisma.aquaraHub.aggregate({ _count: { _all: true, commissionedAt: true } }) : { _count: { _all: 0, commissionedAt: 0 } },
+    can("amenities") ? prisma.amenityBooking.count({ where: { startAt: { gte: today, lt: tomorrow }, status: { notIn: ["Cancelled", "Rejected", "Declined"] } } }) : 0,
     prisma.setting.findUnique({ where: { key: "currency-tax" }, select: { value: true } }),
   ]);
   const columns = new Map(buildings.filter(b => !tower || b.id === tower).map(b => [b.id, {

@@ -1,3 +1,4 @@
+import { customFieldLabels } from "@/lib/custom-field-labels";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { str, optStr, ref, money, int, optInt, optNum } from "@/lib/server/zod";
@@ -183,6 +184,7 @@ export const propertyResources: Record<string, ResourceDef> = {
       rooms: int.default(1),
       price: money.default(0),
       color: str.default("blue"),
+      customFields: customFieldLabels.optional(),
       isServiceApartment: z.boolean().default(false),
       isOffice: z.boolean().default(false),
     }),
@@ -199,6 +201,7 @@ export const propertyResources: Record<string, ResourceDef> = {
       color: r.color,
       isServiceApartment: r.isServiceApartment,
       isOffice: r.isOffice,
+      customFields: r.customFields ?? [],
     }),
   },
 };

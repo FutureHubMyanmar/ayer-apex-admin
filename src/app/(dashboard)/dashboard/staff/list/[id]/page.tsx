@@ -1,7 +1,9 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { DetailPanels } from "@/components/admin-ui/detail-panels";
 import { Fields, RelatedRecords } from "@/components/property/property-detail";
+import { masterValueEntries } from "@/lib/master-field-context";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorDetailLayout } from "@/components/crud/visitor-detail-layout";
 import Link from "next/link";
@@ -54,6 +56,7 @@ export default function EmployeeProfilePage() {
   );
 
   if (profile.isPending) return <DetailLoader />;
+  if (profile.error instanceof ApiError && profile.error.status === 404) return <RecordLoadPanel label="Employee" list="/dashboard/staff/list" error={profile.error} retry={() => void profile.refetch()} />;
   if (profile.isError || !employee) {
     const status = profile.error instanceof ApiError ? profile.error.status : null;
     const messages: Record<number, string> = {
@@ -94,7 +97,7 @@ export default function EmployeeProfilePage() {
         { id: "shifts", label: mm ? "အလုပ်ချိန်ဇယား" : "Shifts", content: <EmployeeHistory key="shifts" staffId={id} resource="shifts" /> },
       ]}>
       <SectionCard variant="detail" title={mm ? "ဝန်ထမ်းအချက်အလက်" : "Employee Information"} iconTone="pink" icon={<IconUser size={18} />}>
-        <Fields entries={details} />
+        <Fields entries={[...details, ...masterValueEntries(employee._raw.masterValues)]} />
       </SectionCard>
     </DetailPanels>
   </VisitorDetailLayout>;

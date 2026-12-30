@@ -1,4 +1,5 @@
 import {effectiveUtilityResource} from "./utility-module-partition";
+import { registerCustomFields } from "@/lib/server/register-custom-fields";
 import { legacyNativeRow, legacyNativeWrite, mutateNative, nativeScope, nativeScreen } from "./native-modules";
 import { decisionAction } from "../page-actions";
 import { assertPageAction } from "./page-action-access";
@@ -17,7 +18,7 @@ const delegate = (client: Tx | typeof prisma, def: ResourceDef) => (client as an
 
 export function getResource(name: string) {
   const def = resources[name];
-  if (!def) throw new HttpError(404, `Unknown resource "${name}"`);
+  if (!Object.hasOwn(resources, name)) throw new HttpError(404, `Unknown resource "${name}"`);
   return def;
 }
 
@@ -193,6 +194,7 @@ export async function createRecord(def: ResourceDef, body: unknown, session: Ses
   const created = await prisma.$transaction(async (tx) => {
     const data: Row = { ...(def.toData ? await def.toData(input, tx,undefined,session) : input), ...def.defaults };
     if (!def.manualCode) data.code = await nextCode(tx, def.prefix);
+    await registerCustomFields(tx, input.customFields, session);
     const created = await delegate(tx, def).create({ data });
     await def.afterWrite?.(tx, created, null);
     return created;
@@ -222,7 +224,10 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
       await lockVip(tx, id);
       const previous = await tx.vipVisitor.findUniqueOrThrow({ where: { id } });
       guardUpdate(previous);
-      const status = input.approve ? "Pending" : input.status === "Done" ? "Completed" : input.status;
+      if (input.approve || input.status === "Declined") {
+        throw new HttpError(400, "VIP visits do not use approval decisions");
+      }
+      const status = input.status === "Done" ? "Completed" : input.status;
       const vip = await tx.vipVisitor.update({ where: { id }, data: {
         status, description: input.description, registeredAt: input.date, unitId: input.unitId, priority: input.priority,
       } });
@@ -239,6 +244,7 @@ export async function updateRecord(def: ResourceDef, id: string, body: unknown, 
     const before = await delegate(tx, def).findFirst({ where: { id, ...def.where, ...(def.whereForSession?.(session)) } });
     if (!before) throw new HttpError(404, "Record not found");
     guardUpdate(before);
+    await registerCustomFields(tx, input.customFields, session);
     const data = def.toData ? await def.toData(input, tx, before,session) : input;
     const where = def.model === "role" ? { id, updatedAt: before.updatedAt } : { id };
     const updated = await delegate(tx, def).update({ where, data });

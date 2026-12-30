@@ -115,10 +115,13 @@ export function SidebarPermissionMatrix() {
       <th scope="col">{mm ? "စာမျက်နှာ" : "Page"}</th><th scope="col">{menuLabel}</th>
       {pageActions.map(action => <th key={action} scope="col">{actionLabels[action]}</th>)}
     </tr></thead>
-      <tbody><tr className={tableStyles.group}><th scope="rowgroup" colSpan={8}><div>
-        <span>{group.label}</span>{group.parent && <div className={styles.groupControl}>
-          {control(group.parent, group.label + " · " + menuLabel)}</div>}
-      </div></th></tr>
+      <tbody><tr className={styles.sectionRow}>
+        <th scope="rowgroup">{group.label}</th>
+        <td>{group.parent && Object.hasOwn(role.rules, group.parent) && <div className={tableStyles.cell}>
+          <span>{menuLabel}</span>{control(group.parent, group.label + " · " + menuLabel)}
+        </div>}</td>
+        <td colSpan={pageActions.length} aria-hidden="true" />
+      </tr>
       {group.rows.map(row => {
         const cells = [{ label: menuLabel, cell: row.menu && sidebarCell(row.menu, group.parent), parent: group.parent },
           ...pageActions.map(action => ({ label: actionLabels[action], cell: row.resource && actionKey(row.resource, action), parent: undefined }))];

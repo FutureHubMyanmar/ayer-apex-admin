@@ -1,7 +1,10 @@
 "use client";
 
+import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { masterValueEntries } from "@/lib/master-field-context";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Badge, Button } from "@mantine/core";
@@ -40,7 +43,7 @@ const configs = {
   payments: {
     resource: "payments", section: "Payment Records", name: "Payment",
     highlights: [["Amount", "amount"], ["Payment Method", "method"], ["Payment Date", "date"]],
-    fields: [["Bill", "invoiceId"], ["Bill Type", "billType"], ["Resident", "resident"], ["Unit", "unit"],
+    fields: [["Bill", "invoiceId"], ["Bill Type", "billType"], ["Payment Type", "paymentType"], ["Resident", "resident"], ["Unit", "unit"],
       ["Transaction ID", "reference"], ["Note", "note"]],
   },
   maintenance: {
@@ -103,7 +106,7 @@ function field(item: ResourceRow, key: string): ReactNode {
 export function BillingDetailPage({ kind }: { kind: Kind }) {
   const config: Config = configs[kind];
   const { id } = useParams<{ id: string }>();
-  const { data: item, isLoading, refetch } = useResourceItem(config.resource, id);
+  const { data: item, isLoading, error, refetch } = useResourceItem(config.resource, id);
   const [tab, setTab] = useState("overview");
   const autoPrint = useSearchParams().get("print");
   const ready = !!item;
@@ -115,10 +118,7 @@ export function BillingDetailPage({ kind }: { kind: Kind }) {
 
   const href = "/dashboard/billing/" + kind;
   if (isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Could not load this record.
-    <Button variant="subtle" onClick={() => void refetch()}>Try again</Button>
-    <Button component={Link} href={href} variant="subtle">Back to {config.section}</Button>
-  </div>;
+  if (!item) return <RecordLoadPanel label={config.name} list={href} error={error} retry={() => void refetch()} />;
 
   const paymentKey = PAYABLE[config.resource];
   const tabs = [{ id: "overview", label: "Overview" }];
@@ -127,6 +127,10 @@ export function BillingDetailPage({ kind }: { kind: Kind }) {
   const parent = item.parentInvoice;
   const entries: [string, ReactNode][] = [[config.name + " ID", item.code]];
   for (const [label, key] of config.fields) entries.push([label, field(item, key)]);
+  if (kind === "payments") {
+    for (const field of item._raw.customValues ?? []) entries.push([field.label, field.value]);
+  }
+  entries.push(...masterValueEntries(item._raw.masterValues));
   if (parent) entries.push(["Billed On", <PropertyLink key={parent.id} resource="billing/invoice" id={parent.id} label={parent.code} />],
     ["Invoice Status", parent.status]);
 
@@ -146,6 +150,7 @@ export function BillingDetailPage({ kind }: { kind: Kind }) {
     ]}
     tabs={tabs} tab={tab} onChange={setTab}>
     {tab === "overview" && <>
+      <ApprovalWorkflow resource={config.resource} status={item.status} approvedAt={item.approvedAt} wasApproved={item._raw.wasApproved === true} />
       <SectionCard title={config.name + " Information"} variant="detail" iconTone="pink" icon={<IconFileInvoice size={18} />}>
         <Fields entries={entries} />
       </SectionCard>

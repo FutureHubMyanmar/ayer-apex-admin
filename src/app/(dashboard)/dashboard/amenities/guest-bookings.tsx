@@ -9,7 +9,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
-import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+import { useMenuMetadata, useBookingPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
@@ -65,10 +65,10 @@ export function GuestBookings({ resource }: { resource: "event-bookings" | "bbq-
 
   const unitNumbers = Array.from(new Set(rows.map(e => e.unit)));
 
-  const pageData = useMenuPage(resource, {
+  const pageData = useBookingPage(resource, {
     page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
     filters: { unit: unitFilter, status: statusFilter },
-  });
+  }, setPage);
   const sortedData = pageData.rows;
 
   return (

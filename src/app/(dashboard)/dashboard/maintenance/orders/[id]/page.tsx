@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Text, Button, Select, Image, SimpleGrid, Divider, Group, Paper, Modal, UnstyledButton } from "@mantine/core";
 import { IconPlus, IconTools, IconPhoto, IconMaximize, IconClipboardList } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -21,6 +22,7 @@ export default function TaskDetailPage() {
   const { canManage } = useServiceAccess();
   const params = useParams();
   const router = useRouter();
+  const fromRework = useSearchParams().get("from") === "rework";
   const { lang } = useTranslation();
   const id = params.id as string;
   const { update } = useResourceMutations("work-orders");
@@ -78,7 +80,7 @@ export default function TaskDetailPage() {
     }
   }[lang === "mm" ? "mm" : "en"];
 
-  const { data: foundTask, isLoading: loadingTask } = useResourceItem("work-orders", id);
+  const { data: foundTask, isLoading: loadingTask, error, refetch } = useResourceItem("work-orders", id);
   const task: any = foundTask ? { ...foundTask } : null;
 
   const { data: foundRequest, isLoading: loadingRequest } = useResourceItem(
@@ -88,9 +90,11 @@ export default function TaskDetailPage() {
   const request = foundRequest;
 
   if (loadingTask) return <DetailLoader />;
-  if (!task) return <Text ta="center" c="dimmed" py={80}>{lang === "mm" ? "မှတ်တမ်း မတွေ့ရှိပါ။" : "Task record not found."}</Text>;
+  if (!task) return <RecordLoadPanel label="Work Order" list="/dashboard/maintenance/orders" error={error} retry={() => void refetch()} />;
 
-  const canCreateTask = !task.requestId || (!!request?.approvedAt && request.status !== "Cancelled");
+  const isVip = request?.category === "VIP-Visitor";
+  const requestDetail = (isVip ? "/dashboard/visitors/vip-visitor/" : "/dashboard/maintenance/") + encodeURIComponent(task.requestId ?? "");
+  const canCreateTask = !task.requestId || (isVip ? !["Completed", "Cancelled"].includes(request.status) : !!request?.approvedAt && request.status !== "Cancelled");
   const followUp = !!task.requestId && request?.status === "Completed";
   const isClosed = ["Completed", "Cancelled"].includes(task.status);
 
@@ -116,7 +120,12 @@ export default function TaskDetailPage() {
     <DetailPanels title={t.taskId} subtitle={task.code + " · " + task.category}
       breadcrumbs={[{ label: "Maintenance", href: "/dashboard/overview/maintenance" },
         { label: "Assign Tasks", href: "/dashboard/maintenance/orders" }, { label: task.code }]}
-      actions={canManage && <>
+      actions={<>
+          {fromRework && task.requestId && <Button component={Link} variant="default"
+            href={`/dashboard/maintenance/${encodeURIComponent(task.requestId)}`}>
+            {lang === "mm" ? "မူလတောင်းဆိုချက်သို့ ပြန်သွားရန်" : "Back to Service Request"}
+          </Button>}
+          {canManage && <>
           {!isClosed && <Button data-page-action="create" leftSection={<IconPlus size={16} />} onClick={() => openTaskForm("edit")}>
             {lang === "mm" ? "တာဝန်ပေးရန်" : "Assign Task"}
           </Button>}
@@ -125,6 +134,7 @@ export default function TaskDetailPage() {
               ? (lang === "mm" ? "ဆက်လက်လုပ်ဆောင်မည့် အလုပ်ဖန်တီးရန်" : "Create Follow-up Task")
               : (lang === "mm" ? "လုပ်ငန်းတာဝန်အသစ် ဖန်တီးရန်" : "Create New Task")}
           </Button>}
+          </>}
       </>}
       cards={[
         { label: t.status, value: task.status }, { label: t.priority, value: task.priority },
@@ -155,7 +165,7 @@ export default function TaskDetailPage() {
         </SimpleGrid>
       </SectionCard>
       {task.requestId && <SectionCard variant="detail" iconTone="pink" title={t.relatedRequest} icon={<IconClipboardList size={18} />}
-        actions={<Button component={Link} href={`/dashboard/maintenance/${task.requestId}`} size="xs" variant="light" color="apex">{t.viewRequest}</Button>}>
+        actions={<Button component={Link} href={requestDetail} size="xs" variant="light" color="apex">{t.viewRequest}</Button>}>
         {loadingRequest ? <DetailLoader /> : request ? <Fields entries={[
           ["Request ID", request.code], [t.status, request.status], [t.serviceType, request.category], [t.description, request.description],
         ]} /> : <p role="alert">Request unavailable.</p>}

@@ -16,12 +16,19 @@ export const sidebarModules = [
   { en: "Documents", mm: "စာရွက်စာတမ်း", href: "/dashboard/overview/documents" },
   { en: "Reports", mm: "အစီရင်ခံစာ", href: "/dashboard/overview/reports" },
   { en: "Master Settings", mm: "အခြေခံဆက်တင်", href: "/dashboard/overview/master-setting" },
-  { en: "Developer Setting", mm: "Developer ဆက်တင်", href: "/dashboard/overview/developer-setting" },
   { en: "User Management", mm: "အသုံးပြုသူ", href: "/dashboard/overview/user-management" },
+  { en: "Developer Setting", mm: "Developer ဆက်တင်", href: "/dashboard/overview/developer-setting" },
   { en: "Settings", mm: "ဆက်တင်", href: "/dashboard/overview/settings" },
+  { en: "Parking", mm: "ယာဉ်ရပ်နားရန်နေရာ", href: "/dashboard/parking" },
 ];
 
 const additionalPages: Record<string, { en: string; mm: string; href: string }[]> = {
+  parking: [
+    { en: "Parking Slots", mm: "ကားပါကင်နေရာများ", href: "/dashboard/parking/slots" },
+    { en: "Vehicle Registration", mm: "ယာဉ်မှတ်ပုံတင်", href: "/dashboard/parking/registration" },
+    { en: "Guest Parking", mm: "ဧည့်သည်ကားပါကင်", href: "/dashboard/parking/guest" },
+    { en: "Parking Fees", mm: "ကားပါကင်ခများ", href: "/dashboard/parking/fees" },
+  ],
   property: [{ en: "3D Layout Editor", mm: "3D Layout Editor", href: "/dashboard/3d-view/editor" }],
   billing: [
     { en: "EV Charging Bills", mm: "EV အားသွင်းဘေလ်များ", href: "/dashboard/billing/ev-charging" },
@@ -48,14 +55,15 @@ export function sidebarPages(moduleKey: string, session: Session | null, showInt
     ...dashboardLinks(config, showIntegrations).map((item) => ({ en: item.label[0], mm: item.label[1], href: item.href })),
     ...extraPages,
   ].map(item => item.href === "/dashboard/settings" ? { ...item, en:"Appearance",mm:"အသွင်အပြင်" } : item)
-    .filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : [];
+    .filter((item, index, all) => all.findIndex((other) => other.href === item.href) === index) : extraPages;
 }
 
 export const sectionKey = (href: string) => "section:" + href;
+export const sidebarModuleKey = (href: string) => href.substring(href.lastIndexOf("/") + 1);
 
 export function sectionPermission(href: string) {
   if (href === "/dashboard") return null;
-  const section = href.slice("/dashboard/overview/".length);
+  const section = sidebarModuleKey(href);
   return (section === "master-setting" || section === "developer-setting") ? "settings" : section === "user-management" ? "users" : section;
 }
 
@@ -66,7 +74,7 @@ export function sectionAvailable(href: string, session: Session | null) {
 
 export function menuPages(href: string, session: Session | null, integrations: boolean) {
   if (href === "/dashboard") return [];
-  return sidebarPages(href.slice("/dashboard/overview/".length), session, integrations)
+  return sidebarPages(sidebarModuleKey(href), session, integrations)
     .filter(item => {
       const role = session?.user.role ?? "";
       if (item.href === "/dashboard/settings/backup") return ["Super Admin", "Admin"].includes(role);

@@ -8,7 +8,7 @@ import { serviceRequestScope } from "@/lib/service-permissions";
 import type { Prisma } from "@prisma/client";
 import { isVipStaff } from "@/lib/server/vip-visit";
 import { requireStaff } from "@/lib/server/mobile-auth";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { taskAssignedTo } from "@/lib/server/service-workflow";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
     if (!isVipStaff(staff)) throw new HttpError(403, "Visitor access required");
     scope = {};
   } else {
-    const session = await requireSession();
+    const session = await requireModuleSession("visitors");
     assertCan(getResource("maintenance-requests"), session, "read");
     scope = serviceRequestScope(session);
   }

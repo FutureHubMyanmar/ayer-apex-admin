@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -42,7 +43,7 @@ export default function FloorDetailPage() {
   ]) });
 
   if (floor.isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Floor could not be loaded. <Button variant="subtle" onClick={() => void floor.refetch()}>Try again</Button> <Button component={Link} href="/dashboard/floors" variant="subtle">Back to floors</Button></div>;
+  if (!item) return <RecordLoadPanel label="Floor" list="/dashboard/floors" error={floor.error} retry={() => void floor.refetch()} />;
 
   const group = (offset: number) => histories.filter((_, index) => index % 3 === offset);
   const history = (offset: number) => group(offset).flatMap(query => query.data ?? []);

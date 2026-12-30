@@ -114,7 +114,14 @@ model AccessLog {
 // Master settings (lookups)
 // ---------------------------------------------------------------------------
 
+model CustomColumn {
+  field String @id
+  name  String @unique
+  type  String
+}
+
 model UnitType {
+  customFields String[] @default([])
   id                 String   @id @default(cuid())
   code               String   @unique
   name               String   @unique
@@ -130,6 +137,7 @@ model UnitType {
 }
 
 model ResidentType {
+  customFields String[] @default([])
   id          String     @id @default(cuid())
   code        String     @unique
   name        String     @unique
@@ -141,6 +149,7 @@ model ResidentType {
 }
 
 model StaffType {
+  customFields String[] @default([])
   id          String   @id @default(cuid())
   code        String   @unique
   name        String   @unique
@@ -152,6 +161,7 @@ model StaffType {
 }
 
 model DocumentType {
+  customFields String[] @default([])
   id          String     @id @default(cuid())
   code        String     @unique
   name        String     @unique
@@ -163,6 +173,7 @@ model DocumentType {
 }
 
 model PaymentMethod {
+  customFields String[] @default([])
   id        String    @id @default(cuid())
   code      String    @unique
   name      String
@@ -176,6 +187,8 @@ model PaymentMethod {
 }
 
 model PaymentType {
+  customFields String[] @default([])
+  records Payment[]
   id          String   @id @default(cuid())
   code        String   @unique
   name        String   @unique
@@ -186,6 +199,7 @@ model PaymentType {
 }
 
 model UtilityBillType {
+  customFields String[] @default([])
   id          String        @id @default(cuid())
   code        String        @unique
   name        String        @unique
@@ -199,6 +213,8 @@ model UtilityBillType {
 }
 
 model RequestType {
+  customFields String[] @default([])
+  records MaintenanceRequest[]
   id          String   @id @default(cuid())
   code        String   @unique
   name        String   @unique
@@ -254,6 +270,7 @@ model Floor {
 }
 
 model Unit {
+  masterValues Json @default("[]")
   vipVisits VipVisitor[]
   id         String    @id @default(cuid())
   code       String    @unique
@@ -304,6 +321,7 @@ model Unit {
 }
 
 model Facility {
+  bookingCustomFields String[] @default([])
   bookingPrice Decimal? @db.Decimal(14, 2)
   id          String   @id @default(cuid())
   code        String   @unique
@@ -324,6 +342,7 @@ model Facility {
 // ---------------------------------------------------------------------------
 
 model Resident {
+  masterValues Json @default("[]")
   userId String? @unique
   user   User? @relation(fields: [userId], references: [id], onDelete: SetNull)
   roleId String?
@@ -392,6 +411,7 @@ model FamilyMember {
 }
 
 model MoveRequest {
+  wasApproved Boolean @default(false)
   id           String   @id @default(cuid())
   code         String   @unique
   type         String // Move In | Move Out
@@ -457,6 +477,7 @@ model MaintenanceFee {
 }
 
 model UtilityBill {
+  masterValues Json @default("[]")
   id        String           @id @default(cuid())
   code      String           @unique
   typeId    String?
@@ -487,6 +508,11 @@ model LateFee {
 }
 
 model Payment {
+  masterValues Json @default("[]")
+  paymentTypeId String?
+  paymentType PaymentType? @relation(fields: [paymentTypeId], references: [id], onDelete: Restrict)
+  customValues Json @default("[]")
+  @@index([paymentTypeId])
   invoiceEmails InvoiceEmailDelivery[]
   fromMobile Boolean @default(false)
   id               String          @id @default(cuid())
@@ -537,6 +563,7 @@ model DemoPaymentSession {
 }
 
 model Refund {
+  wasApproved Boolean @default(false)
   id         String    @id @default(cuid())
   code       String    @unique
   unitId     String?
@@ -552,6 +579,7 @@ model Refund {
 }
 
 model Expense {
+  wasApproved Boolean @default(false)
   id          String   @id @default(cuid())
   code        String   @unique
   category    String
@@ -636,6 +664,8 @@ model VipVisitor {
   description   String
   status        String
   registeredAt  DateTime           @map("registered_at")
+  approvedAt    DateTime?          @map("approved_at")
+  wasPickedUp   Boolean            @default(false) @map("was_picked_up")
 
   @@index([registeredAt])
   @@map("vip_visitor")
@@ -650,6 +680,10 @@ model VisitorImageImport {
 }
 
 model MaintenanceRequest {
+  requestTypeId String?
+  requestType RequestType? @relation(fields: [requestTypeId], references: [id], onDelete: Restrict)
+  customValues Json @default("[]")
+  @@index([requestTypeId])
   requestEmails RequestEmailDelivery[]
   vipIdentityId String?
   vipIdentity   VipIdentity? @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
@@ -964,6 +998,7 @@ model VisitorApproval {
 // ---------------------------------------------------------------------------
 
 model Amenity {
+  bookingCustomFields String[] @default([])
   bookingPrice Decimal? @db.Decimal(14, 2)
   bookings    AmenityBooking[]
   id          String   @id @default(cuid())
@@ -985,6 +1020,8 @@ model Amenity {
 
 /// Bookings for gym, pool, meeting room, BBQ and event hall (kind = GYM|POOL|MEETING|BBQ|EVENT)
 model AmenityBooking {
+  wasApproved Boolean @default(false)
+  masterValues Json @default("[]")
   amenityId  String?
   amenity    Amenity? @relation(fields: [amenityId], references: [id], onDelete: SetNull)
   bill       BookingBill?
@@ -1082,6 +1119,7 @@ model Feedback {
 // ---------------------------------------------------------------------------
 
 model Staff {
+  masterValues Json @default("[]")
   roleId String?
   role   Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
   vipVisits VipVisitor[]
@@ -1273,6 +1311,7 @@ model Shift {
 // ---------------------------------------------------------------------------
 
 model Document {
+  masterValues Json @default("[]")
   id             String        @id @default(cuid())
   code           String        @unique
   name           String

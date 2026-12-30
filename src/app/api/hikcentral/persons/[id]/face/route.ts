@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { hikPersonClient, hikPersonId, readHikPersonPhoto, runHikPersonAction } from "@/lib/server/hikcentral/person";
-import { ADMIN_ROLES, clientIp, handle, requireSession } from "@/lib/server/session";
+import { ADMIN_ROLES, clientIp, handle, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
 export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession(ADMIN_ROLES);
+  const session = await requireModuleSession("settings", ADMIN_ROLES);
   const client = hikPersonClient();
   const personId = hikPersonId.parse(params.id);
   const photo = await readHikPersonPhoto(req);

@@ -2,7 +2,7 @@ import { reportModuleWhere } from "@/lib/server/native-modules";
 import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { canReportServices } from "@/lib/service-permissions";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { serviceSummary, summaryOptions } from "@/lib/server/service-summary";
 import { prisma } from "@/lib/prisma";
 import { publicBranding } from "@/lib/branding";
@@ -11,7 +11,7 @@ import { serviceWorkbook } from "@/lib/server/service-summary-workbook";
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("reports");
   assertPageAction(session, "service-reports", "export");
   assertPageAction(session, "maintenance-requests", "export");
   if (!canReportServices(session)) throw new HttpError(403, "Maintenance reporting permission required");

@@ -3,7 +3,7 @@ import { defaultMeterSettings, meterChannels, meterReading, meterSettings } from
 import { prisma } from "@/lib/prisma";
 import { readSwitchStates } from "@/lib/server/aquara/matter-adapter";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { handle, requireSession } from "@/lib/server/session";
+import { handle, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ async function snapshot() {
 // Share a single hub read across concurrent dashboard viewers.
 let pending: ReturnType<typeof snapshot> | undefined;
 export const GET = handle(async () => {
-  const session = await requireSession();
+  const session = await requireModuleSession("billing");
   assertCan(getResource("utility-bills"), session, "read");
   pending ??= snapshot().finally(() => { pending = undefined; });
   return Response.json(await pending, { headers: { "Cache-Control": "private, no-store" } });

@@ -1,8 +1,9 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ActionIcon, Button } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -18,7 +19,6 @@ import { PropertyLink } from "@/components/property/property-detail";
 import { downloadVisitorPassQr, VisitorPassQrCode } from "@/components/visitor/visitor-pass-qr-code";
 import { useTranslation } from "@/hooks/useTranslation";
 import { detailText, visitorPassOptionalDetails, visitorPassValidityLabel } from "@/lib/admin-ui/visitor-pass-detail";
-import { ApiError } from "@/lib/client/api";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { appDayjs } from "@/lib/date-time";
 import styles from "./visitor-pass-detail.module.css";
@@ -94,16 +94,14 @@ export default function VisitorRegistrationDetailPage() {
   const t = labels[lang === "mm" ? "mm" : "en"];
   const { data: item, isLoading, error, refetch } = useResourceItem("visitor-passes", id);
   const { update } = useResourceMutations("visitor-passes");
-  const [reactivating, setReactivating] = useState(false);
+  const reactivating = useSearchParams().get("action") === "reactivate";
+  const router = useRouter();
+  const detail = "/dashboard/visitors/registration/" + encodeURIComponent(id);
   const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
 
   if (isLoading) return <div className={styles.page}><p className={styles.message} role="status">{t.loading}</p></div>;
-  if (!item) return <div className={styles.page}><div className={styles.empty} role="alert">
-    <p>{error instanceof ApiError && error.status === 404 ? t.notFound : t.loadFailed}</p>
-    {!(error instanceof ApiError && error.status === 404) && <Button variant="default" onClick={() => refetch()}>{t.retry}</Button>}
-    <Button component={Link} href="/dashboard/visitors/registration" variant="subtle" color="red">{t.back}</Button>
-  </div></div>;
+  if (!item) return <RecordLoadPanel label="Visitor Pass" list="/dashboard/visitors/registration" error={error} retry={() => void refetch()} />;
 
   const code = detailText(item.code);
   const doorQr = item.doorQr;
@@ -172,7 +170,7 @@ export default function VisitorRegistrationDetailPage() {
     if (start && end && +appDayjs(start) <= now && +appDayjs(end) > now) {
       void updatePassWithFeedback({ status: "Active" }, "reactivate");
     } else {
-      setReactivating(true);
+      router.push(detail + "?action=reactivate");
     }
   };
   const actionButtons = <>
@@ -182,6 +180,15 @@ export default function VisitorRegistrationDetailPage() {
       loading={update.isPending} onClick={onStatusAction}>{canRevoke ? t.revoke : t.reactivate}</Button>}
   </>;
 
+  if (reactivating && !canRevoke && !doorQr) return (
+    <ReactivatePassModal
+      opened={reactivating}
+      onClose={() => router.push(detail)}
+      pass={{ id, code, visitor: name, type, hostUnit }}
+      loading={update.isPending}
+      onReactivate={(validity) => updatePass({ status: "Active", ...validity }, "reactivate")}
+    />
+  );
   return <div className={styles.page}>
     <DetailPanels title={t.title} breadcrumbs={[{ label: t.visitor, href: "/dashboard/overview/visitors" }, { label: t.registration, href: "/dashboard/visitors/registration" }, { label: `${t.pass}${code ? " " + code : ""}` }]}
       subtitle={[code, name, type, registeredAt && t.registered + " " + registeredAt].filter(Boolean).join(" · ")}
@@ -255,12 +262,6 @@ export default function VisitorRegistrationDetailPage() {
     </div>
     </DetailPanels>
     <div className={styles.mobileActions}>{actionButtons}</div>
-    <ReactivatePassModal
-      opened={reactivating}
-      onClose={() => setReactivating(false)}
-      pass={{ id, code, visitor: name, type, hostUnit }}
-      loading={update.isPending}
-      onReactivate={(validity) => updatePass({ status: "Active", ...validity }, "reactivate")}
-    />
+
   </div>;
 }

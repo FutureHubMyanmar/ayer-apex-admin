@@ -1,5 +1,9 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    const [{ startBookingCompletionWorker }, { prisma: bookingDb }] = await Promise.all([
+      import("./lib/server/booking-completion"), import("./lib/prisma"),
+    ]);
+    startBookingCompletionWorker(bookingDb);
     if (process.env.INTEGRATION_HIKCENTRAL_RESIDENT_ORG_ID) {
       const { startResidentDoorWorker } = await import("./lib/server/hikcentral/resident-door");
       const { prisma } = await import("./lib/prisma");

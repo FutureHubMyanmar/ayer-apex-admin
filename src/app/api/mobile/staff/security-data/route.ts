@@ -385,7 +385,10 @@ export const PATCH = handle(async (req: Request) => {
     const prevStatus = visit.status;
     const nextStatus = input.status ?? prevStatus;
 
-    await tx.vipVisitor.update({ where: { id: visit.id }, data: { status: nextStatus, description: nextDescription } });
+    await tx.vipVisitor.update({ where: { id: visit.id }, data: {
+      status: nextStatus, description: nextDescription,
+      wasPickedUp: nextStatus === "Picked Up" ? true : undefined,
+    } });
     if (nextStatus === "Completed" || nextStatus === "Cancelled") {
       await tx.workOrder.updateMany({
         where: { vipId: visit.id, status: { notIn: ["Completed", "Cancelled"] } },

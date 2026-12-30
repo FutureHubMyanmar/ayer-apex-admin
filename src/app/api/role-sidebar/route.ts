@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { ADMIN_ROLES, handle, HttpError, requireSession } from "@/lib/server/session";
+import { ADMIN_ROLES, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { sidebarDraft, sidebarGrants } from "@/lib/sidebar-grants";
 import { rolePermissions } from "@/lib/service-permissions";
 import { sidebarVisibilityKeys } from "@/lib/sidebar-visibility";
@@ -20,7 +20,7 @@ function roleState(role: { id: string; name: string; permissions: unknown; hidde
 }
 
 export const GET = handle(async () => {
-  const session = await requireSession();
+  const session = await requireModuleSession("users");
   assertCan(getResource("roles"), session, "read");
   const roles = await prisma.role.findMany({ select, orderBy: { name: "asc" } });
   return NextResponse.json({
@@ -32,7 +32,7 @@ export const GET = handle(async () => {
 
 const edits = z.array(z.object({ roleId: z.string().min(1), changes: z.record(z.boolean()) })).min(1);
 export const PATCH = handle(async (request: Request) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("users");
   assertCan(getResource("roles"), session, "write");
   assertPageAction(session, "roles", "edit");
   const updates = edits.parse(await request.json());

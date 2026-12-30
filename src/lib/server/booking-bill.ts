@@ -1,12 +1,18 @@
+import { z } from "zod";
+import { customFieldLabels } from "../custom-field-labels";
 import { Prisma, type AmenityBooking } from "@prisma/client";
 import { HttpError } from "./session";
 import { nextCode } from "./codes";
 import type { Tx } from "./resources/types";
 
-export const bookingTypes = {
-  GYM: "Gym", POOL: "Swimming Pool", MEETING: "Meeting Room", BBQ: "BBQ Area", EVENT: "Event Hall",
-};
+export { bookingTypes } from "../amenity-booking-status";
 export const priceKey = (kind: string) => "booking-price-" + kind;
+
+const defaultBookingPrice = z.object({ price: z.number().nullable(), customFields: customFieldLabels });
+export function readDefaultBookingPrice(value: unknown) {
+  if (typeof value === "number") return { price: value, customFields: [] };
+  return defaultBookingPrice.safeParse(value).data ?? { price: null, customFields: [] };
+}
 
 async function facilityPrice(tx: Tx, booking: AmenityBooking) {
   if (booking.amenityId) {
@@ -46,7 +52,8 @@ export async function issueBookingBill(tx: Tx, bookingId: string) {
   let hourlyRate = await facilityPrice(tx, booking);
   if (hourlyRate === null) {
     const fallback = await tx.setting.findUnique({ where: { key: priceKey(booking.kind) } });
-    if (typeof fallback?.value === "number") hourlyRate = new Prisma.Decimal(fallback.value);
+    const { price } = readDefaultBookingPrice(fallback?.value);
+    if (price !== null) hourlyRate = new Prisma.Decimal(price);
   }
   // Keep a manually entered total. Round only the final prorated charge.
   const amount = booking.amount ?? hourlyRate?.mul(endAt.getTime() - startAt.getTime())

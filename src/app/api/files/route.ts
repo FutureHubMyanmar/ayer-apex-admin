@@ -6,7 +6,10 @@ import { handle, HttpError, requireSession } from "@/lib/server/session";
 const MAX_BYTES = 200 * 1024 * 1024;
 
 export const POST = handle(async (req: Request) => {
-  await requireSession();
+  const session = await requireSession();
+  if (!["property", "documents", "billing"].some(p => session.user.permissions?.includes(p))) {
+    throw new HttpError(403, "File upload permission required");
+  }
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) throw new HttpError(400, "No file uploaded");

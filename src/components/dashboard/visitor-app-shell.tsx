@@ -10,7 +10,7 @@ import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
   IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
   IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
-  IconFileText, IconCode, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
+  IconCar, IconFileText, IconCode, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
 import { signOut } from "next-auth/react";
@@ -22,7 +22,7 @@ import { BreadcrumbContext } from "@/components/visitor/visitor-breadcrumb";
 import { loadMenuData } from "@/lib/client/menu-navigation";
 import { appDayjs } from "@/lib/date-time";
 import { menuDashboards, vipVisitor } from "@/lib/menu-dashboards";
-import { menuPages, sectionAvailable, sectionKey, sidebarModules, sidebarPages } from "@/lib/sidebar-menu";
+import { menuPages, sectionAvailable, sectionKey, sidebarModuleKey, sidebarModules, sidebarPages } from "@/lib/sidebar-menu";
 import { NotificationBell } from "./notification-bell";
 import { SubmenuIcon } from "./submenu-icon";
 import { PageActionScope } from "./page-action-scope";
@@ -31,6 +31,7 @@ import styles from "./visitor-app-shell.module.css";
 
 const icons: Record<string, typeof IconSettings> = {
   "/dashboard": IconLayoutDashboard,
+  "/dashboard/parking": IconCar,
   "/dashboard/overview/property": IconBuilding,
   "/dashboard/overview/residents": IconUsers,
   "/dashboard/overview/billing": IconReceipt,
@@ -49,7 +50,7 @@ const icons: Record<string, typeof IconSettings> = {
 const modules = sidebarModules.map(item => ({ ...item, icon: icons[item.href] }));
 
 const moduleRoots: Record<string, string[]> = {
-  property: ["buildings", "floors", "units", "facilities", "3d-view"], residents: ["residents"],
+  parking: ["parking"], property: ["buildings", "floors", "units", "facilities", "3d-view"], residents: ["residents"],
   billing: ["billing", "payments", "finance"], maintenance: ["maintenance"], visitors: ["visitors"],
   amenities: ["amenities"], staff: ["staff"], communication: ["communication", "announcements"],
   documents: ["documents"], reports: ["reports"], "master-setting": ["master-setting"],
@@ -86,7 +87,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const moduleKey = segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
   const standardListTables = Boolean(segments[1]) && segments[1] !== "overview" && !pathname.startsWith("/dashboard/reports/management-centre");
-  const activeModule = moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
+  const activeModule = moduleKey === "parking" ? "/dashboard/parking" : moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
   const selectedModule = modules.find((item) => item.href === activeModule);
   const locale = lang === "mm" ? 1 : 0;
   const hidden = new Set([...(session?.user.hiddenSidebar ?? []), ...(configured.data?.hiddenPaths ?? [])]);
@@ -117,8 +118,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   const isVisible = (href: string) => sectionAvailable(href, session) && !hidden.has(sectionKey(href)) &&
     (href === "/dashboard" || menuPages(href, session, showIntegrations).some(item => !hidden.has(item.href)));
   const visibleModules = modules.filter(({ href }) => href !== settings.href && isVisible(href));
-  const modulePage = moduleKey === "settings" ? settings : contextPath.startsWith("/dashboard/parking")
-    ? { en: "Parking", mm: "ယာဉ်ရပ်နားမှု", href: "/dashboard/parking" } : selectedModule;
+  const modulePage = selectedModule;
   const localized = (item: { en: string; mm: string }) => lang === "mm" ? item.mm : item.en;
   const page = contextPath === vipVisitor.href ? vipVisitor : sectionPages.find(item => item.href === contextPath);
   const section = sectionPages.find(item => item.href === activePage && item.href !== contextPath);
@@ -145,7 +145,7 @@ export function VisitorAppShell({ children, session, showIntegrations }: { showI
   function moduleLink({ en, mm, href, icon: Icon }: typeof modules[number], mobile = false) {
     const label = lang === "mm" ? mm : en;
     const active = href === settings.href ? moduleKey === "settings" : href === activeModule && segments[1] !== "modules";
-    const key = href === "/dashboard" ? undefined : href.slice("/dashboard/overview/".length);
+    const key = href === "/dashboard" ? undefined : sidebarModuleKey(href);
     const pages = menuPages(href, session, showIntegrations).filter(item => !hidden.has(item.href));
     const open = (mobile || expanded) && openModule === key;
     const content = <>

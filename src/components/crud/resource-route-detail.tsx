@@ -1,5 +1,11 @@
 "use client";
 
+import { ApprovalWorkflow } from "@/components/crud/approval-workflow";
+import { useRecordActions } from "./record-actions";
+import { useTranslation } from "@/hooks/useTranslation";
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
+import { resourceListHref } from "./resource-list-href";
+import { masterValueEntries } from "@/lib/master-field-context";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button, Image } from "@mantine/core";
@@ -92,11 +98,13 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
   resource: string; id: string; list: string; readOnly?: boolean; dedicated?: boolean;
 }) {
   const item = useResourceItem(resource, id);
+  const { update, busy } = useRecordActions(resource, id);
+  const mm = useTranslation().lang === "mm";
   const row = item.data;
   if (item.isLoading) return <DetailLoader />;
-  if (!row || item.isError) return <div role="alert">Could not load this record. <Button onClick={() => void item.refetch()}>Retry</Button> <Link href={list}>Back</Link></div>;
 
   const title = names[resource] ?? forms[resource]?.title ?? "Record";
+  if (!row || item.isError) return <RecordLoadPanel label={title} error={item.error} list={dedicated ? list : resourceListHref(resource, list)} retry={() => void item.refetch()} />;
   const back = dedicated ? list + "/" + encodeURIComponent(id) : recordUrl(resource, id, list);
   const editLink = `/dashboard/resource-form/${encodeURIComponent(resource)}/${encodeURIComponent(id)}/edit?returnTo=${encodeURIComponent(back)}`;
   const booking = resource.endsWith("-bookings");
@@ -119,6 +127,14 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
       subtitle={[title, row.code].filter(Boolean).join(" · ")}
       breadcrumbs={[{ label: title, href: list }, { label: row.code || "Details" }]}
       actions={<>
+        {!readOnly && booking && row.status === "Pending" &&
+          <Button data-page-action="approve" data-action-resource={resource} loading={busy === "Approved"}
+            onClick={() => update({ status: "Approved" })}>{mm ? "အတည်ပြုရန်" : "Approve booking"}</Button>}
+        {!readOnly && booking && ["Pending", "Approved"].includes(row.status) &&
+          <Button data-page-action="reject" data-action-resource={resource} color="red" variant="outline" loading={busy === "Cancelled"}
+            onClick={() => update({ status: "Cancelled" }, { confirm: mm ? "ဤကြိုတင်မှာယူမှုကို ပယ်ဖျက်မလား။" : "Cancel this booking?" })}>
+            {mm ? "ကြိုတင်မှာယူမှု ပယ်ဖျက်ရန်" : "Cancel booking"}
+          </Button>}
         {resource === "amenities" && <BookFacilityButton name={row.title} icon={row.icon}>Book facility</BookFacilityButton>}
         {!readOnly && resource !== "access-logs" && !!forms[resource]?.fields.length &&
           <Button data-page-action="edit" component={Link} href={editLink} color="apex" variant="light" leftSection={<IconEdit size={16} />}>Edit {title}</Button>}
@@ -127,10 +143,11 @@ export function ResourceDetail({ resource, id, list, readOnly, dedicated }: {
         value: booking && key === "status" ? <BookingStatusBadge status={row.status} />
           : Array.isArray(row[key]) ? row[key].length : renderValue(row[key]) }))}
       panels={panels}>
+      <ApprovalWorkflow resource={resource} status={row.status} approvedAt={row.approvedAt} wasApproved={row._raw.wasApproved === true} />
       <SectionCard title={title + " Information"} variant="detail" iconTone="pink" icon={<IconInfoCircle size={18} />}>
         {image && <Image src={image} alt={row.title || row.name} h={resource === "amenities" ? 240 : 64} fit="contain" mb="md" />}
-        <Fields entries={Object.keys(row).filter(key => !skip.has(key) && row[key] !== undefined)
-          .map(key => [caption(key), fieldValue(key, row, resource, back)])} />
+        <Fields entries={[...Object.keys(row).filter(key => !skip.has(key) && row[key] !== undefined)
+          .map((key): [string, ReactNode] => [caption(key), fieldValue(key, row, resource, back)]), ...masterValueEntries(row._raw.masterValues)]} />
       </SectionCard>
       {resource === "roles" && <RoleModulePermissions role={row.name} hidden={row._raw.hiddenSidebar} value={Array.isArray(row.permissions) ? row.permissions : []} />}
     </DetailPanels>

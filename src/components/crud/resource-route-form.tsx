@@ -8,6 +8,8 @@ import { useResourceItem } from "@/lib/client/use-resource";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import styles from "@/components/visitor/visitor-pass-create.module.css";
 import { ResourceFormModal } from "./resource-form-modal";
+import { resourceListHref } from "./resource-list-href";
+import { RecordLoadPanel } from "./record-load-panel";
 import { useCanCreateInvoice } from "@/components/dashboard/invoice-creation-access";
 
 export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
@@ -55,11 +57,11 @@ export function ResourceRouteForm({ edit = false }: { edit?: boolean }) {
       <section className={styles.heading}>
         <VisitorBreadcrumb items={[{ label: config.title, href: list }, { label: title }]} />
         <h1>{title}</h1>
-        <p>{edit ? "Update the information below and save your changes." : "Enter the information below and save your changes."}</p>
+        {(!edit || item.data) && <p>{edit ? "Update the information below and save your changes." : "Enter the information below and save your changes."}</p>}
       </section>
       {!draftLoaded || (edit && item.isLoading) ? <p role="status">Loading…</p> :
         draftError ? <div role="alert"><p>Could not restore the pre-filled information. Return to the previous page and try again.</p><Button onClick={() => router.push(list)}>Back</Button></div> :
-        edit && !item.data ? <div role="alert"><p>Could not load this record.</p><Button onClick={() => void item.refetch()}>Try again</Button> <Button variant="subtle" onClick={() => router.push(list)}>Back</Button></div> :
+        edit && !item.data ? <RecordLoadPanel label={config.title} error={item.error} list={resourceListHref(resource, list)} retry={() => void item.refetch()} /> :
         <ResourceFormModal mode="page" resource={resource} opened row={item.data}
           overrides={prefill ?? (lockedStaff ? { staffId } : !edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "bbq-bookings", "event-bookings"].includes(resource) ? { room } : undefined)}
           lockOverrides={Boolean(lockedStaff || (!edit && room && ["gym-bookings", "pool-bookings", "meeting-bookings", "bbq-bookings", "event-bookings"].includes(resource)))}

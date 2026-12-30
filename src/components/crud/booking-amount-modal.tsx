@@ -16,12 +16,13 @@ type Props = {
   onSave: () => void;
   pending: boolean;
   error?: string;
+  children?: React.ReactNode;
   allowRemove?: boolean;
   saveLabel: string;
 };
 
 export function BookingAmountModal({ title, subtitle, label, description, value, onChange, onClose,
-  onSave, pending, error, allowRemove, saveLabel }: Props) {
+  onSave, pending, error, allowRemove, saveLabel, children }: Props) {
   const removing = allowRemove && value === "";
   const valid = typeof value === "number" || removing;
   return <AdminModal opened={!!subtitle} onClose={onClose} closeDisabled={pending} title={title} subtitle={subtitle}>
@@ -33,6 +34,7 @@ export function BookingAmountModal({ title, subtitle, label, description, value,
         <NumberInput data-autofocus label={label} description={description} required={!allowRemove}
           value={value} onChange={onChange} min={0} max={999999999999.99} allowNegative={false}
           decimalScale={2} thousandSeparator="," hideControls disabled={pending} />
+        {children}
         {error && <Alert color="red">{error}</Alert>}
       </Stack>
       <AdminModalFooter>

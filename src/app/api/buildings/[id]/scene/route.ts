@@ -2,7 +2,7 @@ import { buildingOrder, siteTowerFor } from "../../site-towers";
 import { NextResponse } from "next/server";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { d, money, num } from "@/lib/server/format";
 import { sceneScope, sceneUnits } from "@/lib/server/scene-units";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * maintenance requests, complaints and 360° photos.
  */
 export const GET = handle(async (_req: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   const scope=await sceneScope(session);
   const query = new URL(_req.url).searchParams;
   const summary = query.get("view") === "summary";

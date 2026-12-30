@@ -1,11 +1,10 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@mantine/core";
 import { IconChargingPile, IconReceipt } from "@tabler/icons-react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { api, ApiError } from "@/lib/client/api";
+import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import { RecordDetail } from "@/components/admin-ui/record-detail";
 import { Fields } from "@/components/property/property-detail";
@@ -24,11 +23,7 @@ export default function EvChargingDetailPage() {
   });
   const href = "/dashboard/billing/ev-charging";
   if (isLoading) return <DetailLoader />;
-  if (!bill) return <div role="alert">
-    {error instanceof ApiError && error.status === 404 ? "Record not found." : "Could not load EV charging record."}
-    <Button variant="subtle" onClick={() => void refetch()}>Try again</Button>
-    <Button component={Link} href={href} variant="subtle">Back to EV Charging Bills</Button>
-  </div>;
+  if (!bill) return <RecordLoadPanel label="EV Charging Bill" list={href} error={error} retry={() => void refetch()} />;
   const minutes = bill.endTime ? appDayjs(bill.endTime).diff(appDayjs(bill.startTime), "minute") : null;
   const duration = minutes !== null && minutes >= 0 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—";
   return <RecordDetail title="EV Charging Details" subtitle={bill.chargingNo}

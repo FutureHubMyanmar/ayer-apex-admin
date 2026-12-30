@@ -13,14 +13,12 @@ import {
 } from "@mantine/core";
 import { IconBuildingSkyscraper, IconFocus2, IconLayoutGrid, IconMaximize, IconSearch, IconView360, IconInfoCircle, IconCube } from "@tabler/icons-react";
 import { api } from "@/lib/client/api";
-import { useResourceItem } from "@/lib/client/use-resource";
 import { useTranslation } from "@/hooks/useTranslation";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { AdminModal } from "@/components/admin-ui/admin-modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import visualStyles from "./property-visual.module.css";
-import { ResourceFormModal } from "@/components/crud/resource-form-modal";
 import { UnitExploreCard } from "@/components/three/unit-explore-card";
 import { UnitExplorer } from "@/components/three/unit-explorer";
 import { unitDetailModelUrl } from "@/components/three/apartment-model";
@@ -202,9 +200,16 @@ function ThreeDView() {
   const [search, setSearch] = useState("");
   const [resetKey, setResetKey] = useState(0);
   const [panorama, setPanorama] = useState<Panorama | null>(null);
-  const [create, setCreate] = useState<{ resource: "maintenance-requests" | "invoices" | "residents"; unitId: string } | null>(null);
-  const [editUnitId, setEditUnitId] = useState<string | null>(null);
-  const editUnit = useResourceItem("units", editUnitId ?? undefined);
+  const openForm = (resource: string, unitId: string) => {
+    const query = new URLSearchParams({ returnTo: window.location.pathname + window.location.search });
+    if (resource === "units") router.push("/dashboard/resource-form/units/" + encodeURIComponent(unitId) + "/edit?" + query);
+    else {
+      const key = crypto.randomUUID();
+      sessionStorage.setItem("resource-form:" + key, JSON.stringify({ unitId }));
+      query.set("draft", key);
+      router.push("/dashboard/resource-form/" + encodeURIComponent(resource) + "/create?" + query);
+    }
+  };
   const [match, setMatch] = useState<ModelMatch | null>(null);
   const onModelMatch = useCallback((m: ModelMatch) => setMatch(m), []);
   const modelFloors = options.mode === "model" ? match?.modelFloors ?? [] : [];
@@ -402,7 +407,7 @@ function ThreeDView() {
                       {l === "mm" ? "ကြိုတင်ယူရန်" : "Booking"}
                     </Button>
                     <Button size="xs" className={styles.secondaryButton} leftSection={<IconUserPlus size={15} />}
-                      onClick={async () => { await exitViewer(); setCreate({ resource: "residents", unitId: selected.id }); }}>
+                      onClick={async () => { await exitViewer(); openForm("residents", selected.id); }}>
                       {l === "mm" ? "နေထိုင်သူ စာရင်းသွင်းရန်" : "Register Resident"}
                     </Button>
                   </>} />
@@ -472,7 +477,7 @@ function ThreeDView() {
         {selected && <Box h="65vh">
           <UnitPanel unit={selected} floorName={floorName(selected.floorId)} lang={l}
             onClose={() => setShowInfo(false)} onOpenPanorama={setPanorama}
-            onCreate={(resource, unitId) => setCreate({ resource, unitId })} onEditUnit={setEditUnitId} />
+            onCreate={openForm} onEditUnit={id => openForm("units", id)} />
         </Box>}
       </AdminModal>
       <AdminModal opened={!!panorama} onClose={() => setPanorama(null)} title={panorama?.title ?? t.buildingTours} lang={l === "mm" ? "my" : "en"} size="90%">
@@ -490,12 +495,6 @@ function ThreeDView() {
             </Group>
           </Stack>
         </AdminModal>
-      )}
-      {create && (
-        <ResourceFormModal resource={create.resource} opened onClose={() => setCreate(null)} overrides={{ unitId: create.unitId }} />
-      )}
-      {editUnitId && editUnit.data && (
-        <ResourceFormModal resource="units" opened onClose={() => setEditUnitId(null)} row={editUnit.data} />
       )}
     </Stack>
   );

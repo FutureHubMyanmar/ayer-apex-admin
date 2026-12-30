@@ -1,14 +1,14 @@
 import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { clientIp, handle, HttpError, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 import { evChargingBillSchema } from "@/lib/server/ev-charging-schema";
 
 export const dynamic = "force-dynamic";
 
 export const GET = handle(async (_request: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("billing");
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "You do not have permission to access this resource");
   const bill = await prisma.evChargingBill.findUnique({ where: { id: params.id }, select: { id: true, chargingNo: true, resident: true, vehicleNo: true, chargerNo: true, startTime: true, endTime: true, energy: true, amount: true, paymentMethod: true, status: true } });
   if (!bill) throw new HttpError(404, "EV charging record not found");
@@ -16,7 +16,7 @@ export const GET = handle(async (_request: Request, { params }: { params: { id: 
 });
 
 export const PATCH = handle(async (request: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("billing");
   assertPageAction(session, "ev-charging", "edit");
   if (!session.user.permissions?.includes("billing")) throw new HttpError(403, "You do not have permission to access this resource");
   const input = evChargingBillSchema.parse(await request.json());

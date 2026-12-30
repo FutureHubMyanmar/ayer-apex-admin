@@ -167,6 +167,7 @@ export const menuDashboards: Record<string, MenuDashboard> = {
     links: [
       { label: ["Electricity meter", "လျှပ်စစ်မီတာ"], href: "/dashboard/master-setting/electricity-meter" },
       { label: ["Booking Prices", "ဘွတ်ကင်ဈေးနှုန်းများ"], href: "/dashboard/master-setting/booking-prices" },
+      { label: ["Custom Columns", "စိတ်ကြိုက်ကော်လံများ"], href: "/dashboard/master-setting/custom-columns" },
     ],
     title: ["Master Setting Dashboard", "အခြေခံဆက်တင် ဒက်ရှ်ဘုတ်"],
     description: ["Reference-data coverage across property, staff, billing and services.", "အိမ်ခြံမြေ၊ ဝန်ထမ်း၊ ဘဏ္ဍာရေးနှင့် ဝန်ဆောင်မှု အခြေခံစာရင်းများ။"],

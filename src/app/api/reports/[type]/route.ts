@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 import type { Dayjs } from "dayjs";
 import { appDayjs as dayjs } from "@/lib/date-time";
 import { prisma } from "@/lib/prisma";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 import { getFormatCtx } from "@/lib/server/crud";
 import { money, num } from "@/lib/server/format";
 import { canReportServices } from "@/lib/service-permissions";
@@ -185,7 +185,7 @@ const occupancyScope = (session:Session) => Promise.all([reportModuleWhere("buil
 const REPORTS: Record<string, (session:Session) => Promise<Row[]>> = { occupancy, maintenance, payment, visitor };
 
 export const GET = handle(async (_req: Request, { params }: { params: { type: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("reports");
   if (params.type === "maintenance" && !canReportServices(session)) throw new HttpError(403, "Maintenance reporting permission required");
   const report = REPORTS[params.type];
   if (!Object.hasOwn(REPORTS,params.type)) throw new HttpError(404, `Unknown report "${params.type}"`);

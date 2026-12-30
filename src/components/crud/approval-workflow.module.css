@@ -1,0 +1,69 @@
+.tracker { container-type: inline-size; }
+.rounds { margin: 1rem 0 0; padding: 0; list-style: none; }
+.rounds li { display: grid; gap: .25rem; padding: .75rem .5rem; border-top: 1px solid var(--mantine-color-default-border); }
+.rounds strong { color: var(--ayer-accent); }
+.taskLink { color: var(--ayer-accent); font-weight: 600; text-decoration: underline; text-underline-offset: .18em; }
+.rounds span { color: var(--mantine-color-dimmed); font-size: .85rem; }
+.rounds p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.steps {
+  --marker-size: 2rem;
+  display: flex;
+  list-style: none;
+  padding: .75rem 0;
+  margin: 0;
+}
+.step {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+.step:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(50% + var(--marker-size) / 2);
+  top: calc(var(--marker-size) / 2 - 1px);
+  width: calc(100% - var(--marker-size));
+  height: 2px;
+  background: var(--mantine-color-default-border);
+}
+.step[data-reached="true"]::before { background: var(--ayer-accent); }
+.marker {
+  box-sizing: border-box;
+  width: var(--marker-size);
+  height: var(--marker-size);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--mantine-color-default-border);
+  border-radius: 50%;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.step[data-reached="true"] .marker {
+  color: var(--mantine-color-white);
+  background: var(--ayer-accent);
+  border-color: var(--ayer-accent);
+}
+.step[aria-current="step"] .marker { box-shadow: 0 0 0 4px var(--ayer-accent-tint); }
+.caption { padding-inline: .4rem; font-size: .875rem; overflow-wrap: anywhere; }
+.step[aria-current="step"] .caption { font-weight: 650; color: var(--ayer-accent); }
+.caption small { display: block; margin-top: .15rem; font-size: .75rem; font-weight: 500; }
+@container (max-width: 32rem) {
+  .steps { flex-direction: column; padding: .25rem; }
+  .step { flex-direction: row; gap: 1rem; text-align: start; min-height: var(--marker-size); }
+  .step + .step { padding-top: 1.25rem; }
+  .step:not(:first-child)::before {
+    inset-inline-start: calc(var(--marker-size) / 2 - 1px);
+    inset-inline-end: auto;
+    top: 0;
+    width: 2px;
+    height: 1.25rem;
+  }
+  .marker { flex-shrink: 0; }
+  .caption { padding: 0; }
+}

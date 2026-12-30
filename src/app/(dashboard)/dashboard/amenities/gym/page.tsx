@@ -9,7 +9,7 @@ import { ListDateFields, useListDateRange } from "@/components/crud/list-date-ra
 
 import { ListFilterPanel } from "@/components/crud/list-filter-panel";
 import { ResourceListPanel } from "@/components/crud/resource-list-panel";
-import { useMenuMetadata, useMenuPage } from "@/lib/client/menu-page";
+import { useMenuMetadata, useBookingPage } from "@/lib/client/menu-page";
 import { useCrud } from "@/components/crud/use-crud";
 import { BookingFromLink } from "@/components/crud/booking-from-link";
 import { useState } from "react";
@@ -63,10 +63,10 @@ export default function GymBookingPage() {
 
   const unitNumbers = Array.from(new Set(mockData.map(e => e.unit)));
 
-  const pageData = useMenuPage("gym-bookings", {
+  const pageData = useBookingPage("gym-bookings", {
     page: activePage, search: searchQuery, sort: sortConfig, start: dateRange.startDate, end: dateRange.endDate,
     filters: { unit: unitFilter, status: statusFilter },
-  });
+  }, setPage);
   const sortedData = pageData.rows;
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useParams } from "next/navigation";
 import { IconUserCog, IconClipboardList } from "@tabler/icons-react";
 import { DetailPanels, TaskRecords } from "@/components/admin-ui/detail-panels";
@@ -12,9 +13,9 @@ import { useResourceItem } from "@/lib/client/use-resource";
 
 export default function TechnicianDetail() {
   const { id } = useParams<{ id: string }>();
-  const { data: technician, isLoading } = useResourceItem("technicians", id);
+  const { data: technician, isLoading, error, refetch } = useResourceItem("technicians", id);
   if (isLoading) return <DetailLoader />;
-  if (!technician) return <p role="alert">Technician unavailable.</p>;
+  if (!technician) return <RecordLoadPanel label="Technician" list="/dashboard/maintenance/technician" error={error} retry={() => void refetch()} />;
   const filters = { technicianId: id };
   return <VisitorDetailLayout>
     <DetailPanels title="Technician Details" subtitle={technician.code + " · " + technician.name}

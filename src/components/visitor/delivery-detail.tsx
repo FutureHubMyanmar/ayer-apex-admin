@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ActionIcon, Button } from "@mantine/core";
@@ -13,7 +14,6 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { deliveryTimeline, type DeliveryEvent } from "@/lib/admin-ui/delivery-detail";
 import { hostUnitDetailHref } from "@/lib/admin-ui/visitor-registration-columns";
 import { detailText } from "@/lib/admin-ui/visitor-pass-detail";
-import { ApiError } from "@/lib/client/api";
 import { useResourceItem, useResourceMutations } from "@/lib/client/use-resource";
 import { appDayjs } from "@/lib/date-time";
 import styles from "@/app/(dashboard)/dashboard/visitors/registration/[id]/visitor-pass-detail.module.css";
@@ -82,11 +82,7 @@ export function DeliveryDetail({ id }: { id: string }) {
   const pageRef = useRef<HTMLDivElement>(null);
 
   if (isLoading) return <div className={styles.page}><p className={styles.message} role="status">{t.loading}</p></div>;
-  if (!item) return <div className={styles.page}><div className={styles.empty} role="alert">
-    <p>{error instanceof ApiError && error.status === 404 ? t.notFound : t.loadFailed}</p>
-    {!(error instanceof ApiError && error.status === 404) && <Button variant="default" onClick={() => void refetch()}>{t.retry}</Button>}
-    <Button component={Link} href="/dashboard/visitors/delivery" variant="subtle" color="red">{t.back}</Button>
-  </div></div>;
+  if (!item) return <RecordLoadPanel label="Delivery" list="/dashboard/visitors/delivery" error={error} retry={() => void refetch()} />;
 
   const code = detailText(item.code);
   const company = detailText(item.company);

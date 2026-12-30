@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordLoadPanel } from "@/components/crud/record-load-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ export function FamilyMemberDetail() {
   const resident = useResourceItem("residents", residentId);
   const { remove } = useResourceMutations("family-members");
   if (member.isLoading) return <DetailLoader />;
-  if (!item) return <div role="alert">Family member could not be loaded. <Button variant="subtle" onClick={() => void member.refetch()}>Try again</Button> <Button component={Link} href="/dashboard/residents/family" variant="subtle">Back to family members</Button></div>;
+  if (!item) return <RecordLoadPanel label="Family Member" list="/dashboard/residents/family" error={member.error} retry={() => void member.refetch()} />;
 
   const residentHref = residentId ? `/dashboard/residents/directory/${encodeURIComponent(residentId)}` : undefined;
   const unitHref = unitId ? `/dashboard/units/${encodeURIComponent(unitId)}` : undefined;

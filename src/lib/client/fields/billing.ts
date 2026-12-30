@@ -100,6 +100,8 @@ export const billingForms: Record<string, ResourceForm> = {
       { name: "utilityBillId", label: "Utility Bill", type: "relation", resource: "utility-bills" },
       { name: "residentId", label: "Resident (defaults to invoice's)", type: "relation", resource: "residents" },
       { name: "amount", label: "Amount", type: "money", required: true },
+      { name: "paymentTypeId", label: "Payment Type", type: "masterType" },
+      { name: "customValues", label: "Custom fields", type: "customValues", span: 12 },
       { name: "paymentMethodId", label: "Payment Method", type: "relation", resource: "payment-methods" },
       { name: "date", label: "Payment Date", type: "date", required: true },
       { name: "reference", label: "Reference / Transaction No.", type: "text" },
@@ -126,7 +128,7 @@ export const billingForms: Record<string, ResourceForm> = {
       { name: "vendor", label: "Vendor", type: "text" },
       { name: "amount", label: "Amount", type: "money", required: true },
       { name: "date", label: "Date", type: "date", required: true },
-      { name: "status", label: "Status", type: "select", options: ["Pending", "Paid", "Cancelled"], default: "Pending" },
+      { name: "status", label: "Status", type: "select", options: ["Pending", "Approved", "Paid", "Cancelled"], default: "Pending" },
     ],
   },
   "financial-reports": {

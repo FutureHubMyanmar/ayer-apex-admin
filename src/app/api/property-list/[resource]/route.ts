@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertCan, getResource } from "@/lib/server/crud";
-import { handle, HttpError, requireSession } from "@/lib/server/session";
+import { handle, HttpError, requireModuleSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +57,7 @@ const lists = {
 };
 
 export const GET = handle(async (request: Request, { params }: { params: { resource: string } }) => {
-  const session = await requireSession();
+  const session = await requireModuleSession("property");
   const { resource } = params;
   if (!Object.hasOwn(lists, resource)) throw new HttpError(404, "Unknown property list");
   const def = getResource(resource);

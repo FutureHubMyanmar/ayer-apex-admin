@@ -56,7 +56,7 @@ export function TaskEditor({ request, task, followUp, standalone, onClose, onSav
   if (unavailable.length) staffData.push({ group: mm ? "တာဝန်ပေးထားပြီးသူများ" : "Previously assigned", items: unavailable.map(person => ({ value: person.id, label: person.name })) });
 
   const departments = [...new Set([draft.department, ...staff.map(person => person.department?.trim())].filter((department): department is string => !!department))].sort();
-  const approved = requests.rows.filter(row => row.approvedAt && !["Completed", "Cancelled"].includes(row.status));
+  const approved = requests.rows.filter(row => (row.category === "VIP-Visitor" || row.approvedAt) && !["Completed", "Cancelled"].includes(row.status));
   const requestLabel = request?.code ?? task?.requestCode ?? linkedRequestId;
   const busy = create.isPending || update.isPending;
   const technicianWithoutMobile = options.data?.technicians.find(person => person.id === draft.technicianId)?.mobileEnabled === false;

@@ -65,6 +65,8 @@
 }
 .moduleLabel { display: none; }
 .railExpanded .moduleLabel { display: inline; }
+.railExpanded .moduleLink, .mobileDrawer .moduleLink { column-gap: 0; }
+.railExpanded .moduleLabel, .mobileDrawer .moduleLabel { margin-inline-start: 12px; }
 .moduleNav > div, .mobileDrawer > * { flex-shrink: 0; }
 button.moduleLink { width: 100%; min-height: 40px; height: auto; padding-block: 8px; }
 .moduleLabel { overflow-wrap: anywhere; white-space: normal; }

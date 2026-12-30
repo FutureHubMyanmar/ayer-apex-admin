@@ -3,6 +3,8 @@ import type { ResourceForm } from "./types";
 const COLORS = ["blue", "teal", "green", "cyan", "indigo", "violet", "orange", "red", "pink", "gray"];
 const ACTIVE = ["Active", "Inactive"];
 
+const customFields: ResourceForm["fields"][number] = { name: "customFields", label: "Custom text fields (press Enter after each label)", type: "taglist", span: 12 };
+
 export const propertyForms: Record<string, ResourceForm> = {
   buildings: {
     title: "Building",
@@ -78,6 +80,7 @@ export const propertyForms: Record<string, ResourceForm> = {
       { name: "price", label: "Base Price", type: "money", default: 0 },
       { name: "color", label: "Color", type: "select", options: COLORS, default: "blue" },
       { name: "isServiceApartment", label: "Service Apartment", description: "Developer-managed short or long stays.", type: "switch", default: false, span: 12 },
+      customFields,
       { name: "isOffice", label: "Office", description: "Commercial tenancy with monthly or yearly contracts.", type: "switch", default: false, span: 12 },
     ],
   },
@@ -92,6 +95,7 @@ export const propertyForms: Record<string, ResourceForm> = {
       { name: "type", label: "Type", type: "select", options: ["Bank Transfer", "Mobile Wallet", "Cash", "Card"], required: true },
       { name: "account", label: "Account Number", type: "text" },
       { name: "status", label: "Status", type: "select", options: ACTIVE, default: "Active" },
+      customFields,
       { name: "logo", label: "Logo URL", type: "text", span: 12 },
     ],
   },
@@ -99,6 +103,7 @@ export const propertyForms: Record<string, ResourceForm> = {
     title: "Utility Bill Type",
     fields: [
       { name: "name", label: "Name", type: "text", required: true },
+      customFields,
       { name: "unit", label: "Measurement Unit", type: "text", placeholder: "kWh" },
       { name: "rate", label: "Rate per Unit", type: "money", default: 0 },
       { name: "status", label: "Status", type: "select", options: ACTIVE, default: "Active" },
@@ -108,6 +113,7 @@ export const propertyForms: Record<string, ResourceForm> = {
   "request-types": {
     title: "Request Type",
     fields: [
+      customFields,
       { name: "name", label: "Name", type: "text", required: true },
       { name: "category", label: "Category", type: "select", options: ["Maintenance", "Service", "Complaint", "Administrative"], default: "Maintenance" },
       { name: "status", label: "Status", type: "select", options: ACTIVE, default: "Active" },
@@ -120,6 +126,7 @@ function lookup(title: string): ResourceForm {
   return {
     title,
     fields: [
+      customFields,
       { name: "name", label: "Name", type: "text", required: true },
       { name: "status", label: "Status", type: "select", options: ACTIVE, default: "Active" },
       { name: "description", label: "Description", type: "textarea", span: 12 },

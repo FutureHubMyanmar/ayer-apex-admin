@@ -23,7 +23,7 @@ import { StatisticCards } from "@/components/admin-ui/statistic-cards";
 import { PageHeading } from "@/components/admin-ui/page-heading";
 import { useTableColumnVisibility } from "@/components/admin-ui/use-table-column-visibility";
 import { useCrud } from "@/components/crud/use-crud";
-import { ReactivatePassModal, type ReactivatePassValidity } from "@/components/visitor/reactivate-pass-modal";
+import { useRouter } from "next/navigation";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { VisitorPassQrModal } from "@/components/visitor/visitor-pass-qr-modal";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -128,7 +128,7 @@ export function VisitorRegistration({ initialStatus }: { initialStatus: "Active"
   const [page, setPage] = useState(1);
   const dateRange = useListDateRange(setPage);
   const [qrRow, setQrRow] = useState<ResourceRow | null>(null);
-  const [reactivating, setReactivating] = useState(false);
+  const router = useRouter();
   const [deleteRow, setDeleteRow] = useState<ResourceRow | null>(null);
   const deletingRef = useRef(false);
   const pageSize = DEFAULT_PAGE_SIZE;
@@ -169,12 +169,8 @@ export function VisitorRegistration({ initialStatus }: { initialStatus: "Active"
         notifications.show({ color: "red", message: error instanceof Error ? error.message : t.reactivateFailed });
       });
     } else {
-      setReactivating(true);
+      router.push("/dashboard/visitors/registration/" + encodeURIComponent(qrRow.id) + "?action=reactivate");
     }
-  };
-  const submitQrReactivation = async (validity: ReactivatePassValidity) => {
-    if (!qrRow) throw new Error(t.reactivateFailed);
-    await saveQrPass(qrRow.id, { status: "Active", ...validity });
   };
   const closeDelete = () => {
     if (!deletingRef.current) setDeleteRow(null);
@@ -323,10 +319,8 @@ export function VisitorRegistration({ initialStatus }: { initialStatus: "Active"
         pagination={{ page: currentPage, pageSize, totalPages, onChange: setPage, label: t.pagination, previousLabel: t.previousPage, nextLabel: t.nextPage, pageLabel: t.pageNumber }} />
     </section></ExportSelectionProvider>
 
-    <VisitorPassQrModal opened={!!qrRow && !reactivating} onClose={() => setQrRow(null)} pass={qrRow}
+    <VisitorPassQrModal opened={!!qrRow} onClose={() => setQrRow(null)} pass={qrRow}
       onReactivate={reactivateQrPass} reactivating={update.isPending} />
-    <ReactivatePassModal opened={reactivating} onClose={() => setReactivating(false)} pass={qrRow}
-      onReactivate={submitQrReactivation} loading={update.isPending} />
     <ConfirmDeleteModal opened={!!deleteRow} onClose={closeDelete} onConfirm={() => void confirmDelete()}
       title={t.deleteTitle} subtitle={t.deleteSubtitle} message={t.deleteMessage} warning={t.deleteWarning}
       recordCode={detailText(deleteRow?.code)} recordName={detailText(deleteRow?.visitor)}

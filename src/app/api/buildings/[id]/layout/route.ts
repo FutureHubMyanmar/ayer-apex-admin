@@ -3,7 +3,7 @@ import { assertPageAction } from "@/lib/server/page-action-access";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { clientIp, handle, HttpError, MANAGER_ROLES, requireSession } from "@/lib/server/session";
+import { clientIp, handle, HttpError, MANAGER_ROLES, requireModuleSession } from "@/lib/server/session";
 import { writeAccessLog } from "@/lib/server/access-log";
 
 const cell = z.number().min(0).max(200);
@@ -25,7 +25,7 @@ const schema = z.object({
 
 /** Saves the floor-plan editor: grid size, storey height and every unit's cell position. */
 export const PUT = handle(async (req: Request, { params }: { params: { id: string } }) => {
-  const session = await requireSession(MANAGER_ROLES);
+  const session = await requireModuleSession("property", MANAGER_ROLES);
   assertPageAction(session, "building-layout", "edit");
   const input = schema.parse(await req.json());
 
