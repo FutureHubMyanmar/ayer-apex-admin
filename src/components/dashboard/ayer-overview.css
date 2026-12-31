@@ -1,0 +1,100 @@
+/* Surfaces and elevation from the Ayer Apex overview design. */
+[data-ayer-overview] {
+  --apex-face: linear-gradient(147deg, #fff, #fbfafc 26%, #eeedf1);
+  --apex-hot: linear-gradient(150deg, #df544d, #bc2e38 47%, #941c32);
+  --apex-edge: #ffffffeb;
+  --apex-rise: -4px -4px 10px #ffffffdb, 3px 7px 13px #30283929, inset 1px 1px 2px white;
+  --apex-inset: inset 2px 3px 5px #3c364522, inset -2px -2px 4px white;
+  --apex-gap: clamp(12px, 1.2vw, 20px);
+  --apex-radius: clamp(15px, 1.4vw, 21px);
+  --apex-button-shadow: 1px 3px 6px #39283624, inset 0 1px 1px #ffffff52;
+  --apex-canvas: radial-gradient(ellipse at 97% 0%, #f2dadd, transparent 32%), linear-gradient(142deg, #f0eff2, #e9e9ed 65%, #eeedf1);
+}
+[data-mantine-color-scheme="dark"] [data-ayer-overview] {
+  --apex-face: linear-gradient(147deg, #37323a, #252329);
+  --apex-edge: #4b434d;
+  --apex-rise: 2px 5px 12px #100c1480, inset 0 1px 1px #ffffff12;
+  --apex-inset: inset 2px 3px 5px #120d1680;
+  --apex-canvas: radial-gradient(ellipse at 97% 0%, #482b34, transparent 32%), #211f24;
+}
+[data-ayer-overview] main[data-dashboard-main] {
+  background: var(--apex-canvas);
+  padding-block: var(--dashboard-page-padding);
+  padding-inline: max(var(--dashboard-page-padding), calc((100% - 1800px) / 2));
+}
+[data-ayer-overview] > aside,
+[data-ayer-overview] > div > header { background: var(--apex-face); }
+[data-ayer-overview] nav :is([data-active="current"], [data-active="parent"], a[aria-current="page"]) {
+  background: var(--apex-hot);
+  color: white;
+  border-radius: 14px;
+  box-shadow: 1px 4px 9px #83172838;
+}
+[data-ayer-overview] main :is([data-overview-card], [data-dashboard-panel], [data-dashboard-filters], [data-operation-cards] > a, .mantine-Card-root, .mantine-Paper-root, .dashboard-filter-panel) {
+  border: 1px solid var(--apex-edge);
+  border-radius: var(--apex-radius);
+  background: var(--apex-face);
+  box-shadow: var(--apex-rise);
+}
+[data-ayer-overview] main [data-dashboard-panel] { padding: clamp(14px, 1.4vw, 22px); }
+[data-ayer-overview] main :is(.mantine-Button-root, .mantine-ActionIcon-root, [data-panel-action], [role="alert"] button) {
+  border-radius: 12px;
+  box-shadow: var(--apex-button-shadow);
+}
+[data-ayer-overview] main :is(.mantine-Button-root, .mantine-ActionIcon-root):where([data-variant="default"], [data-variant="subtle"], [data-variant="light"], [data-variant="outline"]),
+[data-ayer-overview] main :is([data-panel-action], [role="alert"] button) {
+  background: var(--apex-face);
+  border: 1px solid var(--apex-edge);
+  color: light-dark(#98243a, #ffa5b2);
+}
+[data-ayer-overview] main [data-panel-action] { padding: 5px 10px; }
+[data-ayer-overview] main :is(.mantine-Button-root[data-variant="filled"], button[aria-pressed="true"]):not(:disabled, [data-disabled]) {
+  background: var(--apex-hot);
+  color: white;
+}
+[data-ayer-overview] main :is(button, [data-panel-action], .mantine-Button-root):focus-visible {
+  outline: 2px solid var(--ayer-accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  [data-ayer-overview] main :is(.mantine-Button-root, .mantine-ActionIcon-root, [data-panel-action], [role="alert"] button):hover:not(:disabled, [data-disabled], [data-loading]) {
+    border-color: var(--ayer-accent);
+    box-shadow: var(--apex-inset);
+  }
+}
+[data-ayer-overview] main [data-count]:not(:has(> [data-overview-card]:is(:hover, :focus-visible))) > [data-overview-card]:first-child,
+[data-ayer-overview] main [data-overview-card]:hover,
+[data-ayer-overview] main [data-count]:not(:has(> [data-overview-card]:hover)) > [data-overview-card]:focus-visible,
+[data-ayer-overview] main [data-operation-cards] > a:is(:hover, :focus-visible) {
+  background: #bf3440 url("/dashboard-card-wave.svg") center / 100% 100% no-repeat;
+  color: white;
+  box-shadow: 2px 6px 11px #83172842, inset 1px 1px 2px #ffa59d;
+
+  & :is(span, strong, svg, b, small) { color: white; }
+  & :is([data-icon-color], [data-statistic-value] + span),
+  &[data-overview-card] > svg + span > span:first-child,
+  &[data-overview-card] > span:first-child > span:first-child,
+  &[href] > div > :is(span:has(svg), small) { background: #77182d55; }
+}
+[data-ayer-overview] main [data-export-button]:not(:disabled) {
+  box-shadow: 2px 6px 11px #83172842, inset 1px 1px 2px #ffa59d;
+}
+[data-ayer-overview] main [data-dashboard-filters] .mantine-Input-input {
+  border-radius: 12px;
+  box-shadow: var(--apex-inset);
+}
+[data-ayer-overview] main [data-operation-cards] {
+  gap: 12px;
+  overflow: visible;
+  border: 0;
+}
+[data-ayer-overview] main [data-occupancy-ring] { box-shadow: var(--apex-rise); }
+[data-ayer-overview] main [data-occupancy-ring] > div { box-shadow: var(--apex-inset); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-ayer-overview] main :is(a[data-overview-card], [data-operation-cards] > a) {
+    transition: transform 150ms ease;
+  }
+  [data-ayer-overview] main :is(a[data-overview-card], [data-operation-cards] > a):hover {
+    transform: translateY(-2px);
+  }
+}

@@ -97,7 +97,7 @@ export function OverviewFilters(props: Props) {
     });
   }
 
-  return <div className={s.filters}>
+  return <div className={s.filters} data-dashboard-filters>
     <div className={s.dates}>
       <IconCalendarEvent aria-hidden />
       <Select className={`${s.select} ${s.period}`}

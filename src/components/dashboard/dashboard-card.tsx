@@ -17,7 +17,7 @@ export function DashboardCardHeader({ title, href, linkLabel = "View details", a
     <Heading className="dashboard-heading">{title}</Heading>
     {(action || href) && <div className={styles.actions}>
       {action}
-      {href && <Link href={href} prefetch={false} className={styles.link} aria-label={`${linkLabel} · ${title}`}>
+      {href && <Link href={href} prefetch={false} className={styles.link} data-panel-action aria-label={`${linkLabel} · ${title}`}>
         {linkLabel}<IconChevronRight size={14} aria-hidden />
       </Link>}
     </div>}
@@ -41,7 +41,7 @@ export function DashboardCard({ title, href, linkLabel, action, children, classN
   headerLive?: "polite" | "assertive" | "off";
 }) {
   const Element = as;
-  return <Element id={id} tabIndex={tabIndex} className={[styles.card, className].filter(Boolean).join(" ")} aria-label={!showHeader ? title : undefined} data-compact={compact || undefined}>
+  return <Element data-dashboard-panel id={id} tabIndex={tabIndex} className={[styles.card, className].filter(Boolean).join(" ")} aria-label={!showHeader ? title : undefined} data-compact={compact || undefined}>
     {showHeader && <DashboardCardHeader title={title} href={href} linkLabel={linkLabel} action={action} className={headerClassName} headingLevel={headingLevel} live={headerLive} />}
     {children}
   </Element>;

@@ -189,7 +189,7 @@ function Report({ data: d, scope, mm, language }: { data: ExecutiveData; scope: 
         <Occupancy data={d}/></DashboardCard>
     </div>
     <section className={s.liveSection}><div className={s.liveTitle}>{heading(mm ? "လက်ရှိ လုပ်ငန်းအခြေအနေ" : "Live Operational Status")}<em>Site-wide · Updated every minute</em></div>
-      <div className={s.ops}>{operations.map(({ icon: Icon, label, value, note, path, warn }) => <Link prefetch={false} key={label} href={"/dashboard/"+path} data-warn={!!warn}>
+      <div className={s.ops} data-operation-cards>{operations.map(({ icon: Icon, label, value, note, path, warn }) => <Link prefetch={false} key={label} href={"/dashboard/"+path} data-warn={!!warn}>
         <div className={s.opsLabel}><span className={s.opsIcon}><Icon size={18} stroke={1.6}/></span><b>{label}</b></div>
         <div className={s.opsValue}><strong>{value}</strong><small>{note}</small></div>
       </Link>)}</div>
@@ -229,7 +229,7 @@ function Occupancy({ data: d }: { data: ExecutiveData }) {
     return { name, value, color, stop: color+" "+start+"% "+offset+"%" };
   });
   return <div className={s.breakdown}>
-    <div className={s.ring} style={{background: d.total ? "conic-gradient("+slices.map(r => r.stop).join(",")+")" : colors[1]}}>
+    <div className={s.ring} data-occupancy-ring style={{background: d.total ? "conic-gradient("+slices.map(r => r.stop).join(",")+")" : colors[1]}}>
       <div><strong>{percent(d.occupied,d.total)}</strong>Occupancy</div>
     </div>
     <div>{slices.map(r => <div className={s.key} key={r.name}>

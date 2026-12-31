@@ -1,4 +1,4 @@
-.page { composes: overview from "./overview-style.module.css"; width: 100%; min-width: 0; }
+.page { composes: overview layout from "./overview-style.module.css"; width: 100%; }
 .tableScroll { overflow-x: auto; }
 .directoryTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 14px; }
 .directoryTable th { padding: 10px 16px; border-block: 1px solid #e2e2e2; background: #f6f6f6; color: #5d5f5f; font-size: 12px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
@@ -14,7 +14,7 @@
 .directoryFooter { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 9px 16px; border-top: 1px solid #eaecf0; flex-wrap: wrap; }
 .directoryFooter :global(.mantine-Text-root) { font-size: 13px; color: #667085; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.hero:global(.mantine-Paper-root) { padding: 0 !important; color: #1a1c1c; background: transparent; border: 0; box-shadow: none; }
+.hero { color: var(--overview-ink); }
 
 .page .heroDescription { color: var(--overview-muted); font: 400 14px/20px var(--ayer-ui-font); }
 .reportPanel { height: 100%; }

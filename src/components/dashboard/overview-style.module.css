@@ -1,3 +1,9 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--apex-gap, 12px);
+  min-width: 0;
+}
 .overview {
   --overview-ink: light-dark(#1a1c1c,#f5f5f6);
   --overview-muted: light-dark(#5d5f5f,#c0c3c8);
@@ -5,7 +11,7 @@
   --overview-surface: light-dark(#fff,#252527);
   --overview-shadow: 0 1px 2px #0000000d;
   --overview-padding: 12px 16px;
-  --overview-gap: 12px;
+  --overview-gap: var(--apex-gap, 12px);
   color: var(--overview-ink);
   font: 400 14px/20px var(--ayer-ui-font);
   font-variant-numeric: tabular-nums;

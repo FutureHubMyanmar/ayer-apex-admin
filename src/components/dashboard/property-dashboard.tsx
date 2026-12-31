@@ -38,24 +38,37 @@ function download(d: Data, scope: Scope, format: ExportFormat) {
   ],scope.end,"property");
 }
 
+function TowerTree({ x, scale }: { x: number; scale: number }) {
+  return <g transform={`translate(${x} 154) scale(${scale})`}>
+    <path d="M0 -8 C-15 -8 -11 -29 -3 -27 C1 -36 13 -23 9 -17 Q14 -7 0 -8Z" fill="#f1d3ce" stroke="#bc8985"/>
+    <path d="M0 0V-23M0 -15l-5 -5M0 -12l6 -5" fill="none" stroke="#986767"/></g>;
+}
+
 function TowerDrawing({ occupied, total }: { occupied: number; total: number }) {
-  const height = total ? 126*occupied/total : 0;
-  return <svg className={s.drawing} viewBox="0 0 136 178" aria-hidden="true" stroke="currentColor" strokeWidth=".85" strokeLinejoin="round" fill="none">
-    <path fill="#d5c1bc" stroke="none" d="M2 174Q7 168 30 169H108Q132 168 134 174Z"/>
-    {[5,111].map(x => <g key={x} transform={"translate("+x+" 0)"}>
-      <path fill="#efc7cb" d="M9 166C-1 169 -2 159 3 157C1 151 8 146 11 151C18 149 20 156 17 158C24 164 15 169 9 166Z"/>
-      <path d="M10 174V155M6 159L10 163L15 158"/>
-    </g>)}
-    <path fill="#f7f4f2" d="M35 28V13L68 3L101 13V28M42 20V15L62 9V19M74 19V9L94 15V20"/>
-    <path fill="#fff" d="M29 173V24L65 16V153H71V16L107 24V173Z"/>
-    <path d="M68 3V153M30 29L65 22M107 29L71 22"/>
-    {[30,72].map(x => <g key={x}>
-      <rect x={x} y="30" width="34" height="126" fill="#efe7e5" stroke="none"/>
-      <rect x={x} y={156-height} width="34" height={height} fill="#c14362" stroke="none"/>
-      {Array.from({length:19},(_,i) => <path key={i} d={"M"+x+" "+(30+i*7)+"h34"} opacity=".73"/>)}
-      <path d={"M"+(x+17)+" 30v126"} opacity=".55"/>
-    </g>)}
-    <path d="M29 156H107V161H29ZM34 161V173M49 161V173M87 161V173M102 161V173M61 173V161H75V173M68 161V173M20 173H116"/>
+  const filled = total ? Math.round(20 * occupied / total) : 0;
+  return <svg className={s.drawing} viewBox="0 0 120 165" aria-hidden="true">
+    <ellipse cx="60" cy="155" rx="57" ry="3.8" fill="#63505b" opacity=".12"/>
+    <path d="M11 154H111M31 20V11L60 3l29 8v9" fill="#fffaf7" stroke="#9c8181"/>
+    <path d="M35 20V14L60 7.5l25 6.5v8" fill="#c0cdd1"/>
+    <path d="M24 138V20l36-9 36 9v118z" fill="#faf9f6" stroke="#97858a"/>
+    <path d="M60 11l36 9v118H60z" fill="#e5dfe0"/>
+    {Array.from({ length: 20 }, (_, i) => (
+      <g key={i} transform={`translate(0 ${132 - i * 5.65})`}>
+    <path d="M26 0h34v5.65H26z" fill={i < filled ? "#ad283c" : "#dde6e9"}/>
+    <path d="M60 0h34v5.65H60z" fill={i < filled ? "#842031" : "#bdcdd4"}/>
+    <path d="M27 1h32m2 0h32" stroke={i < filled ? "#d87772" : "#93a6b2"} strokeWidth=".65"/>
+    <path d="M24.5 4H60v1.65H24.5z" fill={i < filled ? "#c8494a" : "#fdfafa"}/>
+    <path d="M60 4h35.5v1.65H60z" fill={i < filled ? "#923044" : "#eae7e9"}/></g>
+    ))}
+    <path d="M37 26v111M49 26v111M71 26v111M83 26v111" stroke="#677787" strokeWidth=".65" opacity=".55"/>
+    <path d="M57 15l3-1v124h-3z" fill="#fff"/>
+    <path d="M60 14l3 1v123h-3z" fill="#c1b6b6"/>
+    <path d="M25 138h70v16H25z" fill="#f6f0ee" stroke="#a29192"/>
+    <path d="M30 142h60v12H30z" fill="#a4b6bc"/>
+    <path d="M40 142v12M49 142v12M71 142v12M80 142v12" stroke="#fff" strokeWidth="2.5"/>
+    <path d="M24 138h72" stroke="#a22435" strokeWidth="3"/>
+    <path d="M54 154v-11h12v11M51 142h18" fill="#615c66" stroke="#a22435"/>
+    <TowerTree x={15} scale={0.83} /><TowerTree x={105} scale={0.72} />
   </svg>;
 }
 

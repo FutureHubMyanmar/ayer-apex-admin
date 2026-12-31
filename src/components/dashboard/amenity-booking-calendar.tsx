@@ -86,7 +86,7 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
   const dayEvents = events.filter(event => event.date === selectedDay);
 
   return (
-    <Stack gap="md" className={`${styles.schedulePage} ${overview.overview} ${styles.booking}`}>
+    <div className={`${styles.schedulePage} ${overview.overview} ${overview.layout} ${styles.booking}`}>
       <header>
         <Title order={1} size="h2">{t.title}</Title>
         <p>{mm ? "ဘွတ်ကင် စတင်ရက်အလိုက် အသုံးပြုမှုနှင့် အချိန်ဇယား" : "Facility demand and bookings by scheduled start date"}</p>
@@ -139,6 +139,6 @@ export function AmenityBookingCalendar({ sources }: { sources: DashboardSource[]
         </Stack>
       </DashboardCard>
       </div>
-    </Stack>
+    </div>
   );
 }

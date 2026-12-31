@@ -9,7 +9,7 @@ import { useListFilters } from "@/components/crud/use-list-filters";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Alert, Badge, Box, Button, Center, Grid, Group, Paper, Progress, Select,
+  Alert, Badge, Box, Button, Center, Grid, Group, Progress, Select,
   Skeleton, Stack, Text, Title,
 } from "@mantine/core";
 import { IconChartBar, IconChartPie } from "@tabler/icons-react";
@@ -184,8 +184,8 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
   ];
 
   return (
-    <Stack gap="md" className={classes.page} aria-busy={busy}>
-      <Paper className={classes.hero} radius="lg" p={{ base: "lg", sm: "xl" }}>
+    <div className={classes.page} aria-busy={busy}>
+      <header className={classes.hero}>
         <Box maw={820}>
           <Title order={1} size="h2" mb="xs">{label(config.title)}</Title>
           <Text size="md" className={classes.heroDescription}>{label(config.description)}</Text>
@@ -193,7 +193,7 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
         {lastFetched > 0 && <Text size="xs" mt="lg" className={classes.heroDescription}>
           {t.updatedAt}: {dayjs(lastFetched).format("DD MMM YYYY, HH:mm")} MMT
         </Text>}
-      </Paper>
+      </header>
 
       {showElectricity && <ElectricityGauges language={lang} linkToRecords liveMeter />}
 
@@ -293,6 +293,6 @@ export function MenuDashboardView({ menu, config, sources, includeElectricity = 
         </Grid>
 
       </>}
-    </Stack>
+    </div>
   );
 }
