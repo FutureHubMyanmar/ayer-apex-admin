@@ -57,7 +57,7 @@
   font-weight: 600;
 }
 @media (hover: hover) {
-  .moduleLink:hover:not([data-active="current"], [aria-current="page"]),
+  .moduleLink:hover:not([data-active], [aria-current="page"]),
   .childLink:hover:not([aria-current="page"]) {
     background-color: var(--ayer-accent-tint);
     color: var(--ayer-accent);
