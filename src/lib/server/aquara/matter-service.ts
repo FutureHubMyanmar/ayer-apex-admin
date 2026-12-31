@@ -297,7 +297,7 @@ export async function executeMatterCommand(db: PrismaClient, input: CommandInput
     return prior;
   }
   verifyCapability(device);
-  if (!device.available) throw new HttpError(409, "Refresh devices to confirm the current state before sending a new command.");
+  if (!device.available) throw new HttpError(409, "Device offline. The server is checking the connection.");
   let claim;
   try {
     claim = await db.$transaction(async tx => {
@@ -308,7 +308,7 @@ export async function executeMatterCommand(db: PrismaClient, input: CommandInput
       checkResidentAccess(actor, current);
       if (current.hub.status !== "Active" || current.hub.nodeId !== device.hub.nodeId || activeHubActions.has(device.hubId)
         || current.uniqueId !== device.uniqueId || current.sourceName !== device.sourceName) throw new HttpError(409, "Hub setup changed. Refresh devices before trying again.");
-      if (!current.available) throw new HttpError(409, "Refresh devices to confirm the current state before sending a new command.");
+      if (!current.available) throw new HttpError(409, "Device offline. The server is checking the connection.");
       verifyCapability(current);
       if (requestKey) {
         const duplicate = await tx.aquaraCommandLog.findUnique({ where: { requestKey } });

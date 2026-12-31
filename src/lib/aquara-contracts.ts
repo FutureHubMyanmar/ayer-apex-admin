@@ -98,7 +98,6 @@ export function mobileControlType(device: {
   icon: string;
   cooling: unknown;
 }) {
-  if (!device.available) return null;
   if (device.icon === "scene") return device.supportsOnOff ? "scene" : null;
   const cooling = device.cooling as MatterCoolingView | null;
   if (cooling?.canSetMode || cooling?.setpoint) return "cooling";

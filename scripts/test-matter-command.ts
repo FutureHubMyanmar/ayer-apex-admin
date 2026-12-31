@@ -7,6 +7,54 @@ import { confirmSwitchState, matterCoolingRequest, matterOnOffRequest } from "..
 import { matterCoolingView, matterEndpoints } from "../src/lib/server/aquara/matter-inventory";
 import { parseMatterSetupCode } from "../src/lib/server/aquara/matter-setup-code";
 import { mobileControlLayout, mobileControlType, mobileDeviceName } from "../src/lib/aquara-contracts";
+import { reconnectHub, startMatterReconnectWorker } from "../src/lib/server/aquara/matter-reconnect";
+
+test("server startup schedules checks for existing enabled pairings without a page request", async () => {
+  const runtime = globalThis as typeof globalThis & { matterReconnectTimer?: NodeJS.Timeout };
+  let calls = 0;
+  const db = { aquaraHub: { findMany: async ({ where }: { where: unknown }) => {
+    calls++;
+    assert.deepEqual(where, { status: "Active", nodeId: { not: null }, commissionedAt: { not: null } });
+    return [];
+  } } } as unknown as PrismaClient;
+  try {
+    startMatterReconnectWorker(db);
+    startMatterReconnectWorker(db);
+    assert.equal(calls, 1);
+    assert.ok(runtime.matterReconnectTimer);
+  } finally {
+    clearInterval(runtime.matterReconnectTimer);
+    delete runtime.matterReconnectTimer;
+  }
+});
+
+test("offline, partial inventory and recovery keep room assignments and send no commands", async () => {
+  const hub = { id: "m3", nodeId: "101", commissionedAt: new Date(0) };
+  const assigned = { id: "tv", sourceName: "Remote", mobileRoom: "Bedroom", condoUnitId: "101",
+    uniqueId: "abc", endpointId: 4, available: true, reportedState: false, cooling: null, updatedAt: new Date(0) };
+  const devices = {
+    findMany: async () => [assigned],
+    updateMany: async ({ data }: { data: Record<string, unknown> }) => Object.assign(assigned, data),
+  };
+  const tx = { $queryRaw: async () => [], aquaraDevice: devices,
+    aquaraHub: { findFirst: async () => hub, update: async () => hub } };
+  const db = { aquaraDevice: devices, $transaction: async (fn: (client: typeof tx) => unknown) => fn(tx) } as unknown as PrismaClient;
+  assert.equal(await reconnectHub(db, hub, { endpoints: async () => { throw new Error("timeout"); } }), false);
+  assert.equal(assigned.available, false);
+  await reconnectHub(db, hub, { endpoints: async () => [] });
+  const remote = { endpointId: 4, name: "Remote", available: true, supportsOnOff: true, reportedState: true };
+  await reconnectHub(db, hub, { endpoints: async () => [{ ...remote, uniqueId: "replacement" }] });
+  assert.equal(assigned.available, false);
+  await reconnectHub(db, hub, { endpoints: async nodeId => {
+    assert.equal(nodeId, hub.nodeId);
+    return [{ ...remote, uniqueId: "abc" }];
+  } });
+  assert.equal(assigned.available, true);
+  assert.equal(assigned.reportedState, true);
+  assert.equal(assigned.condoUnitId, "101");
+  assert.equal(assigned.mobileRoom, "Bedroom");
+  assert.equal(assigned.sourceName, "Remote");
+});
 
 test("Switch confirmation waits for delayed reports and stops on a match", async () => {
   for (const desired of [true, false]) {
@@ -189,10 +237,10 @@ test("Mobile uses the rename until it is cleared", () => {
   assert.equal(mobileDeviceName("Channel 2", "Channel 2"), "Channel 2");
 });
 
-test("Mobile excludes offline and read-only endpoints while keeping actionable controls", () => {
+test("Mobile keeps assigned offline controls visible and excludes read-only endpoints", () => {
   const device = { icon: "lightbulb", available: true, supportsOnOff: false, cooling: null };
   assert.equal(mobileControlType(device), null);
-  assert.equal(mobileControlType({ ...device, supportsOnOff: true, available: false }), null);
+  assert.equal(mobileControlType({ ...device, supportsOnOff: true, available: false }), "on-off");
   assert.equal(mobileControlType({ ...device, supportsOnOff: true }), "on-off");
   assert.equal(mobileControlType({ ...device, icon: "scene" }), null);
   assert.equal(mobileControlType({ ...device, icon: "scene", supportsOnOff: true }), "scene");

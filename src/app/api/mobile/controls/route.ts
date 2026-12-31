@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = handle(async (request: Request) => {
   const unitId = requireUnit(await requireResident(request));
-  const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active", available: true, showOnMobile: true };
+  const visible = { ...exposedAquaraDevice, condoUnitId: unitId, status: "Active", showOnMobile: true };
   const params = new URL(request.url).searchParams;
   const page = mobilePageOptions(params);
   const hubId = params.get("hubId");

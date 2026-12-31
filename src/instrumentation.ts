@@ -4,6 +4,8 @@ export async function register() {
       import("./lib/server/booking-completion"), import("./lib/prisma"),
     ]);
     startBookingCompletionWorker(bookingDb);
+    const { startMatterReconnectWorker } = await import("./lib/server/aquara/matter-reconnect");
+    startMatterReconnectWorker(bookingDb);
     if (process.env.INTEGRATION_HIKCENTRAL_RESIDENT_ORG_ID) {
       const { startResidentDoorWorker } = await import("./lib/server/hikcentral/resident-door");
       const { prisma } = await import("./lib/prisma");

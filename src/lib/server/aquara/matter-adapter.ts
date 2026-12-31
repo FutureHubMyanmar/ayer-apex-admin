@@ -37,9 +37,10 @@ async function createRuntime() {
   });
   try {
     const authority = await node.env.load(protocol.FabricAuthority);
+    const restoredFabric = authority.fabrics.length > 0;
     const fabric = await authority.defaultFabric({ adminFabricLabel: "Sky Haven" });
     await node.start();
-    return { sdk, protocol, node, fabric, ...thermostat };
+    return { sdk, protocol, node, fabric, restoredFabric, ...thermostat };
   } catch (error) { await node.close(); throw error; }
 }
 
@@ -192,8 +193,14 @@ export const matterAdapter: MatterAdapter = {
     }
   },
   async endpoints(nodeId) {
-    const current = await readyPeer(nodeId);
-    return matterEndpoints(await readDeviceAttributes(current, matterInventoryClusters));
+    const current = await getRuntime();
+    const address = current.fabric.addressOf(current.sdk.NodeId(BigInt(nodeId)));
+    // A stored fabric can authenticate the saved node even after its peer cache is lost.
+    const peer = current.node.peers.get(address)
+      ?? (current.restoredFabric ? await current.node.peers.forAddress(address) : undefined);
+    if (!peer?.lifecycle.isCommissioned) throw new HttpError(409, "Matter pairing is unavailable. Check the controller's persistent storage.");
+    const ready = await readyPeer(nodeId);
+    return matterEndpoints(await readDeviceAttributes(ready, matterInventoryClusters));
   },
   async setCooling(nodeId, endpointId, uniqueId, command) {
     const current = await readyPeer(nodeId);

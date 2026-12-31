@@ -89,7 +89,7 @@ Authorization: Bearer <resident-token>
 3. Button စာသားကို `button.name` မှယူပါ။ `button.deviceId` နဲ့ အဲဒီ Hub ရဲ့ device ကိုတွဲပြီး state၊ cooling၊ command ကို device အပြည့်အစုံမှယူပါ။ `Meeting Room / TV / Menu` နဲ့ `Living Room / TV / Menu` တို့ကို ID နဲ့ ခွဲပါ။ ID မတွေ့တဲ့ button၊ အလွတ်ဖြစ်နေတဲ့ group နဲ့ room ကို ဖျောက်ပါ။
 4. အဟောင်းတွေအတွက် Hub အောက်မှာ `groups[]` ကိုလည်း ပို့ပါတယ်။ ဥပမာ `Meeting Room / TV` ဆိုတဲ့ group name နဲ့ အလားတူ `buttons[]` ပါပါတယ်။ **`rooms` ရှိရင် `groups` ကို ထပ်မပြပါနဲ့။** Server အဟောင်းမှာ `rooms` မပါရင်သာ `groups` ကိုသုံးပါ။
 5. ပြပြီးသား ID တွေကို မှတ်ပြီး ကျန်တဲ့ devices ကို **Other controls** အောက်မှာ တစ်ကြိမ်စီ ပြပါ။ Layout နှစ်မျိုးလုံး မပါရင် မူလ device စာရင်းကို ပြပါ။
-6. Refresh လုပ်ရင် စာရင်းအဟောင်းကို အစားထိုးပါ။ Resident၊ unit သို့မဟုတ် Hub ပြောင်းရင် အဟောင်းကို ရှင်းပါ။ Server က resident အတွက် ဖွင့်ထားပြီး အသုံးပြုနိုင်တဲ့ controls တွေကိုပဲ ပို့ပါတယ်။
+6. Controls မျက်နှာပြင်ဖွင့်ထားချိန်မှာ API ကို အချိန်ခြားပြီး ပြန်ဖတ်ပါ။ `available: false` ဖြစ်နေရင် ခလုတ်ကို offline လို့ပြပြီး နှိပ်လို့မရအောင်ထားပါ။ Resident၊ unit သို့မဟုတ် Hub ပြောင်းရင် အဟောင်းကို ရှင်းပါ။
 
 ## Button နှိပ်သောအခါ
 
@@ -137,4 +137,4 @@ Content-Type: application/json
 - Backend မှာ `20261218010000_aquara_mobile_group` နဲ့ `20261218120000_aquara_mobile_room` migration နှစ်ခုလုံး ရှိရပါမယ်။
 - Meeting Room မှာ TV နဲ့ Aircon သီးခြားပေါ်ပြီး Living Room ရဲ့ TV နဲ့ မရောကြောင်း စစ်ပါ။ Menu နှိပ်ရင် နမူနာအရ သက်ဆိုင်ရာ `d1` သို့မဟုတ် `d3` ကိုသာ ပို့ရပါမယ်။
 - အခန်းမသတ်မှတ်ထားတဲ့ group၊ group မရှိတဲ့ device၊ အဟောင်း API နဲ့ pagination တို့မှာ control မပျောက်၊ မထပ်ကြောင်း စစ်ပါ။
-- Assign၊ Ungroup၊ Rename ပြီး refresh လုပ်ပါ။ တခြား unit ရဲ့ controls၊ offline နဲ့ disabled controls တွေ မပေါ်ရပါ။
+- Assign၊ Ungroup၊ Rename ပြီး refresh လုပ်ပါ။ တခြား unit ရဲ့ controls နဲ့ disabled controls တွေ မပေါ်ရပါ။ Offline controls တွေကို မူလအခန်းမှာ ဆက်ပြပြီး `available: false` ဖြစ်နေချိန် ခလုတ်ပိတ်ထားပါ။

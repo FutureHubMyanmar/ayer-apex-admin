@@ -1,0 +1,1450 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./qa-vip-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// System
+// ---------------------------------------------------------------------------
+
+/// Per-prefix sequence used to generate human readable codes (INV-2024-0001 ...)
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/// Key/value settings (company profile, condo info, currency & tax, notifications)
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model EvChargingBill {
+  id            String    @id @default(cuid())
+  chargingNo    String    @unique
+  resident      Boolean
+  vehicleNo     String
+  chargerNo     String
+  startTime     DateTime
+  endTime       DateTime?
+  energy        Decimal   @db.Decimal(14, 3)
+  amount        Decimal   @db.Decimal(14, 2)
+  paymentMethod String?
+  status        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model StoredFile {
+  id                  String     @id @default(cuid())
+  name                String
+  mimeType            String
+  size                Int
+  data                Bytes
+  isUnitInteriorModel Boolean    @default(false)
+  createdAt           DateTime   @default(now())
+  documents           Document[]
+  buildings           Building[]
+  panoramas           Panorama[]
+  payments            Payment[]
+  unitInteriors       Unit[]
+}
+
+// ---------------------------------------------------------------------------
+// Users & access
+// ---------------------------------------------------------------------------
+
+model Role {
+  hiddenSidebar String[]   @default([])
+  profileKind   String     @default("Automatic")
+  id            String     @id @default(cuid())
+  code          String     @unique
+  name          String     @unique
+  description   String?
+  permissions   Json       @default("[]")
+  status        String     @default("Active")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  users         User[]
+  employees     Staff[]
+  residents     Resident[]
+}
+
+model User {
+  invoiceEmails         InvoiceEmailDelivery[]
+  visitorApprovalEmails VisitorApprovalEmailDelivery[]
+  visitorEmails         VisitorEmailDelivery[]
+  bookingEmails         BookingEmailDelivery[]
+  requestEmails         RequestEmailDelivery[]
+  id                    String                         @id @default(cuid())
+  code                  String                         @unique
+  email                 String                         @unique
+  name                  String
+  password              String
+  roleId                String?
+  role                  Role?                          @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  status                String                         @default("Active")
+  lastLogin             DateTime?
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
+  resident              Resident?
+  staff                 Staff?
+  notifications         Notification[]
+}
+
+model AccessLog {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userName  String
+  action    String
+  ipAddress String?
+  status    String   @default("Success")
+  timestamp DateTime @default(now())
+
+  @@index([timestamp])
+}
+
+// ---------------------------------------------------------------------------
+// Master settings (lookups)
+// ---------------------------------------------------------------------------
+
+model CustomColumn {
+  field String @id
+  name  String @unique
+  type  String
+}
+
+model UnitType {
+  customFields       String[] @default([])
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  name               String   @unique
+  size               Float?
+  rooms              Int      @default(1)
+  price              Decimal  @default(0) @db.Decimal(14, 2)
+  color              String   @default("blue")
+  isServiceApartment Boolean  @default(false)
+  isOffice           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  units              Unit[]
+}
+
+model ResidentType {
+  customFields String[]   @default([])
+  id           String     @id @default(cuid())
+  code         String     @unique
+  name         String     @unique
+  description  String?
+  status       String     @default("Active")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  residents    Resident[]
+}
+
+model StaffType {
+  customFields String[] @default([])
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String   @unique
+  description  String?
+  status       String   @default("Active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  staff        Staff[]
+}
+
+model DocumentType {
+  customFields String[]   @default([])
+  id           String     @id @default(cuid())
+  code         String     @unique
+  name         String     @unique
+  description  String?
+  status       String     @default("Active")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  documents    Document[]
+}
+
+model PaymentMethod {
+  customFields String[]  @default([])
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String
+  type         String
+  account      String?
+  logo         String?
+  status       String    @default("Active")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  payments     Payment[]
+}
+
+model PaymentType {
+  customFields String[]  @default([])
+  records      Payment[]
+  id           String    @id @default(cuid())
+  code         String    @unique
+  name         String    @unique
+  description  String?
+  status       String    @default("Active")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model UtilityBillType {
+  customFields String[]      @default([])
+  id           String        @id @default(cuid())
+  code         String        @unique
+  name         String        @unique
+  description  String?
+  unit         String?
+  rate         Decimal       @default(0) @db.Decimal(14, 2)
+  status       String        @default("Active")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  bills        UtilityBill[]
+}
+
+model RequestType {
+  customFields String[]             @default([])
+  records      MaintenanceRequest[]
+  id           String               @id @default(cuid())
+  code         String               @unique
+  name         String               @unique
+  description  String?
+  category     String               @default("Maintenance")
+  status       String               @default("Active")
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Property
+// ---------------------------------------------------------------------------
+
+model Building {
+  id               String      @id @default(cuid())
+  code             String      @unique
+  name             String
+  address          String?
+  manager          String?
+  constructionYear Int?
+  status           String      @default("Active")
+  color            String      @default("blue")
+  // 3D view: floor-plan grid size (cells), storey height (m), optional uploaded .glb model
+  layoutCols       Int         @default(6)
+  layoutRows       Int         @default(4)
+  floorHeight      Float       @default(3)
+  modelFileId      String?
+  modelFile        StoredFile? @relation(fields: [modelFileId], references: [id], onDelete: SetNull)
+  modelScale       Float       @default(1)
+  // "building" = one model of the whole building, "unit" = one apartment model repeated in every unit
+  modelKind        String      @default("building")
+  // Whole-building model: where the unit zones sit on it ({ bottom, top, insets, rotation }); null = auto
+  modelOverlay     Json?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  floors           Floor[]
+  units            Unit[]
+  panoramas        Panorama[]
+}
+
+model Floor {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  buildingId String
+  building   Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  name       String
+  level      Int      @default(1)
+  type       String   @default("Residential")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  units      Unit[]
+}
+
+model Unit {
+  masterValues        Json         @default("[]")
+  vipVisits           VipVisitor[]
+  id                  String       @id @default(cuid())
+  code                String       @unique
+  unitNumber          String       @unique
+  buildingId          String?
+  building            Building?    @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  floorId             String?
+  floor               Floor?       @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  unitTypeId          String?
+  unitType            UnitType?    @relation(fields: [unitTypeId], references: [id], onDelete: SetNull)
+  bedrooms            Int          @default(1)
+  bathrooms           Int          @default(1)
+  size                Float?
+  status              String       @default("Available")
+  monthlyFee          Decimal      @default(0) @db.Decimal(14, 2)
+  interiorModelFileId String?
+  interiorModelFile   StoredFile?  @relation(fields: [interiorModelFileId], references: [id], onDelete: SetNull)
+  // Position on the floor-plan grid (cells); null = auto-arranged
+  layoutX             Float?
+  layoutY             Float?
+  layoutW             Float        @default(1)
+  layoutD             Float        @default(1)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  residents       Resident[]
+  moveRequests    MoveRequest[]
+  invoices        Invoice[]
+  maintenanceFees MaintenanceFee[]
+  utilityBills    UtilityBill[]
+  refunds         Refund[]
+  maintenance     MaintenanceRequest[]
+  complaints      Complaint[]
+  parkingSlots    ParkingSlot[]
+  vehicles        Vehicle[]
+  guestParkings   GuestParking[]
+  visitors        Visitor[]
+  visitorPasses   VisitorPass[]
+  deliveries      Delivery[]
+  approvals       VisitorApproval[]
+  bookings        AmenityBooking[]
+  feedback        Feedback[]
+  panoramas       Panorama[]
+  aquaraHubs      AquaraHub[]
+  aquaraDevices   AquaraDevice[]
+
+  @@index([interiorModelFileId])
+}
+
+model Facility {
+  bookingCustomFields String[] @default([])
+  bookingPrice        Decimal? @db.Decimal(14, 2)
+  id                  String   @id @default(cuid())
+  code                String   @unique
+  name                String
+  location            String?
+  status              String   @default("Open")
+  openingTime         String?
+  closeTime           String?
+  capacity            Int?
+  remark              String?
+  color               String   @default("blue")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Residents
+// ---------------------------------------------------------------------------
+
+model Resident {
+  masterValues   Json          @default("[]")
+  userId         String?       @unique
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  roleId         String?
+  role           Role?         @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  id             String        @id @default(cuid())
+  code           String        @unique
+  name           String
+  unitId         String?
+  unit           Unit?         @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  residentTypeId String?
+  residentType   ResidentType? @relation(fields: [residentTypeId], references: [id], onDelete: SetNull)
+  phone          String?
+  email          String?
+  nrc            String?
+  moveInDate     DateTime?
+  moveOutDate    DateTime?
+  status         String        @default("Active")
+  /// bcrypt hash of the resident mobile-app password (null = app access not set up)
+  appPassword    String?
+  lastAppLogin   DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  family         FamilyMember[]
+  invoices       Invoice[]
+  payments       Payment[]
+  refunds        Refund[]
+  complaints     Complaint[]
+  bookings       AmenityBooking[]
+  feedback       Feedback[]
+  visitorInvites VisitorPass[]
+  doorCredential ResidentDoorCredential?
+}
+
+model ResidentDoorCredential {
+  id               String    @id @default(cuid())
+  residentId       String?   @unique
+  resident         Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  serverOrigin     String
+  orgIndexCode     String
+  personCode       String    @unique
+  cardNo           String    @unique
+  personId         String?
+  status           String    @default("Pending")
+  nextAttemptAt    DateTime
+  validFrom        DateTime
+  validTo          DateTime
+  encryptedImage   String?   @db.Text
+  imageContentType String?
+
+  @@index([status, nextAttemptAt])
+}
+
+model FamilyMember {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String
+  relation   String
+  residentId String
+  resident   Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  age        Int?
+  phone      String?
+  status     String   @default("Active")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model MoveRequest {
+  wasApproved  Boolean  @default(false)
+  id           String   @id @default(cuid())
+  code         String   @unique
+  type         String // Move In | Move Out
+  residentName String
+  phone        String?
+  unitId       String?
+  unit         Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  date         DateTime
+  remark       String?
+  status       String   @default("Pending")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Billing
+// ---------------------------------------------------------------------------
+
+model Invoice {
+  invoiceEmails InvoiceEmailDelivery[]
+  id            String                 @id @default(cuid())
+  code          String                 @unique
+  unitId        String?
+  unit          Unit?                  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  residentId    String?
+  resident      Resident?              @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  issueDate     DateTime               @default(now())
+  dueDate       DateTime
+  amount        Decimal                @default(0) @db.Decimal(14, 2)
+  status        String                 @default("Unpaid")
+  note          String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  items         InvoiceItem[]
+  payments      Payment[]
+  lateFees      LateFee[]
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  sourceKey   String?
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @db.Decimal(14, 2)
+
+  @@index([sourceKey])
+}
+
+model MaintenanceFee {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  unitId    String?
+  unit      Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  amount    Decimal  @db.Decimal(14, 2)
+  month     String
+  dueDate   DateTime
+  status    String   @default("Unpaid")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+}
+
+model UtilityBill {
+  masterValues Json             @default("[]")
+  id           String           @id @default(cuid())
+  code         String           @unique
+  typeId       String?
+  type         UtilityBillType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  unitId       String?
+  unit         Unit?            @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  reading      Float?
+  amount       Decimal          @db.Decimal(14, 2)
+  month        String
+  dueDate      DateTime
+  status       String           @default("Unpaid")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  payments Payment[]
+}
+
+model LateFee {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  invoiceId String?
+  invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  amount    Decimal  @db.Decimal(14, 2)
+  daysLate  Int      @default(0)
+  status    String   @default("Unpaid")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  masterValues     Json                   @default("[]")
+  paymentTypeId    String?
+  paymentType      PaymentType?           @relation(fields: [paymentTypeId], references: [id], onDelete: Restrict)
+  customValues     Json                   @default("[]")
+  invoiceEmails    InvoiceEmailDelivery[]
+  fromMobile       Boolean                @default(false)
+  id               String                 @id @default(cuid())
+  code             String                 @unique
+  invoiceId        String?
+  invoice          Invoice?               @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  maintenanceFeeId String?
+  maintenanceFee   MaintenanceFee?        @relation(fields: [maintenanceFeeId], references: [id], onDelete: SetNull)
+  utilityBillId    String?
+  utilityBill      UtilityBill?           @relation(fields: [utilityBillId], references: [id], onDelete: SetNull)
+  /// Transfer screenshot uploaded by the resident from the mobile app
+  receiptId        String?
+  receipt          StoredFile?            @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  note             String?
+  residentId       String?
+  resident         Resident?              @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  paymentMethodId  String?
+  paymentMethod    PaymentMethod?         @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  amount           Decimal                @db.Decimal(14, 2)
+  date             DateTime               @default(now())
+  reference        String?
+  status           String                 @default("Completed")
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  @@index([paymentTypeId])
+}
+
+/// Short-lived checkout capabilities for the simulated mobile payment portal.
+model DemoPaymentSession {
+  id             String    @id @default(cuid())
+  tokenHash      String    @unique
+  residentId     String
+  unitId         String
+  kind           String
+  billId         String
+  amount         Decimal   @db.Decimal(14, 2)
+  status         String    @default("Created")
+  phone          String?
+  otpHash        String?
+  otpExpiresAt   DateTime?
+  otpRequestedAt DateTime?
+  attempts       Int       @default(0)
+  paymentId      String?   @unique
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([residentId, createdAt])
+}
+
+model Refund {
+  wasApproved Boolean   @default(false)
+  id          String    @id @default(cuid())
+  code        String    @unique
+  unitId      String?
+  unit        Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  residentId  String?
+  resident    Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  amount      Decimal   @db.Decimal(14, 2)
+  reason      String
+  date        DateTime  @default(now())
+  status      String    @default("Pending")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Expense {
+  wasApproved Boolean  @default(false)
+  id          String   @id @default(cuid())
+  code        String   @unique
+  category    String
+  description String
+  vendor      String?
+  amount      Decimal  @db.Decimal(14, 2)
+  date        DateTime @default(now())
+  status      String   @default("Pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FinancialReport {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  type        String
+  periodStart DateTime?
+  periodEnd   DateTime?
+  generatedBy String    @default("System")
+  date        DateTime  @default(now())
+  status      String    @default("Draft")
+  summary     Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Maintenance
+// ---------------------------------------------------------------------------
+
+model Technician {
+  id            String               @id @default(cuid())
+  code          String               @unique
+  name          String
+  specialty     String
+  phone         String?
+  mobileStaffId String?              @unique
+  mobileStaff   Staff?               @relation(fields: [mobileStaffId], references: [id], onDelete: SetNull)
+  status        String               @default("Available")
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  workOrders    WorkOrder[]
+  requests      MaintenanceRequest[]
+}
+
+enum VipIdentityType {
+  FACE
+  ALPR
+}
+
+model VipIdentity {
+  vipVisits   VipVisitor[]
+  id          String               @id @default(cuid())
+  code        String               @unique
+  type        VipIdentityType
+  identifier  String
+  displayName String
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  requests    MaintenanceRequest[]
+
+  @@unique([type, identifier])
+}
+
+model VipVisitor {
+  id            String              @id @default(cuid())
+  host          String?
+  createdAt     DateTime            @default(now())
+  priority      String              @default("High")
+  staffId       String?
+  staff         Staff?              @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  unit          Unit?               @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  vipIdentity   VipIdentity?        @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
+  workOrders    WorkOrder[]
+  notifications Notification[]
+  visitorImage  VisitorImageImport?
+  code          String              @unique
+  vipIdentityId String?             @map("vip_identity_id")
+  unitId        String?             @map("unit_id")
+  description   String
+  status        String
+  registeredAt  DateTime            @map("registered_at")
+  approvedAt    DateTime?           @map("approved_at")
+  wasPickedUp   Boolean             @default(false) @map("was_picked_up")
+
+  @@index([registeredAt])
+  @@map("vip_visitor")
+}
+
+model VisitorImageImport {
+  imageBase64 String?    @db.Text
+  path        String     @id
+  requestId   String     @unique
+  vip         VipVisitor @relation(fields: [requestId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  fileName    String?
+}
+
+model MaintenanceRequest {
+  requestTypeId String?
+  requestType   RequestType?           @relation(fields: [requestTypeId], references: [id], onDelete: Restrict)
+  customValues  Json                   @default("[]")
+  requestEmails RequestEmailDelivery[]
+  vipIdentityId String?
+  vipIdentity   VipIdentity?           @relation(fields: [vipIdentityId], references: [id], onDelete: Restrict)
+  id            String                 @id @default(cuid())
+  code          String                 @unique
+  unitId        String?
+  unit          Unit?                  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  technicianId  String?
+  technician    Technician?            @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  staffId       String?
+  staff         Staff?                 @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  category      String
+  description   String
+  priority      String                 @default("Medium")
+  status        String                 @default("Pending")
+  date          DateTime               @default(now())
+  cost          Decimal?               @db.Decimal(14, 2)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  notifications Notification[]
+  approvedAt    DateTime?
+  categories    String[]               @default([])
+  workOrders    WorkOrder[]
+
+  @@index([requestTypeId])
+  @@index([vipIdentityId])
+  @@index([staffId])
+}
+
+model ParkingArrival {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  plateNumber   String
+  arrivedAt     DateTime
+  createdAt     DateTime       @default(now())
+  path          String         @unique
+  fileName      String?
+  imageBase64   String?        @db.Text
+  legacyVisit   Json?
+  task          WorkOrder?
+  notifications Notification[]
+}
+
+model WorkOrder {
+  parkingId       String?             @unique
+  parking         ParkingArrival?     @relation(fields: [parkingId], references: [id], onDelete: Restrict)
+  vipId           String?
+  vip             VipVisitor?         @relation(fields: [vipId], references: [id], onDelete: Restrict)
+  parkingBill     ParkingFee?
+  // Read the image bytes only from the authorized photo endpoint.
+  startPhoto      Bytes?              @ignore
+  completionPhoto Bytes?              @ignore
+  id              String              @id @default(cuid())
+  code            String              @unique
+  task            String
+  location        String
+  priority        String              @default("Medium")
+  date            DateTime            @default(now())
+  status          String              @default("Pending")
+  technicianId    String?
+  technician      Technician?         @relation(fields: [technicianId], references: [id], onDelete: SetNull)
+  requestId       String?
+  request         MaintenanceRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  category        String              @default("Other")
+  staffId         String?
+  staff           Staff?              @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  assignees       WorkOrderAssignee[]
+  department      String?
+  followUpOfId    String?
+  followUpOf      WorkOrder?          @relation("TaskFollowUps", fields: [followUpOfId], references: [id], onDelete: Restrict)
+  followUps       WorkOrder[]         @relation("TaskFollowUps")
+  complaintReason String?             @db.Text
+  cost            Decimal?            @db.Decimal(14, 2)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([vipId])
+  @@index([requestId])
+  @@index([staffId])
+  @@index([followUpOfId])
+}
+
+model WorkOrderAssignee {
+  workOrderId String
+  staffId     String
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  staff       Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@id([workOrderId, staffId])
+  @@index([staffId])
+}
+
+model PreventiveTask {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  equipment   String
+  location    String
+  frequency   String
+  nextDue     DateTime
+  lastService DateTime?
+  assignedTo  String?
+  checklist   String[]  @default([])
+  status      String    @default("Scheduled")
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Complaint {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  residentId  String?
+  resident    Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  unitId      String?
+  unit        Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  subject     String
+  description String?
+  date        DateTime  @default(now())
+  status      String    @default("Pending")
+  /// Management's reply to the resident
+  response    String?   @db.Text
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Parking
+// ---------------------------------------------------------------------------
+
+model ParkingSlot {
+  id         String       @id @default(cuid())
+  code       String       @unique // slot number, e.g. P-101
+  zone       String
+  type       String       @default("Resident")
+  status     String       @default("Available")
+  unitId     String?
+  unit       Unit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  monthlyFee Decimal      @default(0) @db.Decimal(14, 2)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  vehicles   Vehicle[]
+  fees       ParkingFee[]
+}
+
+model Vehicle {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  ownerName   String
+  role        String       @default("Resident")
+  unitId      String?
+  unit        Unit?        @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  plateNumber String       @unique
+  model       String?
+  slotId      String?
+  slot        ParkingSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  status      String       @default("Active")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  fees        ParkingFee[]
+}
+
+model GuestParking {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  guestName   String
+  hostUnitId  String?
+  hostUnit    Unit?     @relation(fields: [hostUnitId], references: [id], onDelete: SetNull)
+  plateNumber String
+  slot        String?
+  arrival     DateTime  @default(now())
+  departure   DateTime?
+  status      String    @default("Active")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ParkingFee {
+  workOrderId String?      @unique
+  workOrder   WorkOrder?   @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  plateNumber String?
+  recordedBy  String?
+  arrivedAt   DateTime?
+  id          String       @id @default(cuid())
+  code        String       @unique
+  vehicleId   String?
+  vehicle     Vehicle?     @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  slotId      String?
+  slot        ParkingSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  type        String       @default("Monthly")
+  amount      Decimal      @db.Decimal(14, 2)
+  date        DateTime     @default(now())
+  status      String       @default("Unpaid")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Visitors
+// ---------------------------------------------------------------------------
+
+model Visitor {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  name        String
+  phone       String?
+  unitId      String?
+  unit        Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  type        String    @default("Guest")
+  purpose     String?
+  idType      String?
+  idNumber    String?
+  checkIn     DateTime  @default(now())
+  expectedOut DateTime?
+  checkOut    DateTime?
+  status      String    @default("Checked In")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model VisitorPass {
+  visitorEmails       VisitorEmailDelivery[]
+  id                  String                 @id @default(cuid())
+  code                String                 @unique
+  visitorName         String
+  phone               String?
+  hostUnitId          String?
+  hostUnit            Unit?                  @relation(fields: [hostUnitId], references: [id], onDelete: SetNull)
+  invitedByResidentId String?
+  invitedByResident   Resident?              @relation(fields: [invitedByResidentId], references: [id], onDelete: SetNull)
+  vehicleNo           String?
+  purpose             String?
+  validFrom           DateTime
+  validTo             DateTime
+  type                String                 @default("Single Entry")
+  status              String                 @default("Active")
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  doorCredential      VisitorDoorCredential?
+
+  @@index([invitedByResidentId])
+}
+
+model VisitorDoorCredential {
+  id                   String       @id @default(cuid())
+  passId               String?      @unique
+  pass                 VisitorPass? @relation(fields: [passId], references: [id], onDelete: SetNull)
+  serverOrigin         String
+  accessLevelId        Int?
+  accessLevelName      String?
+  visitorGroup         String?
+  status               String       @default("Pending")
+  validTo              DateTime
+  nextAttemptAt        DateTime     @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  appointmentId        String?
+  visitorId            String?
+  personOrgIndexCode   String?
+  personCode           String?
+  personCardNo         String?
+  personId             String?
+  personVehicleId      String?
+  personVehiclePlate   String?
+  personVehicleGroupId String?
+  vehicleSyncPending   Boolean      @default(true)
+  vehicleNextAttemptAt DateTime     @default(dbgenerated("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"))
+  encryptedImage       String?      @db.Text
+  imageContentType     String?
+
+  @@unique([serverOrigin, personCode])
+  @@unique([serverOrigin, personCardNo])
+  @@index([status, nextAttemptAt])
+  @@index([validTo])
+  @@index([vehicleSyncPending, vehicleNextAttemptAt], map: "VisitorDoorCredential_vehicleSync_pending_idx")
+}
+
+model Delivery {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  company       String
+  driverName    String?
+  phone         String?
+  recipientName String?
+  gate          String    @default("Main Gate")
+  unitId        String?
+  unit          Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  item          String
+  arrival       DateTime  @default(now())
+  departure     DateTime?
+  status        String    @default("Arrived")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model VisitorApproval {
+  visitorApprovalEmails VisitorApprovalEmailDelivery[]
+  id                    String                         @id @default(cuid())
+  code                  String                         @unique
+  visitorName           String
+  hostUnitId            String?
+  hostUnit              Unit?                          @relation(fields: [hostUnitId], references: [id], onDelete: SetNull)
+  gate                  String                         @default("Main Gate")
+  purpose               String?
+  notes                 String?
+  securityOfficer       String?
+  requestedAt           DateTime                       @default(now())
+  status                String                         @default("Pending")
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Amenities
+// ---------------------------------------------------------------------------
+
+model Amenity {
+  bookingCustomFields String[]         @default([])
+  bookingPrice        Decimal?         @db.Decimal(14, 2)
+  bookings            AmenityBooking[]
+  id                  String           @id @default(cuid())
+  code                String           @unique
+  title               String
+  description         String?          @db.Text
+  image               String?
+  location            String?
+  type                String           @default("Indoor")
+  rules               String[]         @default([])
+  status              String           @default("Open")
+  capacity            Int?
+  schedule            String?
+  icon                String           @default("building")
+  color               String           @default("blue")
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+}
+
+/// Bookings for gym, pool, meeting room, BBQ and event hall (kind = GYM|POOL|MEETING|BBQ|EVENT)
+model AmenityBooking {
+  wasApproved   Boolean                @default(false)
+  masterValues  Json                   @default("[]")
+  amenityId     String?
+  amenity       Amenity?               @relation(fields: [amenityId], references: [id], onDelete: SetNull)
+  bill          BookingBill?
+  amount        Decimal?               @db.Decimal(14, 2)
+  bookingEmails BookingEmailDelivery[]
+  id            String                 @id @default(cuid())
+  code          String                 @unique
+  kind          String
+  residentId    String?
+  resident      Resident?              @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  unitId        String?
+  unit          Unit?                  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  startAt       DateTime
+  endAt         DateTime?
+  guests        Int                    @default(0)
+  trainer       Boolean                @default(false)
+  room          String?
+  note          String?
+  status        String                 @default("Pending")
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([kind])
+}
+
+model BookingBill {
+  hourlyRate Decimal?       @db.Decimal(14, 2)
+  startAt    DateTime?
+  endAt      DateTime?
+  bookingId  String         @id
+  booking    AmenityBooking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  code       String         @unique
+  issuedAt   DateTime       @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Communication
+// ---------------------------------------------------------------------------
+
+model Announcement {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  title     String
+  content   String   @db.Text
+  priority  String   @default("Medium")
+  date      DateTime @default(now())
+  status    String   @default("Active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notice {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  title     String
+  content   String?   @db.Text
+  audience  String    @default("All Residents")
+  date      DateTime  @default(now())
+  expiresAt DateTime?
+  status    String    @default("Active")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Broadcast {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  title     String
+  message   String?   @db.Text
+  channel   String    @default("SMS")
+  audience  String    @default("All Residents")
+  sentAt    DateTime?
+  status    String    @default("Draft")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Feedback {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  residentId String?
+  resident   Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  unitId     String?
+  unit       Unit?     @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  subject    String
+  message    String?   @db.Text
+  date       DateTime  @default(now())
+  status     String    @default("Pending")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Staff
+// ---------------------------------------------------------------------------
+
+model Staff {
+  masterValues         Json                 @default("[]")
+  roleId               String?
+  role                 Role?                @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  vipVisits            VipVisitor[]
+  id                   String               @id @default(cuid())
+  code                 String               @unique
+  userId               String?              @unique
+  user                 User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name                 String
+  mobilePassword       String?
+  lastMobileLogin      DateTime?
+  mobileLogoutAt       DateTime?
+  email                String?
+  phone                String?
+  staffTypeId          String?
+  staffType            StaffType?           @relation(fields: [staffTypeId], references: [id], onDelete: SetNull)
+  position             String?
+  department           String?
+  joinDate             DateTime?
+  status               String               @default("Active")
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  attendance           Attendance[]
+  shifts               Shift[]
+  maintenanceRequests  MaintenanceRequest[]
+  workOrders           WorkOrder[]
+  workOrderAssignments WorkOrderAssignee[]
+  mobileTechnician     Technician?
+  notifications        Notification[]
+  fcmToken             StaffFcmToken?
+}
+
+model StaffFcmToken {
+  staffId   String   @id
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  token     String
+  platform  String   @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RequestEmailDelivery {
+  requestId     String
+  userId        String
+  request       MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String             @default("PENDING")
+  attempts      Int                @default(0)
+  nextAttemptAt DateTime           @default(now())
+  createdAt     DateTime           @default(now())
+  sentAt        DateTime?
+
+  @@id([requestId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model BookingEmailDelivery {
+  bookingId     String
+  userId        String
+  booking       AmenityBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String         @default("PENDING")
+  attempts      Int            @default(0)
+  nextAttemptAt DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  sentAt        DateTime?
+
+  @@id([bookingId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model VisitorEmailDelivery {
+  passId        String
+  userId        String
+  pass          VisitorPass @relation(fields: [passId], references: [id], onDelete: Cascade)
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String      @default("PENDING")
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  sentAt        DateTime?
+
+  @@id([passId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model VisitorApprovalEmailDelivery {
+  approvalId    String
+  userId        String
+  approval      VisitorApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String          @default("PENDING")
+  attempts      Int             @default(0)
+  nextAttemptAt DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  sentAt        DateTime?
+
+  @@id([approvalId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model InvoiceEmailDelivery {
+  invoiceId     String
+  paymentId     String
+  payment       Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId        String
+  invoice       Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+
+  @@id([invoiceId, userId])
+  @@index([status, nextAttemptAt])
+}
+
+model PushDelivery {
+  id            String    @id @default(cuid())
+  staffId       String
+  title         String
+  body          String
+  data          Json
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lockedAt      DateTime?
+  leaseToken    String?
+  createdAt     DateTime  @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
+model Notification {
+  parkingId String?
+  parking   ParkingArrival?     @relation(fields: [parkingId], references: [id], onDelete: Cascade)
+  vipId     String?
+  vip       VipVisitor?         @relation(fields: [vipId], references: [id], onDelete: Cascade)
+  id        String              @id @default(cuid())
+  code      String              @unique
+  userId    String?
+  user      User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffId   String?
+  staff     Staff?              @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  requestId String?
+  request   MaintenanceRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String              @default("REQUEST_ASSIGNED")
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([parkingId])
+  @@index([vipId])
+  @@index([userId, readAt])
+  @@index([staffId, readAt])
+  @@index([requestId])
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  staffId   String
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date      DateTime
+  checkIn   String?
+  checkOut  String?
+  status    String   @default("Present")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Shift {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  staffId   String
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  date      DateTime
+  startTime String
+  endTime   String
+  status    String   @default("Scheduled")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Documents
+// ---------------------------------------------------------------------------
+
+model Document {
+  masterValues   Json          @default("[]")
+  id             String        @id @default(cuid())
+  code           String        @unique
+  name           String
+  documentTypeId String?
+  documentType   DocumentType? @relation(fields: [documentTypeId], references: [id], onDelete: SetNull)
+  date           DateTime      @default(now())
+  status         String        @default("Active")
+  remark         String?
+  fileId         String?
+  file           StoredFile?   @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// 360° panoramas (equirectangular photos of units, lobbies, amenities...)
+// ---------------------------------------------------------------------------
+
+model Panorama {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  title       String
+  description String?
+  fileId      String
+  file        StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  unitId      String?
+  unit        Unit?      @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  buildingId  String?
+  building    Building?  @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+// Aqara Hub M3 / Matter controllers
+
+model AquaraHub {
+  id             String             @id @default(cuid())
+  code           String             @unique
+  name           String
+  model          String             @default("Aqara Hub M3")
+  nodeId         String?            @unique
+  /// Which condo unit this controller belongs to (null = common area)
+  condoUnitId    String?
+  condoUnit      Unit?              @relation(fields: [condoUnitId], references: [id], onDelete: SetNull)
+  status         String             @default("Unpaired")
+  commissionedAt DateTime?
+  lastSeenAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  devices        AquaraDevice[]
+  logs           AquaraCommandLog[]
+}
+
+model AquaraDevice {
+  id               String             @id @default(cuid())
+  code             String             @unique
+  hubId            String
+  hub              AquaraHub          @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  condoUnitId      String?
+  condoUnit        Unit?              @relation(fields: [condoUnitId], references: [id], onDelete: SetNull)
+  name             String
+  icon             String             @default("lightbulb")
+  mobileGroup      String?            @db.VarChar(60)
+  mobileRoom       String?            @db.VarChar(60)
+  showOnMobile     Boolean            @default(true)
+  endpointId       Int
+  sourceName       String?
+  parentEndpointId Int?
+  uniqueId         String?
+  supportsOnOff    Boolean            @default(false)
+  available        Boolean            @default(false)
+  cooling          Json?
+  cooling16SceneId String?
+  cooling16Scene   AquaraDevice?      @relation("Cooling16Scene", fields: [cooling16SceneId], references: [id], onDelete: SetNull)
+  cooling16Devices AquaraDevice[]     @relation("Cooling16Scene")
+  desiredState     Boolean?
+  reportedState    Boolean?
+  status           String             @default("Active")
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  logs             AquaraCommandLog[]
+
+  @@unique([hubId, endpointId])
+  @@index([condoUnitId])
+  @@index([cooling16SceneId])
+}
+
+model AquaraCommandLog {
+  id              String        @id @default(cuid())
+  hubId           String
+  hub             AquaraHub     @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  deviceId        String?
+  device          AquaraDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  deviceName      String?
+  residentId      String?
+  userId          String?
+  requestId       String?
+  requestKey      String?       @unique
+  command         Boolean? /// true = ON, false = OFF
+  coolingCommand  Json?
+  reportedCooling Json?
+  result          String        @default("pending") /// "succeeded" | "failed" | "verification_failed" | "unknown" | "timeout"
+  errorMessage    String?
+  reportedState   Boolean?
+  executedAt      DateTime      @default(now())
+  completedAt     DateTime?
+
+  @@index([hubId])
+  @@index([deviceId])
+  @@index([executedAt])
+}
+
+model ConfiguredModule {
+  id        String             @id
+  version   Int                @default(0)
+  draft     Json
+  published Json?
+  records   ConfiguredRecord[]
+}
+
+model ConfiguredRecord {
+  id         String           @id @default(cuid())
+  moduleId   String
+  module     ConfiguredModule @relation(fields: [moduleId], references: [id])
+  ownerId    String
+  department String?
+  state      String
+  values     Json
+  version    Int              @default(1)
+  createdAt  DateTime         @default(now())
+
+  @@index([moduleId, ownerId])
+  @@index([moduleId, department])
+}

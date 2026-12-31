@@ -460,7 +460,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
         </section>}
         {hub.commissionedAt && <section id="hub-devices" aria-label="Devices and scenes" hidden={!devicesOpen}>
         <Group justify="space-between" mb="md">
-          <Text size="sm" c="dimmed" flex={1}>Turn off Show on Mobile to hide a control from residents. Admin access stays unchanged. Only enabled, available controls assigned to a unit appear in the app.</Text>
+          <Text size="sm" c="dimmed" flex={1}>Residents see enabled controls assigned to their unit, including offline devices. Turn off Show on Mobile to hide a control.</Text>
           <Button variant="light" loading={busy === "sync"} disabled={!!busy} onClick={() => void run("sync", async () => {
             const result = await api<{ hub: MatterHubView }>(`/api/aquara/${hub.id}/devices/sync`, { method: "POST" });
             notifications.show({ color: "teal", message: `Refreshed ${result.hub.devices.length} items shared by this hub over Matter.` });
@@ -530,7 +530,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
               Matter reports the setting stored by the hub. Check the AC itself to confirm it responded.
             </Alert>
             <Text size="sm">Hub-reported mode: {reportedDeviceState(editingDevice)}</Text>
-            {!editingDevice.available && <Alert color="yellow">Refresh Devices to reconnect before sending a command.</Alert>}
+            {!editingDevice.available && <Alert color="yellow">Device offline. Checking the connection automatically.</Alert>}
             {editingDevice.cooling.canSetMode && <Group>
               <Button disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"} onClick={() => sendCooling(editingDevice, { mode: "cool" })}>Cool</Button>
               <Button variant="default" disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"} onClick={() => sendCooling(editingDevice, { mode: "off" })}>Off</Button>
@@ -555,7 +555,7 @@ export function AquaraSetup({ devicePage }: { devicePage?: { hubId: string; devi
               description="Share a tested Cool 16°C scene from Aqara Home. Mark it as Scene and assign it to the same room as this AC, then select it here and save." />}
           </Stack> : editingDevice.supportsOnOff ? <Stack gap="xs">
             {!editingScene && <Text size="sm">Send a command to this device. The reported state may differ for IR remotes.</Text>}
-            {!editingDevice.available && <Alert color="yellow">Refresh Devices to reconnect before sending a command.</Alert>}
+            {!editingDevice.available && <Alert color="yellow">Device offline. Checking the connection automatically.</Alert>}
             <Group>{(editingScene ? [true] : [true, false]).map(on => <Button key={String(on)} variant={on ? "filled" : "default"}
               disabled={!!busy || !editingDevice.available || editingDevice.status !== "Active"}
               onClick={() => void run(`command:${editingDevice.id}`, async () => {
