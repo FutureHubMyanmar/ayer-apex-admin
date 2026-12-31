@@ -1,4 +1,5 @@
 "use client";
+import "./ayer-overview.css";
 import { dashboardPath } from "@/lib/dashboard-builder/permissions";
 import { moduleBranches, type ModuleLink } from "@/lib/module-hierarchy";
 import { ModuleMenuBranch } from "./module-menu-branch";
@@ -200,7 +201,7 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
   }
 
   return (
-    <div className={styles.shell} lang={lang === "mm" ? "my" : "en"}>
+    <div className={styles.shell} data-ayer-overview={pathname === "/dashboard" || pathname.startsWith("/dashboard/overview/") || undefined} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
           <BrandImage alt="" width={expanded && hasCompanyLogo ? 180 : 38} height={expanded && hasCompanyLogo ? 44 : 26}

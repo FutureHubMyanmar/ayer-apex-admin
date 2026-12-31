@@ -399,7 +399,7 @@ export function ResourceFormModal({
   if (!config.fields.length) return null;
   if (!allowed(isEdit ? "edit" : "create")) return opened ? <p role="alert">Your role cannot perform this action.</p> : null;
 
-  const formContent = <form className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit, () => {
+  const formContent = <form data-create-modal={mode !== "page" && !isEdit || undefined} className={visitorStyled ? `${visitorStyles.form} ${residentStyles.visitorForm}` : undefined} onSubmit={form.onSubmit(submit, () => {
     if (unitError) form.setFieldError("unitId", unitError);
   })}>
         <Grid type="container" breakpoints={formBreakpoints}>

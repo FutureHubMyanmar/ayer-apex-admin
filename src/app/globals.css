@@ -429,13 +429,16 @@ body:has([data-dashboard-main]) {
     padding: 6px 10px !important;
     border: 1px solid var(--ayer-accent) !important;
     border-radius: 8px !important;
-    background: var(--ayer-accent) !important;
+    background: var(--export-fill, var(--ayer-accent)) !important;
     color: white !important;
     font: 600 13px/18px var(--ayer-ui-font) !important;
     letter-spacing: normal !important;
     text-decoration: none !important;
     white-space: nowrap;
     cursor: pointer;
+  }
+  button[data-export-button]:not([data-export-button="outline"]) {
+    --export-fill: var(--apex-hot, var(--ayer-primary-gradient));
   }
   button[data-export-button="outline"] {
     background: white !important;
@@ -447,7 +450,7 @@ body:has([data-dashboard-main]) {
   button:is([data-export-button], .dashboard-filter-reset-button) .mantine-Button-section { margin-inline-end: 4px; }
   button[data-export-button] svg { width: 16px !important; height: 16px !important; flex: none; }
   button:is([data-export-button], .dashboard-filter-reset-button):hover:not(:disabled, [data-disabled], [data-loading], [data-export-button="outline"]) {
-    background: var(--ayer-accent-hover) !important;
+    background: var(--export-fill, var(--ayer-accent-hover)) !important;
     border-color: var(--ayer-accent-hover) !important;
   }
   button[data-export-button="outline"]:hover:not(:disabled, [data-disabled], [data-loading]) {
@@ -480,6 +483,10 @@ body:has([data-dashboard-main]) {
     border-radius: 12px !important;
     box-shadow: 0 1px 2px #0000000d !important;
   }
+}
+
+.mantine-Modal-content form[data-create-modal] .mantine-InputWrapper-required {
+  color: #d32f2f;
 }
 
 /* Dashboard forms can render inside a portal outside the main element. */

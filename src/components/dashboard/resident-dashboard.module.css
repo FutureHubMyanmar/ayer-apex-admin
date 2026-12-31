@@ -10,10 +10,7 @@
   --gray: light-dark(#f1f1f2,#363639);
 }
 .page {
-  composes: overview panels from "./overview-style.module.css";
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: var(--overview-gap);
+  composes: overview panels layout from "./overview-style.module.css";
 }
 .summarySection { margin-block: 12px; }
 .page :is(h1,h2,p) { margin: 0; }

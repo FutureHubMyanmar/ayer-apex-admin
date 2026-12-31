@@ -7,10 +7,7 @@
   --tint: light-dark(var(--ayer-accent-tint),var(--ayer-accent-dark-tint));
 }
 .page {
-  composes: overview panels from "./overview-style.module.css";
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: var(--overview-gap);
+  composes: overview panels layout from "./overview-style.module.css";
   margin-bottom: 12px;
 }
 .summarySection { margin-block: 12px; }

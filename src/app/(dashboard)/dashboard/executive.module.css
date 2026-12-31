@@ -9,13 +9,11 @@
   --pink: light-dark(var(--ayer-accent-tint), var(--ayer-accent-dark-tint));
   container-type: inline-size;
 }
-.frame, .layout {
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: 12px;
+.layout {
+  composes: layout from "../../../components/dashboard/overview-style.module.css";
 }
 .frame {
-  composes: overview from "../../../components/dashboard/overview-style.module.css";
+  composes: overview layout from "../../../components/dashboard/overview-style.module.css";
   --overview-padding: 12px;
   --panel-padding: var(--overview-padding);
   --line: var(--overview-line);
