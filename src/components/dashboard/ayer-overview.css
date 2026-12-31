@@ -21,6 +21,26 @@ body:has([data-ayer-overview="management"]),
   --apex-canvas: radial-gradient(ellipse at 97% 0%, #482b34, transparent 32%), #211f24;
 }
 body:has([data-ayer-overview="management"]) {
+  --ayer-primary-gradient: var(--apex-hot);
+  --ayer-accent: var(--apex-red);
+  --mantine-color-apex-filled: var(--apex-red);
+  --mantine-color-apex-6: var(--apex-red);
+  --mantine-color-apex-text: light-dark(var(--apex-red), #ffa5b2);
+
+  & :is(main, .mantine-Modal-body) .mantine-Switch-input:checked:not(:disabled) + .mantine-Switch-track,
+  & :is(main, .mantine-Modal-body) .mantine-SegmentedControl-indicator,
+  & :is(main, .mantine-Modal-body) .mantine-SegmentedControl-label[data-active]::before,
+  & main .mantine-Pagination-control[data-active],
+  & .mantine-Combobox-option[data-checked] {
+    background: var(--apex-hot);
+    border-color: var(--apex-red);
+    color: white;
+  }
+
+  & :is(main, .mantine-Modal-body) .mantine-SegmentedControl-label[data-active] {
+    --sc-label-color: white;
+  }
+
   & :is(.mantine-Modal-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-Combobox-dropdown) {
     background: var(--apex-face);
     border: 1px solid var(--apex-edge);
@@ -137,6 +157,7 @@ body:has([data-ayer-overview="management"]) {
 [data-ayer-overview="management"] main .mantine-Tabs-tab[data-active] {
   border-radius: 12px 12px 0 0;
   background: var(--apex-hot);
+  border-color: var(--apex-red);
   color: white;
   box-shadow: var(--apex-button-shadow);
 }

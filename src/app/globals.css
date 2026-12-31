@@ -3,6 +3,7 @@
   --ayer-table-value-font: var(--ayer-ui-font);
   --ayer-code-font: 'Reddit Mono Variable', 'Noto Sans Myanmar Variable', monospace;
   --ayer-ink: #1d2939;
+  --apex-red: #ac2335;
   --ayer-accent: #b0163f;
   --ayer-accent-dark-tint: color-mix(in srgb, var(--ayer-accent) 16%, #242326);
   --ayer-accent-tint: color-mix(in srgb, var(--ayer-accent) 8%, white);
