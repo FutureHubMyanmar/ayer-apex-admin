@@ -1,4 +1,6 @@
 /* Surfaces and elevation from the Ayer Apex overview design. */
+/* Mantine mounts dialogs and dropdowns under body, outside the dashboard shell. */
+body:has([data-ayer-overview="management"]),
 [data-ayer-overview] {
   --apex-face: linear-gradient(147deg, #fff, #fbfafc 26%, #eeedf1);
   --apex-hot: linear-gradient(150deg, #df544d, #bc2e38 47%, #941c32);
@@ -10,12 +12,59 @@
   --apex-button-shadow: 1px 3px 6px #39283624, inset 0 1px 1px #ffffff52;
   --apex-canvas: radial-gradient(ellipse at 97% 0%, #f2dadd, transparent 32%), linear-gradient(142deg, #f0eff2, #e9e9ed 65%, #eeedf1);
 }
+[data-mantine-color-scheme="dark"] body:has([data-ayer-overview="management"]),
 [data-mantine-color-scheme="dark"] [data-ayer-overview] {
   --apex-face: linear-gradient(147deg, #37323a, #252329);
   --apex-edge: #4b434d;
   --apex-rise: 2px 5px 12px #100c1480, inset 0 1px 1px #ffffff12;
   --apex-inset: inset 2px 3px 5px #120d1680;
   --apex-canvas: radial-gradient(ellipse at 97% 0%, #482b34, transparent 32%), #211f24;
+}
+body:has([data-ayer-overview="management"]) {
+  & :is(.mantine-Modal-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-Combobox-dropdown) {
+    background: var(--apex-face);
+    border: 1px solid var(--apex-edge);
+    border-radius: var(--apex-radius);
+    box-shadow: var(--apex-rise), 0 18px 48px rgb(27 16 30 / 24%);
+  }
+
+  & .mantine-Modal-content .mantine-Modal-header {
+    background: var(--apex-hot);
+    color: white;
+    box-shadow: var(--apex-button-shadow);
+  }
+
+  & .mantine-Modal-header .mantine-Modal-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  & .mantine-Modal-header .mantine-Modal-close {
+    flex-shrink: 0;
+    color: white;
+    background: rgb(88 12 31 / 28%);
+    border-radius: 10px;
+    box-shadow: var(--apex-button-shadow);
+  }
+
+  & .mantine-Modal-body :is(.mantine-Code-root, .mantine-Input-input, .mantine-SegmentedControl-root) {
+    border-radius: 10px;
+    box-shadow: var(--apex-inset);
+  }
+
+  & .mantine-Modal-body :is(.mantine-Button-root, .mantine-Badge-root) {
+    box-shadow: var(--apex-button-shadow);
+  }
+
+  & [data-endpoint-section] {
+    min-width: 0;
+    padding: clamp(12px, 2vw, 20px);
+    border: 1px solid var(--apex-edge);
+    border-radius: var(--apex-radius);
+    background: var(--apex-face);
+    box-shadow: var(--apex-rise);
+    overflow-wrap: anywhere;
+  }
 }
 [data-ayer-overview] main[data-dashboard-main] {
   background: var(--apex-canvas);
@@ -30,6 +79,7 @@
   border-radius: 14px;
   box-shadow: 1px 4px 9px #83172838;
 }
+[data-ayer-overview="management"] main [data-section-card],
 [data-ayer-overview] main :is([data-overview-card], [data-dashboard-panel], [data-dashboard-filters], [data-operation-cards] > a, .mantine-Card-root, .mantine-Paper-root, .dashboard-filter-panel) {
   border: 1px solid var(--apex-edge);
   border-radius: var(--apex-radius);
@@ -79,9 +129,16 @@
 [data-ayer-overview] main [data-export-button]:not(:disabled) {
   box-shadow: 2px 6px 11px #83172842, inset 1px 1px 2px #ffa59d;
 }
+[data-ayer-overview="management"] main :is(.mantine-Input-input, .mantine-SegmentedControl-root),
 [data-ayer-overview] main [data-dashboard-filters] .mantine-Input-input {
   border-radius: 12px;
   box-shadow: var(--apex-inset);
+}
+[data-ayer-overview="management"] main .mantine-Tabs-tab[data-active] {
+  border-radius: 12px 12px 0 0;
+  background: var(--apex-hot);
+  color: white;
+  box-shadow: var(--apex-button-shadow);
 }
 [data-ayer-overview] main [data-operation-cards] {
   gap: 12px;

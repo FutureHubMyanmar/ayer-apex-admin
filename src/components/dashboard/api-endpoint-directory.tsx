@@ -106,23 +106,27 @@ export function ApiEndpointDirectory({ routes }: { routes: ApiRoute[] }) {
       {selection && selectedRoute && detail && <Stack key={selectedRoute.path + selection.verb}>
         {selectedRoute.methods.length > 1 && <SegmentedControl aria-label="HTTP method" value={selection.verb}
           data={selectedRoute.methods} onChange={verb => setSelection({ path: selectedRoute.path, verb })} />}
-        <Title order={4}>Request</Title>
-        <Code block>{selection.verb} {selectedRoute.path}</Code>
-        {detail.headers.length > 0 && <Text size="sm">Headers · {detail.headers.join(", ")}</Text>}
-        {detail.query.length > 0 && <Text size="sm">Query · {detail.query.join(", ")}</Text>}
-        {detail.types.length > 0 && <Text size="sm">Body · {detail.types.join(" / ")}</Text>}
-        {detail.schemas.map(schema => <Shape key={schema} text={schema} />)}
-        {detail.fields.length > 0 && <Text size="sm">Fields · {detail.fields.join(", ")}</Text>}
-        {detail.samples?.map(json => <JsonExample key={json} json={json} mm={mm} />)}
-        {!detail.types.length && !detail.schemas.length && <Text c="dimmed" size="sm">{mm ? "Handler တွင် request body သတ်မှတ်မထားပါ။" : "No request body declared in the handler."}</Text>}
-        <Title order={4}>Response</Title>
-        {detail.responses.map(response => <Stack gap={4} key={JSON.stringify(response)}>
-          <Group gap="xs"><Badge variant="light" color={Number(response.status) >= 400 ? "red" : "gray"}>{response.status}</Badge>
-            <Text size="sm">{response.format}</Text></Group>
-          {response.schema && <Shape text={response.schema} />}
-          {response.sample !== undefined && <JsonExample json={response.sample} mm={mm} />}
-        </Stack>)}
-        {!detail.responses.length && <Text size="sm" c="dimmed">{mm ? "Response ပုံစံကို runtime တွင် သတ်မှတ်သည်။" : "The response is determined at runtime."}</Text>}
+        <Stack component="section" data-endpoint-section="" aria-label="Request">
+          <Title order={4}>Request</Title>
+          <Code block>{selection.verb} {selectedRoute.path}</Code>
+          {detail.headers.length > 0 && <Text size="sm">Headers · {detail.headers.join(", ")}</Text>}
+          {detail.query.length > 0 && <Text size="sm">Query · {detail.query.join(", ")}</Text>}
+          {detail.types.length > 0 && <Text size="sm">Body · {detail.types.join(" / ")}</Text>}
+          {detail.schemas.map(schema => <Shape key={schema} text={schema} />)}
+          {detail.fields.length > 0 && <Text size="sm">Fields · {detail.fields.join(", ")}</Text>}
+          {detail.samples?.map(json => <JsonExample key={json} json={json} mm={mm} />)}
+          {!detail.types.length && !detail.schemas.length && <Text c="dimmed" size="sm">{mm ? "Handler တွင် request body သတ်မှတ်မထားပါ။" : "No request body declared in the handler."}</Text>}
+        </Stack>
+        <Stack component="section" data-endpoint-section="" aria-label="Response">
+          <Title order={4}>Response</Title>
+          {detail.responses.map(response => <Stack gap={4} key={JSON.stringify(response)}>
+            <Group gap="xs"><Badge variant="light" color={Number(response.status) >= 400 ? "red" : "gray"}>{response.status}</Badge>
+              <Text size="sm">{response.format}</Text></Group>
+            {response.schema && <Shape text={response.schema} />}
+            {response.sample !== undefined && <JsonExample json={response.sample} mm={mm} />}
+          </Stack>)}
+          {!detail.responses.length && <Text size="sm" c="dimmed">{mm ? "Response ပုံစံကို runtime တွင် သတ်မှတ်သည်။" : "The response is determined at runtime."}</Text>}
+        </Stack>
       </Stack>}
     </Modal>
   </Stack>;

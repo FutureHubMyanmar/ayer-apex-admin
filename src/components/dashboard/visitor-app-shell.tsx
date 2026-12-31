@@ -95,6 +95,8 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
   const management = contextPath === dashboardPath || contextPath.startsWith(dashboardPath + "/");
   const moduleKey = management ? undefined : segments[1] === "overview" ? segments[2] : Object.keys(moduleRoots).find((key) => moduleRoots[key].includes(segments[1]));
   const config = moduleKey ? menuDashboards[moduleKey] : undefined;
+  const managementPages = moduleKey === "developer-setting" || moduleKey === "user-management";
+  const overviewTheme = managementPages ? "management" : pathname.startsWith("/dashboard/overview/") || undefined;
   const standardListTables = Boolean(segments[1]) && segments[1] !== "overview" && !pathname.startsWith("/dashboard/reports/management-centre");
   const activeModule = management ? dashboardPath
     : moduleKey === "parking" ? "/dashboard/parking" : moduleKey ? `/dashboard/overview/${moduleKey}` : "/dashboard";
@@ -232,7 +234,7 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
   }
 
   return (
-    <div className={styles.shell} data-ayer-overview={pathname.startsWith("/dashboard/overview/") || undefined} lang={lang === "mm" ? "my" : "en"}>
+    <div className={styles.shell} data-ayer-overview={overviewTheme} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
         {navigation()}
       </aside>

@@ -16,7 +16,7 @@ type SectionCardProps = {
 };
 
 export function SectionCard({ title, headingId, ariaLabel, description, icon, actions, children, bodyClassName, compactOnMobile = false, variant = "default", iconTone }: SectionCardProps) {
-  return <section className={[styles.card, compactOnMobile ? styles.compact : "", variant === "detail" ? styles.detail : ""].filter(Boolean).join(" ")}
+  return <section data-section-card="" className={[styles.card, compactOnMobile ? styles.compact : "", variant === "detail" ? styles.detail : ""].filter(Boolean).join(" ")}
     aria-labelledby={headingId} aria-label={headingId ? undefined : ariaLabel}>
     {(title != null || actions || icon || description) && (
       <div className={styles.header}>
