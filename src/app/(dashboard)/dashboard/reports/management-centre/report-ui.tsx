@@ -4,18 +4,19 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ActionIcon, Alert, Button, Group, Select, Skeleton, Stack, Text, Title } from "@mantine/core";
 import { MonthPickerInput } from "@mantine/dates";
-import { IconBuildingSkyscraper, IconCalendarMonth, IconCalendarOff, IconHourglassHigh, IconRefresh } from "@tabler/icons-react";
+import { IconBuildingSkyscraper, IconCalendarMonth, IconRefresh } from "@tabler/icons-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ReactNode } from "react";
 import { VisitorBreadcrumb } from "@/components/visitor/visitor-breadcrumb";
 import { ListExportButtons } from "@/components/crud/list-export-buttons";
-import { OverviewCards, type OverviewCardData } from "@/components/dashboard/overview-cards";
+import { DashboardMetric } from "./dashboard-metric";
 import { api } from "@/lib/client/api";
 import { appDayjs, fromPickerDate, toPickerDate } from "@/lib/date-time";
 import { menuDashboards } from "@/lib/menu-dashboards";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { ManagementReport } from "@/lib/server/management-report";
 import s from "./management.module.css";
+import overview from "./overview.module.css";
 
 export type Data = ManagementReport;
 export const number = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -46,11 +47,11 @@ export function ReportFrame({ children, reportTabs }: {
   const data = report.data;
   const validMonth = /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(month) && month <= current;
   const scope = data ? (data.buildings.find(b => b.id === tower)?.name ?? "All towers") + " · " + data.end + " · " + data.currency : "";
-  return <Stack gap="md" className={s.frame}>
+  return <Stack gap="md" data-management-dashboard className={`${s.frame} ${overview.page}`}>
     <VisitorBreadcrumb />
-    <Group justify="space-between" gap="sm">
+    <Group justify="space-between" gap="sm" className={overview.header}>
       <Title order={1}>{title}</Title>
-      <Group gap="xs" className={s.filters}>
+      <Group gap="xs" className={overview.filters}>
         <MonthPickerInput aria-label="Reporting month" leftSection={<IconCalendarMonth size={17} />}
           valueFormat="MMM YYYY" value={validMonth ? toPickerDate(month + "-01") : null}
           minDate={new Date(1900, 0, 1)} maxDate={toPickerDate(current + "-01")}
@@ -75,27 +76,18 @@ export function ReportFrame({ children, reportTabs }: {
   </Stack>;
 }
 
-export function Metrics({ items }: { items: [string, string | number, string][] }) {
-  const icons: Record<string, string> = {
-    "Billed this period": "invoices", Billed: "invoices",
-    "Collected on these bills": "payments", Collected: "payments", "Cash received": "payments",
-    Outstanding: "expenses", "Still due": "expenses", Overdue: "late-fees",
-    "Occupancy today": "buildings", "Occupancy rate": "buildings", Occupied: "residents", Available: "units", "Other statuses": "units",
-    "Billing change": "financial-reports", "Collection rate": "financial-reports", Requests: "maintenance-requests", "Completion rate": "work-orders", Open: "work-orders", "Preventive schedules": "preventive-tasks",
-    "Check-ins": "visitors", "Check-outs": "visitors", "Visitor passes": "visitor-passes", Deliveries: "deliveries",
-  };
-  const colors: NonNullable<OverviewCardData["iconColor"]>[] = ["blue", "green", "purple", "amber"];
-  return <OverviewCards showChevron cards={items.map(([label, value, description], index) => ({
-    id: icons[label], iconColor: colors[index % colors.length], label,
-    icon: label === "Over 90 days" ? IconHourglassHigh : label === "No due date" ? IconCalendarOff : undefined,
-    value: typeof value === "number" ? number(value) : value, description,
-  }))} />;
+export function Metrics({ items }: { items: [measure: string, label: string, value: string | number, note: string][] }) {
+  return <div className={overview.metrics}>
+    {items.map(([measure, label, value, note]) => <DashboardMetric key={label} measure={measure} title={label} note={note}>
+      {typeof value === "number" ? number(value) : value}
+    </DashboardMetric>)}
+  </div>;
 }
 
 export { ReportTabs } from "./report-tabs";
 
 type Row = Record<string, string | number>;
-export const blue = "#4266a3", teal = "#148777", red = "#b0163f", amber = "#ce8127";
+export const slate = "#567693", red = "#b7293c", amber = "#ce8127";
 type Series = [key: string, label: string, color: string];
 export function Chart({ title, note, rows, axis, series }: {
   title: string; note: string; rows: Row[]; axis: string; series: Series[];
@@ -116,7 +108,7 @@ export function Chart({ title, note, rows, axis, series }: {
             tickFormatter={v => String(v).length > 16 ? String(v).slice(0, 15) + "…" : String(v)} />
           <YAxis width={55} tickFormatter={v => compact.format(v)} axisLine={false} tickLine={false} tick={{ fontSize: 12 }} allowDecimals={false} />
           <Tooltip cursor={{ fill: "#f5f6fa" }} formatter={value => number(Number(value))} contentStyle={{ borderRadius: 10, fontSize: 13 }} />
-          {series.map(([key, label, color]) => <Bar key={key} dataKey={key} name={label} fill={color} radius={[4,4,0,0]} maxBarSize={40} isAnimationActive={false} />)}
+          {series.map(([key, label, color]) => <Bar key={key} dataKey={key} name={label} fill={color} radius={[5,5,0,0]} maxBarSize={40} isAnimationActive={false} />)}
         </BarChart>
       </ResponsiveContainer>}
   </section>;

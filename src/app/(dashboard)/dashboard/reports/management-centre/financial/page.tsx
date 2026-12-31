@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Chart, Metrics, Records, ReportFrame, ReportTabs, blue, teal, number, percent, monthLabel, type Data } from "../report-ui";
+import { Chart, Metrics, Records, ReportFrame, ReportTabs, red, slate, number, percent, monthLabel, type Data } from "../report-ui";
 import { AgingReport } from "./aging-report";
 
 const weekly = "Weekly Billing Analysis";
@@ -27,20 +27,20 @@ function Analysis({ data, scope, tab }: { data: Data; scope: string; tab: string
   });
   return <>
     <Metrics items={[
-      ["Billed", latest.billed, number(latest.bills) + " bills issued"],
-      ["Collected", latest.collected, "On selected bills"],
-      ["Still due", latest.outstanding, "On selected bills"],
-      tab === monthly ? ["Billing change", change, "Compared with previous month"] :
-        ["Collection rate", percent(latest.collected, latest.billed), "Of billed amount"],
+      ["billed", "Billed", latest.billed, number(latest.bills) + " bills issued"],
+      ["collected", "Collected", latest.collected, "On selected bills"],
+      ["outstanding", "Still due", latest.outstanding, "On selected bills"],
+      tab === monthly ? ["billingChange", "Billing change", change, "Compared with previous month"] :
+        ["collectionRate", "Collection rate", percent(latest.collected, latest.billed), "Of billed amount"],
     ]} />
     {tab === monthly ? <>
       <Chart title={monthly} note="Billed revenue by issue month and completed receipts by payment month. The current month is month to date."
-        rows={months} axis="month" series={[["billed","Billed",blue],["cash","Cash received",teal]]} />
+        rows={months} axis="month" series={[["billed","Billed",red],["cash","Cash received",slate]]} />
       <Records title="Monthly performance" scope={scope} rows={months.slice().reverse()}
         columns={{ month: "Month", billed: "Billed", change: "Billing change", cash: "Cash received", collected: "Collected on bills", outstanding: "Still due" }} />
     </> : <>
       <Chart title={tab} note={group.note + " Collections apply to bills issued in this period." + (chartRows.length > 10 ? " Chart shows the top 10." : "")}
-        rows={chartRows.slice(0,10)} axis={group.key} series={[["billed","Billed",blue],["collected","Collected",teal]]} />
+        rows={chartRows.slice(0,10)} axis={group.key} series={[["billed","Billed",red],["collected","Collected",slate]]} />
       <Records title={"Billing by " + group.label.toLowerCase()} scope={scope} rows={rows}
         columns={{ [group.key]: group.label, ...(tab === byType ? {} : { bills: "Bill Count" }), billed: "Billed", collected: "Collected", outstanding: "Still due", rate: "Collection rate" }} />
     </>}

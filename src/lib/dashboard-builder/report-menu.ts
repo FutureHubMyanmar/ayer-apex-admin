@@ -6,6 +6,11 @@ export const financeDashboards = [
   { id: "system-finance-aging", key: "financial-3-aging" },
   { id: "system-finance-tower", key: "financial-4-tower" },
 ] as const;
+export const operationalDashboards = [
+  { id: "system-operational-occupancy", key: "operational-1-occupancy" },
+  { id: "system-operational-maintenance", key: "operational-2-maintenance" },
+  { id: "system-operational-visitors", key: "operational-3-visitors" },
+] as const;
 
 export function financeDashboardCopy(id: string, personal: Item[]) {
   const definition = financeDashboards.find(item => item.id === id);
@@ -18,9 +23,12 @@ export function dashboardMenuItems(personal: Item[], system: Item[] = []) {
     const item = financeDashboardCopy(id, personal) ?? system.find(item => item.id === id);
     return item ? [item] : [];
   });
-  const operations = personal.filter(item => item.id.startsWith("report-operational-"))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const operations = operationalDashboards.flatMap(({ id, key }) => {
+    const item = personal.find(candidate => candidate.id.startsWith("report-" + key + "-")) ?? system.find(candidate => candidate.id === id);
+    return item ? [item] : [];
+  });
   const other = personal.filter(item => !finance.includes(item) && !operations.includes(item));
-  const standalone = system.filter(item => !financeDashboards.some(report => report.id === item.id));
+  const standalone = system.filter(item => !financeDashboards.some(report => report.id === item.id) &&
+    !operationalDashboards.some(report => report.id === item.id));
   return { standalone, finance, operations, other };
 }

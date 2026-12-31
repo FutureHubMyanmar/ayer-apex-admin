@@ -7,7 +7,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { templates, templateIds, templateName, type TemplateId } from "@/lib/dashboard-builder/templates";
 import styles from "./designer.module.css";
 
-const palette = ["#3474c5", "#23a69b", "#e7a442", "#8467b5", "#e06d5b"];
+const palette = ["#b7293c", "#567693", "#ce8127", "#148777", "#7655a7"];
 function Sample({ index }: { index: number }) {
   return <svg viewBox="0 0 90 62" aria-hidden="true" className={styles.sample}>
     {index === 0 ? palette.map((color, i) => <circle key={color} cx="45" cy="31" r="18"
@@ -31,11 +31,11 @@ function Diagram({ id, preview = false }: { id: TemplateId; preview?: boolean })
 export function LayoutPicker({ initial, count = 0, onClose, onChoose }: {
   initial?: TemplateId; count?: number; onClose: () => void; onChoose: (id: TemplateId) => void;
 }) {
-  const [selected, select] = useState<TemplateId>(initial ?? "three");
+  const [selected, select] = useState<TemplateId>(initial ?? "custom");
   const mm = useTranslation().lang === "mm";
   const current = templates[selected];
   return <Modal opened onClose={onClose} size={860} centered title={mm ? "အပြင်အဆင် ရွေးပါ" : "Choose Layout"}
-    classNames={{ title: styles.dialogTitle }}>
+    classNames={{ content: styles.dialog, title: styles.dialogTitle }}>
     <Text size="sm" c="dimmed" mb="lg">{count ? "Choose a layout with room for all your components." :
       mm ? "ဒက်ရှ်ဘုတ်အသစ်အတွက် အပြင်အဆင် ရွေးပါ။" : "Choose a layout to create a dashboard."}</Text>
     <div className={styles.picker}>
@@ -43,7 +43,7 @@ export function LayoutPicker({ initial, count = 0, onClose, onChoose }: {
         {templateIds.map(id => {
           const item = templates[id];
           return <button key={id} className={styles.choice} type="button" aria-pressed={selected === id}
-            aria-label={templateName(id)} disabled={item.slots.length < count} onClick={() => select(id)}>
+            aria-label={templateName(id)} disabled={id !== "custom" && item.slots.length < count} onClick={() => select(id)}>
             {selected === id && <IconCheck size={17} className={styles.check} />}
             <Diagram id={id} />
             <span>{item.columns}-Column</span><strong>{item.name}</strong>
@@ -58,7 +58,7 @@ export function LayoutPicker({ initial, count = 0, onClose, onChoose }: {
     </div>
     <Group justify="flex-end" mt="lg" gap="xs">
       <Button variant="default" onClick={onClose}>{mm ? "မလုပ်တော့ပါ" : "Cancel"}</Button>
-      <Button onClick={() => onChoose(selected)}>{initial ? "Apply layout" : mm ? "ဖန်တီးရန်" : "Create"}</Button>
+      <Button className={styles.primary} onClick={() => onChoose(selected)}>{initial ? "Apply layout" : mm ? "ဖန်တီးရန်" : "Create"}</Button>
     </Group>
   </Modal>;
 }

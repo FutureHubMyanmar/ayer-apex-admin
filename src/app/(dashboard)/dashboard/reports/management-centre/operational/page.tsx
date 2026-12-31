@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { appDayjs } from "@/lib/date-time";
-import { Chart, Metrics, Records, ReportFrame, ReportTabs, blue, teal, amber, percent, type Data } from "../report-ui";
+import { Chart, Metrics, Records, ReportFrame, ReportTabs, red, slate, amber, percent, type Data } from "../report-ui";
 
 const occupancy = "Occupancy Analysis";
 const maintenance = "Maintenance Performance";
@@ -17,12 +17,12 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
     const today = appDayjs(data.generatedAt).format("YYYY-MM-DD");
     return <>
       <Metrics items={[
-        ["Occupancy rate", percent(sum("occupied"), sum("units")), "Current unit status"],
-        ["Occupied", sum("occupied"), "Units in use"],
-        ["Other statuses", sum("other"), "Including reserved units"],
+        ["occupancyRate", "Occupancy rate", percent(sum("occupied"), sum("units")), "Current unit status"],
+        ["occupied", "Occupied", sum("occupied"), "Units in use"],
+        ["other", "Other statuses", sum("other"), "Including reserved units"],
       ]} />
       <Chart title={occupancy} note={"Unit status on " + today + ", regardless of the reporting month." + (withUnits.length > 10 ? " Chart shows the 10 largest towers." : "")}
-        rows={withUnits.slice(0,10)} axis="tower" series={[["occupied","Occupied",teal],["available","Available",blue],["other","Other",amber]]} />
+        rows={withUnits.slice(0,10)} axis="tower" series={[["occupied","Occupied",slate],["available","Available",red],["other","Other",amber]]} />
       <Records title="Current occupancy by tower" scope={scope.split(" · ")[0] + " · " + today} rows={rows}
         columns={{ tower: "Tower", units: "Total units", occupied: "Occupied", available: "Available", other: "Other", rate: "Occupancy" }} />
     </>;
@@ -32,13 +32,13 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
     const sum = (key: "requests" | "completed" | "open" | "awaitingApproval") => rows.reduce((n,r) => n + r[key], 0);
     return <>
       <Metrics items={[
-        ["Requests", sum("requests"), "Opened this period"],
-        ["Completion rate", percent(sum("completed"), sum("requests")), sum("completed") + " completed"],
-        ["Open", sum("open"), sum("awaitingApproval") + " more awaiting approval"],
-        ["Preventive schedules", data.preventiveSchedules ?? "—", tower ? "Tower assignment unavailable" : "Due this period · all towers"],
+        ["requests", "Requests", sum("requests"), "Opened this period"],
+        ["completed", "Completion rate", percent(sum("completed"), sum("requests")), sum("completed") + " completed"],
+        ["open", "Open", sum("open"), sum("awaitingApproval") + " more awaiting approval"],
+        ["preventiveSchedules", "Preventive schedules", data.preventiveSchedules ?? "—", tower ? "Tower assignment unavailable" : "Due this period · all towers"],
       ]} />
       <Chart title={maintenance} note={"Current status of requests raised in the period, excluding cancelled, declined and VIP visits." + (rows.length > 10 ? " Chart shows the 10 busiest categories." : "")}
-        rows={rows.slice(0,10)} axis="category" series={[["completed","Completed",teal],["open","Open",amber],["awaitingApproval","Awaiting approval",blue]]} />
+        rows={rows.slice(0,10)} axis="category" series={[["completed","Completed",slate],["open","Open",amber],["awaitingApproval","Awaiting approval",red]]} />
       <Records title="Requests by category" scope={scope} rows={rows}
         serviceSummary={{ from: data.end.slice(0, 7) + "-01", to: data.end, tower }}
         columns={{ category: "Category", requests: "Requests", completed: "Completed", open: "Open", awaitingApproval: "Awaiting approval", rate: "Completion", cost: "Cost" }} />
@@ -49,13 +49,13 @@ function Operations({ data, scope, tab, tower }: { data: Data; scope: string; ta
   const peak = rows.reduce((best, r) => r.checkIns > best.checkIns ? r : best);
   return <>
     <Metrics items={[
-      ["Check-ins", sum("checkIns"), peak.checkIns ? "Busiest day · " + peak.day : "No recorded entries"],
-      ["Check-outs", sum("checkOuts"), "Recorded departures"],
-      ["Visitor passes", sum("passes"), "Validity starts in period"],
-      ["Deliveries", sum("deliveries"), "Recorded arrivals"],
+      ["checkIns", "Check-ins", sum("checkIns"), peak.checkIns ? "Busiest day · " + peak.day : "No recorded entries"],
+      ["checkOuts", "Check-outs", sum("checkOuts"), "Recorded departures"],
+      ["passes", "Visitor passes", sum("passes"), "Validity starts in period"],
+      ["deliveries", "Deliveries", sum("deliveries"), "Recorded arrivals"],
     ]} />
     <Chart title={visitors} note="Daily traffic by event date. Passes are listed separately from actual check-ins."
-      rows={rows} axis="day" series={[["checkIns","Check-ins",blue],["checkOuts","Check-outs",teal],["deliveries","Deliveries",amber]]} />
+      rows={rows} axis="day" series={[["checkIns","Check-ins",red],["checkOuts","Check-outs",slate],["deliveries","Deliveries",amber]]} />
     <Records title="Daily traffic" scope={scope} rows={rows.slice().reverse()}
       columns={{ day: "Date", checkIns: "Check-ins", checkOuts: "Check-outs", passes: "Passes starting", deliveries: "Deliveries" }} />
   </>;

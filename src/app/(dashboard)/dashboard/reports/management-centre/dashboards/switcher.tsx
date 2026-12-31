@@ -13,6 +13,7 @@ import { dashboardMenuItems } from "@/lib/dashboard-builder/report-menu";
 import styles from "./workspace.module.css";
 
 type Item = { id: string; name: string };
+type PersonalDashboard = Item & { updatedAt: string; archivedAt: string | null };
 export type DashboardNavigation = { userId: string; system: Item[]; access: DashboardAccess };
 
 export function usePersonalDashboards(userId: string, archived: boolean, access: DashboardAccess) {
@@ -24,7 +25,7 @@ export function usePersonalDashboards(userId: string, archived: boolean, access:
   });
   const list = useQuery({
     queryKey: ["my-dashboards", userId, archived],
-    queryFn: () => api<Item[]>("/api/management-dashboards" + (archived ? "?archived=true" : "")),
+    queryFn: () => api<PersonalDashboard[]>("/api/management-dashboards" + (archived ? "?archived=true" : "")),
     enabled: access.personal && !reports.isLoading, retry: false,
   });
   return { list, reports };
@@ -43,11 +44,17 @@ export function DashboardSwitcher({ userId, system, access, id, title, dirty, ch
   const query = filters.size ? "?" + filters : "";
   const { list: personal, reports } = usePersonalDashboards(userId, false, access);
   const items = access.personal && !personal.error ? personal.data ?? [] : [];
+  const shared = useQuery({
+    queryKey: ["dashboard-groups", userId],
+    queryFn: () => api<{ builtinAccess: Record<string, boolean>; groups: { id: string; name: string; dashboards: Item[] }[] }>("/api/management-dashboards/groups"),
+    enabled: access.view, retry: false,
+  });
   const { standalone, finance, operations, other } = dashboardMenuItems(items, system);
   const groups = [
-    { label: mm ? "စနစ်ဒက်ရှ်ဘုတ်များ" : "System Dashboards", items: standalone, icon: IconLayoutGrid },
-    { label: mm ? "ဘဏ္ဍာရေး အစီရင်ခံစာများ" : "Financial Reports", items: finance, icon: IconCoins },
-    { label: mm ? "လုပ်ငန်းဆောင်ရွက်မှု အစီရင်ခံစာများ" : "Operational Reports", items: operations, icon: IconClipboardList },
+    { label: mm ? "စနစ်ဒက်ရှ်ဘုတ်များ" : "System Dashboards", items: shared.data?.builtinAccess["builtin-system"] ? standalone : [], icon: IconLayoutGrid },
+    ...(shared.data?.groups ?? []).map(group => ({ label: group.name, items: group.dashboards, icon: IconLayoutGrid, showEmpty: false, id: group.id })),
+    { label: mm ? "ဘဏ္ဍာရေး အစီရင်ခံစာများ" : "Financial Reports", items: shared.data?.builtinAccess["builtin-financial"] ? finance : [], icon: IconCoins },
+    { label: mm ? "လုပ်ငန်းဆောင်ရွက်မှု အစီရင်ခံစာများ" : "Operational Reports", items: shared.data?.builtinAccess["builtin-operational"] ? operations : [], icon: IconClipboardList },
     { label: mm ? "ကိုယ်ပိုင်ဒက်ရှ်ဘုတ်များ" : "My Dashboards", items: other, icon: IconUser,
       showEmpty: access.personal && !items.length },
   ].filter(group => group.items.length || group.showEmpty);
@@ -63,7 +70,7 @@ export function DashboardSwitcher({ userId, system, access, id, title, dirty, ch
         </UnstyledButton>
       </Menu.Target>
       <Menu.Dropdown className={styles.dropdown}>
-        {groups.map(({ label, items, icon: Icon }, index) => <Fragment key={label}>
+        {groups.map(({ label, items, icon: Icon, ...group }, index) => <Fragment key={"id" in group ? group.id : label}>
           {index > 0 && <Menu.Divider />}
           <Menu.Label className={styles.groupLabel}>{label}</Menu.Label>
           {items.map(item => <Menu.Item key={item.id} component={Link} href={dashboardHref(item.id) + query} prefetch={false}
@@ -76,6 +83,7 @@ export function DashboardSwitcher({ userId, system, access, id, title, dirty, ch
           </Text>}
         </Fragment>)}
         {reports.error && <Menu.Item color="red" onClick={() => reports.refetch()}>Retry loading report dashboards</Menu.Item>}
+        {shared.error && <Menu.Item color="red" onClick={() => shared.refetch()}>Retry loading dashboard groups</Menu.Item>}
         {access.personal && id && <><Menu.Divider />
           <Menu.Item component={Link} href={dashboardPath + "?browse=1"} onClick={confirmLeave} leftSection={<IconFolders size={17} />}>
             {mm ? "ကိုယ်ပိုင်ဒက်ရှ်ဘုတ်များ စီမံရန်" : "Manage my dashboards"}

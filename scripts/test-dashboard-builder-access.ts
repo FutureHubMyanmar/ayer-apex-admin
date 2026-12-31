@@ -9,6 +9,7 @@ import { menuPages, sectionAvailable, sectionKey, sidebarModules } from "../src/
 import { readDashboard } from "../src/lib/server/dashboard-builder/read";
 import { systemDashboards } from "../src/lib/server/dashboard-builder/system";
 import { canReadPersonalDashboard, requireDashboardAccess, canEditDashboard } from "../src/lib/server/dashboard-builder/access";
+import { builtInGroupAccess, canReadGroupedDashboard, canViewGroup, visibleDashboardGroups } from "../src/lib/server/dashboard-builder/groups";
 import { projectDashboard, resolveWidgetData } from "../src/lib/server/dashboard-builder/data";
 import { personalReportDashboards } from "../src/lib/server/dashboard-builder/reports";
 import { dashboardMenuItems, financeDashboardCopy, financeDashboards } from "../src/lib/dashboard-builder/report-menu";
@@ -17,6 +18,7 @@ import { dashboardConfigSchema } from "../src/lib/dashboard-builder/schemas";
 import { dashboardExport, exportSections, safeSpreadsheetText } from "../src/lib/server/dashboard-builder/export";
 import type { dashboardWidgetData } from "../src/lib/server/dashboard-builder/data";
 import ExcelJS from "exceljs";
+import { prisma } from "../src/lib/prisma";
 
 const session = (permissions: string[], active = true) =>
   ({ user: { id: "owner", role: "Manager", active, permissions } }) as Session;
@@ -25,6 +27,37 @@ const report = { monthly: [{ month: "2026-12", billed: 100, cash: 90, collected:
 const base = ["reports", "dashboard.view"];
 const mine = [...base, "dashboard.my.view"];
 const system = [...base, "dashboard.system.view"];
+
+test("dashboard groups grant access to assigned users or roles only", () => {
+  const group = { ownerId: "other", name: "Finance", dashboards: ["one"], roles: ["Manager"], users: [] as string[] };
+  assert.equal(canViewGroup(session(system), group), true);
+  assert.equal(canViewGroup(session(mine, false), group), false);
+  assert.equal(canViewGroup(session(base), group), false);
+  assert.equal(canViewGroup(session(system), { ...group, roles: [] }), false);
+  assert.equal(canViewGroup(session(mine), { ...group, roles: [], users: ["owner"] }), true);
+  assert.equal(dashboardAccess(session([...mine, "dashboard.share"])).share, true);
+  assert.equal(dashboardAccess(session([...system, "dashboard.share"])).share, false);
+  assert.equal(dashboardAccess(session(mine)).share, false);
+});
+
+test("group listing and direct dashboard access follow assignments and ignore malformed groups", async () => {
+  const original = prisma.setting.findMany;
+  const groups = [
+    { key: "dashboard-group:one", value: { ownerId: "other", name: "Role group", dashboards: ["one"], roles: ["Manager"], users: [] } },
+    { key: "dashboard-group:two", value: { ownerId: "other", name: "Private", dashboards: ["two"], roles: [], users: ["someone-else"] } },
+    { key: "dashboard-group:bad", value: { dashboards: ["three"], users: ["owner"] } },
+  ];
+  prisma.setting.findMany = (async () => groups) as unknown as typeof original;
+  try {
+    assert.deepEqual((await visibleDashboardGroups(session(system))).map(group => group.id), ["one"]);
+    assert.equal(await canReadGroupedDashboard(session(system), "one"), true);
+    assert.equal(await canReadGroupedDashboard(session(system), "two"), false);
+    assert.equal(await canReadGroupedDashboard(session(system), "three"), false);
+    assert.equal(await canReadGroupedDashboard(session(system, false), "one"), false);
+  } finally {
+    prisma.setting.findMany = original;
+  }
+});
 
 const creator = session([...mine, "dashboard.create", "billing", "property", "maintenance", "visitors"]);
 
@@ -68,6 +101,9 @@ test("each report has its own link in report order, including after a rename", (
 });
 
 test("each finance dashboard has a separate read-only fallback without duplicate links", async () => {
+  const findGroups = prisma.setting.findMany;
+  prisma.setting.findMany = (async () => []) as unknown as typeof findGroups;
+  try {
   const copies = personalReportDashboards(creator);
   const menu = dashboardMenuItems([], systemDashboards);
   assert.deepEqual(menu.finance.map(d => d.name), copies.slice(0, 4).map(d => d.name));
@@ -79,6 +115,9 @@ test("each finance dashboard has a separate read-only fallback without duplicate
   }
   const archived = dashboardMenuItems(copies.filter(item => item !== copies[2]), systemDashboards);
   assert.equal(archived.finance[2].id, "system-finance-aging");
+  } finally {
+    prisma.setting.findMany = findGroups;
+  }
 });
 
 test("only authorized reports are initialized, with maintenance restricted to service managers", () => {
@@ -166,8 +205,16 @@ test("personal read, editing, export and archive are separate from system access
 });
 
 test("system views are read-only, valid and denied without their group permission", async () => {
-  assert.equal(new Set(systemDashboards.map(item => item.id)).size, 2 + financeDashboards.length);
+  const findGroups = prisma.setting.findMany;
+  prisma.setting.findMany = (async () => []) as unknown as typeof findGroups;
+  try {
+  assert.equal(new Set(systemDashboards.map(item => item.id)).size, 5 + financeDashboards.length);
   for (const item of systemDashboards) {
+    const operational = item.id.startsWith("system-operational-");
+    if (operational) {
+      await assert.rejects(readDashboard(session([...system, "dashboard.my.view"]), item.id), { status: 404 });
+      continue;
+    }
     const result = await readDashboard(session(system), item.id);
     assert.equal(result.editable, false);
     const config = dashboardConfigSchema.parse(result.config);
@@ -177,10 +224,48 @@ test("system views are read-only, valid and denied without their group permissio
       const fields = widget.type === "kpi" ? [widget.measure] : [widget.dimension, ...widget.measures];
       assert.equal(resolveWidgetData(session(system), report, widget.sourceKey, fields).status, "restricted");
     }
-    await assert.rejects(readDashboard(session([...mine, "dashboard.editAny"]), item.id), { status: 403 });
+    if (!operational && item.id.startsWith("system-") && !item.id.startsWith("system-finance")) {
+      await assert.rejects(readDashboard(session([...mine, "dashboard.editAny"]), item.id), { status: 404 });
+    }
   }
-  await assert.rejects(readDashboard(session(system), "private-id"), { status: 403 });
+  const findDashboard = prisma.dashboard.findUnique;
+  prisma.dashboard.findUnique = (async () => ({ ownerId: "other", archivedAt: null, published: false })) as unknown as typeof findDashboard;
+  try {
+    await assert.rejects(readDashboard(session(system), "private-id"), { status: 404 });
+  } finally {
+    prisma.dashboard.findUnique = findDashboard;
+  }
   await assert.rejects(readDashboard(session(system), "system-missing"), { status: 404 });
+  } finally {
+    prisma.setting.findMany = findGroups;
+  }
+});
+
+test("built-in groups preserve existing access until assignments are configured", async () => {
+  const original = prisma.setting.findMany;
+  let rows: { key: string; value: unknown }[] = [];
+  prisma.setting.findMany = (async () => rows) as unknown as typeof original;
+  try {
+    assert.deepEqual(await builtInGroupAccess(session(system)), {
+      "builtin-system": true, "builtin-financial": true, "builtin-operational": false,
+    });
+    rows = [{ key: "dashboard-group:builtin-financial", value: { roles: ["Accountant"], users: [] } }];
+    assert.equal((await builtInGroupAccess(session(system)))["builtin-financial"], false);
+    await assert.rejects(readDashboard(session(system), "system-finance"), { status: 404 });
+    const accountant = { ...session(mine), user: { ...session(mine).user, role: "Accountant" } };
+    assert.equal((await builtInGroupAccess(accountant))["builtin-financial"], true);
+    assert.equal((await readDashboard(accountant, "system-finance")).editable, false);
+    rows = [{ key: "dashboard-group:builtin-financial", value: { roles: [], users: ["owner"] } }];
+    assert.equal((await builtInGroupAccess(session(mine)))["builtin-financial"], true);
+    rows = [{ key: "dashboard-group:builtin-operational", value: { roles: [], users: ["owner"] } }];
+    assert.equal((await readDashboard(session(mine), "system-operational-occupancy")).editable, false);
+    rows = [{ key: "dashboard-group:builtin-operational", value: { roles: [], users: ["someone-else"] } }];
+    await assert.rejects(readDashboard(session(mine), "system-operational-occupancy"), { status: 404 });
+    rows = [{ key: "dashboard-group:builtin-financial", value: { roles: "bad", users: [] } }];
+    assert.equal((await builtInGroupAccess(session(system)))["builtin-financial"], false);
+  } finally {
+    prisma.setting.findMany = original;
+  }
 });
 
 test("source permission and approved fields are enforced before rows are returned", () => {

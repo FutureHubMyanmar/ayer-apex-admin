@@ -1,0 +1,17 @@
+.heading { align-items: flex-start; gap: 16px; }
+.heading h1 { font-size: 28px; letter-spacing: -1px; }
+.panel:global(.mantine-Paper-root) { padding: 22px; }
+.row { padding: 15px; border-radius: 14px; background: var(--apex-face); border: 1px solid #fff; box-shadow: var(--apex-small); }
+.panel :global(.mantine-Input-input) {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: linear-gradient(#e2dfe4,#ecebef 18%,#f7f6f8);
+  box-shadow: var(--well);
+  color: var(--apex-ink);
+}
+.panel :global(.mantine-Input-input:is(:focus, [data-expanded])) { outline: 2px solid #b7293c55; }
+@container (max-width: 600px) {
+  .panel:global(.mantine-Paper-root) { padding: 15px; }
+  .heading { flex-direction: column; }
+}

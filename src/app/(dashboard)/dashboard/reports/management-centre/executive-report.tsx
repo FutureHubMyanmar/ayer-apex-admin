@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { dashboardPath } from "@/lib/dashboard-builder/permissions";
 import { IconChevronRight } from "@tabler/icons-react";
-import { Chart, Metrics, ReportFrame, Records, blue, teal, number, percent, monthLabel, type Data } from "./report-ui";
+import { Chart, Metrics, ReportFrame, Records, red, slate, number, percent, monthLabel, type Data } from "./report-ui";
+import overview from "./overview.module.css";
 import s from "./management.module.css";
 
 function Overview({ data, scope, query }: { data: Data; scope: string; query: string }) {
@@ -16,14 +17,14 @@ function Overview({ data, scope, query }: { data: Data; scope: string; query: st
   const base = "/dashboard/reports/management-centre/";
   return <>
     <Metrics items={[
-      ["Billed this period", latest.billed, number(latest.bills) + " bills issued"],
-      ["Collected on these bills", latest.collected, percent(latest.collected, latest.billed) + " collected"],
-      ["Outstanding", data.outstanding, number(data.overdue) + " overdue · all periods"],
-      ["Occupancy today", percent(occupied, units), number(occupied) + " of " + number(units) + " units"],
+      ["billed", "Billed this period", latest.billed, number(latest.bills) + " bills issued"],
+      ["collected", "Collected on these bills", latest.collected, percent(latest.collected, latest.billed) + " collected"],
+      ["outstanding", "Outstanding", data.outstanding, number(data.overdue) + " overdue · all periods"],
+      ["occupied", "Occupancy today", percent(occupied, units), number(occupied) + " of " + number(units) + " units"],
     ]} />
     <div className={s.split}>
       <Chart title="Billing and cash receipts" note="Six months ending in the selected period. Receipts include payments on earlier bills."
-        rows={monthly} axis="month" series={[["billed","Billed",blue],["cash","Cash received",teal]]} />
+        rows={monthly} axis="month" series={[["billed","Billed",red],["cash","Cash received",slate]]} />
       <section className={s.panel}>
         <h2>Management summary</h2>
         <p>Activity for the selected period</p>
@@ -44,7 +45,7 @@ function Overview({ data, scope, query }: { data: Data; scope: string; query: st
 
 export default function ExecutiveReport({ personal }: { personal: boolean }) {
   return <ReportFrame>{(data, scope, query) => <>
-    {personal && <Link href={dashboardPath}>Management Center</Link>}
+    {personal && <Link className={overview.library} href={dashboardPath}>Management Center <IconChevronRight size={15} /></Link>}
     <Overview data={data} scope={scope} query={query} />
   </>}</ReportFrame>;
 }

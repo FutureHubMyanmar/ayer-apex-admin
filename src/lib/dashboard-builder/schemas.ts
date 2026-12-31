@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { resourceIds } from "./resources";
-import { slotIndex, templateIds } from "./templates";
+import { maxSections, rowPatterns, slotIndex, templateIds } from "./templates";
 import { dashboardCatalog } from "./catalog";
 
 // Widget sources are deliberately enumerated. A browser cannot submit a query
@@ -80,20 +80,26 @@ export const dashboardConfigSchema = z.object({
   settings: z.object({
     columns: z.literal(12),
     template: z.enum(templateIds).optional(),
+    customRows: z.array(z.enum(rowPatterns)).min(1).max(maxSections).optional(),
     refreshSeconds: z.union([z.literal(0), z.literal(30), z.literal(60), z.literal(300), z.literal(900)]),
     defaultPeriod: z.literal("current-month"),
     defaultTowerId: z.string().min(1).max(100).nullable(),
     showFilters: z.boolean(),
   }).strict(),
-  widgets: z.array(dashboardWidgetSchema).max(30),
+  widgets: z.array(dashboardWidgetSchema).max(maxSections),
 }).strict().superRefine((config, ctx) => {
+  const { template, customRows } = config.settings;
+  if (customRows && (template !== "custom" || customRows.join("").length > maxSections)) {
+    ctx.addIssue({ code: "custom", path: ["settings", "customRows"], message: "Choose a custom layout with up to 30 sections" });
+    return;
+  }
   const seen = new Set<string>();
   const occupied = new Set<number>();
   config.widgets.forEach((widget, index) => {
     if (seen.has(widget.id)) ctx.addIssue({ code: "custom", path: ["widgets", index, "id"], message: "Widget ID must be unique" });
     seen.add(widget.id);
-    if (config.settings.template) {
-      const slot = slotIndex(config.settings.template, widget.layout);
+    if (template) {
+      const slot = slotIndex(template, widget.layout, customRows);
       if (slot < 0 || occupied.has(slot)) {
         ctx.addIssue({ code: "custom", path: ["widgets", index, "layout"], message: "Choose an available section in the selected layout" });
       }

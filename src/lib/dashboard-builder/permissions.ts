@@ -29,8 +29,9 @@ export function dashboardAccess(session?: Session | null) {
   const personal = enabled && has("dashboard.my.view");
   const create = personal && has("dashboard.create");
   const editAny = personal && has("dashboard.editAny");
+  const share = personal && has("dashboard.share");
   return {
-    view: system || personal, personal, system, create, editAny,
+    view: system || personal, personal, system, create, editAny, share,
     archive: (create || editAny) && has("dashboard.archive"),
     export: (system || personal) && has("dashboard.export"),
   };

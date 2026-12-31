@@ -30,6 +30,7 @@ model Dashboard {
   owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name        String
   config      Json
+  published   Boolean  @default(false)
   revision    Int      @default(1)
   archivedAt  DateTime?
   createdAt   DateTime @default(now())
@@ -37,6 +38,7 @@ model Dashboard {
   defaultFor  DashboardPreference[]
 
   @@index([ownerId, archivedAt])
+  @@index([published, archivedAt])
 }
 
 model DashboardPreference {

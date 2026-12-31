@@ -72,8 +72,8 @@ export function ComponentFields({ widget, onChange }: { widget: DashboardWidget;
           data={dashboardCatalog[widget.sourceKey].measures.map(value => ({ value, label: fieldLabel(value) }))} maxValues={widget.type === "donut" ? 1 : 8}
           onChange={values => { if (values.length) onChange({ ...widget, measures: values }); }} />
       </Group>
-      <TextInput label="Chart color" type="color" value={widget.appearance.color}
-        onChange={e => onChange({ ...widget, appearance: { ...widget.appearance, color: e.currentTarget.value } })} />
+      {widget.type !== "table" && <TextInput label="Chart color" type="color" value={widget.appearance.color}
+        onChange={e => onChange({ ...widget, appearance: { ...widget.appearance, color: e.currentTarget.value } })} />}
       <Group align="end">
         <NumberInput label="Row limit" placeholder="All rows" min={1} max={100} allowDecimal={false}
           value={widget.rowLimit ?? ""} onChange={value => onChange({ ...widget, rowLimit: typeof value === "number" ? value : undefined })} />

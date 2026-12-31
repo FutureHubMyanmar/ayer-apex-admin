@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dashboardConfigSchema } from "../src/lib/dashboard-builder/schemas";
-import { changeTemplate, emptyDashboard, placeComponent, slotIndex, templateIds, templates } from "../src/lib/dashboard-builder/templates";
+import {
+  changeRow, changeTemplate, dashboardCells, dashboardSlots, designerConfig, editSection, emptyDashboard, insertRow,
+  placeComponent, rowPatterns, slotIndex, templateIds, templates,
+} from "../src/lib/dashboard-builder/templates";
 import { reorderWidgets } from "../src/lib/dashboard-builder/layout";
 import { recordChange, undoChange, redoChange } from "../src/lib/dashboard-builder/history";
 import { calculateKpi, compatibleKpiDenominators, fieldLabel, formatDashboardValue, sortDashboardRows } from "../src/lib/dashboard-builder/display";
@@ -28,6 +31,19 @@ const config = {
 
 test("dashboard configuration round-trips", () => {
   assert.deepEqual(dashboardConfigSchema.parse(JSON.parse(JSON.stringify(config))), config);
+});
+
+test("legacy dashboards open in the designer without losing widgets and save as valid layouts", () => {
+  for (const widths of [[3, 3, 3, 3, 12, 12], [3, 3, 3, 3, 6, 6], Array(30).fill(12), []]) {
+    const original = dashboardConfigSchema.parse({ ...config, widgets: widths.map((width, i) =>
+      ({ ...widget, id: "item-" + i, layout: { ...widget.layout, w: width } })) });
+    const converted = designerConfig(original);
+    assert.deepEqual(converted.widgets.map(({ id }) => id), original.widgets.map(({ id }) => id));
+    assert.deepEqual(converted.widgets.map(({ layout: _layout, ...rest }) => rest),
+      original.widgets.map(({ layout: _layout, ...rest }) => rest));
+    assert.equal(original.settings.template, undefined);
+    dashboardConfigSchema.parse(converted);
+  }
 });
 
 test("invalid versions, sources and chart definitions are rejected", () => {
@@ -158,6 +174,123 @@ test("component positions survive gaps, edits, swaps, removal and layout changes
   assert.deepEqual(changeTemplate(removed, "two").widgets[0].layout, templates.two.slots[0]);
   assert.equal(placeComponent(pair, -1, null), pair);
   assert.equal(draft.widgets.length, 0);
+});
+
+test("custom rows retain widths, empty slots and swaps across save, undo and redo", () => {
+  const base = { ...emptyDashboard("custom"), name: "Custom" };
+  const chart = dashboardConfigSchema.parse(config).widgets[0];
+  const left = placeComponent(base, 0, chart);
+  const pair = placeComponent(left, 3, { ...chart, id: "right" });
+  const wide = changeRow(pair, 0, "13");
+  assert.deepEqual(wide.widgets.map(w => w.layout.w), [3, 9]);
+  assert.equal(changeRow(wide, 0, "4"), wide);
+  assert.equal(changeRow(wide, 0, null), wide);
+  const swapped = placeComponent(wide, 1, wide.widgets[0]);
+  assert.deepEqual(swapped.widgets.map(w => [w.id, w.layout.w]), [["right", 3], ["cash", 9]]);
+  const extra = changeRow(swapped, 2, "121");
+  const moved = placeComponent(extra, 7, extra.widgets[1]);
+  assert.deepEqual(moved.widgets[1].layout, { x: 3, y: 2, w: 6, h: 1 });
+  const removed = changeRow(moved, 1, null);
+  assert.deepEqual(removed.settings.customRows, ["13", "121"]);
+  assert.deepEqual(removed.widgets[1].layout, { x: 3, y: 1, w: 6, h: 1 });
+  assert.deepEqual(dashboardConfigSchema.parse(JSON.parse(JSON.stringify(removed))), removed);
+  const history = recordChange({ past: [], future: [] }, moved);
+  const undo = undoChange(history, removed)!;
+  assert.deepEqual(undo.value, moved);
+  assert.deepEqual(redoChange(undo.history, undo.value)?.value, removed);
+  assert.equal(changeTemplate(removed, "two").settings.customRows, undefined);
+  assert.deepEqual(pair.widgets[1].layout, templates.custom.slots[3]);
+});
+
+test("every custom width pattern fits the grid and preserves occupied sections", () => {
+  const base = { ...emptyDashboard("custom"), name: "Widths" };
+  const chart = dashboardConfigSchema.parse(config).widgets[0];
+  for (const pattern of rowPatterns) {
+    const slots = dashboardSlots("custom", [pattern]);
+    assert.equal(slots.reduce((sum, s) => sum + s.w, 0), 12);
+    for (let mask = 0; mask < 16; mask++) {
+      let draft = base;
+      for (let i = 0; i < 4; i++) {
+        if (mask & (1 << i)) draft = placeComponent(draft, i, { ...chart, id: "item-" + i });
+      }
+      const resized = changeRow(draft, 0, pattern);
+      if (draft.widgets.length > pattern.length) assert.equal(resized, draft);
+      assert.deepEqual(resized.widgets.map(w => w.id), draft.widgets.map(w => w.id));
+      dashboardConfigSchema.parse(resized);
+    }
+  }
+});
+
+test("insert a section between widgets, append a column, then remove empty sections without moving other rows", () => {
+  const base = { ...emptyDashboard("custom"), name: "Sections" };
+  const chart = dashboardConfigSchema.parse(config).widgets[0];
+  const pair = placeComponent(placeComponent(base, 0, chart), 1, { ...chart, id: "right" });
+  const draft = placeComponent(pair, 6, { ...chart, id: "lower" });
+  const inserted = editSection(draft, 0, 1, "insert");
+  const appended = editSection(inserted, 0, 5, "insert");
+  const slots = dashboardSlots("custom", appended.settings.customRows);
+  assert.deepEqual(slots.slice(0, 6).map(slot => slot.w), [2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(dashboardCells(appended.widgets, slots).map(w => w?.id),
+    ["cash", undefined, "right", undefined, undefined, undefined, undefined, undefined, "lower", undefined]);
+  assert.equal(editSection(appended, 0, 0, "remove"), appended);
+  assert.equal(editSection(appended, 0, 6, "insert"), appended);
+  assert.deepEqual(editSection(appended, 0, 5, "remove"), inserted);
+  assert.deepEqual(editSection(inserted, 0, 1, "remove").widgets, draft.widgets);
+  assert.deepEqual(dashboardConfigSchema.parse(JSON.parse(JSON.stringify(appended))), appended);
+  const swapped = placeComponent(appended, 8, appended.widgets[0]);
+  assert.deepEqual(swapped.widgets.map(w => w.id), ["lower", "right", "cash"]);
+  dashboardConfigSchema.parse(swapped);
+});
+
+test("inserting a row anywhere keeps widget gaps, validates bounds and supports undo", () => {
+  const base = { ...emptyDashboard("custom"), name: "Insert row" };
+  const chart = dashboardConfigSchema.parse(config).widgets[0];
+  const draft = placeComponent(placeComponent(base, 2, chart), 7, { ...chart, id: "last" });
+  for (const index of [0, 1, 2]) {
+    const inserted = insertRow(draft, index, "111");
+    assert.deepEqual(inserted.widgets.map(w => w.layout.y), [index === 0 ? 1 : 0, index <= 1 ? 2 : 1]);
+    assert.deepEqual(inserted.widgets.map(w => w.layout.x), [6, 9]);
+    assert.deepEqual(changeRow(inserted, index, null).widgets, draft.widgets);
+    const history = recordChange({ past: [], future: [] }, draft);
+    assert.deepEqual(undoChange(history, inserted)?.value, draft);
+    dashboardConfigSchema.parse(inserted);
+  }
+  assert.equal(insertRow(draft, -1, "4"), draft);
+  assert.equal(insertRow(draft, 3, "4"), draft);
+  const single = changeRow(changeRow(base, 1, null), 0, "4");
+  assert.equal(editSection(single, 0, 0, "remove"), single);
+  assert.deepEqual(editSection(insertRow(single, 0, "4"), 0, 0, "remove"), single);
+});
+
+test("customizing fixed templates keeps existing component positions and empty sections", () => {
+  const chart = dashboardConfigSchema.parse(config).widgets[0];
+  for (const id of templateIds) {
+    const base = { ...emptyDashboard(id), name: "Convert" };
+    const last = templates[id].slots.length - 1;
+    const draft = placeComponent(placeComponent(base, 0, chart), last, { ...chart, id: "last" });
+    const custom = changeTemplate(draft, "custom");
+    assert.deepEqual(custom.widgets, draft.widgets.map(w => ({ ...w, layout: { ...w.layout, h: 1 } })));
+    dashboardConfigSchema.parse(custom);
+  }
+});
+
+test("custom rows enforce the section limit, validate saved positions and support large existing dashboards", () => {
+  const draft = { ...emptyDashboard("custom"), name: "Rows" };
+  for (const customRows of [[], ["14"], ["1111", "abc"], Array(8).fill("1111")]) {
+    assert.equal(dashboardConfigSchema.safeParse({ ...draft, settings: { ...draft.settings, customRows } }).success, false);
+  }
+  const settings = { ...draft.settings, customRows: ["4"] };
+  assert.equal(dashboardConfigSchema.safeParse({ ...draft, settings: { ...settings, template: "two" } }).success, false);
+  assert.equal(dashboardConfigSchema.safeParse({ ...draft, settings, widgets: [{ ...widget, layout: templates.custom.slots[0] }] }).success, false);
+  const source = dashboardConfigSchema.parse({ ...config, widgets: Array.from({ length: 30 }, (_, i) => ({ ...widget, id: "w" + i })) });
+  const full = changeTemplate(source, "custom");
+  assert.equal(full.widgets.length, 30);
+  assert.equal(full.settings.template, "custom");
+  assert.equal(changeRow(full, 8, "4"), full);
+  assert.equal(editSection(full, 0, 2, "insert"), full);
+  assert.equal(insertRow(full, 0, "4"), full);
+  assert.equal(changeRow(full, 7, "1111"), full);
+  dashboardConfigSchema.parse(full);
 });
 
 test("the API schema rejects unknown layouts, off-template positions and double booking a section", () => {

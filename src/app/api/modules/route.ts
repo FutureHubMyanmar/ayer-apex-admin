@@ -24,5 +24,10 @@ export const GET = handle(async (request: Request) => {
   }
   const visibleIds = new Set(links.map(link=>link.id));
   const navigation = links.map(({id,name,parentId})=>({id,name,...(parentId && visibleIds.has(parentId) && {parentId})}));
-  return Response.json(new URL(request.url).searchParams.has("navigation") ? {links:navigation,hiddenPaths} : links.map(({id,name})=>({id,name})));
+  if (!new URL(request.url).searchParams.has("navigation")) {
+    return Response.json(links.map(({ id, name }) => ({ id, name })));
+  }
+  const info = await prisma.setting.findUnique({ where: { key: "condo-info" }, select: { value: true } });
+  const name = (info?.value as { condoName?: unknown } | null)?.condoName;
+  return Response.json({ links: navigation, hiddenPaths, propertyName: typeof name === "string" ? name.trim() : undefined });
 });

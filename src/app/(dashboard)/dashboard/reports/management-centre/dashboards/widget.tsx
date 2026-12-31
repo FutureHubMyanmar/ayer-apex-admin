@@ -13,11 +13,14 @@ type Row = Record<string, string | number | null>;
 type Result = { status: string; rows?: Row[] };
 export type WidgetData = { widgets: Record<string, Result>; generatedAt: string; currency: string; buildings: { id: string; name: string }[] };
 
-const seriesColors = ["#179b83", "#ce8127", "#b0163f", "#7655a7", "#3282a0", "#9c5b36", "#708238"];
+export const defaultChartColor = "#b7293c";
+const seriesColors = ["#567693", "#ce8127", "#148777", "#7655a7", "#3282a0", "#9c5b36", "#708238"];
 
 const compactNumber = new Intl.NumberFormat("en", { notation: "compact" }).format;
 
-export function Widget({ widget, result, currency }: { widget: DashboardWidget; result?: Result; currency: string }) {
+export function Widget({ widget, result, currency, inlineKpi = false, report = false }: {
+  widget: DashboardWidget; result?: Result; currency: string; inlineKpi?: boolean; report?: boolean;
+}) {
   if (widget.type === "resource") {
     const source = dashboardResources[widget.resource];
     return widget.display === "image"
@@ -31,27 +34,31 @@ export function Widget({ widget, result, currency }: { widget: DashboardWidget; 
   const rows = result.rows ?? [];
   if (widget.type === "kpi") {
     const value = calculateKpi(rows, widget.measure, widget.aggregation ?? "last", widget.denominator);
-    return <Text fw={650} size="xl" className={styles.value}>{widget.denominator
+    const formatted = widget.denominator
       ? value === null ? "—" : value.toFixed(1) + "%"
-      : formatDashboardValue(value, widget.measure, currency)}</Text>;
+      : formatDashboardValue(value, widget.measure, currency);
+    return inlineKpi ? formatted : <Text fw={650} size="xl" className={styles.value}>{formatted}</Text>;
   }
   if (widget.type === "table") return <WidgetTable key={[widget.sourceKey, widget.dimension, ...widget.measures].join("|")}
     title={widget.title} rows={rows} columns={[widget.dimension, ...widget.measures]} currency={currency} />;
+  // Keep user-selected chart colors. Older reports use the original default blue.
+  const primary = report && widget.appearance.color === "#316cd1" ? defaultChartColor : widget.appearance.color;
+  const color = (index: number) => index ? seriesColors[(index - 1) % seriesColors.length] : primary;
   if (widget.type === "donut") return <ResponsiveContainer width="100%" height={220}><PieChart>
-    <Pie data={rows} dataKey={widget.measures[0]} nameKey={widget.dimension} innerRadius={48} outerRadius={80} fill={widget.appearance.color}>
-      {rows.map((_, index) => <Cell key={index} fill={index === 0 ? widget.appearance.color : seriesColors[(index - 1) % seriesColors.length]} />)}
+    <Pie data={rows} dataKey={widget.measures[0]} nameKey={widget.dimension} innerRadius={48} outerRadius={80} fill={primary}>
+      {rows.map((_, index) => <Cell key={index} fill={color(index)} />)}
     </Pie><Tooltip formatter={value => formatDashboardValue(value, widget.measures[0], currency)} />
     {widget.appearance.showLegend && <Legend />}
   </PieChart></ResponsiveContainer>;
   if (widget.type === "line") return <ResponsiveContainer width="100%" height={220}><LineChart data={rows}>
     <XAxis dataKey={widget.dimension} /><YAxis width={64} tickFormatter={compactNumber} /><Tooltip formatter={(value, name) => [formatDashboardValue(value, String(name), currency), fieldLabel(String(name))]} />
     {widget.appearance.showLegend && <Legend formatter={fieldLabel} />}
-    {widget.measures.map((key, i) => <Line key={key} dataKey={key} stroke={i ? seriesColors[(i - 1) % seriesColors.length] : widget.appearance.color} />)}
+    {widget.measures.map((key, i) => <Line key={key} dataKey={key} stroke={color(i)} strokeWidth={2} />)}
   </LineChart></ResponsiveContainer>;
   return <ResponsiveContainer width="100%" height={220}><BarChart data={rows}>
     <XAxis dataKey={widget.dimension} /><YAxis width={64} tickFormatter={compactNumber} /><Tooltip formatter={(value, name) => [formatDashboardValue(value, String(name), currency), fieldLabel(String(name))]} />
     {widget.appearance.showLegend && <Legend formatter={fieldLabel} />}
-    {widget.measures.map((key, i) => <Bar key={key} dataKey={key} fill={i ? seriesColors[(i - 1) % seriesColors.length] : widget.appearance.color} />)}
+    {widget.measures.map((key, i) => <Bar key={key} dataKey={key} fill={color(i)} radius={[5,5,0,0]} />)}
   </BarChart></ResponsiveContainer>;
 }
 
@@ -73,7 +80,7 @@ function WidgetTable({ title, rows, columns, currency }: { title: string; rows: 
         <td key={key}>{formatDashboardValue(row[key], key, currency)}</td>)}</tr>)}</tbody>
     </table></div>
     <Group gap="xs" justify="space-between">
-      <Text size="xs">{rows.length} records · Page {current + 1} of {pages}</Text>
+      <Text size="xs">{rows.length} {rows.length === 1 ? "record" : "records"} · Page {current + 1} of {pages}</Text>
       <Group gap="xs"><Button size="compact-xs" variant="default" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
         <Button size="compact-xs" variant="default" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button></Group>
     </Group>

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireDashboardAccess } from "@/lib/server/dashboard-builder/access";
 import { requireDashboardBuilderEnabled } from "@/lib/server/dashboard-builder/feature";
 import { handle, requireSession } from "@/lib/server/session";
+import { builtInGroupAccess, dashboardBuiltInGroup } from "@/lib/server/dashboard-builder/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,14 @@ export const GET = handle(async (request: Request) => {
   requireDashboardAccess(session, "personal");
   const archived = new URL(request.url).searchParams.get("archived") === "true";
   if (archived) requireDashboardAccess(session, "archive");
-  return NextResponse.json(await prisma.dashboard.findMany({
+  const [dashboards, access] = await Promise.all([prisma.dashboard.findMany({
     where: { ownerId: session.user.id, archivedAt: archived ? { not: null } : null },
     select: { id: true, name: true, revision: true, updatedAt: true, archivedAt: true },
     orderBy: { updatedAt: "desc" },
+  }), builtInGroupAccess(session)]);
+  return NextResponse.json(dashboards.filter(dashboard => {
+    const group = dashboardBuiltInGroup(dashboard.id);
+    return !group || access[group];
   }));
 });
 

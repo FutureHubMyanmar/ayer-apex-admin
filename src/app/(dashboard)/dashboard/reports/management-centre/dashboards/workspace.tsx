@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Group, Menu, Paper, Select, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
-import { IconCopy, IconDeviceFloppy, IconDownload, IconEdit, IconRefresh } from "@tabler/icons-react";
+import { IconCopy, IconDeviceFloppy, IconDownload, IconEdit, IconLayoutDashboard, IconRefresh } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { dashboardPath as base, executivePath } from "@/lib/dashboard-builder/permissions";
 import { financeDashboardCopy, financeDashboards } from "@/lib/dashboard-builder/report-menu";
@@ -17,10 +17,14 @@ import { reorderWidgets } from "@/lib/dashboard-builder/layout";
 import { recordChange, undoChange, redoChange, type History } from "@/lib/dashboard-builder/history";
 import { fieldLabel } from "@/lib/dashboard-builder/display";
 import { DashboardDesigner, NewDashboardButton, slotStyle } from "./designer";
-import type { TemplateId } from "@/lib/dashboard-builder/templates";
+import { designerConfig, type TemplateId } from "@/lib/dashboard-builder/templates";
 import { ComponentFields } from "./component-fields";
-import { Widget, type WidgetData } from "./widget";
+import { ComponentDialog } from "./component-dialog";
+import { defaultChartColor, Widget, type WidgetData } from "./widget";
+import { DashboardMetric } from "../dashboard-metric";
+import overview from "../overview.module.css";
 import styles from "./workspace.module.css";
+import { GroupManager } from "./group-manager";
 
 const presets = [
   { value: "billed-kpi", label: "Billed this period", source: "management.monthly", dimension: "month", measures: ["billed"], type: "kpi" },
@@ -36,66 +40,8 @@ const presets = [
   { value: "maintenance", label: "Maintenance requests", source: "management.maintenance", dimension: "category", measures: ["open", "completed"], type: "table" },
 ] as const;
 
-type Loaded = { editable: boolean; id: string; revision: number; config: DashboardConfig };
+type Loaded = { editable: boolean; published?: boolean; id: string; revision: number; config: DashboardConfig };
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Something went wrong"; }
-
-export function DashboardLibrary({ userId, system, access, defaultId }: DashboardNavigation & { defaultId: string | null }) {
-  const { create: canCreate, archive: canArchive } = access;
-  const mm = useTranslation().lang === "mm";
-  const [creating, setCreating] = useState<TemplateId>();
-  const [search, setSearch] = useState("");
-  const [archived, setArchived] = useState(false);
-  const [currentDefault, setCurrentDefault] = useState(defaultId);
-  const router = useRouter();
-  const client = useQueryClient();
-  const { list, reports } = usePersonalDashboards(userId, archived, access);
-  const action = useMutation({
-    mutationFn: ({ id, operation }: { id: string; operation: "duplicate" | "archive" | "restore" }) =>
-      api<{ id?: string }>("/api/management-dashboards/" + id + (operation === "archive" ? "" : "/" + operation), {
-        method: operation === "archive" ? "DELETE" : "POST",
-      }),
-    onSuccess: (result, input) => {
-      void client.invalidateQueries({ queryKey: ["my-dashboards", userId] });
-      if (input.operation === "duplicate" && result.id) router.push(base + "/" + result.id);
-      if (input.operation === "archive" && input.id === currentDefault) setCurrentDefault(null);
-    },
-  });
-  const preference = useMutation({
-    mutationFn: (id: string | null) => api("/api/management-dashboards/preferences/default", {
-      method: id ? "PUT" : "DELETE", ...(id ? { json: { dashboardId: id } } : {}),
-    }),
-    onSuccess: (_result, id) => { setCurrentDefault(id); router.refresh(); },
-  });
-  const filtered = list.error || list.isFetching ? undefined : list.data?.filter(item => item.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  if (creating && canCreate) return <DashboardDesigner userId={userId} template={creating} close={() => setCreating(undefined)} />;
-  return <Stack>
-    <DashboardSwitcher userId={userId} system={system} access={access} title={mm ? "ကိုယ်ပိုင်ဒက်ရှ်ဘုတ်များ" : "My Dashboards"}>
-      {canCreate && <NewDashboardButton onCreate={setCreating} />}
-    </DashboardSwitcher>
-    <Group align="end"><TextInput label="Search dashboards" value={search} onChange={event => setSearch(event.currentTarget.value)} />
-      {canArchive && <Button variant="default" onClick={() => setArchived(!archived)}>{archived ? "Show active" : "Show archived"}</Button>}</Group>
-    {action.error && <Alert color="red">{errorMessage(action.error)}</Alert>}
-    {preference.error && <Alert color="red">{errorMessage(preference.error)}</Alert>}
-    {list.error && <Alert color="red">{errorMessage(list.error)}</Alert>}
-    {(reports.isLoading || list.isLoading) && <Text>Loading dashboards…</Text>}
-    {filtered?.length === 0 && <Paper withBorder p="xl" ta="center"><Text c="dimmed">
-      {search || archived ? "No matching dashboards." : canCreate ? access.system ? "Create a dashboard above or save a copy of a system dashboard." : "Create your first dashboard above." : "No personal dashboards yet."}
-    </Text></Paper>}
-    {filtered?.map(d => <Paper key={d.id} withBorder p="md"><Group justify="space-between">
-      {archived ? <Text>{d.name}</Text> : <Link href={base + "/" + d.id}>{d.name}{currentDefault === d.id ? " · Default" : ""}</Link>}
-      <Group gap="xs">{!archived && canCreate && <Button variant="default" size="xs" disabled={action.isPending}
-        onClick={() => action.mutate({ id: d.id, operation: "duplicate" })}>Duplicate</Button>}
-        {!archived && <Button variant="subtle" size="xs" disabled={preference.isPending}
-          onClick={() => preference.mutate(currentDefault === d.id ? null : d.id)}>{currentDefault === d.id ? "Clear default" : "Set default"}</Button>}
-        {canArchive && <Button variant="subtle" size="xs" color={archived ? "blue" : "red"} disabled={action.isPending}
-          onClick={() => {
-            if (archived || window.confirm('Archive "' + d.name + '"? You can restore it later.'))
-              action.mutate({ id: d.id, operation: archived ? "restore" : "archive" });
-          }}>{archived ? "Restore" : "Archive"}</Button>}
-      </Group>
-    </Group></Paper>)}
-  </Stack>;
-}
 
 type WorkspaceProps = DashboardNavigation & { id: string; startEditing: boolean };
 
@@ -121,6 +67,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
   const [creating, setCreating] = useState<TemplateId>();
   const [draft, setDraft] = useState<DashboardConfig | null>(null);
   const [choice, setChoice] = useState<string | null>("cash");
+  const [pendingWidget, setPendingWidget] = useState<DashboardWidget>();
   const params = useSearchParams();
   const month = params.get("month") || appDayjs().format("YYYY-MM");
   const tower = params.get("tower") ?? "";
@@ -132,6 +79,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
   };
   const [dragged, setDragged] = useState<number | null>(null);
   const [editing, setEditing] = useState(startEditing);
+  const [customizing, setCustomizing] = useState(false);
   const [history, setHistory] = useState<History<DashboardConfig>>({ past: [], future: [] });
   useEffect(() => {
     if (!draft) return;
@@ -228,7 +176,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
     if (!p) return;
     const common = {
       id: crypto.randomUUID(), title: p.label, sourceKey: p.source, useGlobalFilters: true,
-      appearance: { color: "#148777", showLegend: true, showDataLabels: false, format: "number" },
+      appearance: { color: defaultChartColor, showLegend: true, showDataLabels: false, format: "number" },
       layout: { x: 0, y: config.widgets.length * 4, w: 6, h: 4 },
     } as const;
     const widget: DashboardWidget = p.type === "kpi"
@@ -236,7 +184,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
         ...(p.value === "outstanding-kpi" ? { aggregation: "sum" as const } : {}),
         ...(p.value === "occupancy-kpi" ? { aggregation: "sum" as const, denominator: "units" } : {}) }
       : { ...common, type: p.type, dimension: p.dimension, measures: [...p.measures] };
-    update({ ...config, widgets: [...config.widgets, widget] });
+    setPendingWidget(widget);
   };
   const addText = () => {
     if (!config || config.widgets.length >= 30) return;
@@ -244,7 +192,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
       id: crypto.randomUUID(), type: "text", title: "Section heading", text: "",
       layout: { x: 0, y: config.widgets.length * 4, w: 12, h: 2 },
     };
-    update({ ...config, widgets: [...config.widgets, widget] });
+    setPendingWidget(widget);
   };
   const changeWidget = (index: number, widget: DashboardWidget) => config && update({ ...config, widgets: config.widgets.map((w, i) => i === index ? widget : w) });
   const move = (index: number, step: number) => {
@@ -258,23 +206,44 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
     update({ ...config, widgets: reorderWidgets(config.widgets, dragged, target) });
     setDragged(null);
   };
-  if (creating && access.create) return <DashboardDesigner userId={userId} template={creating} close={() => setCreating(undefined)} />;
-  if (loaded.isLoading || (loaded.isFetching && !draft && !editing)) return <Text p="md">Loading dashboard…</Text>;
+  if (creating && access.create) return <DashboardDesigner userId={userId} template={creating} month={month} tower={tower} close={() => setCreating(undefined)} />;
+  if (loaded.isLoading || (loaded.isFetching && !draft && !editing && !customizing)) return <Text p="md">Loading dashboard…</Text>;
   if (loaded.error || !config) return <Alert color="red">{errorMessage(loaded.error)}</Alert>;
-  if (!preview && loaded.data && config.settings.template) {
-    return <DashboardDesigner userId={userId} template={config.settings.template} existing={loaded.data} close={() => setEditing(false)} />;
+  if (customizing && loaded.data?.editable) {
+    return <DashboardDesigner userId={userId} template="custom" month={month} tower={tower}
+      convertedLayout={!config.settings.template} existing={{ ...loaded.data, config: designerConfig(config) }}
+      close={() => setCustomizing(false)} />;
+  }
+  if (!preview && loaded.data) {
+    const editableConfig = designerConfig(config);
+    return <DashboardDesigner userId={userId} template={editableConfig.settings.template!}
+      convertedLayout={!config.settings.template} existing={{ ...loaded.data, config: editableConfig }} month={month} tower={tower} close={() => setEditing(false)} />;
   }
   const occupancyNote = config.widgets.findIndex(w => "sourceKey" in w && w.sourceKey === "management.occupancy");
   const reportQuery = new URLSearchParams({ month, tower });
-  return <Stack gap="md">
+  const period = /^(19|20)\d{2}-(0[1-9]|1[0-2])$/.test(month)
+    ? appDayjs(month + "-01").format("MMMM YYYY") : "";
+  const widgetStyle = ({ layout }: DashboardWidget): CSSProperties => config.settings.template
+    ? slotStyle(layout)
+    : { "--widget-columns": preview ? layout.w : layout.w > 6 ? 12 : 6 } as CSSProperties;
+  const widgetContent = (widget: DashboardWidget) => activeData.isFetching
+    ? <Text c="dimmed" size="sm">Loading widget data…</Text>
+    : activeData.error ? null : <Widget widget={widget} result={activeData.data?.widgets[widget.id]}
+      currency={activeData.data?.currency ?? ""} inlineKpi={preview}
+      report={id.startsWith("system-") || id.startsWith("report-")} />;
+  return <Stack gap="md" data-management-dashboard={preview || undefined} className={preview ? overview.page : undefined}>
     <DashboardSwitcher userId={userId} system={system} access={access} id={id}
       title={config.name || "Untitled dashboard"} dirty={!!draft}>
       <Group gap={6}>
+        {preview && access.share && <GroupManager />}
         {access.create && <>
           <NewDashboardButton onCreate={setCreating} disabled={!!draft} />
           <Button size="sm" variant="default" disabled={!!draft} loading={copy.isPending} onClick={() => copy.mutate()}
             leftSection={<IconCopy size={16} />}>{mm ? "မိတ္တူသိမ်းရန်" : "Save as"}</Button>
         </>}
+        {loaded.data?.editable && preview && !config.settings.template &&
+          <Button variant="default" disabled={!!draft || saving} leftSection={<IconLayoutDashboard size={16} />}
+            onClick={() => setCustomizing(true)}>Customize layout</Button>}
         {loaded.data?.editable && <Button variant="default" disabled={saving || (!preview && !dashboardConfigSchema.safeParse(config).success)}
           leftSection={preview && <IconEdit size={16} />} onClick={() => setEditing(preview)}>
           {preview ? (mm ? "ပြင်ရန်" : "Edit") : (mm ? "ကြိုကြည့်ရန်" : "Preview")}</Button>}
@@ -285,7 +254,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
             disabled={!draft || !dashboardConfigSchema.safeParse(config).success}>Save</Button>
         </>}
         {access.export && <Menu position="bottom-end" shadow="md">
-          <Menu.Target><Button variant="default" leftSection={<IconDownload size={16} />} disabled={!!draft} loading={exportReport.isPending}>
+          <Menu.Target><Button variant="default" className={preview ? overview.primary : undefined} leftSection={<IconDownload size={16} />} disabled={!!draft} loading={exportReport.isPending}>
             {mm ? "ထုတ်ယူရန်" : "Export"}</Button></Menu.Target>
           <Menu.Dropdown>
             <Menu.Item onClick={() => exportReport.mutate("xlsx")}>Excel (.xlsx)</Menu.Item>
@@ -298,7 +267,7 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
     {preview ? <>{config.description && <Text>{config.description}</Text>}</> :
       <><TextInput label="Dashboard name" value={config.name} maxLength={120} onChange={e => update({ ...config, name: e.currentTarget.value })} />
         <Textarea label="Description" value={config.description} maxLength={500} onChange={e => update({ ...config, description: e.currentTarget.value })} /></>}
-    <Group align="end" className={styles.filters}>{!preview && <><Select label="Add widget" data={presets.map(p => ({ value: p.value, label: p.label }))} value={choice} onChange={setChoice} />
+    <Group align="end" className={preview ? `${styles.filters} ${overview.filters}` : styles.filters}>{!preview && <><Select label="Add widget" data={presets.map(p => ({ value: p.value, label: p.label }))} value={choice} onChange={setChoice} />
       <Button onClick={add} disabled={!choice || config.widgets.length >= 30}>Add widget</Button>
       <Button variant="default" onClick={addText} disabled={config.widgets.length >= 30}>Add text</Button></>}
       <TextInput type="month" label={mm ? "အစီရင်ခံလ" : "Reporting month"} value={month} onChange={e => changeFilter("month", e.currentTarget.value)} max={appDayjs().format("YYYY-MM")} />
@@ -329,44 +298,59 @@ function DashboardView({ id, userId, access, system, startEditing }: WorkspacePr
     {!config.widgets.length && <Paper withBorder p="xl" ta="center">
       <Text c="dimmed">{preview ? "This dashboard has no widgets." : "Select a widget above to start building your dashboard."}</Text>
     </Paper>}
-    <div className={styles.grid} data-template={config.settings.template}>
-      {config.widgets.map((widget, index) => <Paper key={widget.id} withBorder p="md" className={styles.widget}
-        data-kpi={preview && widget.type === "kpi" || undefined}
-        style={config.settings.template ? slotStyle(widget.layout) : { "--widget-columns": preview ? widget.layout.w : widget.layout.w > 6 ? 12 : 6 } as CSSProperties}
-        onDragOver={event => { if (dragged !== null) event.preventDefault(); }}
-        onDrop={event => { event.preventDefault(); drop(index); }}>
-        <Stack gap="sm">
-          {preview ? <Title order={2} size={widget.type === "kpi" ? "sm" : "h5"} c={widget.type === "kpi" ? "dimmed" : undefined}>{widget.title}</Title> :
-            <ComponentFields widget={widget} onChange={next => changeWidget(index, next)} />}
-          {!preview && <Group gap="xs"><Button size="compact-xs" variant="default" draggable
-              onDragStart={event => { event.dataTransfer.effectAllowed = "move"; setDragged(index); }}
-              onDragEnd={() => setDragged(null)} aria-label={"Drag " + widget.title + " to reorder"}>Drag to reorder</Button>
-            <Button size="compact-xs" variant="default" disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>
-            <Button size="compact-xs" variant="default" disabled={index === config.widgets.length - 1} onClick={() => move(index, 1)}>Move down</Button>
-            <Button size="compact-xs" variant="default" onClick={() => changeWidget(index, { ...widget, layout: { ...widget.layout, x: 0, w: widget.layout.w > 6 ? 6 : 12 } })}>
-              {widget.layout.w > 6 ? "Half width" : "Full width"}
-            </Button>
-            <Button size="compact-xs" variant="default" disabled={config.widgets.length >= 30}
-              onClick={() => {
-                const widgets = [...config.widgets];
-                widgets.splice(index + 1, 0, { ...widget, id: crypto.randomUUID() });
-                update({ ...config, widgets });
-              }}>Duplicate</Button>
-            <Button size="compact-xs" color="red" variant="subtle" onClick={() => update({ ...config, widgets: config.widgets.filter((_, i) => i !== index) })}>Remove</Button></Group>}
-          {index === occupancyNote && <Text size="xs">Current occupancy, regardless of reporting month</Text>}
-          {preview && "sourceKey" in widget && !!widget.filters?.length && <Text size="xs" c="dimmed">
-            Filtered summary rows: {widget.filters.map(filter => fieldLabel(filter.field) + " " + filter.operator + " " + filter.value).join(" AND ")}
-          </Text>}
-          {activeData.isFetching ? <Text c="dimmed" size="sm">Loading widget data…</Text> : activeData.error ? null :
-            <Widget widget={widget} result={activeData.data?.widgets[widget.id]} currency={activeData.data?.currency ?? ""} />}
-          {preview && widget.type === "table" && activeData.data?.widgets[widget.id]?.status === "success" && <>
-            {widget.sourceKey === "management.aging" &&
-              <Link href={executivePath + "/financial?tab=aging&" + reportQuery}>View unpaid bill details</Link>}
-            {widget.sourceKey === "management.maintenance" &&
-              <Link href={executivePath + "/operational?tab=maintenance&" + reportQuery}>Open maintenance report</Link>}
-          </>}
-        </Stack>
-      </Paper>)}
+    <div className={preview ? `${styles.grid} ${overview.grid}` : styles.grid} data-template={config.settings.template}>
+      {config.widgets.map((widget, index) => {
+        const filters = preview && "sourceKey" in widget && widget.filters?.length
+          ? "Filtered summary rows: " + widget.filters.map(filter => fieldLabel(filter.field) + " " + filter.operator + " " + filter.value).join(" AND ")
+          : null;
+        if (preview && widget.type === "kpi") {
+          const note = widget.sourceKey === "management.occupancy" ? "Current, regardless of reporting month"
+            : widget.sourceKey === "management.aging" ? "As of the reporting date"
+            : widget.sourceKey === "management.monthly" && widget.aggregation === "sum" ? null : period;
+          return <DashboardMetric key={widget.id} title={widget.title} measure={widget.measure}
+            className={styles.widget} style={widgetStyle(widget)} note={[note, filters].filter(Boolean).join(" · ")}>
+            {widgetContent(widget)}
+          </DashboardMetric>;
+        }
+        return <Paper key={widget.id} withBorder p="md" className={styles.widget} style={widgetStyle(widget)}
+          onDragOver={event => { if (dragged !== null) event.preventDefault(); }}
+          onDrop={event => { event.preventDefault(); drop(index); }}>
+          <Stack gap="sm">
+            {preview ? <Title order={2} size="h5">{widget.title}</Title> :
+              <ComponentFields widget={widget} onChange={next => changeWidget(index, next)} />}
+            {!preview && <Group gap="xs"><Button size="compact-xs" variant="default" draggable
+                onDragStart={event => { event.dataTransfer.effectAllowed = "move"; setDragged(index); }}
+                onDragEnd={() => setDragged(null)} aria-label={"Drag " + widget.title + " to reorder"}>Drag to reorder</Button>
+              <Button size="compact-xs" variant="default" disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>
+              <Button size="compact-xs" variant="default" disabled={index === config.widgets.length - 1} onClick={() => move(index, 1)}>Move down</Button>
+              <Button size="compact-xs" variant="default" onClick={() => changeWidget(index, { ...widget, layout: { ...widget.layout, x: 0, w: widget.layout.w > 6 ? 6 : 12 } })}>
+                {widget.layout.w > 6 ? "Half width" : "Full width"}
+              </Button>
+              <Button size="compact-xs" variant="default" disabled={config.widgets.length >= 30}
+                onClick={() => {
+                  const widgets = [...config.widgets];
+                  widgets.splice(index + 1, 0, { ...widget, id: crypto.randomUUID() });
+                  update({ ...config, widgets });
+                }}>Duplicate</Button>
+              <Button size="compact-xs" color="red" variant="subtle" onClick={() => update({ ...config, widgets: config.widgets.filter((_, i) => i !== index) })}>Remove</Button></Group>}
+            {index === occupancyNote && <Text size="xs">Current occupancy, regardless of reporting month</Text>}
+            {filters && <Text size="xs" c="dimmed">{filters}</Text>}
+            {widgetContent(widget)}
+            {preview && widget.type === "table" && activeData.data?.widgets[widget.id]?.status === "success" && <>
+              {widget.sourceKey === "management.aging" &&
+                <Link href={executivePath + "/financial?tab=aging&" + reportQuery}>View unpaid bill details</Link>}
+              {widget.sourceKey === "management.maintenance" &&
+                <Link href={executivePath + "/operational?tab=maintenance&" + reportQuery}>Open maintenance report</Link>}
+            </>}
+          </Stack>
+        </Paper>;
+      })}
     </div>
+    {pendingWidget && !preview && loaded.data && <ComponentDialog initial={pendingWidget} settings={config.settings}
+      onClose={() => setPendingWidget(undefined)}
+      onConfirm={widget => {
+        update({ ...config, widgets: [...config.widgets, widget] });
+        setPendingWidget(undefined);
+      }} />}
   </Stack>;
 }

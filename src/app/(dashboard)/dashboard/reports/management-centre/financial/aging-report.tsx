@@ -153,10 +153,10 @@ export function AgingReport(props: Props) {
   const exportRows = rows.map(r => ({ Age: r.band, "Unpaid Bill Count": r.bills, Outstanding: r.outstanding, Share: r.share }));
   return <>
     <Metrics items={[
-      ["Outstanding", data.outstanding, number(bills) + " unpaid bills"],
-      ["Overdue", data.overdue, percent(data.overdue, data.outstanding) + " of outstanding"],
-      ["Over 90 days", oldest.outstanding, number(oldest.bills) + " bills"],
-      ["No due date", undated.outstanding, "Excluded from overdue"],
+      ["outstanding", "Outstanding", data.outstanding, number(bills) + " unpaid bills"],
+      ["overdue", "Overdue", data.overdue, percent(data.overdue, data.outstanding) + " of outstanding"],
+      ["over90", "Over 90 days", oldest.outstanding, number(oldest.bills) + " bills"],
+      ["undated", "No due date", undated.outstanding, "Excluded from overdue"],
     ]} />
     <div className={a.overview}>
       <Chart title="Outstanding & Aging Analysis" note={"Days past due as of " + date(data.end) + ". Select an age group in the table to see its bills."}

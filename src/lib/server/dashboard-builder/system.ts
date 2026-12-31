@@ -1,5 +1,5 @@
 import type { DashboardWidget } from "@/lib/dashboard-builder/schemas";
-import { financeDashboards } from "@/lib/dashboard-builder/report-menu";
+import { financeDashboards, operationalDashboards } from "@/lib/dashboard-builder/report-menu";
 import { chart, dashboardConfig, kpi, reportConfigs } from "./configs";
 
 function system(id: string, name: string, widgets: DashboardWidget[]) {
@@ -20,6 +20,10 @@ export const systemDashboards = [
     chart("towers", "Billing by tower", "management.towers", "table", ["bills", "billed", "collected", "outstanding"], 12),
   ]),
   ...financeDashboards.map(({ id, key }) => {
+    const config = reportConfigs[key];
+    return { id, name: config.name, revision: 2, config };
+  }),
+  ...operationalDashboards.map(({ id, key }) => {
     const config = reportConfigs[key];
     return { id, name: config.name, revision: 2, config };
   }),
