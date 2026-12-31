@@ -21,9 +21,9 @@ const viewPath = "/dashboard/3d-view";
 
 const T = {
   en: {
-    title: "3D Building Overview", subtitle: "Unit status at a glance — click a unit to open it in the 3D View",
+    title: "3D building overview", subtitle: "Select a unit to open it in the 3D view.",
     bothTowers: "Both towers", allBuildings: "All buildings", retry: "Retry loading 3D view",
-    open: "Open 3D View", blocks: "Blocks", model: "3D Model", units: "Units", floors: "Floors", occupancy: "Occupancy",
+    open: "Expand view", blocks: "Blocks", model: "3D Model", units: "Units", floors: "Floors", occupancy: "Occupancy",
     noBuildings: "No buildings yet.", noFloors: "This building has no floors yet.",
   },
   mm: {
@@ -35,12 +35,12 @@ const T = {
 };
 
 /** Dashboard 3D preview of the site or a selected tower, loaded when the card comes into view. */
-export function Building3DCard() {
+export function Building3DCard({ initialBuilding = "" }: { initialBuilding?: string }) {
   const { lang } = useTranslation();
   const t = T[lang === "mm" ? "mm" : "en"];
   const router = useRouter();
   const { colors } = useStatusColors();
-  const [picked, setPicked] = useState("all");
+  const [picked, setPicked] = useState(initialBuilding || "all");
 
   // Don't fetch or start WebGL until the card is on screen
   const { ref, entry } = useIntersection({ rootMargin: "200px" });
@@ -75,6 +75,18 @@ export function Building3DCard() {
   }, [data]);
   const total = data?.units.length ?? 0;
   const occupied = counts.Occupied ?? 0;
+  const occupancyByTower = useMemo(() => {
+    if (!data) return [];
+    const rows = (data.buildings ?? [data.building]).map(({ id, name }) => ({ id, name, occupied: 0, units: 0 }));
+    const byId = new Map(rows.map(row => [row.id, row]));
+    for (const unit of data.units) {
+      const row = byId.get(unit.buildingId ?? data.building.id);
+      if (!row) continue;
+      row.units++;
+      if (unit.status === "Occupied") row.occupied++;
+    }
+    return rows;
+  }, [data]);
   const buildingQuery = buildingId === "all" ? "" : `building=${encodeURIComponent(buildingId)}`;
   const href = buildingQuery ? `${viewPath}?${buildingQuery}` : viewPath;
 
@@ -82,7 +94,10 @@ export function Building3DCard() {
     <Paper ref={ref} radius="md" withBorder className={panelStyles.panel} style={{ overflow: "hidden" }}>
       <Group justify="space-between" p="lg" pb="sm" gap="sm">
         <Stack gap={0} style={{ minWidth: 0 }}>
-          <Title order={3} className="dashboard-heading">{t.title}</Title>
+          <Group gap={9}>
+            <IconCube size={18} color="var(--apex-red)" aria-hidden />
+            <Title order={3} className="dashboard-heading">{t.title}</Title>
+          </Group>
           <Text size="xs" c="dimmed" fw={500}>{t.subtitle}</Text>
         </Stack>
         <Group gap="xs">
@@ -102,7 +117,7 @@ export function Building3DCard() {
             }}
             allowDeselect={false}
           />
-          <Button component={Link} href={href} variant="light" size="xs" h={38} color="apex" radius="md" leftSection={<IconCube size={14} color="var(--mantine-color-gray-6)" />}>
+          <Button component={Link} href={href} variant="light" size="xs" h={38} color="apex" radius="md">
             <span style={{ color: "var(--ayer-accent)" }}>{t.open}</span>
           </Button>
         </Group>
@@ -114,7 +129,7 @@ export function Building3DCard() {
         <Center h={200}><Text c="dimmed" size="sm">{t.noBuildings}</Text></Center>
       ) : (
         <Grid gutter={0}>
-          <Grid.Col span={{ base: 12, md: 8 }} miw={0}>
+          <Grid.Col span={{ base: 12, md: 6 }} miw={0}>
             <Box h={{ base: 360, md: 440 }} pos="relative">
                 {!visible || !sceneData || isLoading ? (
                   <Center h="100%"><Loader color="apex" /></Center>
@@ -140,8 +155,15 @@ export function Building3DCard() {
                 )}
             </Box>
           </Grid.Col>
-          <Grid.Col span={{ base: 12, md: 4 }} miw={0}>
+          <Grid.Col span={{ base: 12, md: 6 }} miw={0}>
             <Stack gap="md" p="lg" h="100%" justify="center">
+              {occupancyByTower.map(row => (
+                <div key={row.id} data-tower-occupancy>
+                  <b>{row.name}</b>
+                  <span>{lang === "mm" ? `${row.units} ခန်းမှ ${row.occupied} ခန်း နေထိုင်သည်` : `${row.occupied} occupied / ${row.units} units`}</span>
+                  <strong>{row.units ? (row.occupied / row.units * 100).toFixed(1) + "%" : "—"}</strong>
+                </div>
+              ))}
               <Group grow>
                 <Stat label={t.units} value={total} />
                 <Stat label={t.floors} value={data?.floors.length ?? 0} />

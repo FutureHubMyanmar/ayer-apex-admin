@@ -107,3 +107,101 @@
 .panel .content :global(thead .mantine-UnstyledButton-root[data-sorted="true"]) { color: var(--ayer-accent) !important; }
 .panel .content :global(tbody > tr > td:not([colspan])) { color: #344054; }
 .title { color: #1d2939 !important; }
+
+/* Raised surfaces match the executive dashboard while keeping the same table controls. */
+.panel:global(.mantine-Paper-root) {
+  --list-face: linear-gradient(151deg,#fff 2%,#f9f9fb 48%,#f1f1f4);
+  --list-small: -2px -3px 5px #fff,2px 3px 5px #3d364625,0 1px 1px #33283723,inset 0 1px 1px #fff;
+  --list-well: inset 2px 3px 5px #3c364526,inset -2px -2px 4px #fff,0 1px 2px #fff;
+  --list-hot: linear-gradient(150deg,#e65c53,#cc393d 47%,#9c1e33);
+  --list-hot-shadow: -3px -3px 6px #ffffffec,2px 6px 11px #83172842,0 2px 2px #82172478,inset 1px 1.5px 2px #ffa59d,inset -1px -2px 2px #71122433;
+  border: 1px solid #ffffffeb;
+  border-radius: 21px;
+  background: var(--list-face);
+  box-shadow: -4px -4px 10px #ffffffeb,3px 7px 13px #3028392b,0 2px 2px #7167793d,inset 1px 1px 2px #fff,inset -1px -2px 3px #b0abb424;
+}
+.panel .toolbar { padding: 16px 20px; border-color: #ebe9ee; }
+.panel .toolbar[data-with-middle] { padding-block: 8px; }
+.panel .title { color: #241f28 !important; font-size: 17px; font-weight: 700; }
+.panel .title :global(.mantine-Text-root) { margin-top: 3px; color: #696573; }
+.panel .tool:global(.mantine-ActionIcon-root) {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffffe3;
+  border-radius: 12px;
+  background: linear-gradient(147deg,#fff,#eeedf1);
+  box-shadow: var(--list-small);
+  color: #554f5a;
+}
+.panel .tool:global(.mantine-ActionIcon-root[data-active]) { color: #ac2335; background: linear-gradient(145deg,#fff,#fae5e4); }
+.panel .toolbarActions :global(.mantine-Button-root) { border-radius: 12px; box-shadow: var(--list-small); background: linear-gradient(147deg,#fff,#f5f4f7); }
+.panel .search { padding: 13px 20px; border-color: #ebe9ee; }
+.panel .search :global(.mantine-Input-input),
+.panel .content :global(.dashboard-filter-panel .mantine-Input-input) {
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(#e2dfe4,#ecebef 18%,#f7f6f8) !important;
+  box-shadow: var(--list-well);
+}
+@layer dashboard-controls {
+  .panel .content :global(.dashboard-filter-panel :is(.mantine-Input-input, .mantine-InputBase-input)) {
+    border-radius: 13px !important;
+  }
+}
+.panel :is(.search,.content) :global(.mantine-Input-input:focus-visible) { outline: 2px solid #bc34435e; outline-offset: 1px; }
+.panel .content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { padding: 15px 20px; border-color: #ebe9ee; }
+.panel .content :global(.dashboard-filter-panel) { background: transparent; }
+/* Grid filters already wrap at narrow widths, so their shadows can extend
+   into the surrounding padded container without being clipped. */
+.panel .content :global(.dashboard-filter-panel:has(> .dashboard-filter-reset)) {
+  overflow: visible;
+}
+/* Inline filter groups may need horizontal scrolling on small screens. */
+.panel .content :global(.dashboard-filter-panel:not(:has(> .dashboard-filter-reset))) {
+  padding: 8px;
+  margin: -8px !important;
+}
+.panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button) {
+  border-color: #ffffff54;
+  border-radius: 13px;
+  background: var(--list-hot);
+  box-shadow: 2px 4px 9px #83172842,inset 1px 1px 2px #ffa59d;
+}
+.panel .content :global(thead > tr > th) { background: linear-gradient(#edecef,#f2f1f4); color: #645e6a !important; border-color: #ebe9ee; }
+.panel .content :global(tbody > tr > td) { border-color: #ebe9ee; }
+.panel .content :global(tbody > tr:hover) { background: #f6f3f5; }
+.panel .content > :global(.mantine-Group-root:last-child) { background: transparent; border-color: #ebe9ee; padding: 12px 20px; }
+.panel .content :global(.mantine-Pagination-control) { border-radius: 10px; background: linear-gradient(147deg,#fff,#eeedf1); box-shadow: var(--list-small); }
+.panel .content :global(.mantine-Pagination-control[data-active]) { color: white; border-color: transparent; background: var(--list-hot); }
+@layer dashboard-controls {
+  .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button),
+  .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button:not(:disabled):hover) {
+    background: var(--list-hot) !important;
+    border: 1px solid #ffffff54 !important;
+    border-radius: 14px !important;
+    box-shadow: var(--list-hot-shadow) !important;
+    color: white !important;
+    text-shadow: 0 1px 2px #68192333;
+  }
+}
+.panel .content :global(.mantine-Pagination-control[data-active]) {
+  border: 1px solid #ffffff54;
+  border-radius: 14px;
+  background: var(--list-hot);
+  box-shadow: var(--list-hot-shadow);
+  text-shadow: 0 1px 2px #68192333;
+}
+.panel .content :global(.mantine-Pagination-control[data-active]:active) {
+  transform: translateY(1px);
+  box-shadow: inset 1px 4px 7px #64142466;
+}
+@layer dashboard-controls {
+  .panel .content :global(.dashboard-filter-panel .dashboard-filter-reset-button:active:not(:disabled)) {
+    transform: translateY(1px);
+    box-shadow: inset 1px 4px 7px #64142466 !important;
+  }
+}
+@media (max-width: 600px) {
+  .panel:global(.mantine-Paper-root) { border-radius: 17px; }
+  .panel .toolbar, .panel .search, .panel .content > div:has(> :global(.dashboard-filter-panel)):not([hidden]) { padding-inline: 12px; }
+}

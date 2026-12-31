@@ -1,3 +1,27 @@
+.executive :global(.dashboard-heading) { display: flex; align-items: center; gap: 9px; }
+.executive :global(.dashboard-heading)::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ac2335' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M13 2 4 14h7l-1 8 10-13h-8z'/%3E%3C/svg%3E");
+}
+.meters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.meter { display: flex; align-items: center; justify-content: center; gap: 5%; }
+.meter + .meter { border-left: 1px solid var(--apex-line); }
+.meter svg { width: 46%; max-width: 184px; flex: none; filter: drop-shadow(1px 3px 2px #3c254520); }
+.meter strong { display: block; font-size: 22px; letter-spacing: -.7px; margin: 3px 0; overflow-wrap: anywhere; }
+@media (max-width: 1500px) { .meter strong { font-size: 20px; } }
+@media (max-width: 1140px) {
+  .meter svg { width: 40%; }
+  .meter strong { font-size: 16px; }
+}
+@media (max-width: 790px) {
+  .meters { grid-template-columns: minmax(0,1fr); }
+  .meter + .meter { border: none; }
+  .meter svg { max-width: 155px; }
+}
+
 .panel {
   --gauge-accent: light-dark(var(--ayer-accent), var(--mantine-color-apex-2));
   background: var(--overview-surface, light-dark(#fff, #252527));

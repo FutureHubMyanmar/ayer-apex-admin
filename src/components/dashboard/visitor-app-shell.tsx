@@ -5,13 +5,13 @@ import { moduleBranches, type ModuleLink } from "@/lib/module-hierarchy";
 import { ModuleMenuBranch } from "./module-menu-branch";
 import { BrandImage, BrandName, useCompanyLogo } from "@/components/branding";
 
-import { ActionIcon, Menu, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Drawer, Menu, Tooltip, UnstyledButton } from "@mantine/core";
 import { api } from "@/lib/client/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IconBuilding, IconCalendarStats, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand,
-  IconClock, IconIdBadge2, IconLayoutDashboard, IconLogout, IconMenu2, IconPool,
-  IconReceipt, IconSettings, IconTools, IconUser, IconUsers, IconX, IconSpeakerphone,
+  IconClock, IconIdBadge2, IconLayoutGrid, IconLogout, IconCalendarCheck,
+  IconCreditCard, IconSettings, IconTool, IconUser, IconUsers, IconSpeakerphone,
   IconCar, IconChartPie, IconFileText, IconCode, IconChartBar, IconKey, IconAdjustments, IconChevronDown,
 } from "@tabler/icons-react";
 import type { Session } from "next-auth";
@@ -26,21 +26,20 @@ import { appDayjs } from "@/lib/date-time";
 import { menuDashboards, vipVisitor } from "@/lib/menu-dashboards";
 import { menuPages, sectionAvailable, sectionKey, sidebarModuleKey, sidebarModules, sidebarPages } from "@/lib/sidebar-menu";
 import { NotificationBell } from "./notification-bell";
-import { SubmenuIcon } from "./submenu-icon";
 import { PageActionScope } from "./page-action-scope";
 import { LanguageFlag } from "./language-flag";
 import styles from "./visitor-app-shell.module.css";
 
 const icons: Record<string, typeof IconSettings> = {
-  "/dashboard": IconLayoutDashboard,
+  "/dashboard": IconLayoutGrid,
   "/dashboard/parking": IconCar,
   [dashboardPath]: IconChartPie,
   "/dashboard/overview/property": IconBuilding,
   "/dashboard/overview/residents": IconUsers,
-  "/dashboard/overview/billing": IconReceipt,
-  "/dashboard/overview/maintenance": IconTools,
+  "/dashboard/overview/billing": IconCreditCard,
+  "/dashboard/overview/maintenance": IconTool,
   "/dashboard/overview/visitors": IconIdBadge2,
-  "/dashboard/overview/amenities": IconPool,
+  "/dashboard/overview/amenities": IconCalendarCheck,
   "/dashboard/overview/staff": IconCalendarStats,
   "/dashboard/overview/communication": IconSpeakerphone,
   "/dashboard/overview/documents": IconFileText,
@@ -51,6 +50,12 @@ const icons: Record<string, typeof IconSettings> = {
   "/dashboard/overview/settings": IconSettings,
 };
 const modules = sidebarModules.map(item => ({ ...item, icon: icons[item.href] }));
+
+const workspacePaths = new Set([
+  "/dashboard", dashboardPath, "/dashboard/overview/property", "/dashboard/overview/residents",
+  "/dashboard/overview/billing", "/dashboard/overview/maintenance", "/dashboard/overview/visitors",
+  "/dashboard/overview/amenities", "/dashboard/parking",
+]);
 
 const moduleRoots: Record<string, string[]> = {
   parking: ["parking"], property: ["buildings", "floors", "units", "facilities", "3d-view"], residents: ["residents"],
@@ -65,7 +70,7 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
   const pathname = usePathname();
   const configured = useQuery({
     queryKey: ["configured-modules", session?.user.id],
-    queryFn: () => api<{ links: ModuleLink[]; hiddenPaths: string[] }>("/api/modules?navigation=1"),
+    queryFn: () => api<{ links: ModuleLink[]; hiddenPaths: string[]; propertyName?: string }>("/api/modules?navigation=1"),
     enabled: !!session?.user.active,
   });
   const branches = moduleBranches(configured.data?.links ?? []);
@@ -114,9 +119,10 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
   }, []);
   useEffect(() => {
     if (!mobileOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileOpen(false); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    const desktop = window.matchMedia("(min-width: 981px)");
+    const close = () => setMobileOpen(false);
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
   }, [mobileOpen]);
 
   const settings = modules.find(item => item.href === "/dashboard/overview/settings")!;
@@ -154,7 +160,7 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
     const pages = menuPages(href, session, showIntegrations).filter(item => !hidden.has(item.href));
     const open = (mobile || expanded) && openModule === key;
     const content = <>
-      <Icon size={20} stroke={1.7} aria-hidden="true" />
+      <Icon size={18} stroke={1.7} aria-hidden="true" />
       <span className={styles.moduleLabel}>{label}</span>
     </>;
     const link = pages.length ? (
@@ -176,14 +182,13 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
                 setMobileOpen(false);
                 onNavigate(event, item.href);
               }}>
-              <SubmenuIcon href={item.href} />
               <span>{localized(item)}</span>
             </Link>
           ))}
         </div>}
       </div>
     ) : (
-      <Link key={href} href={href} className={styles.moduleLink} data-management={href === dashboardPath || undefined}
+      <Link key={href} href={href} className={styles.moduleLink}
         aria-current={active ? "page" : undefined} aria-label={label} onClick={event => {
           setMobileOpen(false);
           onNavigate(event, href);
@@ -200,19 +205,36 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
     );
   }
 
+  function navigation(mobile = false) {
+    const wide = mobile || expanded;
+    const workspace = visibleModules.filter(item => workspacePaths.has(item.href));
+    const administration = visibleModules.filter(item => !workspacePaths.has(item.href));
+    return <>
+      <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home" onClick={() => setMobileOpen(false)}>
+        {hasCompanyLogo ? (
+          <BrandImage alt="" width={wide ? 160 : 38} height={44} style={{ objectFit: "contain" }} />
+        ) : <>
+          <svg width="42" height="34" viewBox="0 0 48 34" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="2.35" aria-hidden>
+            <path d="M2 31 19 3l17 28h10L29 3 12 31Z" />
+          </svg>
+          {wide && <span><BrandName /></span>}
+        </>}
+      </Link>
+      <nav className={styles.moduleNav} aria-label="Primary modules">
+        {wide && workspace.length > 0 && <div className={styles.groupLabel}>{lang === "mm" ? "လုပ်ငန်းများ" : "Workspace"}</div>}
+        {workspace.map(item => moduleLink(item, mobile))}
+        {wide && (administration.length > 0 || branches.length > 0) && <div className={styles.groupLabel}>{lang === "mm" ? "စီမံခန့်ခွဲမှု" : "Administration"}</div>}
+        {administration.map(item => moduleLink(item, mobile))}
+        {customLinks(mobile)}
+      </nav>
+      {isVisible(settings.href) && <div className={styles.railBottom}>{moduleLink(settings, mobile)}</div>}
+    </>;
+  }
+
   return (
-    <div className={styles.shell} data-ayer-overview={pathname === "/dashboard" || pathname.startsWith("/dashboard/overview/") || undefined} lang={lang === "mm" ? "my" : "en"}>
+    <div className={styles.shell} data-ayer-overview={pathname.startsWith("/dashboard/overview/") || undefined} lang={lang === "mm" ? "my" : "en"}>
       <aside className={`${styles.rail} ${expanded ? styles.railExpanded : ""}`} aria-label="Module switcher">
-        <Link href="/dashboard" className={styles.brand} aria-label="Ayer Apex Home">
-          <BrandImage alt="" width={expanded && hasCompanyLogo ? 180 : 38} height={expanded && hasCompanyLogo ? 44 : 26}
-            style={{ objectFit: "contain", objectPosition: expanded ? "left center" : "center" }} />
-          {expanded && !hasCompanyLogo && <span className={`${styles.brandWordmark} ayer-wordmark`}><BrandName /></span>}
-        </Link>
-        <nav className={styles.moduleNav} aria-label="Primary modules">
-          {visibleModules.map(item => moduleLink(item))}
-          {customLinks()}
-          {isVisible(settings.href) && <div className={styles.railBottom}>{moduleLink(settings)}</div>}
-        </nav>
+        {navigation()}
       </aside>
 
       <div className={styles.workspace}>
@@ -220,16 +242,16 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
           <div className={styles.headerLeft}>
             <ActionIcon className={styles.mobileMenu} variant="default" type="button" aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileOpen} aria-controls="visitor-mobile-navigation" onClick={() => setMobileOpen(!mobileOpen)}>
-              {mobileOpen ? <IconX size={20} /> : <IconMenu2 size={20} />}
+              <IconLayoutSidebarLeftExpand size={18} stroke={1.7} />
             </ActionIcon>
-            <BrandImage alt="Company logo" width={38} height={26} className={styles.mobileBrand} />
             <UnstyledButton type="button" className={styles.railToggle} onClick={() => setExpanded(!expanded)}
               aria-expanded={expanded} aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
               title={expanded ? "Collapse sidebar" : "Expand sidebar"}>
-              {expanded ? <IconLayoutSidebarLeftCollapse size={20} stroke={1.7} /> : <IconLayoutSidebarLeftExpand size={20} stroke={1.7} />}
+              {expanded ? <IconLayoutSidebarLeftCollapse size={18} stroke={1.7} /> : <IconLayoutSidebarLeftExpand size={18} stroke={1.7} />}
             </UnstyledButton>
             <div className={styles.context}>
               <span className={styles.contextName}>Integrated Smart Property Management</span>
+              <span className={styles.property}>{configured.data?.propertyName || "Sky Haven"}</span>
             </div>
           </div>
           <div className={styles.utilities}>
@@ -237,8 +259,7 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
             <Menu shadow="md" width={150} position="bottom-end">
               <Menu.Target>
                 <UnstyledButton type="button" className={styles.language} aria-label={`Language: ${lang === "mm" ? "Myanmar" : "English"}`}>
-                  <LanguageFlag language={lang} />
-                  <span>{lang === "mm" ? "Myanmar" : "English"}</span>
+                  {lang === "mm" ? "MM" : "EN"}
                 </UnstyledButton>
               </Menu.Target>
               <Menu.Dropdown>
@@ -261,14 +282,16 @@ export function VisitorAppShell({ children, session, showIntegrations, dashboard
             </Menu>
           </div>
         </header>
-        {mobileOpen && <nav id="visitor-mobile-navigation" className={styles.mobileDrawer} aria-label="Primary modules">
-          {visibleModules.map(item => moduleLink(item, true))}
-          {customLinks(true)}
-          {isVisible(settings.href) && moduleLink(settings, true)}
-        </nav>}
+        <Drawer opened={mobileOpen} onClose={() => setMobileOpen(false)} size="min(80vw, 240px)"
+          withCloseButton={false} padding={0} position="left" overlayProps={{ opacity: 0.32 }}
+          classNames={{ body: styles.mobileDrawer }} aria-label="Module switcher">
+          <div id="visitor-mobile-navigation" className={styles.railExpanded} lang={lang === "mm" ? "my" : "en"}>
+            {navigation(true)}
+          </div>
+        </Drawer>
         <BreadcrumbContext.Provider value={breadcrumb}>
         <PageActionScope denied={session?.user.hiddenSidebar ?? []}>
-        <main data-dashboard-main="" data-list-tables={standardListTables || undefined} className={`${pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
+        <main data-dashboard-main="" data-list-tables={standardListTables || undefined} className={`${pathname === "/dashboard" ? styles.executiveMain : pathname === "/dashboard/overview/visitors" || pathname === "/dashboard/visitors/delivery" || pathname.startsWith("/dashboard/visitors/delivery/") || pathname === "/dashboard/visitors/approval" || pathname.startsWith("/dashboard/visitors/approval/") || pathname === "/dashboard/visitors/registration" || pathname.startsWith("/dashboard/visitors/registration/") ? styles.overviewMain : `${styles.pageMain} mantine-AppShell-main`} ${moduleKey === "residents" ? styles.residentMain : ""}`}>{children}</main>
         </PageActionScope>
         </BreadcrumbContext.Provider>
       </div>

@@ -20,6 +20,7 @@ type Option = { id: string; name: string };
 
 type Props = {
   mm: boolean;
+  executive?: boolean;
   disabled: boolean;
   onExport: (format: ExportFormat) => Promise<void> | undefined;
 } & ({
@@ -97,8 +98,9 @@ export function OverviewFilters(props: Props) {
     });
   }
 
-  return <div className={s.filters} data-dashboard-filters>
+  return <div className={props.executive ? s.executive : s.filters} data-dashboard-filters>
     <div className={s.dates}>
+      <div className={s.periodGroup}>
       <IconCalendarEvent aria-hidden />
       <Select className={`${s.select} ${s.period}`}
         aria-label={mm ? "အစီရင်ခံစာကာလ" : "Reporting period"}
@@ -110,16 +112,19 @@ export function OverviewFilters(props: Props) {
           if (period) changeDates({ start: period.start, end: period.end }, period.value);
         }}
       />
+      </div>
       <span className={s.periodDivider} aria-hidden="true" />
+      <div className={s.range}>
       <DatePickerInput className={s.dateField} aria-label="From Date" placeholder="From Date"
         rightSection={<IconCalendarEvent aria-hidden />} rightSectionPointerEvents="none"
         value={dates.start ? toPickerDate(dates.start) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
         onChange={value => changeDates({ ...dates, start: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
-      <span aria-hidden>~</span>
+      <span aria-hidden>{props.executive ? "–" : "~"}</span>
       <DatePickerInput className={s.dateField} aria-label="To Date" placeholder="To Date"
         rightSection={<IconCalendarEvent aria-hidden />} rightSectionPointerEvents="none"
         value={dates.end ? toPickerDate(dates.end) : null} locale={mm ? "my" : "en"} valueFormat="DD MMM YYYY"
         onChange={value => changeDates({ ...dates, end: value ? appDayjs(fromPickerDate(value)).format("YYYY-MM-DD") : "" })} />
+      </div>
     </div>
     <div className={s.field}><IconBuildingSkyscraper aria-hidden />
       <Select className={s.select} aria-label="Tower" allowDeselect={false}
@@ -135,7 +140,7 @@ export function OverviewFilters(props: Props) {
         value={props.scope.floor || "__all__"} onChange={value => props.setScope({ ...props.scope, floor: value === "__all__" ? "" : value ?? "" })}
         data={[{ value: "__all__", label: mm ? "အထပ်အားလုံး" : "All floors" }, ...Array.from(levels, ([level, name]) => ({ value: String(level), label: name }))]} />
     </div>}
-    <DashboardExportMenu mm={mm} onExport={exportReport}
+    <DashboardExportMenu mm={mm} onExport={exportReport} raised={props.executive}
       disabled={!dates.start || !dates.end || reportUnavailable} />
   </div>;
 }

@@ -7,7 +7,7 @@ import Details from "./DashboardDetails";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
-  IconHistory, IconAlertTriangle, IconUserCheck, IconBuildingSkyscraper, IconCoins, IconTool, IconUsers,
+  IconClock, IconAlertCircle, IconIdBadge2, IconBuilding, IconCreditCard, IconTool, IconUsers,
   IconCalendarEvent, IconChevronRight, IconCar, IconBolt, IconSmartHome, IconRouter,
 } from "@tabler/icons-react";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -15,8 +15,7 @@ import { exportDashboard, heading, header, type ExportFormat } from "@/lib/clien
 import { api } from "@/lib/client/api";
 import { appDayjs } from "@/lib/date-time";
 import type { ExecutiveData } from "@/lib/server/executive-overview";
-import { ElectricityGauges } from "@/components/dashboard/electricity-gauges";
-import { OverviewCards } from "@/components/dashboard/overview-cards";
+import { ExecutiveElectricity } from "@/components/dashboard/electricity-gauges";
 import { DashboardCard } from "@/components/dashboard/dashboard-card";
 import s from "./executive.module.css";
 
@@ -65,11 +64,14 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
     <div className={s.frame}>
     <div className={s.layout} aria-busy={query.isFetching}>
       <header className={s.title}>
-        <div><h1>{mm ? "စီမံခန့်ခွဲမှု အကျဉ်းချုပ်" : "Executive Dashboard"}</h1>
+        <nav className={s.crumb} aria-label="Breadcrumb">
+          <Link href="/dashboard">{mm ? "ဒက်ရှ်ဘုတ်" : "Dashboard"}</Link>
+          <span aria-hidden>/</span>{mm ? "အကျဉ်းချုပ်" : "Overview"}
+        </nav>
+        <h1>{mm ? "စီမံခန့်ခွဲမှု အကျဉ်းချုပ်" : "Executive Dashboard"}</h1>
           <p>{mm ? "အဆောက်အအုံ၊ လုပ်ငန်းအခြေအနေနှင့် စီမံခန့်ခွဲမှုဆိုင်ရာ အချက်အလက်များ" : "Property performance, operational status and management insights."}</p>
-        </div>
       </header>
-      <OverviewFilters scope={scope} setScope={setScope} mm={mm}
+      <OverviewFilters executive scope={scope} setScope={setScope} mm={mm}
         d={data ?? { buildings: [], floors: [] }}
         disabled={!valid || !data || query.isPlaceholderData || query.isError}
         onExport={format => data && download(data, scope, format)} />
@@ -77,8 +79,8 @@ export default function ExecutiveDashboard({ dates, initial }: { dates: Dates; i
         query.isError ? <p role="alert">Could not refresh the overview. <button onClick={() => query.refetch()}>Retry</button></p> :
         data && <Report data={data} scope={scope} mm={mm} language={lang} />}
     </div>
-    {(!valid || query.isError || !data) && <ElectricityGauges language={lang} fixedScope="all" linkToRecords solidScope compact showHeader />}
-    <NearViewport><Building /></NearViewport>
+    {(!valid || query.isError || !data) && <ExecutiveElectricity language={lang} className={s.panel} headerClassName={s.heading} />}
+    <NearViewport><Building key={tower} initialBuilding={tower} /></NearViewport>
     <NearViewport id="active-visitors"><Details /></NearViewport>
     </div>
   </div>;
@@ -129,24 +131,24 @@ function Report({ data: d, scope, mm, language }: { data: ExecutiveData; scope: 
   const money = (value: number) => d.currency + " " + compact.format(value);
   const occupancy = percent(d.occupied,d.total);
   const stats = [
-    { icon: IconBuildingSkyscraper, iconColor: "blue" as const, tone: "neutral", label: mm ? "နေထိုင်မှု" : "Occupancy", value: occupancy, note: d.occupied+" / "+d.total+" units", href: "/dashboard/units" },
-    { icon: IconCoins, iconColor: "green" as const, label: mm ? "ကောက်ခံရရှိငွေ" : "Payment receipts", value: money(d.collected), href: "/dashboard/billing/payments" },
-    { icon: IconAlertTriangle, iconColor: "red" as const, tone: d.overdue ? "error" : "neutral", label: mm ? "ရက်လွန်ငွေ" : "Overdue Balance", value: money(d.overdue), note: "All periods", href: "/dashboard/billing/invoice" },
-    ...(d.services ? [{ icon: IconTool, iconColor: "amber" as const, tone: "warning", label: mm ? "ပြုပြင်ရန်ကျန်" : "Open Maintenance", value: d.open, note: d.urgent+" high / urgent", href: "/dashboard/maintenance" }] : []),
+    { icon: IconBuilding, iconColor: "primary", label: mm ? "နေထိုင်မှု" : "Occupancy", value: occupancy, note: mm ? `${d.total} ခန်းမှ ${d.occupied} ခန်း` : `${d.occupied} of ${d.total} units`, href: "/dashboard/units" },
+    { icon: IconCreditCard, iconColor: "green", label: mm ? "ကောက်ခံရရှိငွေ" : "Payment receipts", value: money(d.collected), note: mm ? "ရွေးထားသည့်ကာလ" : "This period", href: "/dashboard/billing/payments" },
+    { icon: IconAlertCircle, iconColor: "red", label: mm ? "ရက်လွန်ငွေ" : "Overdue balance", value: money(d.overdue), note: mm ? "ကာလအားလုံး" : "All periods", href: "/dashboard/billing/invoice" },
+    ...(d.services ? [{ icon: IconTool, iconColor: "amber", label: mm ? "ပြုပြင်ရန်ကျန်" : "Open maintenance", value: d.open, note: mm ? `အရေးကြီး ${d.urgent} ခု` : `${d.urgent} high or urgent`, href: "/dashboard/maintenance" }] : []),
     ...(d.visitors ? [
-      { icon: IconHistory, iconColor: "slate" as const, tone: "neutral", label: mm ? "ဧည့်သည်မှတ်တမ်း" : "Visitor History", value: d.visitorHistory, note: "All time", href: "/dashboard/visitors/history" },
-      { icon: IconUserCheck, iconColor: "teal" as const, tone: "info", label: mm ? "လက်ရှိ ဧည့်သည်များ" : "Active Visitors", value: d.activeVisitors, note: "Passes & VIP", href: "#active-visitors" },
+      { icon: IconClock, iconColor: "slate", label: mm ? "ဧည့်သည်မှတ်တမ်း" : "Visitor history", value: d.visitorHistory, note: mm ? "အချိန်အားလုံး" : "All time", href: "/dashboard/visitors/history" },
+      { icon: IconIdBadge2, iconColor: "teal", label: mm ? "လက်ရှိ ဧည့်သည်များ" : "Active visitors", value: d.activeVisitors, note: mm ? "ခွင့်ပြုကတ်နှင့် VIP" : "Passes & VIP", href: "#active-visitors" },
     ] : []),
   ];
   const ranked = d.towers.filter(t => t.billed > 0).sort((a,b) => a.collected/a.billed - b.collected/b.billed);
   const low = ranked[0], high = ranked[ranked.length-1];
   const gap = ranked.length > 1 ? 100 * (high.collected/high.billed - low.collected/low.billed) : 0;
   const insights = [
-    { icon: IconCoins, label: "Finance", text: gap >= 0.05 ? low.name+" trails "+high.name+" by "+gap.toFixed(1)+" percentage points in collections." :
+    { icon: IconCreditCard, label: "Finance", text: gap >= 0.05 ? low.name+" trails "+high.name+" by "+gap.toFixed(1)+" percentage points in collections." :
       d.billed || d.collected ? money(d.collected)+" received and "+money(d.billed)+" billed this period." : "No bills or payments recorded for this period.", path: "reports/payment" },
-    { icon: IconBuildingSkyscraper, label: "Property", text: d.total ? (d.statuses.Available ?? 0)+" units available out of "+d.total+". Current occupancy is "+occupancy+"." : "No units match these filters.", path: "units" },
+    { icon: IconBuilding, label: "Property", text: d.total ? (d.statuses.Available ?? 0)+" units available out of "+d.total+". Current occupancy is "+occupancy+"." : "No units match these filters.", path: "units" },
     ...(d.services ? [{ icon: IconTool, label: "Maintenance", text: d.topic ? d.topic[0]+" is the most reported category with "+d.topic[1]+" requests." : "No maintenance requests for this period.", path: "reports/maintenance" }] : []),
-    ...(d.visitors ? [{ icon: IconUsers, label: "Visitor Activity", text: d.busiest ? (d.busiest.unit ? "Unit "+d.busiest.unit : "The busiest host")+" has the most resident invitations ("+d.busiest.count+")." : "No resident invitations for this period.", path: "reports/visitor" }] : []),
+    ...(d.visitors ? [{ icon: IconUsers, label: "Visitor activity", text: d.busiest ? (d.busiest.unit ? "Unit "+d.busiest.unit : "The busiest host")+" has the most resident invitations ("+d.busiest.count+")." : "No resident invitations for this period.", path: "reports/visitor" }] : []),
     ...(d.services ? [{ icon: IconCalendarEvent, label: "Preventive maintenance", text: d.preventive ? "Overdue scheduled tasks across the site: "+d.preventive+"." : "No overdue scheduled tasks across the site.", path: "maintenance/preventive" }] : []),
   ];
   const offline = d.devices.total - d.devices.online, unpaired = d.hubs.total - d.hubs.paired;
@@ -157,24 +159,31 @@ function Report({ data: d, scope, mm, language }: { data: ExecutiveData; scope: 
     { icon: IconCalendarEvent, label: "Facilities bookings", value: d.bookings+" today", note: "Scheduled for today", path: "amenities" },
     { icon: IconRouter, label: "Smart home hubs", value: d.hubs.paired+" / "+d.hubs.total, note: "Paired · "+unpaired+" unpaired", path: "aquara", warn: unpaired },
   ];
-  function heading(title: string, path?: string) {
-    return <div className={s.heading}><h2>{title}</h2>{path && <Link prefetch={false} href={"/dashboard/"+path} aria-label={"View details · "+title}>{mm ? "အသေးစိတ်" : "View details"}<IconChevronRight size={14}/></Link>}</div>;
-  }
   return <>
     <section className={s.summarySection} aria-label={mm ? "အကျဉ်းချုပ်" : "Top Summary"}>
-      <OverviewCards cards={stats} showChevron />
+      {stats.map(({ icon: Icon, label, value, href, note, iconColor }) => (
+        <Link key={href} href={href} prefetch={false} className={s.tile} data-overview-card>
+          <span className={s.tileLabel}>
+            <span className={s.tileIcon} data-color={iconColor}><Icon size={21} stroke={1.9} aria-hidden /></span>
+            {label}
+            <IconChevronRight className={s.arrow} size={15} aria-hidden />
+          </span>
+          <strong data-statistic-value>{value}</strong>
+          <small>{note}</small>
+        </Link>
+      ))}
     </section>
-    <ElectricityGauges language={language} fixedScope="all" linkToRecords solidScope compact showHeader />
+    <ExecutiveElectricity language={language} className={s.panel} headerClassName={s.heading} />
     <div className={s.pair}>
-      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "တာဝါအလိုက် အခြေအနေ" : "Property Performance by Tower"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
-        <div className={s.scroll}><table><thead><tr><th>Indicator</th>{d.towers.map(t => <th key={t.id}><IconBuildingSkyscraper size={27} stroke={1.2}/>{t.name}</th>)}</tr></thead>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "တာဝါအလိုက် အခြေအနေ" : "Property performance by tower"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အိမ်ခြံမြေ" : "Property"}>
+        <div className={s.scroll}><table><thead><tr><th>Indicator</th>{d.towers.map(t => <th key={t.id}>{t.name}</th>)}</tr></thead>
         <tbody>{indicators(d).map(row => <tr key={row.label}><th scope="row">{row.label}</th>{d.towers.map(t => {
           const v = row.value(t);
           return <td key={t.id} className={row.highlight?.(t) ? s.highlight : undefined}>{typeof v === "number" ? number(v) : v}</td>;
         })}</tr>)}</tbody></table></div>
         <em>Occupancy is current. Billing, requests and invitations follow the reporting period.</em>
       </DashboardCard>
-      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "စီမံခန့်ခွဲမှု အချက်အလက်များ" : "Management Insights"} href="/dashboard/reports/maintenance" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "စီမံခန့်ခွဲမှု အချက်အလက်များ" : "Management insights"} href="/dashboard/reports/maintenance" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
         <div className={s.insights}>{insights.map(({ icon: Icon, label, text, path }) => <Link prefetch={false} key={path} href={"/dashboard/"+path}>
           <span className={s.insightIcon}><Icon size={19} stroke={1.7} aria-hidden="true" /></span>
           <span className={s.insightCopy}><b>{label}</b><span>{text}</span></span>
@@ -183,12 +192,12 @@ function Report({ data: d, scope, mm, language }: { data: ExecutiveData; scope: 
       </DashboardCard>
     </div>
     <div className={s.charts}>
-      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "ဘေလ်နှင့် ကောက်ခံရရှိငွေ" : "Billing & Collection Trend"} href="/dashboard/reports/payment" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "ဘေလ်နှင့် ကောက်ခံရရှိငွေ" : "Monthly billing & collection"} href="/dashboard/reports/payment" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
         <Trend data={d} end={scope.end}/></DashboardCard>
-      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "နေထိုင်မှု အခြေအနေ" : "Occupancy Breakdown"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
+      <DashboardCard className={s.panel} headerClassName={s.heading} title={mm ? "နေထိုင်မှု အခြေအနေ" : "Occupancy breakdown"} href="/dashboard/reports/occupancy" linkLabel={mm ? "အသေးစိတ်" : "View details"}>
         <Occupancy data={d}/></DashboardCard>
     </div>
-    <section className={s.liveSection}><div className={s.liveTitle}>{heading(mm ? "လက်ရှိ လုပ်ငန်းအခြေအနေ" : "Live Operational Status")}<em>Site-wide · Updated every minute</em></div>
+    <section><div className={s.liveTitle}><h2>{mm ? "လက်ရှိ လုပ်ငန်းအခြေအနေ" : "Live operational status"}</h2><em>Site-wide · Updated every minute</em></div>
       <div className={s.ops} data-operation-cards>{operations.map(({ icon: Icon, label, value, note, path, warn }) => <Link prefetch={false} key={label} href={"/dashboard/"+path} data-warn={!!warn}>
         <div className={s.opsLabel}><span className={s.opsIcon}><Icon size={18} stroke={1.6}/></span><b>{label}</b></div>
         <div className={s.opsValue}><strong>{value}</strong><small>{note}</small></div>
@@ -218,7 +227,7 @@ function Trend({ data: d, end }: { data: ExecutiveData; end: string }) {
 }
 
 function Occupancy({ data: d }: { data: ExecutiveData }) {
-  const colors = ["var(--ayer-accent)","#dedede","#d69c38","#7498b8","#9268a1"];
+  const colors = ["#b7293c","#e6e4e9","#d69c38","#7498b8","#9268a1"];
   const names = ["Occupied","Available",...Object.keys(d.statuses).filter(k => !["Occupied","Available"].includes(k))];
   let offset = 0;
   const slices = names.map((name,i) => {
@@ -230,10 +239,10 @@ function Occupancy({ data: d }: { data: ExecutiveData }) {
   });
   return <div className={s.breakdown}>
     <div className={s.ring} data-occupancy-ring style={{background: d.total ? "conic-gradient("+slices.map(r => r.stop).join(",")+")" : colors[1]}}>
-      <div><strong>{percent(d.occupied,d.total)}</strong>Occupancy</div>
+      <div><strong>{percent(d.occupied,d.total)}</strong>Occupied</div>
     </div>
     <div>{slices.map(r => <div className={s.key} key={r.name}>
-      <i style={{background:r.color}}/><b>{r.name}</b><span>{r.value} units ({percent(r.value,d.total)})</span>
+      <i style={{background:r.color}}/><b>{r.name}</b><span>{r.value} · {percent(r.value,d.total)}</span>
     </div>)}</div>
   </div>;
 }

@@ -1,3 +1,4 @@
+.filters .periodGroup, .filters .range { display: contents; }
 .filters {
   composes: surface from "./overview-style.module.css";
   --overview-shadow: light-dark(0 2px 6px rgb(75 75 75 / 18%), 0 2px 6px rgb(0 0 0 / 35%));
@@ -85,6 +86,91 @@
   .filters .periodDivider { display: none; }
   .filters { --field-padding: 8px; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
   .filters .field, .filters .dates { gap: 4px; }
-  .filters .dates > svg { display: none; }
+  .filters .periodGroup > svg { display: none; }
   .filters button { grid-column: 1 / -1; }
+}
+
+.executive {
+  display: grid;
+  grid-template-columns: 1fr minmax(290px,1.65fr) 1fr 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 13px 16px;
+  border-radius: var(--radius);
+  background: var(--apex-face);
+  box-shadow: var(--shade);
+  border: 1px solid #ffffffeb;
+}
+.executive .dates { display: contents; }
+.executive .periodDivider { display: none; }
+.executive :is(.periodGroup,.field,.range) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  height: 40px;
+  color: #6f6875;
+  border-radius: 13px;
+  box-shadow: var(--well);
+  background: linear-gradient(#e2dfe4,#ecebef 18%,#f7f6f8);
+}
+.executive :is(.periodGroup,.field,.range):focus-within { box-shadow: var(--well), 0 0 0 2px #bc34435e; }
+.executive svg { width: 16px; height: 16px; flex: none; }
+.executive :global(.mantine-Input-section) { width: 18px; }
+.executive :global(.mantine-Input-input) {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0 20px 0 0;
+  color: var(--apex-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 40px;
+  height: 40px;
+  cursor: pointer;
+}
+@layer dashboard-controls {
+  .executive :is(.select,.dateField) :global(.mantine-Input-input) { font-size: var(--filter-size,13px) !important; }
+}
+.executive [data-raised-export] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 110px;
+  height: 40px;
+  padding: 0 12px;
+  color: white;
+  border-radius: 14px;
+  background: var(--apex-gradient);
+  box-shadow: var(--apex-hot-shadow);
+  border: 1px solid #ffffff54;
+  font: 700 13px var(--ayer-ui-font);
+  cursor: pointer;
+}
+.executive [data-raised-export] svg { width: 18px; height: 18px; }
+.executive [data-raised-export]:hover:enabled { filter: brightness(1.05); }
+.executive [data-raised-export]:active { box-shadow: inset 1px 4px 7px #64142466; }
+.executive [data-raised-export]:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 1500px) {
+  .executive { padding: 12px; gap: 16px; }
+}
+@media (max-width: 1340px) {
+  .executive { --filter-size: 12px; gap: 7px; grid-template-columns: 1fr minmax(260px,1.8fr) 1fr 1fr auto; }
+  .executive :is(.periodGroup,.field,.range) { padding-inline: 8px; gap: 5px; }
+  .executive [data-raised-export] { min-width: 94px; }
+}
+@media (max-width: 1140px) {
+  .executive { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+  .executive :is(.field,.range) { grid-column: span 2; }
+  .executive [data-raised-export] { grid-area: 1/4; }
+}
+@media (max-width: 790px) {
+  .executive { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; padding: 11px; }
+  .executive .field { grid-column: auto; }
+  .executive [data-raised-export] { grid-area: 1/2; }
+  .executive:not(:has([data-raised-export])) .periodGroup { grid-column: 1/-1; }
 }

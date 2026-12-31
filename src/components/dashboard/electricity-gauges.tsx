@@ -141,6 +141,65 @@ function GaugeCard({ label, value, valueLabel, description, locale, icon, capaci
   );
 }
 
+function useElectricitySummary(scope: UtilityBillScope, enabled = true) {
+  return useQuery({
+    queryKey: [...electricitySummaryQueryKey, scope],
+    queryFn: () => api<ElectricitySummary>(`/api/billing/electricity-summary?scope=${scope}`),
+    enabled,
+    refetchInterval: 60000,
+  });
+}
+
+function ExecutiveMeter({ label, value, display, mm }: {
+  label: string; value: number | null; display: string | null; mm: boolean;
+}) {
+  const max = scaleMaximum(value ?? 0);
+  const level = Math.max(0, Math.min(1, (value ?? 0) / max));
+  const scale = new Intl.NumberFormat(mm ? "my" : "en", { notation: "compact" });
+  return <div className={styles.meter}>
+    <svg viewBox="0 0 210 126" role="img" aria-label={label + " " + (display ?? "—")}>
+      <g transform="translate(105 98)">
+        <path d="M-86 0A86 86 0 0 1 86 0" stroke="#eee9ed" strokeWidth="13" fill="none" strokeLinecap="round" />
+        {level > 0 && <path d="M-86 0A86 86 0 0 1 86 0" stroke="#b7293c" strokeWidth="13" fill="none"
+          strokeLinecap="round" pathLength="100" strokeDasharray={`${100 * level} 100`} />}
+        {Array.from({ length: 41 }, (_, i) =>
+          <path key={i} d={i % 10 ? "M-72 0h4" : "M-72 0h8"} transform={`rotate(${4.5 * i})`} stroke="#9d949e" />)}
+        {value !== null && <path d="M-65 0L2 -3V3Z" fill="#852336" transform={`rotate(${180 * level})`} />}
+        <circle r="6" stroke="#fff" strokeWidth="3" fill="#a82035" />
+      </g>
+      {value !== null && <g fontSize="12" textAnchor="middle" fill="#635a66">
+        <text x="19" y="122">{scale.format(0)}</text><text x="191" y="122">{scale.format(max)}</text>
+      </g>}
+    </svg>
+    <div>
+      <small>{label}</small>
+      <strong>{display ?? "—"}</strong>
+      {value !== null && <small>{mm ? "စကေး၏ " : ""}{Math.round(level * 100)}%{mm ? "" : " of scale"}</small>}
+    </div>
+  </div>;
+}
+
+export function ExecutiveElectricity({ language, className, headerClassName }: {
+  language: string; className: string; headerClassName: string;
+}) {
+  const mm = language === "mm";
+  const t = messages[mm ? "mm" : "en"];
+  const query = useElectricitySummary("all");
+  const energy = query.data?.power.energyKwh ?? null;
+  const bill = query.data?.billing;
+  return <DashboardCard title={t.title} className={`${styles.executive} ${className}`} headerClassName={headerClassName} href="/dashboard/billing/utilities"
+    linkLabel={mm ? t.records : "View billing"}
+    action={query.isError && <Button size="xs" variant="light" onClick={() => void query.refetch()}>{t.retry}</Button>}>
+    {query.isError && <p role="alert">{t.error}</p>}
+    <div className={styles.meters} aria-busy={query.isPending}>
+      <ExecutiveMeter mm={mm} label={mm ? t.livePower : "Power consumption"} value={energy}
+        display={energy === null ? null : energy.toLocaleString(mm ? "my" : "en", { maximumFractionDigits: 2 }) + " kWh"} />
+      <ExecutiveMeter mm={mm} label={mm ? t.liveCost : "Electricity bill"} value={bill?.amount ?? null}
+        display={bill?.formattedAmount ?? null} />
+    </div>
+  </DashboardCard>;
+}
+
 export function ElectricityGauges({ language, initialScope, fixedScope, linkToRecords = false, liveMeter = false, solidScope = false, dense = false, compact = false, showHeader = !compact }: {
   dense?: boolean;
   compact?: boolean;
@@ -157,12 +216,7 @@ export function ElectricityGauges({ language, initialScope, fixedScope, linkToRe
   const requestedScope = live ? "all" : fixedScope ?? preferredScope ?? "all";
   const locale = language === "mm" ? "my" : "en";
   const t = messages[language === "mm" ? "mm" : "en"];
-  const query = useQuery({
-    queryKey: [...electricitySummaryQueryKey, requestedScope ?? "auto"],
-    queryFn: () => api<ElectricitySummary>(requestedScope ? `/api/billing/electricity-summary?scope=${requestedScope}` : "/api/billing/electricity-summary"),
-    enabled: !live,
-    refetchInterval: 60000,
-  });
+  const query = useElectricitySummary(requestedScope, !live);
   const meter = useQuery({
     queryKey: [...electricitySummaryQueryKey, "live"],
     queryFn: () => api<ReturnType<typeof meterReading>>("/api/billing/live-electricity", { signal: AbortSignal.timeout(18000) }),
