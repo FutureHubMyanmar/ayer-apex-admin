@@ -37,7 +37,7 @@ export function AuthForm({ destination }: { destination: string }) {
   return (
     <>
       <form method="post" onSubmit={handleSubmit}>
-        <Stack gap="lg">
+        <Stack gap="md">
           {error && (
             <Alert color="red" icon={<IconAlertCircle size={16} />} variant="light"
               classNames={{ message: styles.alertMessage, icon: styles.alertIcon }}>
@@ -46,20 +46,20 @@ export function AuthForm({ destination }: { destination: string }) {
           )}
           <TextInput id="login-email" label="Email" name="email" type="email"
             autoComplete="username" autoCapitalize="none" spellCheck={false}
-            placeholder="Enter your email" variant="unstyled" size="lg" required
-            leftSection={<IconUser size={22} stroke={1.5} aria-hidden />}
+            placeholder="Enter your email" variant="unstyled" required
+            leftSection={<IconUser size={18} stroke={1.5} aria-hidden />}
             classNames={{ input: styles.input, section: styles.icon }} />
           <PasswordInput id="login-password" label="Password" name="password"
-            autoComplete="current-password" placeholder="Enter your password" variant="unstyled" size="lg" required
-            leftSection={<IconLock size={22} stroke={1.5} aria-hidden />}
+            autoComplete="current-password" placeholder="Enter your password" variant="unstyled" required
+            leftSection={<IconLock size={18} stroke={1.5} aria-hidden />}
             visibilityToggleButtonProps={{ "aria-label": "Toggle password visibility" }}
             classNames={{ input: styles.input, innerInput: styles.password, section: styles.icon, visibilityToggle: styles.toggle }} />
-          <Button type="submit" fullWidth mt="sm" size="lg" loading={loading} className={styles.submit}>
+          <Button type="submit" fullWidth mt="sm" loading={loading} className={styles.submit}>
             Sign in
           </Button>
         </Stack>
       </form>
-      <Text size="sm" ta="center" mt="xl">
+      <Text size="sm" ta="center" mt="md">
         Don&apos;t have an account?{" "}
         <Anchor component={Link} href="/register" size="sm" fw={600} className={styles.link}>
           Register

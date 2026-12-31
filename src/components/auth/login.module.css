@@ -109,6 +109,26 @@
   outline-offset: 3px;
 }
 
+.page[data-compact] {
+  padding: 16px;
+}
+
+.page[data-compact] .panel {
+  box-sizing: border-box;
+  width: min(100%, 450px);
+  padding: clamp(20px, 4vw, 40px);
+  border-radius: 16px;
+}
+
+.page[data-compact] .brand {
+  font-size: clamp(1.1rem, 4vw, 1.65rem);
+  gap: 8px;
+}
+
+.page[data-compact] .brand img { width: clamp(44px, 12vw, 64px); }
+.page[data-compact] .heading { margin: 16px 0 20px; font-size: 1.35rem; }
+.page[data-compact] .submit { min-height: 40px; }
+
 @media (max-width: 600px) {
   .page {
     background-position: 23% center;

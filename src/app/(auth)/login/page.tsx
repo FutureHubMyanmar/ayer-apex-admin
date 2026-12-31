@@ -16,7 +16,7 @@ export default async function LoginPage(props: { searchParams: Promise<Record<st
   }
 
   return (
-    <AuthPanel title="Sign in to your account">
+    <AuthPanel title="Sign in to your account" compact>
       <AuthForm destination={destination} />
     </AuthPanel>
   );
